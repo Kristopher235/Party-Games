@@ -13,7 +13,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/smoke.js",
-    "test:all": "node test/smoke.js && node test/secret.js"
+    "test:all": "node test/smoke.js && node test/secret.js && node test/colonists.js"
   },
   "version": "2.0.0",
   "devDependencies": {
