@@ -127,6 +127,36 @@ h2 { font-size: 22px; margin: 20px 0 10px; }
 .win-title { font-size: 36px; font-weight: 900; margin-bottom: 8px; }
 .win-screen p { margin-bottom: 14px; line-height: 1.5; }
 
+/* Colonists */
+.co-svg { width: 100%; height: auto; display: block; background: #1a1730; border-radius: 20px; border: 2px solid #3a345e; }
+.co-hex.co-click { cursor: pointer; }
+.co-click { cursor: pointer; }
+.co-dice { text-align: center; font-size: 20px; font-weight: 900; color: #ffcf3f; margin: 8px 0 4px; min-height: 26px; }
+.co-hand { background: #1e1a36; border-radius: 16px; padding: 14px; margin: 14px 0; }
+.co-hand h3 { margin: 0 0 10px; }
+.co-res-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.co-res-chip { background: #241f4d; border: 2px solid #3a345e; border-radius: 999px; padding: 8px 12px; font-weight: 700; }
+.co-actions { margin: 14px 0; }
+.co-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+.co-btn-row .btn { flex: 1 1 40%; width: auto; }
+.co-panel { background: #1e1a36; border-radius: 16px; padding: 14px; margin: 14px 0; }
+.co-panel:empty { display: none; }
+.co-panel h3 { margin: 0 0 8px; }
+.co-dev-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #241f4d; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-weight: 700; }
+.co-dev-row .btn { width: auto; }
+.co-select {
+  padding: 12px 10px; font-size: 16px; border-radius: 12px; border: 2px solid #3a345e;
+  background: #1e1a36; color: #fff; outline: none; flex: 1;
+}
+.co-num {
+  width: 64px; padding: 12px 8px; font-size: 16px; border-radius: 12px;
+  border: 2px solid #3a345e; background: #1e1a36; color: #fff; text-align: center; outline: none;
+}
+.co-arrow { font-weight: 900; color: #a9a3c7; }
+.co-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #111; margin-right: 6px; vertical-align: -2px; }
+.co-detail { font-size: 13px; color: #a9a3c7; }
+.co-detail span { font-weight: 500; }
+
 /* Chameleon */
 .ch-secret {
   background: #241f4d; border: 2px solid #ffcf3f; border-radius: 16px;

@@ -47,6 +47,12 @@
           <span class="game-desc">3 to 8 players. One is secretly the Chameleon. Give clues, spot the faker.</span>
           <span class="game-cta">PLAY NOW</span>
         </button>
+        <button class="game-card playable" data-game="colonists">
+          <span class="game-emoji">🏝️</span>
+          <span class="game-title">Colonists</span>
+          <span class="game-desc">3 to 4 players. Settle the island, trade, build roads and cities. First to 10 points wins.</span>
+          <span class="game-cta">PLAY NOW</span>
+        </button>
         <button class="game-card locked" disabled>
           <span class="game-emoji">🧠</span>
           <span class="game-title">Trivia Blitz</span>
@@ -67,7 +73,7 @@
         </button>
       </div>
       <p id="lobby-host-note" class="muted">You are the host. Tap a game to start.</p>
-      <p class="muted small">Chameleon needs 3 to 8 players. If more than 8 join, only the first 8 play.</p>
+      <p class="muted small">Chameleon needs 3 to 8 players. If more than 8 join, only the first 8 play. Colonists needs 3 to 4 players.</p>
       <p id="lobby-error" class="error"></p>
     </div>
     <p id="lobby-wait-note" class="muted hidden">Waiting for the host to pick a game.</p>
@@ -189,6 +195,43 @@
       <p id="ch-reveal" class="muted"></p>
       <button id="btn-new-ch-round" class="btn btn-primary btn-big hidden">NEW ROUND</button>
       <p class="muted small">Only the host can start a new round.</p>
+    </div>
+  <!-- COLONISTS -->
+  <section id="view-colonists" class="view">
+    <div class="game-top">
+      <div>
+        <div class="game-top-title">COLONISTS</div>
+        <div class="game-top-code">Room <span id="co-room-code"></span> &middot; <span id="co-phase"></span></div>
+      </div>
+      <button id="btn-end-game-co" class="btn btn-small hidden">Back to Lobby</button>
+    </div>
+
+    <div id="co-turn-banner" class="notice"></div>
+    <div id="co-dice" class="co-dice"></div>
+    <p id="co-error" class="error"></p>
+
+    <div id="co-board-wrap"></div>
+
+    <div id="co-hand" class="co-hand"></div>
+    <div id="co-devcards" class="co-panel"></div>
+    <div id="co-actions" class="co-actions"></div>
+    <div id="co-robber" class="co-panel"></div>
+    <div id="co-discard" class="co-panel"></div>
+    <div id="co-plenty" class="co-panel"></div>
+    <div id="co-trade" class="co-panel"></div>
+
+    <h3>Scoreboard</h3>
+    <ul id="co-scoreboard" class="scoreboard"></ul>
+
+    <h3>Log</h3>
+    <ul id="co-log" class="clue-history"></ul>
+
+    <div id="co-win" class="win-screen hidden">
+      <div id="co-win-title" class="win-title"></div>
+      <p id="co-win-reason"></p>
+      <p id="co-win-points" class="muted"></p>
+      <button id="btn-new-co-game" class="btn btn-primary btn-big hidden">NEW GAME</button>
+      <p class="muted small">Only the host can start a new game.</p>
     </div>
   </section>
 
