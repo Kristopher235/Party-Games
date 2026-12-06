@@ -7,7 +7,7 @@
   const IN_FRAME = params.get('frame') === '1' || window.self !== window.top;
 
   const S = {
-    games: [], byId: {}, comingSoon: [],
+    games: [], byId: {}, comingSoon: [], external: [],
     role: null, code: null, you: null, mode: null,
     room: null, view: null, prevView: null, viewGame: null,
     tvMode: true, joinHost: location.host,
@@ -79,19 +79,20 @@
       : 'No TV needed. Everyone plays on their own phone. You are the host.';
   }
   function syncHubSkin() {
-    const cur = store.get('pg:skin') || 'clean';
+    const cur = store.get('pg:look2') || 'themed';
     document.querySelectorAll('[data-hubskin]').forEach((b) => b.classList.toggle('on', b.dataset.hubskin === cur));
   }
   $('hub-skin').onclick = (e) => {
     const b = e.target.closest('[data-hubskin]');
     if (!b) return;
-    store.set('pg:skin', b.dataset.hubskin);
+    store.set('pg:look2', b.dataset.hubskin);
     syncHubSkin();
     applySkin();
   };
   $('mode-tv').onclick = () => setTvMode(true);
   $('mode-phones').onclick = () => setTvMode(false);
 
+  const EXT_ART = '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><rect x="58" y="14" width="84" height="84" rx="20" fill="#10241f" stroke="#e0b15a" stroke-width="4"/><g transform="translate(70 26) scale(2.5)"><path fill="#e0b15a" d="M2 20V6h3l5 8 5-8h3v14h-3v-8l-4 7h-2l-4-7v8z"/></g><text x="100" y="118" font-family="Georgia,serif" font-weight="700" font-size="13" text-anchor="middle" fill="#e0b15a" letter-spacing="2">BIG BOSS</text></svg>';
   function renderHub() {
     $('hub-tiles').innerHTML = S.games.map((g) =>
       '<button class="tile" data-game="' + g.id + '" style="--g:' + g.color + '">' +
@@ -99,6 +100,11 @@
         '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
         '<div class="meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' +
       '</button>').join('') +
+      S.external.map((g) =>
+        '<a class="tile ext" href="' + esc(g.url) + '" target="_blank" rel="noopener" style="--g:' + g.color + '">' +
+          '<div class="art">' + EXT_ART + '<span class="play-pill">OPENS ↗</span></div>' +
+          '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
+          '<div class="meta"><span class="chip">By <b>' + esc(g.by) + '</b></span><span class="chip">Own site, own room code</span></div></div></a>').join('') +
       S.comingSoon.map((g) =>
         '<div class="tile soon"><div class="art">' + esc(g.emoji) + '</div><div class="info"><div class="name">' + esc(g.name) +
         '</div><div class="tag">' + esc(g.tagline) + '</div><div class="meta"><span class="chip">Coming soon</span></div></div></div>').join('');
@@ -111,7 +117,7 @@
   });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
-    const skin = store.get('pg:skin') || 'clean';
+    const skin = store.get('pg:look2') || 'themed';
     if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId, skin }); return; }
     const name = $('hub-name').value.trim();
     if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
@@ -127,7 +133,7 @@
     { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
   ];
   function applySkin() {
-    const skin = (S.room && S.room.skin) || store.get('pg:skin') || 'clean';
+    const skin = (S.room && S.room.skin) || store.get('pg:look2') || 'themed';
     const gid = (S.room && S.room.gameId) || '';
     const b = document.body;
     [...b.classList].forEach((c) => { if (/^(skin-|g-)/.test(c)) b.classList.remove(c); });
@@ -156,7 +162,7 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * bl > 150;
   }
   function lookPickerHtml() {
-    const cur = (S.room && S.room.skin) || 'clean';
+    const cur = (S.room && S.room.skin) || 'themed';
     const g = meta();
     return '<div class="skin-pick">' + SKINS.map((k) =>
       '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
@@ -166,7 +172,7 @@
     const b = e.target.closest('[data-skin]');
     if (!b || !S.room || !isController()) return;
     socket.emit('room:look', { skin: b.dataset.skin });
-    store.set('pg:skin', b.dataset.skin);
+    store.set('pg:look2', b.dataset.skin);
     b.parentElement.querySelectorAll('.skin-opt').forEach((x) => x.classList.toggle('on', x === b));
   });
   document.addEventListener('change', (e) => {
@@ -403,7 +409,7 @@
       ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>'
       : '<div><h1>Pick a game</h1><p>Click Change game.</p></div>');
     $('tvl-how').classList.toggle('many', !!(g && g.howTo && g.howTo.length > 4));
-    const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[0]).name;
+    const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[1]).name;
     PG.render($('tvl-how'), g
       ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings"><span class="chip">Look: <b>' + esc(skinName) + (S.room.board3d && g.board3d ? ' 3D' : '') + '</b></span>' + settingsChips('', 3) + '</div>'
       : '');
@@ -658,7 +664,7 @@
   // ---------------------------------------------------------------- boot
   fetch('/api/join-info').then((r) => r.json()).then((d) => { S.joinHost = d.host; if (S.room) route(); }).catch(() => {});
   fetch('/api/games').then((r) => r.json()).then((d) => {
-    S.games = d.games; S.comingSoon = d.comingSoon; S.emojis = d.emojis || []; S.colors = d.colors || [];
+    S.games = d.games; S.comingSoon = d.comingSoon; S.external = d.external || []; S.emojis = d.emojis || []; S.colors = d.colors || [];
     if (!S.look || !S.look.emoji) S.look = { emoji: S.emojis[Math.floor(Math.random() * S.emojis.length)], color: S.colors[Math.floor(Math.random() * 10)] };
     renderLookPickers();
     S.games.forEach((g) => { S.byId[g.id] = g; });

@@ -17,7 +17,7 @@ The first phone to join is the host and presses Start. A phone that locks its sc
 - **Secret Hitler:** hidden roles, elections and policies (rename it in settings).
 - **Catan:** the island trading game with custom maps, rule settings and counter offers.
 
-Every game has a Settings sheet in the lobby (custom words and prompts, timers, rule tweaks) and three looks: Clean (default), Themed and Party. Music and sound play from the TV (credits in `public/audio/CREDITS.md`).
+Every game has a Settings sheet in the lobby (custom words and prompts, timers, rule tweaks) and three looks: Themed (default), Clean and Party. Music and sound play from the TV (credits in `public/audio/CREDITS.md`).
 
 ## Tech
 

@@ -23,19 +23,31 @@
 
   // ---------------------------------------------------------------- hub art
   function art() {
-    const hex = (cx, cy, r, fill) => {
-      const p = [];
+    // A small island of 7 hexes with number tokens, two houses and two roads (each road touches its own house).
+    const hex = (cx, cy, fill, tok, red, deco) => {
+      const r = 21, p = [];
       for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 90); p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); }
-      return '<polygon points="' + p.join(' ') + '" fill="' + fill + '" stroke="#f3e1ad" stroke-width="3"/>';
+      return '<polygon points="' + p.join(' ') + '" fill="' + fill + '" stroke="#f3e1ad" stroke-width="2.4" stroke-linejoin="round"/>' + (deco ? deco(cx, cy) : '') +
+        (tok ? '<circle cx="' + cx + '" cy="' + (cy + 5) + '" r="7.2" fill="#f7edd2" stroke="#b89c66" stroke-width="1.2"/><text x="' + cx + '" y="' + (cy + 8.4) + '" font-family="Georgia,serif" font-weight="900" font-size="9.5" text-anchor="middle" fill="' + (red ? '#c62828' : '#2b2113') + '">' + tok + '</text>' : '');
     };
+    const tree = (x, y) => '<polygon points="' + (x - 5) + ',' + (y + 5) + ' ' + x + ',' + (y - 6) + ' ' + (x + 5) + ',' + (y + 5) + '" fill="#14501a"/>';
+    const mount = (x, y) => '<polygon points="' + (x - 8) + ',' + (y + 5) + ' ' + x + ',' + (y - 7) + ' ' + (x + 8) + ',' + (y + 5) + '" fill="#4f5866"/><polygon points="' + x + ',' + (y - 7) + ' ' + (x + 3) + ',' + (y - 2) + ' ' + (x - 3) + ',' + (y - 2) + '" fill="#fff"/>';
+    const brick = (x, y) => '<rect x="' + (x - 7) + '" y="' + (y - 3) + '" width="14" height="6" rx="1.2" fill="#8c3a1a"/>';
+    const wheat = (x, y) => [-5, 0, 5].map((d) => '<line x1="' + (x + d) + '" y1="' + (y + 5) + '" x2="' + (x + d) + '" y2="' + (y - 5) + '" stroke="#a97a0b" stroke-width="2" stroke-linecap="round"/>').join('');
+    const sheep = (x, y) => '<ellipse cx="' + x + '" cy="' + y + '" rx="6.5" ry="4.5" fill="#fff"/><circle cx="' + (x + 6) + '" cy="' + (y - 1) + '" r="2.4" fill="#2b2b2b"/>';
+    const house = (x, y, c) => '<path d="M' + (x - 5.5) + ',' + (y + 4) + ' L' + (x + 5.5) + ',' + (y + 4) + ' L' + (x + 5.5) + ',' + (y - 3) + ' L' + x + ',' + (y - 9) + ' L' + (x - 5.5) + ',' + (y - 3) + ' Z" fill="' + c + '" stroke="#1d1a14" stroke-width="1.6" stroke-linejoin="round"/>';
+    const road = (x1, y1, x2, y2, c) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1d1a14" stroke-width="6.5" stroke-linecap="round"/><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="3.6" stroke-linecap="round"/>';
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<ellipse cx="100" cy="66" rx="92" ry="56" fill="#1f6fa8"/><ellipse cx="100" cy="66" rx="80" ry="48" fill="#3f93c9" opacity=".6"/>' +
-      hex(78, 46, 25, '#2e7d32') + hex(122, 46, 25, '#c0532b') + hex(56, 84, 25, '#8bc34a') + hex(100, 84, 25, '#e9b82c') + hex(144, 84, 25, '#7d8796') +
-      '<polygon points="70,40 78,28 86,40" fill="#1b5e20"/><polygon points="66,50 78,34 90,50" fill="#256d2a"/>' +
-      '<polygon points="132,56 144,40 156,56" fill="#5f6876"/><polygon points="144,40 148,47 140,47" fill="#fff"/>' +
-      '<circle cx="100" cy="86" r="13" fill="#f7edd2" stroke="#b89c66" stroke-width="2"/><text x="100" y="91" font-family="Georgia,serif" font-weight="900" font-size="15" text-anchor="middle" fill="#c62828">8</text>' +
-      '<path d="M92,59 L104,59 L104,52 L98,46 L92,52 Z" fill="#e0363c" stroke="#1d1a14" stroke-width="1.6"/>' +
-      '<line x1="104" y1="62" x2="119" y2="70" stroke="#1d1a14" stroke-width="6" stroke-linecap="round"/><line x1="104" y1="62" x2="119" y2="70" stroke="#2f6fe4" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<ellipse cx="100" cy="62.5" rx="94" ry="58" fill="#1f6fa8"/><ellipse cx="100" cy="62.5" rx="82" ry="49" fill="#3f93c9" opacity=".55"/>' +
+      hex(81.8, 30.5, '#2e7d32', 9, false, (x, y) => tree(x - 5, y - 8) + tree(x + 5, y - 8)) +
+      hex(118.2, 30.5, '#c0532b', 5, false, (x, y) => brick(x, y - 8)) +
+      hex(63.6, 62, '#e9b82c', 10, false, (x, y) => wheat(x, y - 7)) +
+      hex(100, 62, '#8bc34a', 6, true, (x, y) => sheep(x - 1, y - 8)) +
+      hex(136.4, 62, '#7d8796', 8, true, (x, y) => mount(x, y - 8)) +
+      hex(81.8, 93.5, '#2e7d32', 4, false, (x, y) => tree(x - 5, y - 8) + tree(x + 5, y - 8)) +
+      hex(118.2, 93.5, '#e9b82c', 3, false, (x, y) => wheat(x, y - 7)) +
+      road(81.8, 72.5, 100, 83, '#e0363c') + house(81.8, 72.5, '#e0363c') +
+      road(118.2, 51.5, 136.4, 41, '#2f6fe4') + house(118.2, 51.5, '#2f6fe4') +
       '</svg>';
   }
 

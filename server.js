@@ -72,7 +72,11 @@ app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // Phones land here from the QR code. Same page; the client sees the path and shows the join screen.
 app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON, emojis: EMOJIS, colors: COLORS }));
+// Games that live on a friend's own site: the hub shows a tile that opens it in a new tab.
+const EXTERNAL = [
+  { id: 'bigboss', name: 'Big Boss', by: 'Luke', tagline: 'Luke\'s game. Opens on his site.', url: 'https://big-boss-slp4.onrender.com/host', joinUrl: 'https://big-boss-slp4.onrender.com/join', color: '#17382f' }
+];
+app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON, external: EXTERNAL, emojis: EMOJIS, colors: COLORS }));
 
 // QR code that sends phones to /join with the room code filled in.
 // On the live site this is just https://<your-site>/join?room=CODE.
@@ -395,7 +399,7 @@ io.on('connection', (socket) => {
       code, mode: isScreen ? 'tv' : 'phones', phase: 'lobby',
       gameId: GAMES[gameId] ? gameId : null, settings: {}, state: null,
       players: [], screens: [], hostId: null, wins: {}, timers: {},
-      skin: SKINS.includes(skin) ? skin : 'clean', board3d: false,
+      skin: SKINS.includes(skin) ? skin : 'themed', board3d: false,
       test: !!test, botSpeed: 700, nextBotAt: 0,
       createdAt: Date.now(), lastActive: Date.now(), emptySince: null
     };

@@ -41,7 +41,8 @@
 .wl-tok .avatar { box-shadow: 0 0 0 3px var(--wl-tok-ring, #1b1433), 0 3px 8px rgba(0, 0, 0, .3); }
 .wl-tok em { position: absolute; right: -45%; bottom: -30%; font-style: normal; font-weight: 900; font-family: var(--font-display); line-height: 1; padding: .18em .38em; border-radius: 999px; background: #1b1433; color: #fff; white-space: nowrap; }
 .wl-tok em.p4 { background: var(--wl-b4); color: #062a27; } .wl-tok em.p3 { background: var(--wl-b3); color: #2a1f00; } .wl-tok em.p2 { background: var(--wl-b2); color: #2a1800; }
-.wl-art { width: 88%; margin: 0 auto; }
+.wl-art { width: 88%; margin: 0 auto; display: grid; place-items: center; }
+.wl-art svg { display: block; width: 100% !important; height: auto !important; margin: 0 auto; }
 #wl-pick { touch-action: none; cursor: grab; }
 #wl-pick:active { cursor: grabbing; }
 .wl-dots::after { content: '...'; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; text-align: left; animation: wlDots 1.4s steps(4, end) infinite; font-style: normal; }

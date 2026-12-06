@@ -14,7 +14,7 @@ Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 - **Phones only = maybe not in the same room.** The phone must show everything (board, clues, log, other players) and typed input is fine.
 - **Phones fit on one screen.** Main info + main buttons visible without scrolling (aim for about 390x700). Extra info goes in tabs, a collapsible section or below the fold. Board games pop the board up on the phone only when you must place something (or tap View board). Think about real play: what does each person need right now, on the TV vs on their phone? Do not crowd.
 - **Later ideas (Kris):** a private custom word pack for his friend group (Codenames, Chameleon); a solid 3D Catan board on the TV (correct hexes, 6/8 red, right token counts), in a simple version for Clean and a fancy one for Themed.
-- **Looks:** see "Looks (skins)" below. Clean is the default (Kris picked the light minimal style as the main one; the original dark neon look is kept as "Party").
+- **Looks:** see "Looks (skins)" below. Themed is the default (Kris, Dec 2026); Clean is the light minimal one; the original dark neon look is kept as "Party". With no game picked (hub, join page) Themed uses the "game night" shelf look defined in shell.css (`body.skin-themed:not([class*=" g-"])`).
 - **Game first, then room.** Hub lists games. Click one and a room is made for it. After a game, "Back to lobby" keeps the room, players and code: play again or change game.
 - **Two modes.** TV mode (default): the hub is opened on a laptop cast to a TV; that device is a **screen** (shared view, never plays). Phones scan the QR and play. Phones only: no TV, the phone that picked the game is the host; phone screens must then also show the shared info.
 - **Join.** QR goes to `/join?room=ABCD` with the code filled in; the player types a name.
@@ -23,7 +23,7 @@ Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 - **Render free tier.** Sleeps after ~15 min with no HTTP traffic. While anyone is in a room and something happened in the last hour, each client fetches `/health` every 4 min, so it stays awake during play and sleeps after. Rooms are lost on restart/deploy.
 
 ## Looks (skins) - Dec 2026
-The room has a look, picked by the TV or host in Settings (top of the sheet) or the ⋯ menu: **Clean** (default), **Themed**, **Party**. Phones follow the room's look. Board games also get a **3D board** toggle (TV only, `meta.board3d: true`), which works with any look.
+The room has a look, picked by the TV or host in Settings (top of the sheet) or the ⋯ menu: **Themed** (default), **Clean**, **Party**. Phones follow the room's look. Board games also get a **3D board** toggle (TV only, `meta.board3d: true`), which works with any look.
 - `<body>` gets `skin-clean` | `skin-themed` | `skin-party`, plus `g-<gameId>` while a game is picked, plus `board-3d` when on. Server: `room.skin`, `room.board3d`, socket `room:look {skin, board3d}`.
 - **Party** = the original dark neon look. Every game's existing CSS is the Party look; keep it as the base rules.
 - **Clean** = light and calm (like a modern app): background #e9ecf2, white cards with soft shadows, ink #171a2e, muted #5a5f7a, accent #5b4cf0. Keep the game's meaning colors (team red/blue, liberal blue/fascist red) but flat: no glows, spinning rays, heavy gradients or textures. Phones light too.

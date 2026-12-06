@@ -128,3 +128,40 @@ body.is-light .tvl-game .mini-art, body.is-light .game-card .mini-art { box-shad
 .hub-look { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .seg.seg-sm { padding: 3px; }
 .seg.seg-sm button { padding: 6px 12px; font-size: 13px; }
+
+/* ---------- external game tile (opens a friend's site) ---------- */
+.tile.ext { display: block; text-decoration: none; color: inherit; }
+.tile.ext .art { background: radial-gradient(120% 90% at 30% 20%, #1f4d3f, #0d1f1a); }
+
+/* ---------- Themed hub / join page ("game night": felt table, cream game boxes, brass) ---------- */
+body.skin-themed:not([class*=" g-"]) {
+  --bg: #12392f; --bg-2: #1a4a3d; --bg-3: #1d5243;
+  --panel: rgba(255, 244, 214, 0.08); --panel-2: rgba(255, 244, 214, 0.15); --line: rgba(255, 230, 170, 0.22);
+  --ink: #fff7e1; --muted: #d6cdac; --dim: #a69f80; --soft: #f3ead0;
+  --card: rgba(255, 244, 214, 0.07); --input-bg: rgba(0, 0, 0, 0.28); --ghost: rgba(255, 244, 214, 0.1); --ring: #fff4d6;
+  --accent: #f2b84b; --accent-dark: #a8741a; --accent-ink: #2a1c05;
+  --tile-bg: #f6ecd0; --tile-dark: #b8a272; --tile-ink: #2a1c05;
+  --toast-bg: #fff4d6; --toast-ink: #2a1c05;
+  --glow: radial-gradient(70% 50% at 50% 0%, rgba(255, 226, 150, 0.2), transparent 70%), repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px);
+}
+body.skin-themed:not([class*=" g-"]) .logo { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; letter-spacing: -0.02em; }
+body.skin-themed:not([class*=" g-"]) .logo .l1 { color: #f6ecd0; text-shadow: 0 5px 0 #7a5a1e, 0 12px 26px rgba(0, 0, 0, 0.45); }
+body.skin-themed:not([class*=" g-"]) .logo .l2 { color: #f2b84b; text-shadow: 0 5px 0 #7a4f0c, 0 12px 26px rgba(0, 0, 0, 0.45); }
+body.skin-themed:not([class*=" g-"]) .hub-tag { color: #e9dfbc; }
+body.skin-themed:not([class*=" g-"]) .seg { background: rgba(0, 0, 0, 0.3); border-color: rgba(255, 230, 170, 0.25); }
+body.skin-themed:not([class*=" g-"]) .seg button.on { background: #f6ecd0; color: #2a1c05; }
+/* game tiles look like game boxes: cream card stock, hard shadow, tiny tilt */
+body.skin-themed:not([class*=" g-"]) .tile { background: #f6ecd0; border: 0; border-radius: 14px; padding: 10px 10px 4px; color: #2a1c05; box-shadow: 0 0 0 2px #2a1c05, 6px 8px 0 rgba(0, 0, 0, 0.38); transform: rotate(-0.5deg); }
+body.skin-themed:not([class*=" g-"]) .tile:nth-child(even) { transform: rotate(0.5deg); }
+body.skin-themed:not([class*=" g-"]) .tile:hover { transform: translateY(-6px) rotate(0deg); box-shadow: 0 0 0 2px #2a1c05, 8px 14px 0 rgba(0, 0, 0, 0.35); }
+body.skin-themed:not([class*=" g-"]) .tile .art { border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(42, 28, 5, 0.55); }
+body.skin-themed:not([class*=" g-"]) .tile .info { padding: 14px 8px 14px; }
+body.skin-themed:not([class*=" g-"]) .tile .name { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; color: #2a1c05; letter-spacing: -0.01em; }
+body.skin-themed:not([class*=" g-"]) .tile .tag { color: #5c4a26; }
+body.skin-themed:not([class*=" g-"]) .tile .chip { background: #e8d9ae; color: #5c4a26; border: 0; box-shadow: none; }
+body.skin-themed:not([class*=" g-"]) .tile .chip b { color: #2a1c05; }
+body.skin-themed:not([class*=" g-"]) .tile .play-pill { background: #2a1c05; color: #f6ecd0; }
+body.skin-themed:not([class*=" g-"]) .rejoin-card { background: rgba(255, 244, 214, 0.1); border: 2px solid #f2b84b; }
+body.skin-themed:not([class*=" g-"]) .btn-ghost { box-shadow: inset 0 0 0 2px rgba(255, 230, 170, 0.3); }
+body.skin-themed:not([class*=" g-"]) .link-btn { color: #d6cdac; }
+body.skin-themed:not([class*=" g-"]) .test-fab { background: #f6ecd0; color: #2a1c05; }

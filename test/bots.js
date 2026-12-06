@@ -66,7 +66,7 @@ async function playGame(gameId, seconds) {
     tv.emit('room:addBots', { count: 3 });
     await wait(200);
     check('normal rooms do not accept bots', tv.last['room:state'].players.length === 0);
-    check('default look is Clean', tv.last['room:state'].skin === 'clean');
+    check('default look is Themed', tv.last['room:state'].skin === 'themed');
     tv.close();
     const games = (await (await fetch(URL + '/api/games')).json()).games.map((g) => g.id);
     for (const g of games) {

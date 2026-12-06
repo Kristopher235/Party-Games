@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/games/wavelength.css">
 <script src="/socket.io/socket.io.js"></script>
 </head>
-<body class="skin-clean">
+<body class="skin-themed">
 
 <!-- HUB: the game list. On a laptop/TV in TV mode, or on a phone for phones only. -->
 <section id="view-hub" class="view">
@@ -32,7 +32,7 @@
         <button id="mode-phones">📱 Phones only</button>
       </div>
       <p id="mode-note" class="mode-note"></p>
-      <div class="hub-look"><span>Look</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="clean">Clean</button><button data-hubskin="themed">Themed</button><button data-hubskin="party">Party</button></div></div>
+      <div class="hub-look"><span>Look</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="themed">Themed</button><button data-hubskin="clean">Clean</button><button data-hubskin="party">Party</button></div></div>
       <div id="hub-name-wrap" class="hub-name hidden">
         <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
         <div id="hub-look" class="look-picker"></div>
@@ -42,6 +42,7 @@
     <div id="hub-tiles" class="tiles"></div>
     <div class="hub-foot">
       <a class="btn btn-ghost" href="/join">Joining a game? Enter a code</a>
+      <a class="link-btn" href="https://big-boss-slp4.onrender.com/join" target="_blank" rel="noopener">Joining a Big Boss game? Go to Luke's join page</a>
       <a class="link-btn" href="/test.html">🧪 Test mode: try any game solo with bots</a>
     </div>
   </div>
