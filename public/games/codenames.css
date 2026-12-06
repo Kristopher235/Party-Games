@@ -187,3 +187,14 @@
 .cn-nums.big { grid-template-columns: repeat(4, 1fr); }
 .cn-nums.big .cn-num { min-height: 64px; font-size: 28px; }
 .cn-clue.spoken .w { font-family: var(--font); font-size: calc(var(--u) * 2); font-weight: 900; letter-spacing: .14em; }
+/* one-screen phone layout */
+.cn-ph { padding-bottom: 10px; }
+.cn-ph.guessing { padding-bottom: 86px; }
+.cn-ph .cn-board { margin: 10px 0; }
+.cn-me { margin: 8px 0; padding: 6px; font-size: 13px; }
+.cn-score { padding: 8px 12px; } .cn-score b { font-size: 22px; }
+.cn-ph-banner { padding: 10px 14px; }
+.cn-clueform.spoken { margin-top: 4px; padding: 12px; }
+.cn-clueform.spoken .cn-say { font-size: 15px; margin: 0 0 8px; }
+.cn-nums.big { grid-template-columns: repeat(6, 1fr); margin: 0; gap: 6px; }
+.cn-nums.big .cn-num { min-height: 50px; font-size: 22px; }

@@ -148,7 +148,10 @@
     if (v.round !== peekRound) { peek = false; peekRound = v.round; }
     const me = v.me;
     let body = scoreStrip(v);
-    const showGrid = api.mode === 'phones' || (me && me.chameleon);
+    // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
+    const remote = api.mode === 'phones';
+    const showGrid = remote;
+    const turnsUntil = me && v.current ? v.order.indexOf(api.me.id) - v.order.indexOf(v.current) : -1;
     switch (v.phase) {
       case 'reveal':
         body += myCard(v, false);
@@ -163,13 +166,17 @@
           body += v.clueMode === 'spoken'
             ? '<div class="ch-turn"><div class="t">Your turn!</div><p>Say one word out loud that proves you know the secret word.</p><button class="btn btn-primary btn-big btn-block" data-act="clue">DONE</button></div>'
             : '<form class="ch-turn" data-act="clue"><div class="t">Your turn!</div><input class="input" id="ch-clue" name="text" data-keep maxlength="24" placeholder="Your clue" autocomplete="off" spellcheck="false"><button class="btn btn-primary btn-big btn-block" type="submit">SEND CLUE</button><p class="help">One word. Not too obvious, not too vague.</p></form>';
-        } else body += '<div class="ch-now">' + PG.avatar(v.players.find((p) => p.id === v.current) || {}) + '<span><b>' + esc(pname(v, v.current)) + '</b> ' + (v.clueMode === 'spoken' ? 'is talking' : 'is thinking') + '</span></div>';
-        body += clueList(v);
+        } else {
+          body += '<div class="ch-now">' + PG.avatar(v.players.find((p) => p.id === v.current) || {}) + '<span><b>' + esc(pname(v, v.current)) + '</b> ' + (v.clueMode === 'spoken' ? 'is giving a clue' : 'is thinking') + '</span></div>';
+          if (turnsUntil > 0) body += '<p class="help center">' + (turnsUntil === 1 ? 'You are next.' : 'Your turn in ' + turnsUntil + '.') + '</p>';
+          else if (me && me.clue) body += '<p class="help center">You already gave your clue.</p>';
+        }
+        if (remote || v.clueMode !== 'spoken') body += clueList(v);
         if (api.isHost) body += '<p class="center"><button class="link-btn" data-act="advance">' + (v.clueMode === 'spoken' ? 'Next player' : 'Skip this player') + '</button></p>';
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
       case 'discuss':
-        body += '<div class="ch-turn"><div class="t">Discuss!</div><p>Who gave a weird clue? Talk it out.</p></div>' + myCard(v, true) + clueList(v);
+        body += '<div class="ch-turn"><div class="t">Discuss!</div><p>Who gave a weird clue? Talk it out.</p></div>' + myCard(v, true) + (remote || v.clueMode !== 'spoken' ? clueList(v) : '');
         if (api.isHost) body += '<button class="btn btn-primary btn-block" data-act="advance">Vote now</button>';
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
@@ -179,9 +186,9 @@
         if (me) {
           body += '<div class="ch-vote">' + cands.map((p) => {
             const self = api.me && p.id === api.me.id;
-            const c = p.clue ? (p.clue.spoken ? 'said it out loud' : p.clue.skipped ? 'no clue' : esc(p.clue.text)) : '';
+            const c = p.clue && !p.clue.spoken ? (p.clue.skipped ? 'no clue' : esc(p.clue.text)) : '';
             return '<button class="ch-vote-btn' + (me.vote === p.id ? ' on' : '') + '"' + (self ? ' disabled' : ' data-act="vote" data-target="' + p.id + '"') + '>' + PG.avatar(p) +
-              '<span class="n">' + esc(p.name) + (self ? ' (you)' : '') + '</span><span class="c">' + c + '</span></button>';
+              '<span class="nc"><span class="n">' + esc(p.name) + (self ? ' (you)' : '') + '</span>' + (c ? '<span class="c">' + c + '</span>' : '') + '</span></button>';
           }).join('') + '</div>';
           if (me.vote) body += '<p class="help center">You can change your vote until everyone has voted.</p>';
         }

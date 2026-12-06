@@ -132,11 +132,11 @@
   function clueForm(v) {
     const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
     if (v.spokenClues) {
-      return '<div class="cn-clueform"><div class="cn-banner-small" style="margin-bottom:6px">YOUR TURN</div>' +
-        '<div class="cn-say">Say your one-word clue out loud.<br>Then tap how many words it is for.</div>' +
+      return '<div class="cn-clueform spoken">' +
+        '<div class="cn-say">Say your clue out loud, then tap the number</div>' +
         '<div class="cn-nums big">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button class="cn-num" data-act="clue" data-number="' + n + '">' + n + '</button>').join('') +
         '<button class="cn-num" data-act="clue" data-number="0">0</button><button class="cn-num" data-act="clue" data-number="inf">∞</button></div>' +
-        '<p class="help">0 or ∞ means your team can keep guessing.</p></div>';
+        '</div>';
     }
     if (pickedNumber !== 'inf' && !nums.includes(pickedNumber)) pickedNumber = 1;
     return '<form class="cn-clueform" data-act="clue">' +
@@ -173,10 +173,11 @@
         (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else {
       body += phoneBanner(v);
-      if (v.me && v.me.canClue) body += clueForm(v);
+      if (v.me && v.me.canClue && !v.spokenClues) body += clueForm(v);
     }
     body += board(v, { flip, tap, mark: v.me ? v.me.mark : null });
-    if (v.me && v.me.role === 'spymaster' && v.phase !== 'over') body += '<p class="help center">You see the secret key. Do not show your phone!</p>';
+    if (v.me && v.me.canClue && v.spokenClues && v.phase !== 'over') body += clueForm(v);
+    if (v.me && v.me.role === 'spymaster' && v.phase !== 'over' && !v.me.canClue) body += '<p class="help center">You see the secret key. Keep your phone hidden.</p>';
     body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
     if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';
     body += guessBar(v);

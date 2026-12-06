@@ -5,7 +5,23 @@ const { shuffle } = require('./_util');
 
 // Every player-facing name lives here. Rename the game by editing this object only.
 // The client never hardcodes these: they are sent in every view as `theme`.
-const THEME = {
+// Every player-facing name lives here. The "Name and words" setting picks one; the client reads view.theme.
+// Add a theme by copying one of these blocks.
+const THEMES = {
+  hitler: {
+  name: 'Secret Hitler', emoji: '🦅', tagline: 'Pass laws. Trust no one. Find Hitler.',
+  liberal: { team: 'Liberals', member: 'Liberal', party: 'Liberal party', policy: 'Liberal policy', policies: 'Liberal policies', color: '#2f63b8' },
+  fascist: { team: 'Fascists', member: 'Fascist', party: 'Fascist party', policy: 'Fascist policy', policies: 'Fascist policies', color: '#c8372d' },
+  leader: 'Hitler', Leader: 'Hitler', leaderName: 'Hitler',
+  president: 'President', chancellor: 'Chancellor', ja: 'Ja!', nein: 'Nein!', government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The President sees one player's party card." },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The President secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The President picks the next President.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
+  }
+},
+  dictator: {
   name: 'Secret Dictator',
   emoji: '🗳️',
   tagline: 'Pass laws. Trust no one. Find the Dictator.',
@@ -20,12 +36,41 @@ const THEME = {
   nein: 'Nein!',
   government: 'government',
   powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: 'The President sees one player\'s party card.' },
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The President sees one player's party card." },
     peek: { name: 'Policy peek', short: 'Peek', desc: 'The President secretly looks at the top 3 policies.' },
     special: { name: 'Special election', short: 'Special election', desc: 'The President picks the next President.' },
     execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
   }
+},
+  mob: {
+  name: 'Secret Mob Boss', emoji: '🎩', tagline: 'Clean up the city. Or own it. Find the Godfather.',
+  liberal: { team: 'Cops', member: 'Cop', party: 'the Police', policy: 'Crackdown', policies: 'Crackdowns', color: '#2f63b8' },
+  fascist: { team: 'Mobsters', member: 'Mobster', party: 'the Mob', policy: 'Racket', policies: 'Rackets', color: '#c8372d' },
+  leader: 'the Godfather', Leader: 'The Godfather', leaderName: 'Godfather',
+  president: 'Mayor', chancellor: 'Police Chief', ja: 'Yeah!', nein: 'Nah!', government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Mayor sees one player's party card." },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Mayor secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The Mayor picks the next Mayor.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The Mayor removes a player from the game.' }
+  }
+},
+  lizard: {
+  name: 'Secret Lizard King', emoji: '🦎', tagline: 'Some of you are not human. One of you is their king.',
+  liberal: { team: 'Humans', member: 'Human', party: 'Team Human', policy: 'Human law', policies: 'Human laws', color: '#2f63b8' },
+  fascist: { team: 'Lizards', member: 'Lizard', party: 'the Lizard People', policy: 'Lizard law', policies: 'Lizard laws', color: '#c8372d' },
+  leader: 'the Lizard King', Leader: 'The Lizard King', leaderName: 'Lizard King',
+  president: 'Captain', chancellor: 'First Mate', ja: 'Aye!', nein: 'Nay!', government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Captain sees one player's party card." },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Captain secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The Captain picks the next Captain.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The Captain removes a player from the game.' }
+  }
+}
 };
+const THEME = THEMES.hitler; // names used in the lobby (how-to text, setting labels)
+const TT = (state) => THEMES[state && state.theme] || THEME;
 
 const meta = {
   id: 'secret',
@@ -46,6 +91,10 @@ const meta = {
 };
 
 const settings = [
+  { key: 'theme', label: 'Name and words', type: 'select', default: 'hitler', options: [
+    { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' }, { value: 'dictator', label: 'Secret Dictator' },
+    { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' }
+  ], help: 'Same rules, different names on every screen.' },
   { key: 'showVotes', label: 'Show who voted how', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
   { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, type: 'select', default: 'auto', options: [
@@ -109,10 +158,11 @@ function setup(ctx) {
   const s = ctx.settings;
   const players = ctx.players.slice(0, meta.max);
   const n = players.length;
-  if (n < meta.min) ctx.fail(THEME.name + ' needs at least ' + meta.min + ' players.');
+  if (n < meta.min) ctx.fail(meta.name + ' needs at least ' + meta.min + ' players.');
   const [libs, fas] = ROLE_COUNTS[n];
   const pile = shuffle([].concat(Array(libs).fill('liberal'), Array(fas).fill('fascist'), ['dictator']));
   const state = {
+    theme: THEMES[s.theme] ? s.theme : 'hitler',
     phase: 'roles',            // roles -> nominate -> (discuss) -> vote -> pause -> legPres -> legChan -> (veto) -> pause -> (power) -> nominate ... -> over
     step: 1,                   // bumps on every phase change (the client uses it to replay animations once)
     n,
@@ -234,7 +284,7 @@ function startRounds(state, ctx) {
   if (!state.alive[state.president]) { state.presIdx = nextAliveIdx(state, state.presIdx); state.president = state.seats[state.presIdx]; }
   clearRound(state);
   setPhase(state, 'nominate');
-  state.log.push(nameOf(state, state.president) + ' is the first ' + THEME.president + '.');
+  state.log.push(nameOf(state, state.president) + ' is the first ' + TT(state).president + '.');
 }
 function nextRound(state, ctx, specialPid) {
   clearRound(state);
@@ -274,7 +324,7 @@ function afterVote(state, ctx) {
     state.lastPres = v.president;
     state.lastChan = v.chancellor;
     if (state.fas >= state.zone && state.roles[v.chancellor] === 'dictator') {
-      finish(state, ctx, 'fascist', THEME.Leader + ' (' + nameOf(state, v.chancellor) + ') was elected ' + THEME.chancellor + '.', 'elected');
+      finish(state, ctx, 'fascist', TT(state).Leader + ' (' + nameOf(state, v.chancellor) + ') was elected ' + TT(state).chancellor + '.', 'elected');
       return;
     }
     reshuffleIfNeeded(state);
@@ -305,12 +355,12 @@ function enactPolicy(state, ctx, card, chaos) {
   reshuffleIfNeeded(state);
   state.presHand = null;
   state.chanHand = null;
-  state.log.push((card === 'liberal' ? THEME.liberal.policy : THEME.fascist.policy) + ' enacted' + (chaos ? ' by chaos.' : '.'));
+  state.log.push((card === 'liberal' ? TT(state).liberal.policy : TT(state).fascist.policy) + ' enacted' + (chaos ? ' by chaos.' : '.'));
   startPause(state, ctx, 'enact', { policy: card, chaos: !!chaos }, 'afterEnact');
 }
 function afterEnact(state, ctx, card, chaos) {
-  if (state.lib >= LIB_GOAL) { finish(state, ctx, 'liberal', 'Five ' + THEME.liberal.policies + ' were enacted.', 'policies'); return; }
-  if (state.fas >= FAS_GOAL) { finish(state, ctx, 'fascist', 'Six ' + THEME.fascist.policies + ' were enacted.', 'policies'); return; }
+  if (state.lib >= LIB_GOAL) { finish(state, ctx, 'liberal', 'Five ' + TT(state).liberal.policies + ' were enacted.', 'policies'); return; }
+  if (state.fas >= FAS_GOAL) { finish(state, ctx, 'fascist', 'Six ' + TT(state).fascist.policies + ' were enacted.', 'policies'); return; }
   const power = !chaos && card === 'fascist' && state.alive[state.president] ? state.track[state.fas - 1] : null;
   if (power) { startPower(state, ctx, power); return; }
   nextRound(state, ctx);
@@ -319,7 +369,7 @@ function startPower(state, ctx, type) {
   state.power = { type, target: null, result: null };
   if (type === 'peek') { reshuffleIfNeeded(state); state.peek = state.deck.slice(0, 3); }
   setPhase(state, 'power');
-  state.log.push(THEME.president + ' ' + nameOf(state, state.president) + ' gets a power: ' + THEME.powers[type].name + '.');
+  state.log.push(TT(state).president + ' ' + nameOf(state, state.president) + ' gets a power: ' + TT(state).powers[type].name + '.');
 }
 function powerTargets(state) {
   if (state.phase !== 'power' || !state.power || state.power.target) return [];
@@ -342,7 +392,7 @@ function finish(state, ctx, winner, reason, how) {
   state.presHand = null;
   state.chanHand = null;
   setPhase(state, 'over');
-  state.log.push((winner === 'liberal' ? THEME.liberal.team : THEME.fascist.team) + ' win! ' + reason);
+  state.log.push((winner === 'liberal' ? TT(state).liberal.team : TT(state).fascist.team) + ' win! ' + reason);
   ctx.win(state.seats.filter((pid) => partyOf(state.roles[pid]) === winner));
 }
 // Kill a player (execution or leaving). Returns true if the game ended.
@@ -370,9 +420,9 @@ const actions = {
   },
   nominate(state, actor, { target }, ctx) {
     if (state.phase !== 'nominate' || actor.id !== state.president) return;
-    if (!eligibleChancellors(state).includes(target)) ctx.fail('That player can not be ' + THEME.chancellor + ' this round.');
+    if (!eligibleChancellors(state).includes(target)) ctx.fail('That player can not be ' + TT(state).chancellor + ' this round.');
     state.chancellor = target;
-    state.log.push(nameOf(state, state.president) + ' nominated ' + nameOf(state, target) + ' for ' + THEME.chancellor + '.');
+    state.log.push(nameOf(state, state.president) + ' nominated ' + nameOf(state, target) + ' for ' + TT(state).chancellor + '.');
     if (state.discussSecs > 0) {
       setPhase(state, 'discuss');
       state.timerEnds = Date.now() + state.discussSecs * 1000;
@@ -416,8 +466,8 @@ const actions = {
   proposeVeto(state, actor, msg, ctx) {
     if (state.phase !== 'legChan' || actor.id !== state.chancellor) return;
     if (!state.vetoOn || state.fas < 5) ctx.fail('Veto is not unlocked yet.');
-    if (state.vetoRefused) ctx.fail('The ' + THEME.president + ' already refused the veto.');
-    state.log.push(THEME.chancellor + ' ' + nameOf(state, state.chancellor) + ' proposed a veto.');
+    if (state.vetoRefused) ctx.fail('The ' + TT(state).president + ' already refused the veto.');
+    state.log.push(TT(state).chancellor + ' ' + nameOf(state, state.chancellor) + ' proposed a veto.');
     setPhase(state, 'veto');
   },
   vetoReply(state, actor, { accept }, ctx) {
@@ -425,7 +475,7 @@ const actions = {
     const yes = accept === true || accept === 1 || accept === 'true' || accept === 'yes';
     if (!yes) {
       state.vetoRefused = true;
-      state.log.push(THEME.president + ' ' + nameOf(state, state.president) + ' refused the veto.');
+      state.log.push(TT(state).president + ' ' + nameOf(state, state.president) + ' refused the veto.');
       setPhase(state, 'legChan');
       return;
     }
@@ -459,13 +509,13 @@ const actions = {
     switch (state.phase) {
       case 'roles': startRounds(state, ctx); break;
       case 'nominate':
-        state.log.push(pres + ' was skipped as ' + THEME.president + '.');
+        state.log.push(pres + ' was skipped as ' + TT(state).president + '.');
         nextRound(state, ctx);
         break;
       case 'discuss': openVote(state, ctx); break;
       case 'vote':
         aliveIds(state).forEach((pid) => { if (state.votes[pid] === undefined) state.votes[pid] = false; });
-        state.log.push('Missing votes were counted as ' + THEME.nein);
+        state.log.push('Missing votes were counted as ' + TT(state).nein);
         resolveVote(state, ctx);
         break;
       case 'legPres': actions.discard(state, { id: state.president }, { index: Math.floor(Math.random() * 3) }, ctx); break;
@@ -501,7 +551,7 @@ function usePower(state, actor, target, type, ctx) {
     return;
   }
   if (type === 'special') {
-    state.log.push(pres + ' chose ' + nameOf(state, target) + ' as the next ' + THEME.president + '.');
+    state.log.push(pres + ' chose ' + nameOf(state, target) + ' as the next ' + TT(state).president + '.');
     nextRound(state, ctx, target);
     return;
   }
@@ -509,7 +559,7 @@ function usePower(state, actor, target, type, ctx) {
     const wasLeader = killPlayer(state, ctx, target);
     state.log.push(pres + ' executed ' + nameOf(state, target) + '.');
     if (wasLeader) {
-      startPause(state, ctx, 'execute', { target, leader: true, winner: 'liberal', reason: THEME.Leader + ' (' + nameOf(state, target) + ') was executed.', how: 'executed' }, 'win');
+      startPause(state, ctx, 'execute', { target, leader: true, winner: 'liberal', reason: TT(state).Leader + ' (' + nameOf(state, target) + ') was executed.', how: 'executed' }, 'win');
     } else {
       startPause(state, ctx, 'execute', { target, leader: false, party: state.revealDead ? partyOf(state.roles[target]) : null }, 'next');
     }
@@ -529,7 +579,7 @@ function playerLeft(state, pid, ctx) {
   const leader = killPlayer(state, ctx, pid);
   state.log.push(nameOf(state, pid) + ' left the game and is out.');
   if (leader) {
-    finish(state, ctx, 'liberal', THEME.Leader + ' (' + nameOf(state, pid) + ') left the game.', 'left');
+    finish(state, ctx, 'liberal', TT(state).Leader + ' (' + nameOf(state, pid) + ') left the game.', 'left');
     return;
   }
   const ph = state.phase;
@@ -602,7 +652,7 @@ function view(state, viewer, ctx) {
   } : null;
 
   const v = {
-    theme: THEME,
+    theme: TT(state),
     phase: state.phase,
     step: state.step,
     n: state.n,

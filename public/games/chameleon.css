@@ -140,3 +140,12 @@
 .ch-step.out.caught { background: linear-gradient(135deg, #ff5a6e, #b3243a); }
 .ch-step.out small { display: block; font-family: var(--font); font-size: calc(var(--u) * 1.4); font-weight: 700; opacity: .92; margin-top: calc(var(--u) * .2); }
 .ch-plus { background: #2fd27a; color: #052414; padding: 0 .45em; border-radius: 999px; }
+.ch-peek { min-height: 180px; } .ch-peek.compact { min-height: 96px; }
+.ch-turn { margin: 10px 0; padding: 14px; }
+.ch-vote-btn { padding: 10px 12px; }
+.ch-vote { grid-template-columns: 1fr 1fr; }
+.ch-vote-btn { padding: 10px; gap: 8px; min-height: 60px; }
+.ch-vote-btn .avatar { width: 34px; height: 34px; font-size: 13px; }
+.ch-vote-btn .nc { display: flex; flex-direction: column; min-width: 0; }
+.ch-vote-btn .n { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-vote-btn .c { margin: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
