@@ -1,0 +1,320 @@
+// Codenames: two teams, a grid of words, spymasters give one-word clues.
+const { shuffle, parseWords } = require('./_util');
+const WORDS = require('./data/codenames-words');
+
+const meta = {
+  id: 'codenames',
+  name: 'Codenames',
+  emoji: '🕵️',
+  tagline: 'One-word clues. Secret agents. Do not touch the assassin.',
+  desc: 'Two teams race to find their agents on a grid of words. Spymasters give one-word clues, teammates guess.',
+  min: 4,
+  max: 16,
+  color: '#e8443a',
+  howTo: [
+    'Split into Red and Blue. Each team has one Spymaster.',
+    'Spymasters see which words belong to which team.',
+    'Give a one-word clue and a number. Your team taps the words.',
+    'Find all your agents first. Hit the assassin and you lose.'
+  ]
+};
+
+const settings = [
+  { key: 'pack', label: 'Word pack', type: 'select', default: 'classic', options: [
+    { value: 'classic', label: 'Classic' }, { value: 'easy', label: 'Easy (family)' },
+    { value: 'pop', label: 'Pop culture + Classic' }, { value: 'custom', label: 'Only my words' }
+  ] },
+  { key: 'customWords', label: 'Your words', type: 'words', default: '', maxLength: 4000,
+    help: 'Comma or new line between words. Mixed into the pack, or used alone with "Only my words".' },
+  { key: 'size', label: 'Board', type: 'select', default: 25, options: [
+    { value: 25, label: '5 x 5 (standard)' }, { value: 16, label: '4 x 4 (quick)' }
+  ] },
+  { key: 'assassins', label: 'Assassins', type: 'select', default: 1, options: [
+    { value: 0, label: 'None' }, { value: 1, label: '1 (standard)' }, { value: 2, label: '2' }, { value: 3, label: '3' }
+  ] },
+  { key: 'guessLimit', label: 'Guesses per clue', type: 'select', default: 'plus1', options: [
+    { value: 'plus1', label: 'Number + 1 (standard)' }, { value: 'exact', label: 'Exactly the number' }, { value: 'unlimited', label: 'Unlimited' }
+  ] },
+  { key: 'timer', label: 'Turn timer', type: 'select', default: 0, options: [
+    { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' },
+    { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
+  ] }
+];
+
+const TEAMS = ['red', 'blue'];
+const other = (t) => (t === 'red' ? 'blue' : 'red');
+const TEAM_NAME = { red: 'Red', blue: 'Blue' };
+
+function buildBoard(s) {
+  const custom = parseWords(s.customWords, { maxLen: 18 });
+  let pool;
+  if (s.pack === 'custom') pool = custom;
+  else if (s.pack === 'pop') pool = WORDS.pop.concat(WORDS.classic, custom);
+  else pool = (WORDS[s.pack] || WORDS.classic).concat(custom);
+  pool = [...new Set(pool)];
+  const size = Number(s.size) === 16 ? 16 : 25;
+  if (pool.length < size) {
+    // Not enough custom words: top up from Classic so the game can still start.
+    pool = [...new Set(pool.concat(shuffle(WORDS.classic)))];
+  }
+  const startTeam = Math.random() < 0.5 ? 'red' : 'blue';
+  const first = size === 25 ? 9 : 6;
+  const second = first - 1;
+  const assassins = Math.min(3, Math.max(0, Number(s.assassins) || 0));
+  const neutral = size - first - second - assassins;
+  const colors = shuffle([
+    ...Array(first).fill(startTeam), ...Array(second).fill(other(startTeam)),
+    ...Array(neutral).fill('neutral'), ...Array(assassins).fill('assassin')
+  ]);
+  const words = shuffle(pool).slice(0, size);
+  return { startTeam, board: words.map((word, i) => ({ word, color: colors[i], revealed: false, by: null })) };
+}
+
+function setup(ctx) {
+  const { startTeam, board } = buildBoard(ctx.settings);
+  const state = {
+    phase: 'teams',           // teams -> clue -> guess -> ... -> over
+    board, startTeam, turn: startTeam,
+    size: board.length,
+    seats: {},                // pid -> { team, role: 'spymaster' | 'operative' }
+    names: {}, colors: {},
+    clue: null, guessesLeft: null, guessesMade: 0,
+    marks: {},                // pid -> card index they are pointing at
+    history: [],              // { team, word, number, guesses: [{ word, color }] }
+    winner: null, winReason: '',
+    timerEnds: null, log: []
+  };
+  ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; });
+  randomizeTeams(state, ctx.players.map((p) => p.id));
+  return state;
+}
+
+function randomizeTeams(state, ids) {
+  const order = shuffle(ids);
+  state.seats = {};
+  order.forEach((pid, i) => { state.seats[pid] = { team: TEAMS[i % 2], role: 'operative' }; });
+  TEAMS.forEach((t) => {
+    const first = order.find((pid) => state.seats[pid].team === t);
+    if (first) state.seats[first].role = 'spymaster';
+  });
+}
+
+function members(state, team, role) {
+  return Object.keys(state.seats).filter((pid) => state.seats[pid].team === team && (!role || state.seats[pid].role === role));
+}
+function remaining(state, team) {
+  return state.board.filter((c) => c.color === team && !c.revealed).length;
+}
+function teamReady(state, team) {
+  return members(state, team, 'spymaster').length === 1 && members(state, team, 'operative').length >= 1;
+}
+
+function startTimer(state, ctx) {
+  const secs = Number(ctx.settings.timer) || 0;
+  ctx.clearTimer('turn');
+  if (!secs || state.phase === 'over' || state.phase === 'teams') { state.timerEnds = null; return; }
+  state.timerEnds = Date.now() + secs * 1000;
+  ctx.setTimer('turn', secs * 1000, (st) => {
+    if (st.phase === 'clue' || st.phase === 'guess') {
+      st.log.push(TEAM_NAME[st.turn] + ' ran out of time.');
+      endTurn(st, ctx);
+    }
+  });
+}
+
+function endTurn(state, ctx) {
+  state.turn = other(state.turn);
+  state.phase = 'clue';
+  state.clue = null;
+  state.guessesLeft = null;
+  state.guessesMade = 0;
+  state.marks = {};
+  startTimer(state, ctx);
+}
+
+function finish(state, ctx, winner, reason) {
+  state.phase = 'over';
+  state.winner = winner;
+  state.winReason = reason;
+  state.marks = {};
+  state.timerEnds = null;
+  ctx.clearTimer('turn');
+  ctx.win(members(state, winner));
+}
+
+const actions = {
+  // ---- team setup (before the board is shown) ----
+  setTeam(state, actor, { team }, ctx) {
+    if (state.phase !== 'teams' || !TEAMS.includes(team) || actor.isScreen) return;
+    const seat = state.seats[actor.id] || { role: 'operative' };
+    seat.team = team;
+    // Moving to a team that already has a spymaster makes you an operative.
+    if (seat.role === 'spymaster' && members(state, team, 'spymaster').some((pid) => pid !== actor.id)) seat.role = 'operative';
+    state.seats[actor.id] = seat;
+  },
+  setRole(state, actor, { role }, ctx) {
+    if (state.phase !== 'teams' || actor.isScreen || !state.seats[actor.id]) return;
+    if (role !== 'spymaster' && role !== 'operative') return;
+    const seat = state.seats[actor.id];
+    if (role === 'spymaster') {
+      // Swap: the current spymaster becomes an operative.
+      members(state, seat.team, 'spymaster').forEach((pid) => { state.seats[pid].role = 'operative'; });
+    }
+    seat.role = role;
+  },
+  shuffleTeams(state, actor, msg, ctx) {
+    if (state.phase !== 'teams' || !actor.isController) return;
+    randomizeTeams(state, Object.keys(state.seats));
+  },
+  begin(state, actor, msg, ctx) {
+    if (state.phase !== 'teams' || !actor.isController) return;
+    const problems = TEAMS.filter((t) => !teamReady(state, t));
+    if (problems.length) ctx.fail('Each team needs one Spymaster and at least one guesser.');
+    state.phase = 'clue';
+    state.turn = state.startTeam;
+    state.log.push(TEAM_NAME[state.startTeam] + ' goes first.');
+    startTimer(state, ctx);
+  },
+
+  // ---- spymaster ----
+  clue(state, actor, { word, number }, ctx) {
+    const seat = state.seats[actor.id];
+    if (state.phase !== 'clue' || !seat || seat.team !== state.turn || seat.role !== 'spymaster') return;
+    const w = String(word || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!w) ctx.fail('Type a clue.');
+    if (!/^[A-Z][A-Z'-]*$/.test(w)) ctx.fail('One word only. Letters, hyphens and apostrophes.');
+    if (w.length > 20) ctx.fail('That clue is too long.');
+    if (state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w)))) ctx.fail('Your clue can not be a word on the board.');
+    const unlimited = number === 'inf' || number === '∞' || number === 0 || number === '0';
+    const n = unlimited ? 0 : Math.max(1, Math.min(9, parseInt(number, 10) || 1));
+    const limit = ctx.settings.guessLimit;
+    state.clue = { word: w, number: unlimited ? '∞' : n, team: state.turn, by: actor.id };
+    state.guessesLeft = unlimited || limit === 'unlimited' ? null : (limit === 'exact' ? n : n + 1);
+    state.guessesMade = 0;
+    state.phase = 'guess';
+    state.history.push({ team: state.turn, word: w, number: state.clue.number, guesses: [] });
+    startTimer(state, ctx);
+  },
+
+  // ---- operatives ----
+  mark(state, actor, { index }, ctx) {
+    const seat = state.seats[actor.id];
+    if (state.phase !== 'guess' || !seat || seat.team !== state.turn || !canGuess(state, actor.id)) return;
+    const card = state.board[index];
+    if (!card || card.revealed) return;
+    if (state.marks[actor.id] === index) delete state.marks[actor.id];
+    else state.marks[actor.id] = index;
+  },
+  reveal(state, actor, { index }, ctx) {
+    if (state.phase !== 'guess' || !canGuess(state, actor.id)) return;
+    const card = state.board[index];
+    if (!card || card.revealed) return;
+    const team = state.turn;
+    card.revealed = true;
+    card.by = actor.id;
+    Object.keys(state.marks).forEach((pid) => { if (state.marks[pid] === index) delete state.marks[pid]; });
+    state.guessesMade += 1;
+    const entry = state.history[state.history.length - 1];
+    if (entry) entry.guesses.push({ word: card.word, color: card.color });
+
+    if (card.color === 'assassin') {
+      finish(state, ctx, other(team), TEAM_NAME[team] + ' found the assassin. ' + TEAM_NAME[other(team)] + ' wins!');
+      return;
+    }
+    if (remaining(state, 'red') === 0) { finish(state, ctx, 'red', 'Red found all their agents!'); return; }
+    if (remaining(state, 'blue') === 0) { finish(state, ctx, 'blue', 'Blue found all their agents!'); return; }
+    if (card.color !== team) { endTurn(state, ctx); return; }
+    if (state.guessesLeft !== null) {
+      state.guessesLeft -= 1;
+      if (state.guessesLeft <= 0) endTurn(state, ctx);
+    }
+  },
+  pass(state, actor, msg, ctx) {
+    if (state.phase !== 'guess' || !canGuess(state, actor.id)) return;
+    if (state.guessesMade < 1) ctx.fail('Make at least one guess before ending your turn.');
+    endTurn(state, ctx);
+  },
+  // Host or TV can skip a stuck turn (someone went to get snacks).
+  skipTurn(state, actor, msg, ctx) {
+    if (!actor.isController || (state.phase !== 'clue' && state.phase !== 'guess')) return;
+    state.log.push(TEAM_NAME[state.turn] + ' turn was skipped.');
+    endTurn(state, ctx);
+  }
+};
+
+// Operatives of the team whose turn it is. If a team has no operatives left, the spymaster guesses.
+function canGuess(state, pid) {
+  const seat = state.seats[pid];
+  if (!seat || seat.team !== state.turn) return false;
+  if (seat.role === 'operative') return true;
+  return members(state, seat.team, 'operative').length === 0;
+}
+
+function playerJoined(state, p, ctx) {
+  state.names[p.id] = p.name;
+  state.colors[p.id] = p.color;
+  const red = members(state, 'red').length, blue = members(state, 'blue').length;
+  state.seats[p.id] = { team: red <= blue ? 'red' : 'blue', role: 'operative' };
+}
+
+function playerLeft(state, pid, ctx) {
+  const seat = state.seats[pid];
+  delete state.seats[pid];
+  delete state.marks[pid];
+  if (!seat || state.phase === 'teams' || state.phase === 'over') return;
+  const team = seat.team;
+  if (members(state, team).length === 0) {
+    finish(state, ctx, other(team), 'Everyone on ' + TEAM_NAME[team] + ' left. ' + TEAM_NAME[other(team)] + ' wins!');
+    return;
+  }
+  if (seat.role === 'spymaster') {
+    const next = members(state, team, 'operative')[0];
+    state.seats[next].role = 'spymaster';
+    state.log.push((state.names[next] || 'Someone') + ' is the new ' + TEAM_NAME[team] + ' Spymaster.');
+  }
+}
+
+function view(state, viewer, ctx) {
+  const seat = state.seats[viewer.id] || null;
+  const isSpy = !!seat && seat.role === 'spymaster' && state.phase !== 'teams';
+  const showKey = isSpy || state.phase === 'over';
+  const roster = {};
+  TEAMS.forEach((t) => {
+    roster[t] = members(state, t).map((pid) => {
+      const p = ctx.players.find((x) => x.id === pid);
+      return { id: pid, name: state.names[pid], color: state.colors[pid], role: state.seats[pid].role, connected: p ? p.connected : false };
+    }).sort((a, b) => (a.role === 'spymaster' ? -1 : 0) - (b.role === 'spymaster' ? -1 : 0));
+  });
+  return {
+    phase: state.phase,
+    size: state.size,
+    board: state.board.map((c, i) => ({
+      word: c.word,
+      revealed: c.revealed,
+      color: c.revealed || showKey ? c.color : null,
+      marks: Object.keys(state.marks).filter((pid) => state.marks[pid] === i).map((pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] }))
+    })),
+    startTeam: state.startTeam,
+    turn: state.turn,
+    clue: state.clue,
+    guessesLeft: state.guessesLeft,
+    guessesMade: state.guessesMade,
+    left: { red: remaining(state, 'red'), blue: remaining(state, 'blue') },
+    roster,
+    ready: { red: teamReady(state, 'red'), blue: teamReady(state, 'blue') },
+    history: state.history,
+    winner: state.winner,
+    winReason: state.winReason,
+    timerEnds: state.timerEnds,
+    now: Date.now(),
+    log: state.log.slice(-4),
+    me: seat ? {
+      team: seat.team, role: seat.role,
+      canClue: state.phase === 'clue' && seat.team === state.turn && seat.role === 'spymaster',
+      canGuess: state.phase === 'guess' && canGuess(state, viewer.id),
+      mark: state.marks[viewer.id] !== undefined ? state.marks[viewer.id] : null
+    } : null
+  };
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };

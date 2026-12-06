@@ -110,7 +110,7 @@ function waitForCode(f, id, tries = 60) {
   return new Promise((resolve, reject) => {
     const t = setInterval(() => {
       try {
-        const txt = f.contentDocument.getElementById(id).textContent.trim();
+        const txt = (f.contentWindow.__pg && f.contentWindow.__pg.code) || '';
         if (/^[A-Z]{4}$/.test(txt)) { clearInterval(t); resolve(txt); }
       } catch (e) {}
       if (--tries <= 0) { clearInterval(t); reject(new Error('No room code appeared. Is the server running?')); }
@@ -153,14 +153,19 @@ function clickIn(frame, sels) {
   } catch (e) { setStatus(e.message); }
   return false;
 }
-function controllerFrame() { return frames[0]; } // TV screen, or P1 in phones-only
+// The TV screen (or P1 in phones-only) is the controller. Send room commands through its socket.
+function controllerSocket() { try { return frames[0].f.contentWindow.__pgSocket; } catch (e) { return null; } }
+function controllerRoom() { try { return frames[0].f.contentWindow.__pg.room; } catch (e) { return null; } }
 $('begin').onclick = () => {
-  const ok = tv ? clickIn(frames[0], ['#tv-start']) : clickIn(frames[0], ['#btn-start']);
-  setStatus(ok ? 'Game started.' : 'Start is not ready yet (needs more players?).');
+  const sock = controllerSocket(), room = controllerRoom();
+  if (!sock || !room) { setStatus('Not ready yet.'); return; }
+  sock.emit(room.phase === 'playing' ? 'room:restart' : 'room:start');
+  setStatus(room.phase === 'playing' ? 'Restarted the game.' : 'Game started (if there are enough players).');
 };
 $('lobby').onclick = () => {
-  const ok = clickIn(controllerFrame(), ['#btn-end-game', '#btn-end-game-ch', '#btn-end-game-co']);
-  setStatus(ok ? 'Sent everyone back to the lobby.' : 'No Back to Lobby button on screen right now.');
+  const sock = controllerSocket();
+  if (sock) sock.emit('room:lobby');
+  setStatus('Sent everyone back to the lobby.');
 };
 </script>
 </body>

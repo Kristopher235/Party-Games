@@ -2,259 +2,135 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1f">
 <title>Party Games</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/games/codenames.css">
+<link rel="stylesheet" href="/games/chameleon.css">
+<link rel="stylesheet" href="/games/colonists.css">
 <script src="/socket.io/socket.io.js"></script>
 </head>
 <body>
-<div class="app">
 
-  <!-- HUB: the game list. Open this on the TV / laptop, or on a phone for phones-only. -->
-  <section id="view-hub" class="view active">
-    <div class="logo">PARTY<br>GAMES</div>
-    <p class="tagline">Pick a game. Everyone joins from their phone.</p>
-    <div class="mode-row">
-      <button id="mode-tv" class="mode-btn on">TV mode</button>
-      <button id="mode-phones" class="mode-btn">Phones only</button>
+<!-- HUB: the game list. On a laptop/TV in TV mode, or on a phone for phones only. -->
+<section id="view-hub" class="view">
+  <div class="hub">
+    <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
+    <p class="hub-tag">Pick a game. Everyone plays from their phone.</p>
+    <div id="hub-rejoin"></div>
+    <div class="hub-controls">
+      <div class="seg" role="tablist">
+        <button id="mode-tv" class="on">📺 TV mode</button>
+        <button id="mode-phones">📱 Phones only</button>
+      </div>
+      <p id="mode-note" class="mode-note"></p>
+      <div id="hub-name-wrap" class="hub-name hidden">
+        <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
+      </div>
+      <p id="hub-error" class="error"></p>
     </div>
-    <p id="mode-note" class="muted small center"></p>
-    <div id="hub-name-wrap" class="hidden">
-      <input id="hub-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+    <div id="hub-tiles" class="tiles"></div>
+    <div class="hub-foot">
+      <a class="btn btn-ghost" href="/join">Joining a game? Enter a code</a>
     </div>
-    <div id="hub-grid" class="game-grid"></div>
-    <p id="hub-error" class="error"></p>
-    <div id="rejoin" class="rejoin hidden">
-      <button id="btn-rejoin" class="btn btn-secondary"><span id="rejoin-text"></span></button>
-      <p id="rejoin-error" class="error"></p>
-    </div>
-    <p class="center"><a class="link" href="/join">Joining a game? Tap here</a></p>
-  </section>
+  </div>
+</section>
 
-  <!-- JOIN: phones land here from the QR code. -->
-  <section id="view-join" class="view">
-    <div class="logo small-logo">PARTY<br>GAMES</div>
-    <p class="tagline">Join the game</p>
-    <input id="join-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
-    <input id="join-code" type="text" maxlength="4" placeholder="ROOM CODE" autocomplete="off" style="text-transform:uppercase">
-    <button id="btn-join" class="btn btn-primary btn-big">JOIN</button>
-    <p id="join-error" class="error"></p>
-    <p class="center"><a class="link" href="/">Start a game instead</a></p>
-  </section>
+<!-- JOIN: phones land here from the QR code. -->
+<section id="view-join" class="view">
+  <div class="join">
+    <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
+    <div class="stack">
+      <label class="field"><span>Room code</span>
+        <input id="join-code" class="input code" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <label class="field"><span>Your name</span>
+        <input id="join-name" class="input" type="text" maxlength="16" placeholder="Name" autocomplete="nickname" enterkeyhint="go">
+      </label>
+      <button id="btn-join" class="btn btn-primary btn-big btn-block">PLAY</button>
+      <p id="join-error" class="error"></p>
+      <p class="center"><a class="link-btn" href="/">Start a new game instead</a></p>
+    </div>
+  </div>
+</section>
 
-  <!-- TV LOBBY: big screen. Code, QR, players. -->
-  <section id="view-tv-lobby" class="view">
-    <div class="tv-lobby">
-      <div class="tv-left">
-        <div id="tv-game" class="tv-game"></div>
-        <h2>Players (<span id="tv-player-count">0</span>)</h2>
-        <ul id="tv-players" class="player-list tv-players"></ul>
-        <p id="tv-status" class="tv-status"></p>
-        <div class="tv-actions">
-          <button id="tv-start" class="btn btn-primary btn-big" disabled>PICK A GAME</button>
-          <button id="tv-change-game" class="btn btn-secondary hidden">Change game</button>
+<!-- TV LOBBY -->
+<section id="view-tv-lobby" class="view tv-root">
+  <div class="tv-menu"><button class="icon-btn" data-menu="tv">⋯</button></div>
+  <div class="tvl">
+    <div class="tvl-game" id="tvl-game"></div>
+    <div class="tvl-how" id="tvl-how"></div>
+    <div class="tvl-join">
+      <div class="go">Go to</div>
+      <div class="url" id="tvl-url">...</div>
+      <div class="go">and enter</div>
+      <div class="code-tiles" id="tvl-code"></div>
+      <div class="qr-box"><img id="tvl-qr" alt="Scan to join"></div>
+      <div class="scan">or scan with your phone camera</div>
+    </div>
+    <div class="tvl-bottom">
+      <div class="tvl-players" id="tvl-players"></div>
+      <div class="tvl-actions">
+        <div class="tvl-status" id="tvl-status"></div>
+        <div class="row">
+          <button class="btn btn-ghost" id="tvl-change">Change game</button>
+          <button class="btn btn-ghost" id="tvl-settings">Settings</button>
+          <button class="btn btn-primary btn-start" id="tvl-start">START</button>
         </div>
-        <div id="tv-chooser" class="hidden">
-          <h2>Pick a game</h2>
-          <div id="tv-grid" class="game-grid"></div>
-        </div>
-      </div>
-      <div class="tv-right">
-        <div class="room-code-label">GO TO <span id="tv-join-url" class="join-url"></span> AND ENTER</div>
-        <div id="tv-code" class="room-code tv-room-code">----</div>
-        <div class="qr-box"><img id="tv-qr" alt="QR code to join" width="260" height="260"></div>
-        <p class="muted small center">Or scan this with your phone camera.</p>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- PHONE LOBBY -->
-  <section id="view-lobby" class="view">
-    <div class="room-code-label">ROOM CODE</div>
-    <div id="room-code" class="room-code">----</div>
-    <div id="lobby-qr-wrap" class="hidden">
-      <p class="lobby-hint">Others scan this to join:</p>
-      <div class="qr-box"><img id="lobby-qr" alt="QR code to join" width="200" height="200"></div>
+<!-- PHONE LOBBY -->
+<section id="view-lobby" class="view">
+  <div class="phone">
+    <div class="phone-top">
+      <div class="title"><small>ROOM</small><b id="pl-code-top">----</b></div>
+      <button class="icon-btn" data-menu="phone">⋯</button>
     </div>
+    <div class="lobby-hero" id="pl-hero"></div>
+    <div id="pl-game"></div>
+    <div id="pl-host"></div>
+    <div id="pl-qr"></div>
+    <div class="section-title"><span>Players</span><span id="pl-count"></span></div>
+    <div id="pl-players"></div>
+    <div id="pl-wait"></div>
+  </div>
+</section>
 
-    <div id="lobby-game" class="lobby-game"></div>
-    <p id="lobby-status" class="muted center"></p>
+<!-- GAME: TV -->
+<section id="view-tv-game" class="view tv-root">
+  <div class="tv-menu"><button class="icon-btn" data-menu="tv-game">⋯</button></div>
+  <div id="tv-game"></div>
+</section>
 
-    <h2>Players <span id="player-count"></span></h2>
-    <ul id="player-list" class="player-list"></ul>
-
-    <div id="host-controls" class="hidden">
-      <button id="btn-start" class="btn btn-primary btn-big" disabled>PICK A GAME</button>
-      <button id="btn-change-game" class="btn btn-secondary hidden">Change game</button>
-      <div id="lobby-chooser" class="hidden">
-        <h2>Pick a game</h2>
-        <div id="lobby-grid" class="game-grid"></div>
-      </div>
-      <p id="lobby-error" class="error"></p>
+<!-- GAME: phone -->
+<section id="view-phone-game" class="view">
+  <div class="phone">
+    <div class="phone-game-top">
+      <span id="pg-avatar"></span>
+      <div class="title"><small id="pg-sub">ROOM</small><b id="pg-title">Game</b></div>
+      <button class="icon-btn" data-menu="phone-game">⋯</button>
     </div>
-    <p id="lobby-wait-note" class="muted center"></p>
-  </section>
+    <div id="phone-game"></div>
+  </div>
+</section>
 
-  <!-- CODENAMES -->
-  <section id="view-codenames" class="view">
-    <div class="game-top">
-      <div>
-        <div class="game-top-title">CODENAMES</div>
-        <div class="game-top-code">Room <span id="cn-room-code"></span></div>
-      </div>
-      <button id="btn-end-game" class="btn btn-small hidden">Back to Lobby</button>
-    </div>
-
-    <div class="score-row">
-      <div class="score-box red"><span>RED</span><strong id="count-red">9</strong><em>left</em></div>
-      <div class="turn-box"><div id="turn-label">Red starts</div><div id="clue-label" class="clue-label"></div></div>
-      <div class="score-box blue"><span>BLUE</span><strong id="count-blue">8</strong><em>left</em></div>
-    </div>
-
-    <div class="team-row">
-      <div class="team-col red-team">
-        <h3>RED TEAM</h3>
-        <div id="team-red-list" class="team-list"></div>
-        <button class="btn btn-red" data-team="red">Join Red</button>
-      </div>
-      <div class="team-col blue-team">
-        <h3>BLUE TEAM</h3>
-        <div id="team-blue-list" class="team-list"></div>
-        <button class="btn btn-blue" data-team="blue">Join Blue</button>
-      </div>
-    </div>
-    <label class="spymaster-toggle"><input type="checkbox" id="spymaster-check"> I am a Spymaster (see all card colors)</label>
-    <p class="muted small">Spymasters give clues. Operatives guess. Pick a team first, then check Spymaster if you are giving clues.</p>
-
-    <div id="clue-form" class="clue-form hidden">
-      <p class="clue-form-title">Your turn. Give a clue.</p>
-      <div class="clue-inputs">
-        <input id="clue-word" type="text" maxlength="20" placeholder="One word clue" autocomplete="off">
-        <input id="clue-number" type="number" min="0" max="9" value="1">
-        <button id="btn-clue" class="btn btn-primary">Send clue</button>
-      </div>
-      <p class="muted small">One word only. It cannot be a word on the board. The number is how many words it links to.</p>
-    </div>
-
-    <div id="waiting-clue" class="notice hidden"></div>
-    <div id="guess-info" class="notice hidden"></div>
-
-    <div id="board" class="board"></div>
-
-    <h3>Clue history</h3>
-    <ul id="clue-history" class="clue-history"></ul>
-
-    <div id="win-screen" class="win-screen hidden">
-      <div id="win-title" class="win-title"></div>
-      <p id="win-reason"></p>
-      <button id="btn-new-board" class="btn btn-primary btn-big hidden">NEW BOARD</button>
-      <p class="muted small">Only the host can start a new board.</p>
-    </div>
-  </section>
-
-  <!-- CHAMELEON -->
-  <section id="view-chameleon" class="view">
-    <div class="game-top">
-      <div>
-        <div class="game-top-title">CHAMELEON</div>
-        <div class="game-top-code">Room <span id="ch-room-code"></span> &middot; <span id="ch-round"></span></div>
-      </div>
-      <button id="btn-end-game-ch" class="btn btn-small hidden">Back to Lobby</button>
-    </div>
-
-    <div class="ch-secret" id="ch-secret"></div>
-    <p class="ch-category">Category: <strong id="ch-category"></strong></p>
-    <p id="ch-cap-note" class="muted small hidden">Only the first 8 players are in this round. Everyone else is watching.</p>
-
-    <h3>Scoreboard</h3>
-    <ul id="ch-scoreboard" class="scoreboard"></ul>
-
-    <h3>Clues</h3>
-    <ul id="ch-clues" class="clue-history"></ul>
-
-    <div id="ch-clue-form" class="clue-form hidden">
-      <p class="clue-form-title">Your turn. Give a one-word clue.</p>
-      <div class="clue-inputs">
-        <input id="ch-clue-input" type="text" maxlength="20" placeholder="One word clue" autocomplete="off">
-        <button id="btn-ch-clue" class="btn btn-primary">Send clue</button>
-      </div>
-      <p class="muted small">One word only. It cannot be the secret word itself.</p>
-    </div>
-
-    <div id="ch-waiting" class="notice hidden"></div>
-
-    <div id="ch-vote-area" class="hidden">
-      <h3>Who is the Chameleon?</h3>
-      <p class="muted small">Tap a name to vote. You cannot vote for yourself.</p>
-      <div id="ch-vote-buttons" class="vote-grid"></div>
-    </div>
-    <div id="ch-vote-status" class="notice hidden"></div>
-
-    <div id="ch-vote-results-wrap" class="hidden">
-      <h3>Votes</h3>
-      <ul id="ch-vote-results" class="clue-history"></ul>
-    </div>
-
-    <div id="ch-guess-form" class="clue-form hidden">
-      <p class="clue-form-title">You were caught. One chance: guess the secret word.</p>
-      <div class="clue-inputs">
-        <input id="ch-guess-input" type="text" maxlength="20" placeholder="Secret word" autocomplete="off">
-        <button id="btn-ch-guess" class="btn btn-primary">Guess</button>
-      </div>
-      <p class="muted small">Guess right and you win the round. Guess wrong and the other players win.</p>
-    </div>
-    <div id="ch-guess-waiting" class="notice hidden"></div>
-
-    <div id="ch-win" class="win-screen hidden">
-      <div id="ch-win-title" class="win-title"></div>
-      <p id="ch-win-reason"></p>
-      <p id="ch-reveal" class="muted"></p>
-      <button id="btn-new-ch-round" class="btn btn-primary btn-big hidden">NEW ROUND</button>
-      <p class="muted small">Only the host can start a new round.</p>
-    </div>
-  </section>
-
-  <!-- COLONISTS -->
-  <section id="view-colonists" class="view">
-    <div class="game-top">
-      <div>
-        <div class="game-top-title">COLONISTS</div>
-        <div class="game-top-code">Room <span id="co-room-code"></span> &middot; <span id="co-phase"></span></div>
-      </div>
-      <button id="btn-end-game-co" class="btn btn-small hidden">Back to Lobby</button>
-    </div>
-
-    <div id="co-turn-banner" class="notice"></div>
-    <div id="co-dice" class="co-dice"></div>
-    <p id="co-error" class="error"></p>
-
-    <div id="co-board-wrap"></div>
-
-    <div id="co-hand" class="co-hand"></div>
-    <div id="co-devcards" class="co-panel"></div>
-    <div id="co-actions" class="co-actions"></div>
-    <div id="co-robber" class="co-panel"></div>
-    <div id="co-discard" class="co-panel"></div>
-    <div id="co-plenty" class="co-panel"></div>
-    <div id="co-trade" class="co-panel"></div>
-
-    <h3>Scoreboard</h3>
-    <ul id="co-scoreboard" class="scoreboard"></ul>
-
-    <h3>Log</h3>
-    <ul id="co-log" class="clue-history"></ul>
-
-    <div id="co-win" class="win-screen hidden">
-      <div id="co-win-title" class="win-title"></div>
-      <p id="co-win-reason"></p>
-      <p id="co-win-points" class="muted"></p>
-      <button id="btn-new-co-game" class="btn btn-primary btn-big hidden">NEW GAME</button>
-      <p class="muted small">Only the host can start a new game.</p>
-    </div>
-  </section>
-
-</div>
+<div id="sheet-root"></div>
+<div id="toast-root" class="toast-root"></div>
+<div id="offline" class="disconnected-bar hidden">Reconnecting...</div>
 <a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
-<script src="/client.js"></script>
+
+<script src="/js/pg.js"></script>
+<script src="/games/codenames.js"></script>
+<script src="/games/chameleon.js"></script>
+<script src="/games/colonists.js"></script>
+<script src="/js/app.js"></script>
 </body>
 </html>

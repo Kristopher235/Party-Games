@@ -1,0 +1,533 @@
+// The shell: hub, join, lobbies, menus, rejoin. Game screens are drawn by public/games/<id>.js.
+(function () {
+  const socket = io({ transports: ['websocket', 'polling'] });
+  const $ = (id) => document.getElementById(id);
+  const esc = PG.esc;
+  const params = new URLSearchParams(location.search);
+  const IN_FRAME = params.get('frame') === '1' || window.self !== window.top;
+
+  const S = {
+    games: [], byId: {}, comingSoon: [],
+    role: null, code: null, you: null, mode: null,
+    room: null, view: null, prevView: null, viewGame: null,
+    tvMode: true, joinHost: location.host,
+    lastEvent: Date.now(), clockOffset: 0, wasInRoom: false
+  };
+
+  // ---------------------------------------------------------------- storage
+  // Test windows share one browser, so they never save sessions.
+  const store = {
+    get(k) { if (IN_FRAME) return null; try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { if (!IN_FRAME) localStorage.setItem(k, JSON.stringify(v)); },
+    del(k) { if (!IN_FRAME) localStorage.removeItem(k); }
+  };
+  const fresh = (s, hours) => s && Date.now() - s.t < hours * 3600 * 1000;
+
+  // ---------------------------------------------------------------- ui helpers
+  function show(id) {
+    const v = $(id);
+    if (v.classList.contains('active')) return;
+    document.querySelectorAll('.view').forEach((x) => x.classList.remove('active'));
+    v.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+  function toast(msg, bad) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (bad ? ' bad' : '');
+    t.textContent = msg;
+    $('toast-root').appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; }, 2600);
+    setTimeout(() => t.remove(), 3000);
+  }
+  let sheetHandler = null;
+  function openSheet(html, onPick) {
+    closeSheet();
+    sheetHandler = onPick || null;
+    $('sheet-root').innerHTML = '<div class="backdrop" id="backdrop"><div class="sheet" role="dialog">' + html + '</div></div>';
+  }
+  function closeSheet() { $('sheet-root').innerHTML = ''; sheetHandler = null; }
+  $('sheet-root').addEventListener('click', (e) => {
+    if (e.target.id === 'backdrop') { closeSheet(); return; }
+    const b = e.target.closest('[data-sheet]');
+    if (!b) return;
+    const v = b.dataset.sheet;
+    const h = sheetHandler;
+    if (v !== 'keep') closeSheet();
+    if (h) h(v, b);
+  });
+  function confirmSheet(title, text, yesLabel, yesCls, onYes) {
+    openSheet('<h3>' + esc(title) + '</h3>' + (text ? '<p class="muted" style="margin-bottom:18px">' + esc(text) + '</p>' : '') +
+      '<button class="btn ' + (yesCls || 'btn-primary') + ' btn-block" data-sheet="yes">' + esc(yesLabel) + '</button>' +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => { if (v === 'yes') onYes(); });
+  }
+
+  const meta = () => (S.room && S.room.gameId ? S.byId[S.room.gameId] : null);
+  const meP = () => (S.room && S.you ? S.room.players.find((p) => p.id === S.you.id) : null);
+  const isHost = () => !!(S.room && S.you && S.room.hostId === S.you.id);
+  const isController = () => S.role === 'screen' || isHost();
+  const hostName = () => { const h = S.room && S.room.players.find((p) => p.isHost); return h ? h.name : ''; };
+  function artOf(gid) { const g = PG.games[gid]; return g && g.art ? g.art() : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>'; }
+
+  // ---------------------------------------------------------------- hub
+  function setTvMode(on) {
+    S.tvMode = on;
+    $('mode-tv').classList.toggle('on', on);
+    $('mode-phones').classList.toggle('on', !on);
+    $('hub-name-wrap').classList.toggle('hidden', on);
+    $('mode-note').textContent = on
+      ? 'This screen is the TV. Cast or plug it into a big screen. Everyone plays on their phone.'
+      : 'No TV needed. Everyone plays on their own phone. You are the host.';
+  }
+  $('mode-tv').onclick = () => setTvMode(true);
+  $('mode-phones').onclick = () => setTvMode(false);
+
+  function renderHub() {
+    $('hub-tiles').innerHTML = S.games.map((g) =>
+      '<button class="tile" data-game="' + g.id + '" style="--g:' + g.color + '">' +
+        '<div class="art">' + artOf(g.id) + '<span class="play-pill">PLAY</span></div>' +
+        '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
+        '<div class="meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' +
+      '</button>').join('') +
+      S.comingSoon.map((g) =>
+        '<div class="tile soon"><div class="art">' + esc(g.emoji) + '</div><div class="info"><div class="name">' + esc(g.name) +
+        '</div><div class="tag">' + esc(g.tagline) + '</div><div class="meta"><span class="chip">Coming soon</span></div></div></div>').join('');
+    renderRejoinCards();
+  }
+  $('hub-tiles').addEventListener('click', (e) => {
+    const t = e.target.closest('.tile[data-game]');
+    if (!t) return;
+    startRoom(t.dataset.game);
+  });
+  function startRoom(gameId) {
+    $('hub-error').textContent = '';
+    if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId }); return; }
+    const name = $('hub-name').value.trim();
+    if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
+    store.set('pg:name', name);
+    socket.emit('room:create', { role: 'player', gameId, name });
+  }
+  function renderRejoinCards() {
+    const p = store.get('pg:player'), s = store.get('pg:screen');
+    let html = '';
+    if (fresh(s, 6)) html += '<div class="rejoin-card"><span style="font-size:30px">📺</span><div class="grow"><b>Room ' + esc(s.code) + ' is still open</b><span>Put it back on this screen.</span></div><button class="btn btn-primary btn-sm" id="rj-screen">Return</button></div>';
+    if (fresh(p, 6)) html += '<div class="rejoin-card"><span style="font-size:30px">🎮</span><div class="grow"><b>Rejoin room ' + esc(p.code) + '</b><span>as ' + esc(p.name) + '</span></div><button class="btn btn-primary btn-sm" id="rj-player">Rejoin</button></div>';
+    $('hub-rejoin').innerHTML = html;
+    if ($('rj-screen')) $('rj-screen').onclick = () => socket.emit('room:resume', { code: s.code, token: s.token, role: 'screen' });
+    if ($('rj-player')) $('rj-player').onclick = () => socket.emit('room:resume', { code: p.code, token: p.token, role: 'player' });
+  }
+
+  // ---------------------------------------------------------------- join
+  $('join-code').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+  $('join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('join-name').focus(); });
+  $('join-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
+  $('btn-join').onclick = doJoin;
+  function doJoin() {
+    const code = $('join-code').value.trim().toUpperCase();
+    const name = $('join-name').value.trim();
+    $('join-error').textContent = '';
+    if (code.length !== 4) { $('join-error').textContent = 'Enter the 4-letter room code.'; return; }
+    if (!name) { $('join-error').textContent = 'Type your name.'; $('join-name').focus(); return; }
+    store.set('pg:name', name);
+    const saved = store.get('pg:player');
+    socket.emit('room:join', { code, name, token: saved && saved.code === code ? saved.token : undefined });
+  }
+
+  // ---------------------------------------------------------------- socket: room
+  socket.on('connect', () => {
+    $('offline').classList.add('hidden');
+    clearTimeout(S.offlineTimer);
+    // Server restarted or we were gone too long for a seamless reconnect: ask for our seat back.
+    if (S.code && !socket.recovered) {
+      const saved = store.get(S.role === 'screen' ? 'pg:screen' : 'pg:player');
+      const token = (S.you && S.you.token) || (saved && saved.token);
+      socket.emit('room:resume', { code: S.code, token, role: S.role });
+    }
+  });
+  socket.on('disconnect', () => {
+    if (!S.code) return;
+    clearTimeout(S.offlineTimer);
+    S.offlineTimer = setTimeout(() => $('offline').classList.remove('hidden'), 1500);
+  });
+  socket.on('room:joined', (d) => {
+    S.role = d.role; S.code = d.code; S.you = d.you; S.mode = d.mode; S.wasInRoom = true;
+    S.lastEvent = Date.now();
+    document.body.classList.toggle('is-tv', d.role === 'screen');
+    if (d.role === 'screen') store.set('pg:screen', { code: d.code, token: d.you.token, t: Date.now() });
+    else store.set('pg:player', { code: d.code, token: d.you.token, name: d.you.name, t: Date.now() });
+    $('tvl-qr').src = '/qr/' + d.code + '.svg';
+  });
+  socket.on('room:state', (r) => {
+    const prevPhase = S.room && S.room.phase;
+    S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
+    if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
+    if (prevPhase !== r.phase) closeSheetIfStale();
+    route();
+  });
+  socket.on('game:view', ({ gameId, view }) => {
+    S.prevView = S.viewGame === gameId ? S.view : null;
+    S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
+    if (view && view.now) S.clockOffset = view.now - Date.now();
+    route();
+  });
+  socket.on('room:error', ({ message }) => {
+    if ($('view-join').classList.contains('active')) $('join-error').textContent = message;
+    else if ($('view-hub').classList.contains('active')) $('hub-error').textContent = message;
+    else toast(message, true);
+  });
+  socket.on('game:error', ({ message }) => toast(message, true));
+  socket.on('room:kicked', ({ message }) => { leftRoom(); toast(message, true); });
+  socket.on('room:left', () => leftRoom());
+  socket.on('room:resumeFailed', ({ role }) => {
+    store.del(role === 'screen' ? 'pg:screen' : 'pg:player');
+    if (S.code) { toast('That room has closed.', true); leftRoom(); }
+    renderRejoinCards();
+  });
+  function leftRoom() {
+    const wasScreen = S.role === 'screen';
+    store.del(wasScreen ? 'pg:screen' : 'pg:player');
+    S.role = null; S.code = null; S.you = null; S.room = null; S.view = null; S.prevView = null;
+    document.body.classList.remove('is-tv');
+    closeSheet();
+    if (wasScreen) { renderHub(); show('view-hub'); }
+    else { $('join-code').value = ''; show('view-join'); }
+  }
+  function closeSheetIfStale() { if ($('sheet-root').innerHTML) closeSheet(); }
+
+  // ---------------------------------------------------------------- routing
+  function route() {
+    if (!S.room || !S.code) return;
+    if (S.room.phase === 'lobby') {
+      show(S.role === 'screen' ? 'view-tv-lobby' : 'view-lobby');
+      if (S.role === 'screen') renderTvLobby(); else renderPhoneLobby();
+    } else {
+      show(S.role === 'screen' ? 'view-tv-game' : 'view-phone-game');
+      renderGame();
+    }
+  }
+
+  // ---------------------------------------------------------------- lobby helpers
+  function lobbyStatus() {
+    const g = meta();
+    const n = S.room.players.length;
+    if (!g) return { ok: false, text: 'Pick a game to play.' };
+    if (n === 0) return { ok: false, text: 'Waiting for players to join' };
+    if (n < g.min) return { ok: false, text: 'Need ' + PG.plural(g.min - n, 'more player') + ' for ' + g.name };
+    if (n > g.max) return { ok: true, text: 'Ready! First ' + g.max + ' play, the rest watch.' };
+    return { ok: true, text: 'Everybody in? ' + (hostName() ? hostName() + ' can start.' : '') };
+  }
+  function settingLabel(s, v) {
+    if (s.type === 'toggle') return v ? 'On' : 'Off';
+    if (s.type === 'select') { const o = s.options.find((x) => String(x.value) === String(v)); return o ? o.label : String(v); }
+    if (s.type === 'words') { const n = String(v || '').split(/[\n,;]+/).filter((w) => w.trim()).length; return n ? n + ' added' : 'none'; }
+    return String(v);
+  }
+  function settingsChips(cls) {
+    const g = meta();
+    if (!g || !S.room.settings) return '';
+    return g.settings.filter((s) => s.type !== 'words' || String(S.room.settings[s.key] || '').trim())
+      .map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.label) + ': <b>' + esc(settingLabel(s, S.room.settings[s.key])) + '</b></span>').join('');
+  }
+
+  // ---------------------------------------------------------------- TV lobby
+  function renderTvLobby() {
+    const g = meta();
+    PG.render($('tvl-game'), g
+      ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>'
+      : '<div><h1>Pick a game</h1><p>Click Change game.</p></div>');
+    PG.render($('tvl-how'), g
+      ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings">' + settingsChips() + '</div>'
+      : '');
+    $('tvl-url').textContent = S.joinHost + '/join';
+    if ($('tvl-code').dataset.code !== S.room.code) {
+      $('tvl-code').dataset.code = S.room.code;
+      $('tvl-code').innerHTML = S.room.code.split('').map((c) => '<span>' + c + '</span>').join('');
+    }
+    const players = S.room.players;
+    if (!players.length) {
+      $('tvl-players').innerHTML = '<div class="tvl-empty">Scan the code to join. First one in is the host.</div>';
+    } else {
+      if ($('tvl-players').querySelector('.tvl-empty')) $('tvl-players').innerHTML = '';
+      PG.renderKeyed($('tvl-players'), players, (p) => p.id, (p) =>
+        '<div class="tvl-player" data-player="' + p.id + '">' + PG.avatar(p, { crown: p.isHost }) +
+        '<div class="pname">' + esc(p.name) + '</div><div class="pwins">' + (p.wins ? '★ ' + p.wins : (p.connected ? '' : 'away')) + '</div></div>');
+    }
+    const st = lobbyStatus();
+    $('tvl-status').textContent = st.text;
+    $('tvl-start').disabled = !st.ok;
+    $('tvl-start').textContent = g ? 'START ' + g.name.toUpperCase() : 'START';
+  }
+  $('tvl-start').onclick = () => socket.emit('room:start');
+  $('tvl-change').onclick = () => openGamePicker();
+  $('tvl-settings').onclick = () => openSettings();
+  $('tvl-players').addEventListener('click', (e) => {
+    const el = e.target.closest('[data-player]');
+    if (el) openPlayerMenu(el.dataset.player);
+  });
+
+  // ---------------------------------------------------------------- phone lobby
+  function renderPhoneLobby() {
+    const g = meta();
+    const me = meP();
+    $('pl-code-top').textContent = S.room.code;
+    PG.render($('pl-hero'), me
+      ? PG.avatar(me, { crown: me.isHost }) + '<h2>' + esc(me.name) + '</h2><div class="muted" style="font-weight:700">' + (isHost() ? 'You are the host' : 'You\'re in!') + '</div>'
+      : '');
+    PG.render($('pl-game'), g
+      ? '<div class="game-card"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><b>' + esc(g.name) + '</b><span>' + esc(g.tagline) + '</span></div></div>' +
+        '<div class="settings-chips">' + settingsChips() + '</div>'
+      : '<div class="game-card"><div><b>No game picked</b><span>The host picks one.</span></div></div>');
+    const st = lobbyStatus();
+    PG.render($('pl-host'), isHost()
+      ? '<button class="btn btn-primary btn-big btn-block" id="pl-start"' + (st.ok ? '' : ' disabled') + '>' + (g ? 'START ' + esc(g.name.toUpperCase()) : 'PICK A GAME') + '</button>' +
+        '<p class="center muted" style="margin:10px 0 4px;font-weight:700">' + esc(st.text) + '</p>' +
+        '<div class="row" style="margin-top:10px"><button class="btn btn-ghost grow" id="pl-settings">Settings</button><button class="btn btn-ghost grow" id="pl-change">Change game</button></div>'
+      : '');
+    PG.render($('pl-qr'), S.room.mode === 'phones'
+      ? '<div class="section-title"><span>Invite</span></div><div class="panel qr-panel"><div class="qr-box" style="width:190px;height:190px"><img src="/qr/' + S.room.code + '.svg" alt="QR code"></div><p class="muted" style="margin-top:10px;font-weight:600">Friends scan this, or go to <b>' + esc(S.joinHost) + '/join</b> and enter <b style="color:var(--sun);letter-spacing:.2em">' + S.room.code + '</b></p></div>'
+      : '');
+    $('pl-count').textContent = S.room.players.length + (g ? ' / ' + g.max : '');
+    PG.renderKeyed($('pl-players'), S.room.players, (p) => p.id, (p) => {
+      const mine = S.you && p.id === S.you.id;
+      const tap = isController() && !mine;
+      return '<div class="player-row' + (tap ? ' tappable' : '') + '" data-player="' + p.id + '">' + PG.avatar(p, { crown: p.isHost }) +
+        '<span class="name">' + esc(p.name) + (mine ? ' <span class="dim">(you)</span>' : '') + '</span>' +
+        (p.wins ? '<span class="wins">★ ' + p.wins + '</span>' : '') +
+        (!p.connected ? '<span class="badge away">away</span>' : '') +
+        (p.isHost ? '<span class="badge">host</span>' : '') +
+        (tap ? '<span class="dim" style="font-size:20px">›</span>' : '') + '</div>';
+    });
+    PG.render($('pl-wait'), !isHost()
+      ? '<div class="wait-note">' + (g ? 'Waiting for ' + esc(hostName() || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div>'
+      : '');
+  }
+  $('pl-host').addEventListener('click', (e) => {
+    if (e.target.id === 'pl-start') socket.emit('room:start');
+    if (e.target.id === 'pl-settings') openSettings();
+    if (e.target.id === 'pl-change') openGamePicker();
+  });
+  $('pl-players').addEventListener('click', (e) => {
+    const el = e.target.closest('[data-player]');
+    if (el && isController() && (!S.you || el.dataset.player !== S.you.id)) openPlayerMenu(el.dataset.player);
+  });
+
+  // ---------------------------------------------------------------- sheets: host tools
+  function openPlayerMenu(pid) {
+    if (!isController()) return;
+    const p = S.room.players.find((x) => x.id === pid);
+    if (!p || (S.you && p.id === S.you.id)) return;
+    openSheet('<div class="row" style="margin-bottom:16px">' + PG.avatar(p) + '<h3 style="margin:0">' + esc(p.name) + '</h3></div>' +
+      (p.isHost ? '' : '<button class="btn btn-primary btn-block" data-sheet="host">👑 Make host</button>') +
+      '<button class="btn btn-red btn-block" data-sheet="kick">Remove from room</button>' +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => {
+      if (v === 'host') socket.emit('room:setHost', { playerId: pid });
+      if (v === 'kick') confirmSheet('Remove ' + p.name + '?', S.room.phase === 'playing' ? 'They will lose their spot in this game.' : '', 'Remove', 'btn-red', () => socket.emit('room:kick', { playerId: pid }));
+    });
+  }
+  function openGamePicker() {
+    if (!isController()) return;
+    openSheet('<h3>Pick a game</h3><div class="game-pick">' + S.games.map((g) =>
+      '<div class="game-card' + (S.room.gameId === g.id ? ' on' : '') + '" data-sheet="' + g.id + '"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) +
+      '</div><div><b>' + esc(g.name) + '</b><span>' + g.min + '-' + g.max + ' players</span></div></div>').join('') +
+      '</div><button class="btn btn-ghost btn-block" style="margin-top:14px" data-sheet="no">Close</button>', (v) => {
+      if (S.byId[v]) socket.emit('room:choose', { gameId: v });
+    });
+  }
+  function settingField(s, v) {
+    const id = 'set-' + s.key;
+    if (s.type === 'toggle') return '<label class="switch"><span><b>' + esc(s.label) + '</b>' + (s.help ? '<div class="help" style="margin:2px 0 0">' + esc(s.help) + '</div>' : '') + '</span><input type="checkbox" id="' + id + '" data-set="' + s.key + '"' + (v ? ' checked' : '') + '></label>';
+    if (s.type === 'select') return '<label class="field"><span>' + esc(s.label) + '</span><select class="input" id="' + id + '" data-set="' + s.key + '">' +
+      s.options.map((o) => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(v) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
+    if (s.type === 'number') return '<label class="field"><span>' + esc(s.label) + '</span><input class="input" type="number" id="' + id + '" data-set="' + s.key + '" min="' + s.min + '" max="' + s.max + '" value="' + esc(v) + '"></label>';
+    return '<label class="field"><span>' + esc(s.label) + '</span><textarea class="input" id="' + id + '" data-set="' + s.key + '" placeholder="' + esc(s.placeholder || 'One per line, or separated by commas') + '">' + esc(v || '') + '</textarea>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
+  }
+  function openSettings() {
+    const g = meta();
+    if (!g || !isController()) return;
+    openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="settings-form" id="settings-form">' +
+      g.settings.map((s) => settingField(s, S.room.settings[s.key])).join('') +
+      '</div><button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
+    const form = $('settings-form');
+    let typing = null;
+    const send = (el) => {
+      const key = el.dataset.set;
+      const val = el.type === 'checkbox' ? el.checked : el.value;
+      socket.emit('room:settings', { values: { [key]: val } });
+    };
+    form.addEventListener('change', (e) => { if (e.target.dataset.set) send(e.target); });
+    form.addEventListener('input', (e) => {
+      if (e.target.tagName !== 'TEXTAREA') return;
+      clearTimeout(typing);
+      typing = setTimeout(() => send(e.target), 500);
+    });
+  }
+
+  // ---------------------------------------------------------------- menus (⋯)
+  document.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-menu]');
+    if (!m) return;
+    const kind = m.dataset.menu;
+    const items = [];
+    if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) {
+      items.push('<button class="btn btn-ghost btn-block" data-sheet="lobby">Back to lobby</button>');
+      items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
+    }
+    if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
+    if (kind === 'phone' || kind === 'phone-game') items.push('<button class="btn btn-red btn-block" data-sheet="leave">Leave room</button>');
+    if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-red btn-block" data-sheet="close">Close room on this screen</button>');
+    items.push('<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>');
+    openSheet('<h3>Room ' + esc(S.code || '') + '</h3>' + items.join(''), (v) => {
+      if (v === 'lobby') socket.emit('room:lobby');
+      if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
+      if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+      if (v === 'leave') confirmSheet('Leave the room?', S.room && S.room.phase === 'playing' ? 'You will give up your spot in this game.' : 'You can join again with the code.', 'Leave', 'btn-red', () => socket.emit('room:leave'));
+      if (v === 'close') confirmSheet('Close the room on this screen?', 'Phones stay in the room. You can start a new game from the hub.', 'Close', 'btn-red', () => socket.emit('room:leave'));
+    });
+  });
+
+  // ---------------------------------------------------------------- game screens
+  function api() {
+    const me = meP();
+    return {
+      me: me ? Object.assign({}, me) : null,
+      role: S.role, mode: S.room.mode, room: S.room,
+      isHost: isHost(), isController: isController(),
+      players: S.room.players,
+      player: (id) => S.room.players.find((p) => p.id === id),
+      prev: S.prevView,
+      action: (type, payload) => socket.emit('game:action', Object.assign({ type }, payload || {})),
+      core: (cmd) => socket.emit('room:' + cmd),
+      render: PG.render, esc: PG.esc, avatar: PG.avatar, toast,
+      now: () => Date.now() + S.clockOffset
+    };
+  }
+  function renderGame() {
+    const gid = S.room.gameId;
+    const def = PG.games[gid];
+    const g = meta();
+    const el = S.role === 'screen' ? $('tv-game') : $('phone-game');
+    if (S.role !== 'screen') {
+      const me = meP();
+      $('pg-avatar').innerHTML = me ? PG.avatar(me, { crown: me.isHost }) : '';
+      $('pg-title').textContent = g ? g.name : 'Game';
+      $('pg-sub').textContent = 'ROOM ' + S.room.code;
+    }
+    if (!def || !S.view || S.viewGame !== gid) {
+      PG.render(el, '<div class="center muted" style="padding:60px 0;font-weight:700">Loading' + '<span class="dots"></span></div>');
+      return;
+    }
+    try {
+      if (S.role === 'screen') def.tv(el, S.view, api()); else def.phone(el, S.view, api());
+    } catch (e) {
+      console.error(e);
+      PG.render(el, '<div class="panel center">Something went wrong drawing this screen. ' + esc(e.message) + '</div>');
+    }
+    tickTimers();
+  }
+  // Generic click handling for game screens: data-act="move" data-index="3" sends {type:'move', index:3}.
+  function payloadOf(el) {
+    const out = {};
+    Object.keys(el.dataset).forEach((k) => {
+      if (k === 'act' || k === 'confirm') return;
+      const v = el.dataset[k];
+      out[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+    });
+    const form = el.closest('[data-form]');
+    if (form) form.querySelectorAll('[name]').forEach((f) => { out[f.name] = f.type === 'checkbox' ? f.checked : f.value; });
+    return out;
+  }
+  ['tv-game', 'phone-game'].forEach((id) => {
+    $(id).addEventListener('click', (e) => {
+      const c = e.target.closest('[data-core]');
+      if (c) { socket.emit('room:' + c.dataset.core); return; }
+      const a = e.target.closest('[data-act]');
+      if (!a || a.disabled) return;
+      if (a.tagName === 'FORM') return;
+      e.preventDefault();
+      const send = () => {
+        socket.emit('game:action', Object.assign({ type: a.dataset.act }, payloadOf(a)));
+        if (a.closest('[data-form]') && a.dataset.clear !== undefined) a.closest('[data-form]').querySelectorAll('[name]').forEach((f) => { f.value = ''; });
+      };
+      if (a.dataset.confirm) confirmSheet(a.dataset.confirm, '', 'Yes', 'btn-primary', send); else send();
+    });
+    $(id).addEventListener('submit', (e) => {
+      const f = e.target.closest('form[data-act]');
+      if (!f) return;
+      e.preventDefault();
+      const out = {};
+      f.querySelectorAll('[name]').forEach((x) => { out[x.name] = x.value; });
+      socket.emit('game:action', Object.assign({ type: f.dataset.act }, out));
+      if (f.dataset.clear !== undefined) f.querySelectorAll('[name]').forEach((x) => { if (x.type !== 'hidden') x.value = ''; });
+    });
+  });
+  // Countdown text: <span data-ends="1712345678901"></span> shows m:ss and gets .urgent near zero.
+  function tickTimers() {
+    const now = Date.now() + S.clockOffset;
+    document.querySelectorAll('.view.active [data-ends]').forEach((el) => {
+      const ends = Number(el.dataset.ends);
+      if (!ends) return;
+      const left = ends - now;
+      el.textContent = PG.fmtTime(left);
+      el.classList.toggle('urgent', left < 10000);
+    });
+  }
+  setInterval(tickTimers, 250);
+
+  // Keep the free server awake only while people are actually playing (no 24/7 pinging).
+  setInterval(() => {
+    if (S.code && Date.now() - S.lastEvent < 60 * 60 * 1000) fetch('/health', { cache: 'no-store' }).catch(() => {});
+  }, 4 * 60 * 1000);
+
+  // ---------------------------------------------------------------- boot
+  fetch('/api/join-info').then((r) => r.json()).then((d) => { S.joinHost = d.host; if (S.room) route(); }).catch(() => {});
+  fetch('/api/games').then((r) => r.json()).then((d) => {
+    S.games = d.games; S.comingSoon = d.comingSoon;
+    S.games.forEach((g) => { S.byId[g.id] = g; });
+    renderHub();
+    if (S.room) route();
+    boot();
+  });
+
+  function boot() {
+    const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    const name = (params.get('name') || '').slice(0, 16);
+    const onJoin = location.pathname === '/join' || !!room;
+    const savedP = store.get('pg:player');
+    const savedS = store.get('pg:screen');
+    const lastName = store.get('pg:name');
+    setTvMode(true);
+    if (lastName) { $('join-name').value = lastName; $('hub-name').value = lastName; }
+    if (name) { $('join-name').value = name; $('hub-name').value = name; }
+    if (room) $('join-code').value = room;
+    else if (onJoin && fresh(savedP, 6)) $('join-code').value = savedP.code;
+
+    // Test page shortcuts
+    if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game') }); return; }
+    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name }); return; }
+    if (params.get('auto') === 'join' && room.length === 4 && name) { show('view-join'); socket.emit('room:join', { code: room, name }); return; }
+
+    // Coming back: phone that scanned the same room again, or the TV page was reloaded.
+    if (onJoin && fresh(savedP, 6) && (!room || room === savedP.code)) {
+      show('view-join');
+      socket.emit('room:resume', { code: savedP.code, token: savedP.token, role: 'player' });
+      return;
+    }
+    if (!onJoin && fresh(savedS, 0.5)) {
+      show('view-hub');
+      socket.emit('room:resume', { code: savedS.code, token: savedS.token, role: 'screen' });
+      return;
+    }
+    show(onJoin ? 'view-join' : 'view-hub');
+    if (onJoin && !$('join-code').value) $('join-code').focus();
+    else if (onJoin) $('join-name').focus();
+  }
+
+  // Test box: only on localhost / home network, or after opening any page with ?test=1.
+  if (params.get('test') === '1') localStorage.setItem('pgTest', '1');
+  if (params.get('test') === '0') localStorage.removeItem('pgTest');
+  const h = location.hostname;
+  const local = h === 'localhost' || h === '127.0.0.1' || /^(192\.168|10\.|172\.)/.test(h);
+  if (!IN_FRAME && (local || localStorage.getItem('pgTest') === '1')) $('test-fab').classList.remove('hidden');
+
+  window.__pg = S; // handy for debugging in the console
+  window.__pgSocket = socket; // used by the Test page
+})();

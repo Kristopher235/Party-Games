@@ -1,44 +1,69 @@
 # Party Games
 
-Jackbox-style party game site. Node + Express + Socket.IO, no database, no build step. Rooms live in memory. Live on Render (free tier, auto-deploys from `main`): https://party-games-107q.onrender.com/ . Repo: https://github.com/Kristopher235/Party-Games
+Jackbox-style party game site. Node + Express + Socket.IO, plain JS, no build step, no database (rooms live in memory). Live on Render (free tier, auto-deploys from `main`): https://party-games-107q.onrender.com/ . Repo: https://github.com/Kristopher235/Party-Games
 
 Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 
-## How it works (the design)
-- **Game first, then room.** Home (the hub) lists the games. Click one and a room is created for it. The room stays open after the game: "Back to lobby", then play again or change game, same players, same code.
-- **Two modes.** TV mode (default): the hub is opened on a laptop that is cast to a TV. That device is a **screen**. It shows the shared view and never plays. Phones scan the QR code and play. Phones only mode: no TV, the phone that picked the game is the host and everyone plays on their phone.
-- **Join.** QR code goes to `/join?room=ABCD`. Room code is filled in, player types a name. Typing the site URL on a phone also works (hub has a "Joining a game?" link to `/join`).
-- **Host (VIP).** The first phone to join is the host. The host phone or the TV screen can Start, Change game, Back to lobby. Host leaves = next player becomes host.
-- **Screen is a spectator.** Server sends the TV the same public view a non-playing watcher gets (no secret words, no spymaster colors, no hands). Phones get the private views.
-- **Rejoin.** A phone that locks or drops keeps its seat for 3 minutes (`GRACE_MS`). Quick drops reconnect on their own (Socket.IO connection state recovery). If the page was closed or reloaded, typing the same name in the same room code takes the seat back (`reclaimSeat` swaps the old socket id for the new one everywhere in the game state). The browser remembers the last name and code (`localStorage.pgLast`, 6 hours): the join form is prefilled and the hub shows a one-tap "Rejoin" button. After 3 minutes the seat is released: in a lobby they just join again, in a running game they come back as a watcher. A name already used by a connected player is refused. None of this survives a server restart (rooms are in memory).
+## Rules for working here (current)
+- During early development Kris said: commit freely and push to `main`. He will say when to stop pushing to main (once real game nights start: a push redeploys and wipes live rooms).
+- Run `npm test` and click through the Test page after a change. A syntax check is not "done".
+- Polish matters: it should look and feel like a finished product, close to the original games.
 
-## Run it
-```
-npm install
-npm start          # http://localhost:3000   (or double-click start.bat)
-npm test           # backend checks, starts its own server
-```
-When it runs locally the QR code uses the laptop's Wi-Fi address, so a phone on the same Wi-Fi can scan it.
-
-**Test box.** On localhost a yellow "Test" button shows bottom right. It opens `/test.html`: pick mode (TV + phones or Phones only), game, player count, Start room. Every seat is a real window (TV screen plus phone-sized players). Buttons: Start game, Back to lobby, + Player. Auto start is on by default. On a phone it shows one window at a time with tabs. On the live site the button only shows after opening any page with `?test=1` (`?test=0` turns it off).
-
-URL options: `/join?room=ABCD&name=Kris&auto=join`, `/?autoscreen=1&game=chameleon`, `/?autophones=1&game=chameleon&name=Kris`. The Test page uses these.
+## How it works (design)
+- **Game first, then room.** Hub lists games. Click one and a room is made for it. After a game, "Back to lobby" keeps the room, players and code: play again or change game.
+- **Two modes.** TV mode (default): the hub is opened on a laptop cast to a TV; that device is a **screen** (shared view, never plays). Phones scan the QR and play. Phones only: no TV, the phone that picked the game is the host; phone screens must then also show the shared info.
+- **Join.** QR goes to `/join?room=ABCD` with the code filled in; the player types a name.
+- **Host.** First phone to join is host. Host (phone) or the TV can: start, change game, edit settings, back to lobby, restart, make someone else host, remove a player. Every phone can leave (⋯ menu).
+- **Rejoin.** Players have a stable id and a token (saved in localStorage `pg:player`). Reload or reopen = silent resume. Typing the same name in the same room also takes the seat back if that player is disconnected. Lobby seats are held 3 min (`HOLD_MS`); in a running game the seat is held until the game ends or the host removes them. Host who is away 60 s hands host to the next player.
+- **Render free tier.** Sleeps after ~15 min with no HTTP traffic. While anyone is in a room and something happened in the last hour, each client fetches `/health` every 4 min, so it stays awake during play and sleeps after. Rooms are lost on restart/deploy.
 
 ## Files
-- `server.js` registry `GAMES` (add a game here), room/role plumbing (`io.on('connection')`, `launchGame`, `dropMember`), and all rules for Codenames, Chameleon, Colonists. Routes: `/join`, `/qr/ABCD.svg`, `/api/games`, `/api/join-info`, `/health`.
-- `public/index.html` one page, one `<section class="view">` per screen: hub, join, tv-lobby, lobby (phone), codenames, chameleon, colonists.
-- `public/client.js` all client logic. Top part = shell (hub, join, lobbies). Rest = per-game screens. `public/style.css`. `public/test.html` the Test page.
-- `test/smoke.js` backend checks. `start.bat` double-click to run locally. `render.yaml` Render config.
-- `COLONISTS_TEST=1` env var turns on a server test hook (give resources, force dice).
+- `server.js` core: rooms, players, lobby, settings, host tools, rejoin, game engine, QR (`/qr/ABCD.svg`), `/api/games`, `/api/join-info`, `/health`, `/join`.
+- `games/<id>.js` one file per game: rules, settings, per-viewer views. Auto-loaded (files starting with `_` are skipped). `games/_util.js` helpers. `games/data/` word lists etc.
+- `public/index.html` the one page. `public/css/base.css` design system (buttons, inputs, panels, avatars, sheets, toasts, TV scale unit). `public/css/shell.css` hub, join, lobbies.
+- `public/js/pg.js` registry + helpers (`PG.register`, `PG.render`, `PG.renderKeyed`, `PG.avatar`, `PG.esc`, `PG.fmtTime`). `public/js/app.js` the shell (hub, join, lobbies, menus, settings sheet, rejoin, routing, generic click handling).
+- `public/games/<id>.js` + `.css` the game's TV and phone screens. Add new ones to `index.html` (one `<link>` + one `<script>`).
+- `public/test.html` Test page. `test/smoke.js` backend checks (`npm test`). `start.bat` runs locally.
 
-## Rules for working here
-- Work on a branch. Never push to `main` without Kris saying so. A push to `main` redeploys the live site.
-- Run `npm test` and click through the Test page after any change. A syntax check is not "done".
-- Keep it one server file and plain JS until Kris says otherwise.
-- Games wanted: Codenames, Colonists (call it Catan or Colonists), Chameleon. More later, easy ones.
+## Writing a game module (server: `games/<id>.js`)
+```js
+module.exports = {
+  meta: { id, name, emoji, tagline, desc, min, max, color, howTo: ['short line', ...] },
+  settings: [ // shown in the lobby Settings sheet, validated by the core
+    { key, label, type: 'select', options: [{ value, label }], default, help },
+    { key, label, type: 'toggle', default: false, help },
+    { key, label, type: 'number', min, max, default },
+    { key, label, type: 'words', default: '', maxLength: 4000, help } // textarea
+  ],
+  setup(ctx) { return state },                 // host pressed Start (or Restart)
+  actions: { move(state, actor, payload, ctx) {} }, // phone/TV sent game:action {type:'move', ...}
+  view(state, viewer, ctx) { return {...} },   // what this viewer may see; called for every player and screen after every change
+  playerJoined(state, player, ctx) {},         // optional: joined mid-game
+  playerLeft(state, playerId, ctx) {}          // optional: left/removed mid-game
+};
+```
+- `ctx.players` [{id,name,color,connected}] in join order. `ctx.settings` current values. `ctx.mode` 'tv'|'phones'. `ctx.actor`.
+- `ctx.fail('message')` refuses an action; the player sees the message as a toast.
+- `ctx.win([ids])` adds session wins (lobby scoreboard). `ctx.setTimer(key, ms, fn(state, ctx))` / `ctx.clearTimer(key)`: everyone re-syncs after fn runs. Put `timerEnds` (ms) and `now: Date.now()` in views for countdowns.
+- `actor` / `viewer`: `{ id, name, color, isScreen, isHost, isController }`. The TV is `isScreen: true, isController: true`. Never send secrets in a view the viewer should not see (the TV is a spectator).
+- Use player ids, never socket ids. State must be plain data.
 
-## Not done yet (polish pass, Opus)
-- TV views are the phone screens with the buttons hidden. They need real designs: bigger type, board-centered layouts, per-game TV screens.
-- Phones in TV mode still show the full shared view. They should show only a controller (your hand, your role, your buttons).
-- Whole look and feel, sounds, animations, assets. Game rule review and bug hunt for all three games.
-- More games.
+## Writing a game's screens (client: `public/games/<id>.js`)
+```js
+PG.register('<id>', {
+  art() { return '<svg ...>' },          // hub tile + lobby art
+  tv(el, view, api) { api.render(el, html) },     // TV screen (full 16:9, use calc(var(--u) * N) sizes)
+  phone(el, view, api) { api.render(el, html) }   // phone screen (max 560px wide)
+});
+```
+- `api`: `me` (room player or null), `role` ('screen'|'player'), `mode`, `isHost`, `isController`, `players`, `player(id)`, `prev` (previous view, for animations), `action(type, payload)`, `core('restart'|'lobby')`, `render`, `esc`, `avatar(p, {crown, cls, size})`, `toast(msg, bad)`, `now()` (server clock).
+- No-code clicks: `data-act="move" data-index="3"` sends `{type:'move', index:3}` (numbers auto-converted). Add `data-confirm="Sure?"` for a confirm sheet. Inside a `[data-form]` container, all `[name]` fields are sent too. A `<form data-act="x">` sends its fields on submit. `data-core="restart"|"lobby"` for host buttons.
+- `api.render` keeps typed text in inputs that have an `id` and `data-keep`, and keeps focus.
+- Countdown: `<span data-ends="<ms>"></span>` is ticked by the shell (gets `.urgent` under 10 s).
+- TV root has `--u` = 1% of a 16:9 frame. Size TV things as `calc(var(--u) * N)` so they scale on any TV.
+- Prefix every CSS class with the game's short prefix (`cn-`, `ch-`, `co-`).
+
+## Games
+- **Codenames** (`games/codenames.js`, `public/games/codenames.*`): team pick phase, spymaster key on phone, one-word clue + number, pointing (marks) shown on TV, reveal confirm, guess limits, assassins, timer, word packs + custom words, 5x5 or 4x4.
+- **Chameleon**: 4x4 topic grid, secret word, typed or spoken clues, vote, Chameleon guess, points.
+- **Colonists** (Catan-style): island board, setup, dice, robber, building, trading, dev cards, longest road, largest army.
