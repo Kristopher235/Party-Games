@@ -38,7 +38,7 @@ fs.readdirSync(path.join(__dirname, 'games'))
       console.error('Game failed to load:', f, e.message);
     }
   });
-const GAME_ORDER = ['codenames', 'chameleon', 'colonists', 'secret'];
+const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists'];
 const COMING_SOON = [
   { name: 'Trivia Blitz', emoji: '🧠', tagline: 'Fast questions. Faster thumbs.' },
   { name: 'Draw & Guess', emoji: '🎨', tagline: 'Draw it badly. Guess it wildly.' }

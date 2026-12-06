@@ -1,0 +1,327 @@
+// Quiplash: answer funny prompts on your phone, then the room votes head to head on the TV.
+const { shuffle } = require('./_util');
+const PROMPTS = require('./data/quiplash-prompts');
+
+const meta = {
+  id: 'quiplash',
+  name: 'Quiplash',
+  emoji: '💬',
+  tagline: 'Funny prompts. Head to head answers. The room votes.',
+  desc: 'Everyone answers two prompts on their phone. Answers face off on the TV and everyone votes for the funnier one.',
+  min: 3,
+  max: 12,
+  color: '#ff4f8b',
+  howTo: [
+    'Answer two prompts on your phone. Be funny, be fast.',
+    'Each prompt goes to two players. Their answers face off on the TV.',
+    'Everyone else votes for the funnier one. Votes are points.',
+    'Win every vote for a QUIPLASH bonus. Same answer? Jinx, nobody scores.'
+  ]
+};
+
+const settings = [
+  { key: 'pack', label: 'Prompts', type: 'select', default: 'classic', options: [
+    { value: 'classic', label: 'Classic' }, { value: 'mix', label: 'Classic + Spicy (adults)' },
+    { value: 'spicy', label: 'Spicy only (adults)' }, { value: 'custom', label: 'Only my prompts' }
+  ] },
+  { key: 'customPrompts', label: 'Your prompts', type: 'words', default: '', maxLength: 6000,
+    placeholder: 'The worst thing to say at Kris\'s birthday', help: 'One prompt per line. Mixed into the pack, or used alone with "Only my prompts".' },
+  { key: 'rounds', label: 'Rounds', type: 'select', default: 2, options: [
+    { value: 1, label: '1 round + Last Lash' }, { value: 2, label: '2 rounds + Last Lash (standard)' }, { value: 3, label: '3 rounds + Last Lash' }
+  ] },
+  { key: 'lastLash', label: 'Last Lash final round', type: 'toggle', default: true, help: 'Everyone answers the same prompt, everyone votes.' },
+  { key: 'answerTime', label: 'Time to answer', type: 'select', default: 90, options: [
+    { value: 60, label: '60 seconds' }, { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }, { value: 0, label: 'No limit' }
+  ] },
+  { key: 'voteTime', label: 'Time to vote', type: 'select', default: 20, options: [
+    { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No limit' }
+  ] }
+];
+
+const SAFETY = ['Nothing. Absolutely nothing.', 'Probably taxes', 'My browser history', 'A sad clown', 'Whatever Steve did',
+  'Three raccoons in a trench coat', 'Mom\'s meatloaf', 'A strongly worded letter', 'Vibes', 'Crocs with socks'];
+const REVEAL_MS = 6000;
+
+function promptPool(s) {
+  const custom = String(s.customPrompts || '').split('\n').map((x) => x.trim()).filter((x) => x && x.length <= 140);
+  let pool = [];
+  if (s.pack === 'custom') pool = custom;
+  else if (s.pack === 'spicy') pool = PROMPTS.spicy.concat(custom);
+  else if (s.pack === 'mix') pool = PROMPTS.classic.concat(PROMPTS.spicy, custom);
+  else pool = PROMPTS.classic.concat(custom);
+  if (pool.length < 12) pool = pool.concat(PROMPTS.classic);
+  return [...new Set(pool)];
+}
+function draw(state, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    if (!state.deck.length) state.deck = shuffle(state.pool.filter((p) => !state.used.includes(p)).length ? state.pool.filter((p) => !state.used.includes(p)) : state.pool);
+    const p = state.deck.pop();
+    state.used.push(p);
+    out.push(p);
+  }
+  return out;
+}
+
+function setup(ctx) {
+  const s = ctx.settings;
+  const state = {
+    phase: 'answer', round: 1, rounds: Number(s.rounds) || 2, lastLash: s.lastLash !== false,
+    pool: promptPool(s), deck: [], used: [],
+    names: {}, colors: {}, scores: {}, roundPts: {},
+    players: [], matchups: [], current: 0, last: null,
+    timerEnds: null, step: 1
+  };
+  ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
+  startRound(state, ctx);
+  return state;
+}
+
+function activeIds(ctx) { return ctx.players.map((p) => p.id); }
+
+function startRound(state, ctx) {
+  const ids = shuffle(activeIds(ctx)).slice(0, meta.max);
+  state.players = ids;
+  state.roundPts = {};
+  const prompts = draw(state, ids.length);
+  // each prompt goes to two players; everyone gets two prompts
+  state.matchups = ids.map((pid, i) => ({ prompt: prompts[i], authors: [pid, ids[(i + 1) % ids.length]], answers: {}, votes: {}, result: null }));
+  state.current = 0;
+  state.phase = 'answer';
+  state.step += 1;
+  timer(state, ctx, Number(ctx.settings.answerTime) || 0, (st, c) => finishAnswers(st, c));
+}
+function startLastLash(state, ctx) {
+  state.players = activeIds(ctx).slice(0, meta.max);
+  state.last = { prompt: draw(state, 1)[0], answers: {}, votes: {}, result: null };
+  state.phase = 'lastAnswer';
+  state.step += 1;
+  timer(state, ctx, Number(ctx.settings.answerTime) || 0, (st, c) => finishLastAnswers(st, c));
+}
+
+function timer(state, ctx, secs, fn) {
+  ctx.clearTimer('q');
+  if (!secs) { state.timerEnds = null; return; }
+  state.timerEnds = Date.now() + secs * 1000;
+  ctx.setTimer('q', secs * 1000, (st, c) => { st.timerEnds = null; fn(st, c); });
+}
+function myMatchups(state, pid) {
+  return state.matchups.map((m, i) => ({ m, i })).filter((x) => x.m.authors.includes(pid));
+}
+function allAnswered(state) {
+  return state.matchups.every((m) => m.authors.every((a) => m.answers[a] !== undefined || !state.players.includes(a)));
+}
+function finishAnswers(state, ctx) {
+  // blanks for anyone who ran out of time
+  state.matchups.forEach((m) => m.authors.forEach((a) => { if (m.answers[a] === undefined) m.answers[a] = ''; }));
+  state.current = 0;
+  startVote(state, ctx);
+}
+function voters(state, ctx, authors) {
+  return ctx.players.map((p) => p.id).filter((pid) => !authors.includes(pid));
+}
+function startVote(state, ctx) {
+  const m = state.matchups[state.current];
+  if (!m) { endRound(state, ctx); return; }
+  const [a, b] = m.authors;
+  // forfeit: nobody needs to vote if one side is blank
+  if (!m.answers[a] || !m.answers[b]) { score(state, ctx, m); state.phase = 'reveal'; state.step += 1; timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c)); return; }
+  state.phase = 'vote';
+  state.step += 1;
+  timer(state, ctx, Number(ctx.settings.voteTime) || 0, (st, c) => { score(st, c, st.matchups[st.current]); st.phase = 'reveal'; st.step += 1; timer(st, c, REVEAL_MS / 1000, (s2, c2) => nextMatchup(s2, c2)); });
+}
+function mult(state) { return state.round; }
+function score(state, ctx, m) {
+  const [a, b] = m.authors;
+  const ansA = (m.answers[a] || '').trim(), ansB = (m.answers[b] || '').trim();
+  const counts = { [a]: 0, [b]: 0 };
+  Object.values(m.votes).forEach((t) => { if (counts[t] !== undefined) counts[t] += 1; });
+  const total = counts[a] + counts[b];
+  const pts = { [a]: 0, [b]: 0 };
+  let tag = null;
+  if (ansA && ansB && ansA.toLowerCase() === ansB.toLowerCase()) tag = 'jinx';
+  else if (!ansA && !ansB) tag = 'blank';
+  else if (!ansA || !ansB) { const w = ansA ? a : b; pts[w] = 500 * mult(state); tag = 'forfeit'; m.winner = w; }
+  else if (total > 0) {
+    [a, b].forEach((pid) => { pts[pid] = Math.round((1000 * mult(state) * counts[pid]) / total / 10) * 10; });
+    const winner = counts[a] === counts[b] ? null : (counts[a] > counts[b] ? a : b);
+    m.winner = winner;
+    if (winner && counts[winner] === total && voters(state, ctx, m.authors).length > 1) { pts[winner] += 250 * mult(state); tag = 'quiplash'; }
+  }
+  Object.keys(pts).forEach((pid) => {
+    state.scores[pid] = (state.scores[pid] || 0) + pts[pid];
+    state.roundPts[pid] = (state.roundPts[pid] || 0) + pts[pid];
+  });
+  m.result = { counts, pts, tag, total };
+}
+function nextMatchup(state, ctx) {
+  state.current += 1;
+  if (state.current >= state.matchups.length) endRound(state, ctx);
+  else startVote(state, ctx);
+}
+function endRound(state, ctx) {
+  state.phase = 'scores';
+  state.step += 1;
+  timer(state, ctx, 8, (st, c) => advanceFromScores(st, c));
+}
+function advanceFromScores(state, ctx) {
+  if (state.phase !== 'scores') return;
+  if (state.round < state.rounds) { state.round += 1; startRound(state, ctx); }
+  else if (state.lastLash && !state.last) { state.round += 1; startLastLash(state, ctx); }
+  else finishGame(state, ctx);
+}
+function finishLastAnswers(state, ctx) {
+  state.phase = 'lastVote';
+  state.step += 1;
+  timer(state, ctx, (Number(ctx.settings.voteTime) || 0) ? Number(ctx.settings.voteTime) + 10 : 0, (st, c) => scoreLast(st, c));
+}
+function scoreLast(state, ctx) {
+  const L = state.last;
+  const counts = {};
+  Object.values(L.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+  const pts = {};
+  Object.keys(L.answers).forEach((pid) => {
+    pts[pid] = (counts[pid] || 0) * 400;
+    state.scores[pid] = (state.scores[pid] || 0) + pts[pid];
+  });
+  L.result = { counts, pts };
+  state.phase = 'lastReveal';
+  state.step += 1;
+  timer(state, ctx, 10, (st, c) => finishGame(st, c));
+}
+function finishGame(state, ctx) {
+  ctx.clearTimer('q');
+  state.timerEnds = null;
+  state.phase = 'over';
+  state.step += 1;
+  const best = Math.max(...Object.values(state.scores));
+  state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best && best > 0);
+  ctx.win(state.winners);
+}
+
+const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+const actions = {
+  answer(state, actor, { index, text }, ctx) {
+    if (state.phase !== 'answer') return;
+    const m = state.matchups[Number(index)];
+    if (!m || !m.authors.includes(actor.id)) return;
+    const t = clean(text);
+    if (!t) ctx.fail('Type an answer, or tap Safety quip.');
+    m.answers[actor.id] = t;
+    if (allAnswered(state)) finishAnswers(state, ctx);
+  },
+  safety(state, actor, { index }, ctx) {
+    if (state.phase === 'lastAnswer') { state.last.answers[actor.id] = SAFETY[Math.floor(Math.random() * SAFETY.length)]; if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx); return; }
+    if (state.phase !== 'answer') return;
+    const m = state.matchups[Number(index)];
+    if (!m || !m.authors.includes(actor.id)) return;
+    m.answers[actor.id] = SAFETY[Math.floor(Math.random() * SAFETY.length)];
+    if (allAnswered(state)) finishAnswers(state, ctx);
+  },
+  vote(state, actor, { pick }, ctx) {
+    if (state.phase !== 'vote' || actor.isScreen) return;
+    const m = state.matchups[state.current];
+    if (m.authors.includes(actor.id)) ctx.fail('This is your matchup. Sit tight!');
+    if (!m.authors.includes(pick)) return;
+    m.votes[actor.id] = pick;
+    if (voters(state, ctx, m.authors).every((pid) => m.votes[pid] || !ctx.players.find((p) => p.id === pid && p.connected))) {
+      score(state, ctx, m);
+      state.phase = 'reveal';
+      state.step += 1;
+      timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c));
+    }
+  },
+  lastAnswer(state, actor, { text }, ctx) {
+    if (state.phase !== 'lastAnswer' || actor.isScreen) return;
+    const t = clean(text);
+    if (!t) ctx.fail('Type an answer, or tap Safety quip.');
+    state.last.answers[actor.id] = t;
+    if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx);
+  },
+  lastVote(state, actor, { pick }, ctx) {
+    if (state.phase !== 'lastVote' || actor.isScreen) return;
+    if (pick === actor.id) ctx.fail('You can not vote for yourself.');
+    if (!state.last.answers[pick]) return;
+    state.last.votes[actor.id] = pick;
+    const need = ctx.players.filter((p) => p.connected).map((p) => p.id);
+    if (need.every((pid) => state.last.votes[pid] || Object.keys(state.last.answers).filter((x) => x !== pid).length === 0)) scoreLast(state, ctx);
+  },
+  // host/TV: move on now (skip waiting)
+  next(state, actor, msg, ctx) {
+    if (!actor.isController) return;
+    if (state.phase === 'answer') finishAnswers(state, ctx);
+    else if (state.phase === 'vote') { score(state, ctx, state.matchups[state.current]); state.phase = 'reveal'; state.step += 1; timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c)); }
+    else if (state.phase === 'reveal') nextMatchup(state, ctx);
+    else if (state.phase === 'scores') advanceFromScores(state, ctx);
+    else if (state.phase === 'lastAnswer') finishLastAnswers(state, ctx);
+    else if (state.phase === 'lastVote') scoreLast(state, ctx);
+    else if (state.phase === 'lastReveal') finishGame(state, ctx);
+  }
+};
+function lastAllIn(state, ctx) {
+  return ctx.players.filter((p) => p.connected).every((p) => state.last.answers[p.id] !== undefined);
+}
+
+function playerJoined(state, p) {
+  state.names[p.id] = p.name; state.colors[p.id] = p.color;
+  if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+}
+function playerLeft(state, pid, ctx) {
+  if (state.phase === 'answer') {
+    state.matchups.forEach((m) => { if (m.authors.includes(pid) && m.answers[pid] === undefined) m.answers[pid] = ''; });
+    if (allAnswered(state)) finishAnswers(state, ctx);
+  }
+}
+
+function view(state, viewer, ctx) {
+  const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
+  const m = state.matchups[state.current];
+  const showVote = state.phase === 'vote' || state.phase === 'reveal';
+  const revealed = state.phase === 'reveal';
+  const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
+    .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.roundPts[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+  const v = {
+    phase: state.phase, step: state.step, round: state.round, rounds: state.rounds, lastLash: state.lastLash,
+    timerEnds: state.timerEnds, now: Date.now(), scores: board, winners: state.winners || null,
+    progress: { done: 0, total: 0, who: [] }
+  };
+  if (state.phase === 'answer') {
+    const who = state.players.map((pid) => Object.assign(P(pid), { done: myMatchups(state, pid).every((x) => x.m.answers[pid] !== undefined) }));
+    v.progress = { done: who.filter((w) => w.done).length, total: who.length, who };
+  }
+  if (showVote && m) {
+    const [a, b] = m.authors;
+    v.matchup = {
+      index: state.current, count: state.matchups.length, prompt: m.prompt,
+      a: { id: a, text: m.answers[a] || '', author: revealed ? P(a) : null },
+      b: { id: b, text: m.answers[b] || '', author: revealed ? P(b) : null },
+      votes: Object.keys(m.votes).length, voters: voters(state, ctx, m.authors).length,
+      result: revealed ? m.result : null,
+      voterList: revealed ? Object.keys(m.votes).map((pid) => Object.assign(P(pid), { pick: m.votes[pid] })) : null
+    };
+  }
+  if (state.last && (state.phase === 'lastAnswer' || state.phase === 'lastVote' || state.phase === 'lastReveal' || state.phase === 'over')) {
+    const L = state.last;
+    const rev = state.phase === 'lastReveal' || state.phase === 'over';
+    const ids = Object.keys(L.answers);
+    v.last = {
+      prompt: L.prompt,
+      answers: state.phase === 'lastAnswer' ? null : ids.map((pid) => ({ id: pid, text: L.answers[pid], author: rev ? P(pid) : null, votes: rev && L.result ? (L.result.counts[pid] || 0) : null, pts: rev && L.result ? L.result.pts[pid] : null })),
+      done: ids.length, total: ctx.players.filter((p) => p.connected).length,
+      voted: Object.keys(L.votes).length
+    };
+    if (state.phase === 'lastAnswer') v.progress = { done: ids.length, total: v.last.total, who: ctx.players.map((p) => Object.assign(P(p.id), { done: L.answers[p.id] !== undefined })) };
+  }
+  if (!viewer.isScreen) {
+    const me = { score: state.scores[viewer.id] || 0 };
+    if (state.phase === 'answer') me.todo = myMatchups(state, viewer.id).map((x) => ({ index: x.i, prompt: x.m.prompt, answered: x.m.answers[viewer.id] !== undefined }));
+    if (showVote && m) { me.isAuthor = m.authors.includes(viewer.id); me.vote = m.votes[viewer.id] || null; }
+    if (state.last) { me.lastAnswered = state.last.answers[viewer.id] !== undefined; me.lastVote = state.last.votes[viewer.id] || null; }
+    v.me = me;
+  }
+  return v;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
