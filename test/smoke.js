@@ -1,139 +1,219 @@
-// Backend smoke test. Run with: npm test
-// Starts the server on a spare port, then plays the room flow with fake clients.
+// Backend checks for the room engine, Codenames and Chameleon. Run with: npm test
+// Starts its own server on a spare port and plays with fake socket clients.
 const { spawn } = require('child_process');
 const path = require('path');
 const { io } = require('socket.io-client');
 
 const PORT = 3100 + Math.floor(Math.random() * 400);
-let URL = 'http://localhost:' + PORT;
+const URL = 'http://localhost:' + PORT;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(name, ok, extra) {
   if (ok) passed++; else failed++;
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
 }
-
 function client(name) {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  s.name = name; s.state = {};
-  ['playerList', 'codenamesState', 'chameleonState', 'colonistsState', 'gameStarted', 'gameError',
-    'joinError', 'backToLobby', 'roomCreated', 'roomJoined']
-    .forEach((ev) => s.on(ev, (d) => { s.state[ev] = d; }));
+  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
+  s.name = name; s.last = {}; s.errors = [];
+  ['room:joined', 'room:state', 'game:view', 'room:kicked', 'room:left', 'room:resumeFailed'].forEach((ev) => s.on(ev, (d) => { s.last[ev] = d; }));
+  ['room:error', 'game:error'].forEach((ev) => s.on(ev, (d) => { s.errors.push(d.message); }));
   return s;
 }
-async function connected(...cs) { await Promise.all(cs.map((c) => new Promise((r) => (c.connected ? r() : c.once('connect', r))))); }
+const connected = (...cs) => Promise.all(cs.map((c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)))));
+const view = (c) => c.last['game:view'] && c.last['game:view'].view;
+const act = (c, type, p) => c.emit('game:action', Object.assign({ type }, p || {}));
 
-async function run() {
-  // ---- TV mode: a screen creates the room, phones join ----
+async function rooms() {
   const tv = client('tv');
-  const phones = ['P1', 'P2', 'P3', 'P4'].map(client);
-  await connected(tv, ...phones);
-  tv.emit('createRoom', { role: 'screen', game: 'chameleon' });
-  await wait(300);
-  const code = tv.state.roomCreated && tv.state.roomCreated.code;
-  check('screen creates a room with a 4-letter code', /^[A-Z]{4}$/.test(code), code);
-  check('room is in tv mode with game pre-picked', tv.state.roomCreated.mode === 'tv' && tv.state.roomCreated.pendingGame === 'chameleon');
-  for (const p of phones) { p.emit('joinRoom', { code, name: p.name }); await wait(80); }
-  await wait(300);
-  const list = tv.state.playerList;
-  check('4 players listed, the screen is not a player', list && list.players.length === 4);
-  check('first phone to join is the host', list.players[0].isHost && !list.players[1].isHost);
-  check('lobby shows hasScreen', list.hasScreen === true);
-
-  const bad = client('bad'); await connected(bad);
-  bad.emit('joinRoom', { code: 'ZZZZ', name: 'x' }); await wait(200);
-  check('bad room code gives joinError', !!bad.state.joinError); bad.close();
-
-  phones[1].emit('startGame'); await wait(200);
-  check('a non-host phone cannot start the game', !tv.state.gameStarted);
-  phones[0].emit('startGame'); await wait(400);
-  check('host phone starts the game', tv.state.gameStarted && tv.state.gameStarted.game === 'chameleon');
-  const ts = tv.state.chameleonState;
-  check('screen gets a public chameleon view', ts && ts.isParticipant === false && ts.word === null);
-  check('exactly one chameleon among phones', phones.filter((p) => p.state.chameleonState && p.state.chameleonState.amChameleon).length === 1);
-  tv.emit('endGame'); await wait(300);
-  check('screen can send everyone back to the lobby', !!phones[2].state.backToLobby);
-
-  // change game from the screen, then start Codenames
-  tv.emit('chooseGame', { game: 'codenames' }); await wait(200);
-  check('screen can change the game', tv.state.playerList.pendingGame === 'codenames');
-  tv.emit('startGame'); await wait(400);
-  const cn = tv.state.codenamesState;
-  check('codenames board has 25 cards', cn && cn.board.length === 25);
-  check('screen cannot see card colors', cn && cn.board.every((c) => c.color === null));
-  phones[2].emit('setTeam', { team: 'red' }); phones[2].emit('setSpymaster', { spymaster: true }); await wait(300);
-  check('spymaster sees colors', phones[2].state.codenamesState.board.every((c) => c.color));
-  tv.emit('endGame'); await wait(200);
-
-  // ---- Colonists ----
-  tv.emit('chooseGame', { game: 'colonists' }); await wait(150);
-  tv.emit('startGame'); await wait(500);
-  const co = tv.state.colonistsState;
-  check('colonists starts, screen sees the board', co && co.board && co.me === null);
-  check('colonists phones are participants', phones[0].state.colonistsState && phones[0].state.colonistsState.me !== null);
-  tv.emit('endGame'); await wait(200);
-
-  // ---- Phones-only room ----
-  const solo = client('solo'); const others = ['A', 'B'].map(client);
-  await connected(solo, ...others);
-  solo.emit('createRoom', { name: 'Solo', game: 'colonists' }); await wait(300);
-  const code2 = solo.state.roomCreated.code;
-  check('phones-only room: creator is host player', solo.state.roomCreated.role === 'player' && solo.state.roomCreated.player.isHost);
-  others.forEach((o) => o.emit('joinRoom', { code: code2, name: o.name }));
-  await wait(300);
-  solo.emit('startGame'); await wait(400);
-  check('phones-only game starts with 3 players', solo.state.gameStarted && solo.state.gameStarted.game === 'colonists');
-  others[1].close(); await wait(400); // GRACE_MS=0 so the seat is dropped at once
-  solo.emit('endGame'); await wait(200);
-  solo.emit('startGame'); await wait(300);
-  check('colonists blocked with only 2 players', !!solo.state.gameError, solo.state.gameError && solo.state.gameError.message);
-
-  [tv, ...phones, solo, ...others].forEach((c) => c.close());
-}
-
-async function runRejoin() {
-  // ---- Seat held after a drop: same name gets the same seat back ----
-  const tv = client('tv');
-  const ps = ['P1', 'P2', 'P3'].map(client);
+  const ps = ['Ann', 'Ben', 'Cat', 'Dan'].map(client);
   await connected(tv, ...ps);
-  tv.emit('createRoom', { role: 'screen', game: 'chameleon' }); await wait(300);
-  const code = tv.state.roomCreated.code;
-  for (const p of ps) { p.emit('joinRoom', { code, name: p.name }); await wait(80); }
-  await wait(300);
-  ps[0].emit('startGame'); await wait(400);
-  const before = ps[1].state.chameleonState;
-  ps[1].disconnect(); await wait(400);
-  check('dropped player still listed during the hold', tv.state.playerList.players.length === 3);
+  tv.emit('room:create', { role: 'screen', gameId: 'codenames' });
+  await wait(250);
+  const code = tv.last['room:joined'] && tv.last['room:joined'].code;
+  check('TV creates a room with a 4-letter code', /^[A-Z]{4}$/.test(code), code);
+  for (const p of ps) { p.emit('room:join', { code, name: p.name }); await wait(60); }
+  await wait(250);
+  let st = tv.last['room:state'];
+  check('4 players, TV is not a player', st.players.length === 4 && st.mode === 'tv');
+  check('first to join is host', st.hostId === ps[0].last['room:joined'].you.id);
   const dup = client('dup'); await connected(dup);
-  dup.emit('joinRoom', { code, name: 'P1' }); await wait(300);
-  check('a name that is in use by a connected player is refused', !!dup.state.joinError, dup.state.joinError && dup.state.joinError.message);
+  dup.emit('room:join', { code, name: 'ann' }); await wait(200);
+  check('a name in use is refused', dup.errors.length === 1, dup.errors[0]);
+  dup.emit('room:join', { code: 'ZZZZ', name: 'x' }); await wait(200);
+  check('bad room code is refused', dup.errors.length === 2);
   dup.close();
-  const back = client('P2b'); await connected(back);
-  back.emit('joinRoom', { code, name: 'p2' }); await wait(500);
-  check('same name (any case) gets the seat back', back.state.roomJoined && back.state.roomJoined.rejoined === true);
-  check('still 3 players, not 4', tv.state.playerList.players.length === 3);
-  const after = back.state.chameleonState;
-  check('back in the same game with the same role', after && after.isParticipant && after.amChameleon === before.amChameleon && after.canClue !== undefined);
-  check('seat id was swapped in the game state', after && after.participants.some((x) => x.id === back.id) && !after.participants.some((x) => x.id === before.participants.find((q) => q.name === 'P2').id));
-  [tv, ...ps, back].forEach((c) => c.close());
+
+  // host tools
+  const benId = ps[1].last['room:joined'].you.id;
+  ps[2].emit('room:setHost', { playerId: benId }); await wait(150);
+  check('non-host can not hand off host', tv.last['room:state'].hostId !== benId);
+  ps[0].emit('room:setHost', { playerId: benId }); await wait(150);
+  check('host can hand host to someone else', tv.last['room:state'].hostId === benId);
+  ps[1].emit('room:settings', { values: { size: 16, assassins: 2, timer: 'bogus' } }); await wait(150);
+  st = tv.last['room:state'];
+  check('host changes settings, bad values ignored', st.settings.size === 16 && st.settings.assassins === 2 && st.settings.timer === 0);
+  tv.emit('room:settings', { values: { size: 25, assassins: 1 } }); await wait(150);
+  check('TV can change settings too', tv.last['room:state'].settings.size === 25);
+
+  // leave + kick
+  const extra = client('Eve'); await connected(extra);
+  extra.emit('room:join', { code, name: 'Eve' }); await wait(150);
+  extra.emit('room:leave'); await wait(150);
+  check('leave room removes the player', tv.last['room:state'].players.length === 4 && !!extra.last['room:left']);
+  extra.emit('room:join', { code, name: 'Eve' }); await wait(150);
+  const eveId = extra.last['room:joined'].you.id;
+  ps[3].emit('room:kick', { playerId: eveId }); await wait(150);
+  check('non-host can not kick', tv.last['room:state'].players.length === 5);
+  ps[1].emit('room:kick', { playerId: eveId }); await wait(150);
+  check('host kicks a player', tv.last['room:state'].players.length === 4 && !!extra.last['room:kicked']);
+  extra.close();
+
+  // rejoin by token (page reload)
+  const annTok = ps[0].last['room:joined'].you.token;
+  const annId = ps[0].last['room:joined'].you.id;
+  ps[0].close(); await wait(200);
+  check('dropped player is marked away, seat kept', tv.last['room:state'].players.find((p) => p.id === annId).connected === false);
+  const ann2 = client('Ann2'); await connected(ann2);
+  ann2.emit('room:resume', { code, token: annTok }); await wait(200);
+  check('token resume gives the same seat', ann2.last['room:joined'] && ann2.last['room:joined'].you.id === annId);
+  ps[0] = ann2;
+  // rejoin by typing the same name
+  ps[3].close(); await wait(200);
+  const dan2 = client('Dan2'); await connected(dan2);
+  const danId = tv.last['room:state'].players.find((p) => p.name === 'Dan').id;
+  dan2.emit('room:join', { code, name: 'DAN' }); await wait(200);
+  check('same name (any case) takes back a dropped seat', dan2.last['room:joined'] && dan2.last['room:joined'].you.id === danId);
+  ps[3] = dan2;
+  return { tv, ps, code };
 }
 
-function startServer(port, grace) {
-  return spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: Object.assign({}, process.env, { PORT: String(port), GRACE_MS: String(grace) }), stdio: 'ignore'
-  });
+async function codenames({ tv, ps }) {
+  ps[2].emit('room:start'); await wait(150);
+  check('non-host can not start', tv.last['room:state'].phase === 'lobby');
+  ps[1].emit('room:start'); await wait(300);
+  check('host starts Codenames', tv.last['room:state'].phase === 'playing' && view(tv) && view(tv).phase === 'teams');
+  // set teams: Ann + Ben red, Cat + Dan blue, Ann and Cat spymasters
+  act(ps[0], 'setTeam', { team: 'red' }); act(ps[1], 'setTeam', { team: 'red' });
+  act(ps[2], 'setTeam', { team: 'blue' }); act(ps[3], 'setTeam', { team: 'blue' });
+  await wait(150);
+  act(ps[0], 'setRole', { role: 'spymaster' }); act(ps[2], 'setRole', { role: 'spymaster' });
+  await wait(150);
+  check('spymaster does not see the key during team pick', view(ps[0]).board.every((c) => c.color === null));
+  tv.emit('game:action', { type: 'begin' }); await wait(250);
+  let v = view(tv);
+  check('game begins, 25 cards', v.phase === 'clue' && v.board.length === 25);
+  check('TV never sees the key', v.board.every((c) => c.color === null));
+  check('spymaster sees the key', view(ps[0]).board.every((c) => c.color));
+  check('guesser does not see the key', view(ps[1]).board.every((c) => c.color === null));
+  const turn = v.turn;
+  const spy = turn === 'red' ? ps[0] : ps[2];
+  const guesser = turn === 'red' ? ps[1] : ps[3];
+  const wrongSpy = turn === 'red' ? ps[2] : ps[0];
+  act(wrongSpy, 'clue', { word: 'nope', number: 1 }); await wait(150);
+  check('other team spymaster can not give a clue', view(tv).phase === 'clue');
+  act(spy, 'clue', { word: view(spy).board[0].word, number: 1 }); await wait(150);
+  check('clue can not be a board word', view(tv).phase === 'clue' && spy.errors.length > 0);
+  act(spy, 'clue', { word: 'two words', number: 1 }); await wait(150);
+  check('clue must be one word', view(tv).phase === 'clue');
+  act(spy, 'clue', { word: 'zebra-ish', number: 2 }); await wait(150);
+  v = view(tv);
+  check('valid clue starts guessing with number + 1 guesses', v.phase === 'guess' && v.guessesLeft === 3);
+  act(guesser, 'pass'); await wait(150);
+  check('must guess once before passing', view(tv).phase === 'guess');
+  const key = view(spy).board;
+  const own = key.findIndex((c) => c.color === turn && !c.revealed);
+  act(guesser, 'mark', { index: own }); await wait(120);
+  check('pointing shows on the TV', view(tv).board[own].marks.length === 1);
+  act(guesser, 'reveal', { index: own }); await wait(150);
+  v = view(tv);
+  check('own agent: card revealed, still guessing', v.board[own].revealed && v.phase === 'guess' && v.guessesLeft === 2);
+  const neutral = key.findIndex((c) => c.color === 'neutral');
+  act(guesser, 'reveal', { index: neutral }); await wait(150);
+  v = view(tv);
+  check('bystander ends the turn', v.turn !== turn && v.phase === 'clue');
+  // assassin ends the game
+  const spy2 = v.turn === 'red' ? ps[0] : ps[2];
+  const g2 = v.turn === 'red' ? ps[1] : ps[3];
+  act(spy2, 'clue', { word: 'oops', number: 1 }); await wait(150);
+  const assassin = view(spy2).board.findIndex((c) => c.color === 'assassin');
+  act(g2, 'reveal', { index: assassin }); await wait(200);
+  v = view(tv);
+  check('assassin loses the game for that team', v.phase === 'over' && v.winner !== view(spy2).me.team);
+  check('key shown to everyone at game over', v.board.every((c) => c.color));
+  await wait(100);
+  check('session win recorded', tv.last['room:state'].players.some((p) => p.wins === 1));
+  tv.emit('room:lobby'); await wait(200);
+  check('back to lobby', tv.last['room:state'].phase === 'lobby');
 }
+
+async function chameleon({ tv, ps }) {
+  tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
+  tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0 } }); await wait(120);
+  tv.emit('room:start'); await wait(300);
+  let v = view(tv);
+  check('Chameleon starts', v && v.phase === 'reveal' && v.topic.words.length === 16);
+  check('TV does not see the secret word or the Chameleon', v.secret === null && v.secretWord === null && v.chameleon === null);
+  const chams = ps.filter((p) => view(p).me && view(p).me.chameleon);
+  check('exactly one Chameleon', chams.length === 1);
+  const ch = chams[0];
+  check('Chameleon does not see the word', view(ch).secretWord === null);
+  check('others see the word', ps.filter((p) => p !== ch).every((p) => view(p).secretWord));
+  tv.emit('game:action', { type: 'startClues' }); await wait(150);
+  for (let i = 0; i < 4; i++) {
+    const cur = view(tv).current;
+    const p = ps.find((x) => x.last['room:joined'].you.id === cur);
+    if (p !== ch && i === 0) {
+      act(p, 'clue', { text: view(p).secretWord }); await wait(120);
+      check('a real player can not say the secret word', view(tv).current === cur);
+    }
+    act(p, 'clue', { text: 'hint' + i }); await wait(120);
+  }
+  v = view(tv);
+  check('after all clues: discussion', v.phase === 'discuss');
+  tv.emit('game:action', { type: 'advance' }); await wait(150);
+  check('host starts the vote', view(tv).phase === 'vote');
+  const chId = ch.last['room:joined'].you.id;
+  act(ch, 'vote', { target: chId }); await wait(100);
+  check('can not vote for yourself', ch.errors.some((e) => /yourself/i.test(e)));
+  const someone = ps.find((p) => p !== ch).last['room:joined'].you.id;
+  ps.forEach((p) => act(p, 'vote', { target: p === ch ? someone : chId }));
+  await wait(200);
+  v = view(tv);
+  check('votes revealed, Chameleon accused', v.phase === 'accuse' && v.accused === chId);
+  await wait(5300);
+  check('caught Chameleon gets to guess', view(tv).phase === 'guess' && view(ch).me.canGuess);
+  const realIdx = view(ps.find((p) => p !== ch)).secret;
+  act(ch, 'guess', { index: realIdx }); await wait(200);
+  v = view(tv);
+  check('right guess: Chameleon gets 1 point', v.phase === 'result' && v.outcome === 'guessed' && v.scoreboard.find((s) => s.id === chId).score === 1);
+  tv.emit('game:action', { type: 'nextRound' }); await wait(200);
+  check('next round starts with a new topic or word', view(tv).phase === 'reveal' && view(tv).round === 2);
+}
+
+async function phonesOnly() {
+  const host = client('Host'); const a = client('A'); const b = client('B');
+  await connected(host, a, b);
+  host.emit('room:create', { role: 'player', gameId: 'chameleon', name: 'Host' }); await wait(200);
+  const code = host.last['room:joined'].code;
+  check('phones-only: creator is host', host.last['room:state'].hostId === host.last['room:joined'].you.id && host.last['room:state'].mode === 'phones');
+  a.emit('room:join', { code, name: 'A' }); b.emit('room:join', { code, name: 'B' }); await wait(200);
+  host.emit('room:start'); await wait(250);
+  check('phones-only game starts with 3', view(host) && view(host).phase === 'reveal');
+  b.emit('room:leave'); await wait(200);
+  check('leaving mid-game is handled', host.last['room:state'].players.length === 2);
+  [host, a, b].forEach((c) => c.close());
+}
+
+const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+  env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '60000' }), stdio: ['ignore', 'ignore', 'inherit']
+});
 (async () => {
-  const s1 = startServer(PORT, 0);
   await wait(1200);
-  try { await run(); } catch (e) { failed++; console.log('FAIL crashed: ' + e.message); }
-  s1.kill();
-  const port2 = PORT + 500;
-  URL = 'http://localhost:' + port2;
-  const s2 = startServer(port2, 20000);
-  await wait(1200);
-  try { await runRejoin(); } catch (e) { failed++; console.log('FAIL rejoin crashed: ' + e.message); }
-  s2.kill();
+  let ctx;
+  try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); await phonesOnly(); }
+  catch (e) { failed++; console.log('FAIL crashed: ' + (e.stack || e.message)); }
+  if (ctx) [ctx.tv, ...ctx.ps].forEach((c) => c.close());
+  server.kill();
   console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
   process.exit(failed ? 1 : 0);
 })();

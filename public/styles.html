@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Games: style options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@600;800;900&family=Barlow+Condensed:wght@800&family=Fredoka:wght@600;700&family=Playfair+Display:wght@800&family=Lora:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #fff; font-family: Inter, sans-serif; padding: 28px; }
+  h1 { font-family: 'Bricolage Grotesque'; font-size: 34px; margin-bottom: 6px; }
+  .intro { color: #aaa; margin-bottom: 26px; max-width: 900px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 26px; }
+  .opt h2 { font-size: 20px; margin-bottom: 4px; } .opt p { color: #aaa; font-size: 14px; margin-bottom: 10px; line-height: 1.45; }
+  .opt .tags { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; } .opt .tags span { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #262626; color: #ccc; }
+  .stage { aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; position: relative; padding: 4.5%; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto 1fr auto; gap: 4%; }
+  .stage .title { grid-column: 1 / span 2; display: flex; align-items: center; justify-content: space-between; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; align-content: center; }
+  .card { aspect-ratio: 1.5; display: flex; align-items: flex-end; padding: 6%; position: relative; }
+  .card b { width: 100%; text-align: center; display: block; padding: 5% 0; font-size: 13px; }
+  .hexes { display: grid; place-items: center; }
+  .hexes svg { width: 100%; height: 100%; max-height: 190px; }
+  .bottom { grid-column: 1 / span 2; display: flex; align-items: center; gap: 10px; }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+  .btn { margin-left: auto; padding: 10px 20px; font-weight: 900; font-size: 14px; }
+  .logo { font-size: 22px; } .code { font-weight: 900; letter-spacing: .25em; font-size: 15px; padding: 5px 10px; }
+
+  /* A. Neon Party (current) */
+  .s-neon { background: radial-gradient(60% 60% at 20% 10%, rgba(139,92,255,.45), transparent 70%), radial-gradient(50% 50% at 90% 90%, rgba(46,230,214,.25), transparent 70%), #0d0a1f; }
+  .s-neon .logo { font-family: 'Bricolage Grotesque'; color: #ffcf3f; text-shadow: 0 3px 0 #b4570e; }
+  .s-neon .code { background: #ffcf3f; color: #1b1433; border-radius: 8px; box-shadow: 0 3px 0 #c99a12; }
+  .s-neon .card { background: #eedfc0; border-radius: 8px; box-shadow: 0 3px 0 #9d8760, 0 6px 12px rgba(0,0,0,.4); }
+  .s-neon .card b { background: #fbf7ef; color: #2a2420; font-family: 'Barlow Condensed'; border-radius: 4px; }
+  .s-neon .card.r { background: repeating-linear-gradient(135deg, #e8443a 0 8px, #df3c32 8px 16px); } .s-neon .card.r b { background: transparent; color: rgba(255,255,255,.8); }
+  .s-neon .av { box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), 0 0 0 3px rgba(255,255,255,.1); color: #140f2b; }
+  .s-neon .btn { background: #ffcf3f; color: #1b1433; border-radius: 12px; box-shadow: 0 4px 0 #c99a12; }
+
+  /* B. Tabletop (wood, paper, real board feel) */
+  .s-table { background: radial-gradient(80% 80% at 50% 40%, rgba(0,0,0,0), rgba(0,0,0,.55)), repeating-linear-gradient(92deg, #7a4a26 0 6px, #82512b 6px 13px, #6e4220 13px 18px, #7d4c28 18px 26px); }
+  .s-table .logo { font-family: 'Playfair Display'; color: #f6e7c8; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+  .s-table .code { font-family: 'Playfair Display'; background: #f6e7c8; color: #3b2412; border-radius: 3px; box-shadow: 0 3px 8px rgba(0,0,0,.5); transform: rotate(-2deg); }
+  .s-table .card { background: linear-gradient(160deg, #f4ead2, #e4d3ad); border-radius: 6px; box-shadow: 0 2px 0 #b9a273, 0 10px 18px rgba(0,0,0,.55); transform: rotate(-1.5deg); }
+  .s-table .card:nth-child(2) { transform: rotate(1.2deg); } .s-table .card:nth-child(3) { transform: rotate(-.5deg); }
+  .s-table .card b { font-family: 'Lora'; color: #3b2412; border-top: 1px solid #c5ae7c; }
+  .s-table .card.r { background: linear-gradient(160deg, #c8372d, #922018); } .s-table .card.r b { color: #fbe3d8; border-color: rgba(255,255,255,.3); }
+  .s-table .av { box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 3px rgba(255,255,255,.35); color: #1a1209; }
+  .s-table .btn { background: linear-gradient(#e9c46a, #c79a2e); color: #3b2412; border-radius: 6px; box-shadow: 0 3px 0 #8a6516, 0 6px 12px rgba(0,0,0,.5); font-family: 'Playfair Display'; }
+
+  /* C. Cartoon Pop (Jackbox-style: thick outlines, hard shadows, bright flat color) */
+  .s-toon { background: #ffd23f; background-image: radial-gradient(#ffbf00 2px, transparent 2.5px); background-size: 18px 18px; }
+  .s-toon .logo { font-family: 'Fredoka'; font-size: 26px; color: #fff; -webkit-text-stroke: 2px #111; paint-order: stroke; text-shadow: 3px 3px 0 #111; }
+  .s-toon .code { font-family: 'Fredoka'; background: #ff4f8b; color: #fff; border: 3px solid #111; border-radius: 10px; box-shadow: 3px 3px 0 #111; }
+  .s-toon .card { background: #fff; border: 3px solid #111; border-radius: 12px; box-shadow: 4px 4px 0 #111; }
+  .s-toon .card b { font-family: 'Fredoka'; color: #111; font-size: 15px; }
+  .s-toon .card.r { background: #ff5a4e; } .s-toon .card.r b { color: #fff; }
+  .s-toon .av { border: 3px solid #111; box-shadow: 2px 2px 0 #111; color: #111; }
+  .s-toon .btn { font-family: 'Fredoka'; font-size: 16px; background: #3d8bff; color: #fff; border: 3px solid #111; border-radius: 14px; box-shadow: 4px 4px 0 #111; }
+  .s-toon .hexes svg polygon { stroke: #111; stroke-width: 3; }
+
+  /* D. Clean Minimal (light, soft, modern app) */
+  .s-clean { background: linear-gradient(180deg, #f7f7fb, #eceef6); color: #1c1d2b; }
+  .s-clean .logo { font-family: Inter; font-weight: 900; letter-spacing: -.03em; color: #1c1d2b; }
+  .s-clean .code { background: #1c1d2b; color: #fff; border-radius: 999px; padding: 5px 14px; }
+  .s-clean .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(20,20,40,.06), 0 8px 20px rgba(20,20,40,.08); }
+  .s-clean .card b { color: #1c1d2b; font-weight: 800; }
+  .s-clean .card.r { background: #ff5a5f; } .s-clean .card.r b { color: #fff; }
+  .s-clean .av { color: #fff; box-shadow: 0 4px 10px rgba(20,20,40,.15); }
+  .s-clean .btn { background: #5b5bf7; color: #fff; border-radius: 999px; box-shadow: 0 8px 18px rgba(91,91,247,.35); }
+
+  /* E. 3D */
+  .s-3d { background: radial-gradient(70% 70% at 50% 30%, #2b6cb0, #0b1f3a); display: block; padding: 0; }
+  .s-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+  .s-3d .label { position: absolute; left: 4%; top: 5%; font-family: 'Bricolage Grotesque'; font-size: 22px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .s-3d .fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #cfe3ff; font-weight: 800; }
+</style>
+</head>
+<body>
+<h1>Pick a look</h1>
+<p class="intro">Same tiny scene in each style: a few Codenames cards, a Colonists island, players and a button. A and C are the easiest to keep consistent. B looks the most like real board games. E (3D) is a real live render; best saved for board games like Colonists.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const PLAYERS = [['KR', '#ff5a6e'], ['AL', '#3d8bff'], ['JO', '#2fd27a'], ['MI', '#ffb627']];
+const HEX = { wood: '#2f8a3a', brick: '#c4553a', sheep: '#93cf4f', wheat: '#f1c33a', ore: '#8e96a6', desert: '#e3cf98' };
+const HEX_TOON = { wood: '#3fbf5a', brick: '#ff7a55', sheep: '#b9f06a', wheat: '#ffd84d', ore: '#b4bccc', desert: '#ffe9b0' };
+const HEX_TABLE = { wood: '#3d6b2f', brick: '#a8452b', sheep: '#86a84a', wheat: '#d8a838', ore: '#7a7f86', desert: '#d8c08a' };
+const HEX_CLEAN = { wood: '#5fbf7a', brick: '#f08a6c', sheep: '#b5e27e', wheat: '#f6cf62', ore: '#b8bfcc', desert: '#efe2bf' };
+function hexSvg(pal, opts) {
+  const layout = [['wood', 0, -1, 8], ['brick', 1, -1, 5], ['sheep', -1, 0, 10], ['desert', 0, 0, 0], ['wheat', 1, 0, 6], ['ore', -1, 1, 3], ['wood', 0, 1, 9]];
+  const R = 26, out = [];
+  layout.forEach(([res, q, r, n]) => {
+    const x = 100 + Math.sqrt(3) * R * (q + r / 2), y = 80 + 1.5 * R * r;
+    const pts = [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + R * Math.cos(a)).toFixed(1) + ',' + (y + R * Math.sin(a)).toFixed(1); }).join(' ');
+    out.push('<polygon points="' + pts + '" fill="' + pal[res] + '" stroke="' + (opts.stroke || '#f6e7c8') + '" stroke-width="' + (opts.sw || 2) + '"/>');
+    if (n) out.push('<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + (opts.token || '#fff6dc') + '" stroke="' + (opts.tokenStroke || 'none') + '" stroke-width="2"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-weight="900" font-size="11" fill="' + (n === 6 || n === 8 ? '#d0021b' : '#222') + '" font-family="Inter">' + n + '</text>');
+  });
+  out.push('<rect x="88" y="52" width="9" height="9" fill="' + (opts.piece || '#3d8bff') + '" stroke="#111" stroke-width="' + (opts.pieceStroke || 1) + '" transform="rotate(10 92 56)"/>');
+  return '<svg viewBox="0 0 200 160">' + (opts.water ? '<circle cx="100" cy="80" r="78" fill="' + opts.water + '"/>' : '') + out.join('') + '</svg>';
+}
+function scene(cls, pal, opts) {
+  return '<div class="stage ' + cls + '"><div class="title"><span class="logo">CODENAMES</span><span class="code">QXMG</span></div>' +
+    '<div class="cards"><div class="card"><b>ROCKET</b></div><div class="card r"><b>PIANO</b></div><div class="card"><b>MOUSE</b></div><div class="card"><b>BRIDGE</b></div><div class="card"><b>OCEAN</b></div><div class="card"><b>KNIGHT</b></div></div>' +
+    '<div class="hexes">' + hexSvg(pal, opts) + '</div>' +
+    '<div class="bottom">' + PLAYERS.map(([n, c]) => '<span class="av" style="background:' + c + '">' + n + '</span>').join('') + '<span class="btn">START GAME</span></div></div>';
+}
+const OPTIONS = [
+  ['A. Neon Party (what you have now)', 'Dark violet night, glowing color, chunky buttons. Each game gets its own palette inside it. Easy to keep consistent, reads well on a TV in a dark room.', ['2D', 'Easiest', 'Current'], scene('s-neon', HEX, { water: '#1d6fa3', stroke: '#f6e7c8' })],
+  ['B. Tabletop', 'A wood table, paper cards, slight tilt and real shadows. Feels the most like the physical games. More texture work per game, but very cozy.', ['2D', 'Medium effort', 'Closest to real games'], scene('s-table', HEX_TABLE, { water: '#2a5d7c', stroke: '#e9d8b0' })],
+  ['C. Cartoon Pop', 'Jackbox energy: bright flat color, thick black outlines, hard offset shadows, rounded friendly font. Very readable from a couch, loud and fun.', ['2D', 'Easy', 'Most "party"'], scene('s-toon', HEX_TOON, { water: '#4fc3ff', stroke: '#111', sw: 3, token: '#fff', tokenStroke: '#111', pieceStroke: 2 })],
+  ['D. Clean Minimal', 'Light, soft shadows, modern app feel. Calm and tidy. Less "party", great for long strategy games, can feel plain on a TV.', ['2D', 'Easy', 'Calm'], scene('s-clean', HEX_CLEAN, { water: '#cfe6f7', stroke: '#fff', sw: 3, token: '#fff' })]
+];
+document.getElementById('grid').innerHTML = OPTIONS.map(([t, p, tags, html], i) =>
+  '<div class="opt" id="opt' + i + '"><h2>' + t + '</h2><p>' + p + '</p><div class="tags">' + tags.map((x) => '<span>' + x + '</span>').join('') + '</div>' + html + '</div>').join('') +
+  '<div class="opt" id="opt4"><h2>E. 3D board (live render)</h2><p>Real 3D in the browser (three.js): tilted island, depth, lighting, pieces with height. Looks amazing on a TV for Colonists or a Risk-style game. More work, and heavier on old laptops. Card games stay 2D.</p><div class="tags"><span>3D</span><span>Most work</span><span>Board games only</span></div>' +
+  '<div class="stage s-3d" id="three"><span class="label">Colonists</span><div class="fallback" id="fallback">Loading 3D...</div></div></div>';
+</script>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const host = document.getElementById('three');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+host.appendChild(renderer.domElement);
+document.getElementById('fallback').remove();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
+camera.position.set(0, 9.5, 9.5); camera.lookAt(0, 0, 0.6);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x203040, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.6); sun.position.set(5, 10, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+const water = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x2f7fc0, roughness: 0.4 }));
+water.position.y = -0.25; water.receiveShadow = true; scene.add(water);
+const COLORS = { wood: 0x2f8a3a, brick: 0xc4553a, sheep: 0x93cf4f, wheat: 0xf1c33a, ore: 0x8e96a6, desert: 0xe3cf98 };
+const RES = ['wood','brick','sheep','wheat','ore','wood','sheep','wheat','ore','brick','desert','wood','sheep','wheat','brick','ore','wheat','sheep','wood'];
+const rows = [[0,1,2],[-1,0,1,2],[-2,-1,0,1,2],[-2,-1,0,1],[-2,-1,0]];
+let k = 0; const R = 1.05;
+rows.forEach((qs, ri) => qs.forEach((q) => {
+  const r = ri - 2, x = Math.sqrt(3) * R * (q + r / 2), z = 1.5 * R * r, res = RES[k++];
+  const h = res === 'ore' ? 0.55 : res === 'wood' ? 0.4 : 0.3;
+  const tile = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.97, R * 0.97, h, 6), new THREE.MeshStandardMaterial({ color: COLORS[res], roughness: 0.85, flatShading: true }));
+  tile.position.set(x, h / 2 - 0.1, z); tile.rotation.y = Math.PI / 6; tile.castShadow = true; tile.receiveShadow = true; scene.add(tile);
+  if (res === 'wood') for (let t = 0; t < 3; t++) { const tree = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0x1d5e28, flatShading: true })); tree.position.set(x + Math.cos(t * 2.1) * 0.45, h + 0.15, z + Math.sin(t * 2.1) * 0.45); tree.castShadow = true; scene.add(tree); }
+  if (res === 'ore') { const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35), new THREE.MeshStandardMaterial({ color: 0x6d7482, flatShading: true })); rock.position.set(x + 0.3, h + 0.15, z - 0.2); rock.castShadow = true; scene.add(rock); }
+  if (res !== 'desert') { const tok = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0xfff6dc })); tok.position.set(x, h - 0.05, z); scene.add(tok); }
+}));
+function house(color, x, z, y) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.34), m); base.position.y = 0.13;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.24, 4), m); roof.position.y = 0.38; roof.rotation.y = Math.PI / 4;
+  g.add(base, roof); g.position.set(x, y, z); g.traverse((o) => { o.castShadow = true; });
+  scene.add(g);
+}
+house(0xd63030, 0.9, -0.55, 0.3); house(0x2470d6, -1.8, 0.9, 0.3); house(0xe67e22, 0.0, 1.6, 0.3);
+const road = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0xd63030 })); road.position.set(1.35, 0.27, -0.95); road.rotation.y = -0.52; road.castShadow = true; scene.add(road);
+function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+size(); addEventListener('resize', size);
+let t = 0;
+(function loop() { t += 0.004; scene.rotation.y = Math.sin(t) * 0.25; renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

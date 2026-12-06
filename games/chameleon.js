@@ -1,0 +1,356 @@
+// Chameleon: everyone knows the secret word except the Chameleon. Give a clue, find the faker.
+const { shuffle, pick } = require('./_util');
+const TOPICS = require('./data/chameleon-topics');
+
+const meta = {
+  id: 'chameleon',
+  name: 'Chameleon',
+  emoji: '🦎',
+  tagline: 'Everyone knows the secret word. Except the Chameleon.',
+  desc: 'One player is secretly the Chameleon. Give a one-word clue that proves you know the secret word, then vote out the faker.',
+  min: 3,
+  max: 10,
+  color: '#22b573',
+  howTo: [
+    'Everyone sees the topic card with 16 words.',
+    'Your phone shows the secret word. The Chameleon only sees the topic.',
+    'Take turns giving one clue. Not too obvious, not too vague.',
+    'Vote for the Chameleon. If caught, they get one guess at the word.'
+  ]
+};
+
+const settings = [
+  { key: 'pack', label: 'Topics', type: 'select', default: 'all', options: [
+    { value: 'all', label: 'Everything' }, { value: 'classic', label: 'Classic (no pop culture)' },
+    { value: 'pop', label: 'Pop culture only' }, { value: 'custom', label: 'Only my topics' }
+  ] },
+  { key: 'customTopics', label: 'Your topics', type: 'words', default: '', maxLength: 4000,
+    placeholder: 'Pizza Toppings: Pepperoni, Mushroom, Olives, Ham, Pineapple, Onion, Peppers, Sausage',
+    help: 'One topic per line: Topic name, a colon, then 8 to 16 words separated by commas.' },
+  { key: 'clueMode', label: 'Clues', type: 'select', default: 'typed', options: [
+    { value: 'typed', label: 'Typed on phones (shown on the TV)' }, { value: 'spoken', label: 'Said out loud' }
+  ] },
+  { key: 'clueTime', label: 'Time per clue', type: 'select', default: 0, options: [
+    { value: 0, label: 'No limit' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }
+  ] },
+  { key: 'discussTime', label: 'Discussion before voting', type: 'select', default: 60, options: [
+    { value: 0, label: 'Host starts the vote' }, { value: 30, label: '30 seconds' }, { value: 60, label: '1 minute' },
+    { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
+  ] },
+  { key: 'target', label: 'Points to win', type: 'select', default: 5, options: [
+    { value: 3, label: '3 (short)' }, { value: 5, label: '5' }, { value: 7, label: '7' }, { value: 10, label: '10 (long)' }
+  ] },
+  { key: 'ties', label: 'Tied vote', type: 'select', default: 'revote', options: [
+    { value: 'revote', label: 'Revote between the tied players' }, { value: 'escape', label: 'The Chameleon escapes' }
+  ] }
+];
+
+// Points (kept simple so Kris can tune them here)
+const POINTS = { escaped: 2, caughtGuessed: 1, caughtFailedEach: 1 };
+const COLS = ['A', 'B', 'C', 'D'];
+const coord = (i) => COLS[i % 4] + (Math.floor(i / 4) + 1);
+
+function parseCustom(text) {
+  const out = [];
+  String(text || '').split('\n').forEach((line) => {
+    const m = line.match(/^\s*([^:]{1,30}):(.+)$/);
+    if (!m) return;
+    const words = [...new Set(m[2].split(',').map((w) => w.trim().replace(/\s+/g, ' ')).filter((w) => w && w.length <= 24))].slice(0, 16);
+    if (words.length >= 8) out.push({ name: m[1].trim(), pack: 'custom', words });
+  });
+  return out;
+}
+function topicPool(s) {
+  const custom = parseCustom(s.customTopics);
+  if (s.pack === 'custom' && custom.length) return custom;
+  const base = TOPICS.filter((t) => s.pack === 'all' || s.pack === 'custom' || t.pack === s.pack);
+  return base.concat(custom);
+}
+
+function setup(ctx) {
+  const state = {
+    round: 0, phase: 'reveal', scores: {}, names: {}, colors: {},
+    usedTopics: [], target: Number(ctx.settings.target) || 5,
+    winners: null, history: []
+  };
+  ctx.players.forEach((p) => { state.scores[p.id] = 0; state.names[p.id] = p.name; state.colors[p.id] = p.color; });
+  newRound(state, ctx);
+  return state;
+}
+
+function newRound(state, ctx) {
+  const pool = topicPool(ctx.settings);
+  let options = pool.filter((t) => !state.usedTopics.includes(t.name));
+  if (!options.length) { state.usedTopics = []; options = pool; }
+  const topic = pick(options);
+  state.usedTopics.push(topic.name);
+  const participants = ctx.players.filter((p) => p.connected !== false).slice(0, meta.max).map((p) => p.id);
+  // fall back to everyone if too many are away
+  const people = participants.length >= meta.min ? participants : ctx.players.slice(0, meta.max).map((p) => p.id);
+  people.forEach((pid) => { if (state.scores[pid] === undefined) state.scores[pid] = 0; });
+  state.round += 1;
+  state.topic = { name: topic.name, words: topic.words.slice() };
+  state.secret = Math.floor(Math.random() * topic.words.length);
+  state.participants = people;
+  state.chameleon = pick(people);
+  // turn order starts with a different player each round
+  const start = (state.round - 1) % people.length;
+  state.order = people.slice(start).concat(people.slice(0, start));
+  state.turn = 0;
+  state.clues = {};
+  state.ready = {};
+  state.votes = {};
+  state.candidates = null;
+  state.revote = false;
+  state.tally = null;
+  state.accused = null;
+  state.guess = null;
+  state.outcome = null;
+  state.roundPoints = {};
+  state.phase = 'reveal';
+  state.timerEnds = null;
+  ctx.clearTimer('phase');
+}
+
+function setPhaseTimer(state, ctx, secs, fn) {
+  ctx.clearTimer('phase');
+  if (!secs) { state.timerEnds = null; return; }
+  state.timerEnds = Date.now() + secs * 1000;
+  ctx.setTimer('phase', secs * 1000, (st, c) => { st.timerEnds = null; fn(st, c); });
+}
+
+function startClues(state, ctx) {
+  state.phase = 'clues';
+  state.turn = 0;
+  skipGone(state, ctx);
+  clueTimer(state, ctx);
+}
+function clueTimer(state, ctx) {
+  const secs = Number(ctx.settings.clueTime) || 0;
+  setPhaseTimer(state, ctx, secs, (st, c) => {
+    if (st.phase !== 'clues') return;
+    const pid = st.order[st.turn];
+    if (pid && !st.clues[pid]) st.clues[pid] = { text: '', skipped: true };
+    nextClue(st, c);
+  });
+}
+function skipGone(state) {
+  while (state.turn < state.order.length && !state.participants.includes(state.order[state.turn])) state.turn += 1;
+}
+function nextClue(state, ctx) {
+  state.turn += 1;
+  skipGone(state);
+  if (state.turn >= state.order.length) startDiscuss(state, ctx);
+  else clueTimer(state, ctx);
+}
+function startDiscuss(state, ctx) {
+  state.phase = 'discuss';
+  const secs = Number(ctx.settings.discussTime) || 0;
+  setPhaseTimer(state, ctx, secs, (st, c) => { if (st.phase === 'discuss') startVote(st, c); });
+}
+function startVote(state, ctx, candidates) {
+  state.phase = 'vote';
+  state.votes = {};
+  state.candidates = candidates || null;
+  state.revote = !!candidates;
+  ctx.clearTimer('phase');
+  state.timerEnds = null;
+}
+function voters(state) { return state.participants; }
+
+function tally(state, ctx) {
+  const counts = {};
+  Object.values(state.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+  const max = Math.max(...Object.values(counts));
+  const top = Object.keys(counts).filter((k) => counts[k] === max);
+  state.tally = { counts, votes: Object.assign({}, state.votes), top };
+  state.phase = 'accuse';
+  if (top.length > 1) {
+    if (ctx.settings.ties === 'revote' && !state.revote) {
+      state.accused = null;
+      setPhaseTimer(state, ctx, 5, (st, c) => startVote(st, c, top));
+    } else {
+      state.accused = null;
+      setPhaseTimer(state, ctx, 5, (st, c) => finishRound(st, c, 'tie'));
+    }
+    return;
+  }
+  state.accused = top[0];
+  setPhaseTimer(state, ctx, 5, (st, c) => {
+    if (st.accused === st.chameleon) { st.phase = 'guess'; st.timerEnds = null; }
+    else finishRound(st, c, 'wrong');
+  });
+}
+
+function finishRound(state, ctx, why) {
+  ctx.clearTimer('phase');
+  state.timerEnds = null;
+  const ch = state.chameleon;
+  const pts = {};
+  if (why === 'wrong' || why === 'tie' || why === 'left') {
+    state.outcome = why === 'tie' ? 'tie' : why === 'left' ? 'left' : 'escaped';
+    if (why !== 'left') pts[ch] = POINTS.escaped;
+    else state.participants.forEach((pid) => { if (pid !== ch) pts[pid] = POINTS.caughtFailedEach; });
+  } else if (why === 'guessed') {
+    state.outcome = 'guessed';
+    pts[ch] = POINTS.caughtGuessed;
+  } else {
+    state.outcome = 'caught';
+    state.participants.forEach((pid) => { if (pid !== ch) pts[pid] = POINTS.caughtFailedEach; });
+  }
+  Object.keys(pts).forEach((pid) => { state.scores[pid] = (state.scores[pid] || 0) + pts[pid]; });
+  state.roundPoints = pts;
+  state.history.push({ round: state.round, topic: state.topic.name, word: state.topic.words[state.secret], chameleon: ch, outcome: state.outcome });
+  const best = Math.max(...Object.values(state.scores));
+  if (best >= state.target) {
+    state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
+    state.phase = 'over';
+    ctx.win(state.winners);
+  } else {
+    state.phase = 'result';
+  }
+}
+
+const actions = {
+  ready(state, actor) {
+    if (state.phase !== 'reveal' || !state.participants.includes(actor.id)) return;
+    state.ready[actor.id] = true;
+  },
+  // host/TV: everyone has seen their card
+  startClues(state, actor, msg, ctx) {
+    if (state.phase !== 'reveal' || !actor.isController) return;
+    startClues(state, ctx);
+  },
+  clue(state, actor, { text }, ctx) {
+    if (state.phase !== 'clues' || state.order[state.turn] !== actor.id) return;
+    const spoken = ctx.settings.clueMode === 'spoken';
+    let t = String(text || '').trim().replace(/\s+/g, ' ');
+    if (!spoken) {
+      if (!t) ctx.fail('Type a clue.');
+      if (t.length > 24) ctx.fail('Keep it short: one word.');
+      if (t.split(' ').length > 2) ctx.fail('One word, two at most.');
+      const secret = state.topic.words[state.secret].toLowerCase();
+      // Only real players are blocked from saying the word. Blocking the Chameleon would leak it.
+      if (actor.id !== state.chameleon && t.toLowerCase() === secret) ctx.fail('Your clue can not be the secret word itself.');
+    } else t = '';
+    state.clues[actor.id] = { text: t, spoken };
+    nextClue(state, ctx);
+  },
+  // host/TV moves things along (spoken clues, someone stuck, end discussion early)
+  advance(state, actor, msg, ctx) {
+    if (!actor.isController) return;
+    if (state.phase === 'reveal') startClues(state, ctx);
+    else if (state.phase === 'clues') {
+      const pid = state.order[state.turn];
+      if (pid && !state.clues[pid]) state.clues[pid] = { text: '', skipped: ctx.settings.clueMode !== 'spoken', spoken: ctx.settings.clueMode === 'spoken' };
+      nextClue(state, ctx);
+    } else if (state.phase === 'discuss') startVote(state, ctx);
+    else if (state.phase === 'vote' && Object.keys(state.votes).length > 0) tally(state, ctx);
+  },
+  vote(state, actor, { target }, ctx) {
+    if (state.phase !== 'vote' || !voters(state).includes(actor.id)) return;
+    if (target === actor.id) ctx.fail('You can not vote for yourself.');
+    if (!state.participants.includes(target)) return;
+    if (state.candidates && !state.candidates.includes(target)) ctx.fail('Pick one of the tied players.');
+    state.votes[actor.id] = target;
+    if (voters(state).every((pid) => state.votes[pid])) tally(state, ctx);
+  },
+  guess(state, actor, { index }, ctx) {
+    if (state.phase !== 'guess' || actor.id !== state.chameleon) return;
+    const i = Number(index);
+    if (!(i >= 0 && i < state.topic.words.length)) return;
+    state.guess = i;
+    finishRound(state, ctx, i === state.secret ? 'guessed' : 'failed');
+  },
+  nextRound(state, actor, msg, ctx) {
+    if (state.phase !== 'result' || !actor.isController) return;
+    newRound(state, ctx);
+  }
+};
+
+function playerJoined(state, p) {
+  state.names[p.id] = p.name;
+  state.colors[p.id] = p.color;
+  if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+  // they join from the next round
+}
+
+function playerLeft(state, pid, ctx) {
+  if (!state.participants || !state.participants.includes(pid)) return;
+  if (state.phase === 'result' || state.phase === 'over') { state.participants = state.participants.filter((x) => x !== pid); return; }
+  const wasTurn = state.phase === 'clues' && state.order[state.turn] === pid;
+  state.participants = state.participants.filter((x) => x !== pid);
+  delete state.votes[pid];
+  Object.keys(state.votes).forEach((v) => { if (state.votes[v] === pid) delete state.votes[v]; });
+  if (pid === state.chameleon) { finishRound(state, ctx, 'left'); return; }
+  if (state.participants.length < 3) {
+    state.outcome = 'short';
+    state.phase = 'result';
+    state.roundPoints = {};
+    ctx.clearTimer('phase');
+    state.timerEnds = null;
+    return;
+  }
+  if (wasTurn) { state.turn -= 1; nextClue(state, ctx); }
+  if (state.phase === 'vote' && voters(state).every((v) => state.votes[v])) tally(state, ctx);
+}
+
+function view(state, viewer, ctx) {
+  const isPart = state.participants.includes(viewer.id);
+  const amCh = isPart && viewer.id === state.chameleon;
+  const done = state.phase === 'result' || state.phase === 'over';
+  const showSecret = done || (isPart && !amCh);
+  const revealVotes = state.phase === 'accuse' || state.phase === 'guess' || done;
+  const players = state.participants.map((pid) => {
+    const p = ctx.players.find((x) => x.id === pid);
+    return {
+      id: pid, name: state.names[pid], color: state.colors[pid], connected: p ? p.connected : false,
+      score: state.scores[pid] || 0,
+      clue: state.clues[pid] || null,
+      ready: !!state.ready[pid],
+      voted: !!state.votes[pid],
+      votedFor: revealVotes && state.tally ? state.tally.votes[pid] || null : null,
+      isChameleon: done ? pid === state.chameleon : undefined
+    };
+  });
+  const scoreboard = Object.keys(state.scores).map((pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid], score: state.scores[pid] }))
+    .filter((r) => ctx.players.some((p) => p.id === r.id))
+    .sort((a, b) => b.score - a.score);
+  return {
+    phase: state.phase,
+    round: state.round,
+    target: state.target,
+    topic: state.topic,
+    clueMode: ctx.settings.clueMode,
+    secret: showSecret ? state.secret : null,
+    secretWord: showSecret ? state.topic.words[state.secret] : null,
+    secretCoord: showSecret ? coord(state.secret) : null,
+    players,
+    order: state.order.filter((pid) => state.participants.includes(pid)),
+    current: state.phase === 'clues' ? state.order[state.turn] : null,
+    candidates: state.candidates,
+    revote: state.revote,
+    votesIn: Object.keys(state.votes).length,
+    votersCount: voters(state).length,
+    tally: revealVotes && state.tally ? { counts: state.tally.counts, top: state.tally.top } : null,
+    accused: revealVotes ? state.accused : null,
+    chameleon: done || (state.phase === 'guess') ? state.chameleon : null,
+    guess: done ? state.guess : null,
+    outcome: done ? state.outcome : null,
+    roundPoints: done ? state.roundPoints : null,
+    scoreboard,
+    winners: state.winners,
+    timerEnds: state.timerEnds,
+    now: Date.now(),
+    me: isPart ? {
+      chameleon: amCh,
+      ready: !!state.ready[viewer.id],
+      myTurn: state.phase === 'clues' && state.order[state.turn] === viewer.id,
+      clue: state.clues[viewer.id] || null,
+      vote: state.votes[viewer.id] || null,
+      canGuess: state.phase === 'guess' && amCh
+    } : null
+  };
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
