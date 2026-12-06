@@ -57,7 +57,7 @@
   function historyHtml(v, team, limit) {
     const items = v.history.filter((h) => !team || h.team === team).slice(-(limit || 99));
     if (!items.length) return '<div class="cn-log-empty">No clues yet</div>';
-    return items.map((h) => '<div class="cn-log-item ' + h.team + '"><div class="cn-log-clue"><b>' + esc(h.word) + '</b><span>' + esc(h.number) + '</span></div>' +
+    return items.map((h) => '<div class="cn-log-item ' + h.team + '"><div class="cn-log-clue"><b>' + (h.word ? esc(h.word) : '🗣️ Clue') + '</b><span>' + esc(h.number) + '</span></div>' +
       '<div class="cn-log-guesses">' + h.guesses.map((g) => '<span class="g ' + g.color + '">' + esc(g.word) + '</span>').join('') + '</div></div>').join('');
   }
 
@@ -78,7 +78,7 @@
     }
     if (v.phase === 'guess' && v.clue) {
       return '<div class="cn-banner ' + v.turn + ' cluecard"><div class="cn-banner-small">' + TEAM[v.turn].toUpperCase() + ' CLUE</div>' +
-        '<div class="cn-clue"><span class="w">' + esc(v.clue.word) + '</span><span class="n">' + esc(v.clue.number) + '</span></div>' + guessPips(v) + timer(v) + '</div>';
+        '<div class="cn-clue' + (v.clue.word ? '' : ' spoken') + '"><span class="w">' + (v.clue.word ? esc(v.clue.word) : 'CLUE FOR') + '</span><span class="n">' + esc(v.clue.number) + '</span></div>' + guessPips(v) + timer(v) + '</div>';
     }
     return '';
   }
@@ -131,6 +131,13 @@
   }
   function clueForm(v) {
     const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+    if (v.spokenClues) {
+      return '<div class="cn-clueform"><div class="cn-banner-small" style="margin-bottom:6px">YOUR TURN</div>' +
+        '<div class="cn-say">Say your one-word clue out loud.<br>Then tap how many words it is for.</div>' +
+        '<div class="cn-nums big">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button class="cn-num" data-act="clue" data-number="' + n + '">' + n + '</button>').join('') +
+        '<button class="cn-num" data-act="clue" data-number="0">0</button><button class="cn-num" data-act="clue" data-number="inf">∞</button></div>' +
+        '<p class="help">0 or ∞ means your team can keep guessing.</p></div>';
+    }
     if (pickedNumber !== 'inf' && !nums.includes(pickedNumber)) pickedNumber = 1;
     return '<form class="cn-clueform" data-act="clue">' +
       '<div class="cn-banner-small" style="margin-bottom:8px">YOUR TURN. GIVE A CLUE</div>' +
@@ -143,7 +150,7 @@
   }
   function phoneBanner(v) {
     if (v.phase === 'clue') return '<div class="cn-ph-banner ' + v.turn + '">' + (v.me && v.me.canClue ? 'Your team is waiting on you' : esc(spyName(v, v.turn)) + ' (' + TEAM[v.turn] + ') is thinking') + timer(v) + '</div>';
-    if (v.phase === 'guess' && v.clue) return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w">' + esc(v.clue.word) + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
+    if (v.phase === 'guess' && v.clue) return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w">' + (v.clue.word ? esc(v.clue.word) : '🗣️') + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
     return '';
   }
   function guessBar(v) {

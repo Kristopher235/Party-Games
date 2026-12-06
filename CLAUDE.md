@@ -10,6 +10,9 @@ Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 - Polish matters: it should look and feel like a finished product, close to the original games.
 
 ## How it works (design)
+- **TV mode = same room (default).** Everyone sits in front of the TV and talks. Never make phones type what people would just say out loud (Codenames clue word, Chameleon clue, discussion). Phones only do secret info and taps. The TV is the rich, stylized screen; phones stay simple, clear and easy to tap.
+- **Phones only = maybe not in the same room.** The phone must show everything (board, clues, log, other players) and typed input is fine.
+- **Looks (planned).** Phones keep one clean style. The TV can have per-game skins: Themed (matches the game, default), Clean (minimal), and 3D for board games only (TV only). Keep TV colors/textures in CSS variables or skin classes so reskins are cheap.
 - **Game first, then room.** Hub lists games. Click one and a room is made for it. After a game, "Back to lobby" keeps the room, players and code: play again or change game.
 - **Two modes.** TV mode (default): the hub is opened on a laptop cast to a TV; that device is a **screen** (shared view, never plays). Phones scan the QR and play. Phones only: no TV, the phone that picked the game is the host; phone screens must then also show the shared info.
 - **Join.** QR goes to `/join?room=ABCD` with the code filled in; the player types a name.

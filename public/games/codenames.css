@@ -183,3 +183,7 @@
 .cn-history .cn-log-clue { font-size: 18px; }
 .cn-history .cn-log-guesses .g { font-size: 12px; }
 .cn-history .cn-log-empty { font-size: 14px; margin-top: 8px; }
+.cn-say { font-weight: 800; font-size: 18px; line-height: 1.35; text-align: center; margin: 6px 0 12px; }
+.cn-nums.big { grid-template-columns: repeat(4, 1fr); }
+.cn-nums.big .cn-num { min-height: 64px; font-size: 28px; }
+.cn-clue.spoken .w { font-family: var(--font); font-size: calc(var(--u) * 2); font-weight: 900; letter-spacing: .14em; }

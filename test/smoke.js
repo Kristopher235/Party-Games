@@ -88,6 +88,7 @@ async function rooms() {
 }
 
 async function codenames({ tv, ps }) {
+  tv.emit('room:settings', { values: { clueEntry: 'typed' } }); await wait(120);
   ps[2].emit('room:start'); await wait(150);
   check('non-host can not start', tv.last['room:state'].phase === 'lobby');
   ps[1].emit('room:start'); await wait(300);
@@ -144,11 +145,22 @@ async function codenames({ tv, ps }) {
   check('session win recorded', tv.last['room:state'].players.some((p) => p.wins === 1));
   tv.emit('room:lobby'); await wait(200);
   check('back to lobby', tv.last['room:state'].phase === 'lobby');
+  // TV mode default: clue said out loud, spymaster only taps the number
+  tv.emit('room:settings', { values: { clueEntry: 'auto' } }); await wait(120);
+  tv.emit('room:start'); await wait(250);
+  tv.emit('game:action', { type: 'shuffleTeams' }); await wait(120);
+  tv.emit('game:action', { type: 'begin' }); await wait(200);
+  const sv = view(tv);
+  const spk = ps.find((p) => view(p).me && view(p).me.canClue);
+  check('TV mode: views say clues are spoken', sv.spokenClues === true);
+  act(spk, 'clue', { number: 2 }); await wait(150);
+  check('spoken clue: number only starts guessing', view(tv).phase === 'guess' && view(tv).clue.word === null && view(tv).guessesLeft === 3);
+  tv.emit('room:lobby'); await wait(200);
 }
 
 async function chameleon({ tv, ps }) {
   tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
-  tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0 } }); await wait(120);
+  tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0, clueMode: 'typed' } }); await wait(120);
   tv.emit('room:start'); await wait(300);
   let v = view(tv);
   check('Chameleon starts', v && v.phase === 'reveal' && v.topic.words.length === 16);
@@ -188,6 +200,15 @@ async function chameleon({ tv, ps }) {
   check('right guess: Chameleon gets 1 point', v.phase === 'result' && v.outcome === 'guessed' && v.scoreboard.find((s) => s.id === chId).score === 1);
   tv.emit('game:action', { type: 'nextRound' }); await wait(200);
   check('next round starts with a new topic or word', view(tv).phase === 'reveal' && view(tv).round === 2);
+  tv.emit('room:lobby'); await wait(150);
+  tv.emit('room:settings', { values: { clueMode: 'auto' } }); await wait(120);
+  tv.emit('room:start'); await wait(250);
+  check('TV mode: Chameleon clues are spoken by default', view(tv).clueMode === 'spoken');
+  tv.emit('game:action', { type: 'startClues' }); await wait(120);
+  const cur = view(tv).current;
+  const sp = ps.find((x) => x.last['room:joined'].you.id === cur);
+  act(sp, 'clue', {}); await wait(150);
+  check('spoken clue: tapping Done moves to the next player', view(tv).current !== cur);
 }
 
 async function phonesOnly() {

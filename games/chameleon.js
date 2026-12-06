@@ -27,8 +27,9 @@ const settings = [
   { key: 'customTopics', label: 'Your topics', type: 'words', default: '', maxLength: 4000,
     placeholder: 'Pizza Toppings: Pepperoni, Mushroom, Olives, Ham, Pineapple, Onion, Peppers, Sausage',
     help: 'One topic per line: Topic name, a colon, then 8 to 16 words separated by commas.' },
-  { key: 'clueMode', label: 'Clues', type: 'select', default: 'typed', options: [
-    { value: 'typed', label: 'Typed on phones (shown on the TV)' }, { value: 'spoken', label: 'Said out loud' }
+  { key: 'clueMode', label: 'Clues', type: 'select', default: 'auto', options: [
+    { value: 'auto', label: 'Auto: said out loud on TV, typed when phones only' },
+    { value: 'spoken', label: 'Always said out loud' }, { value: 'typed', label: 'Always typed on phones' }
   ] },
   { key: 'clueTime', label: 'Time per clue', type: 'select', default: 0, options: [
     { value: 0, label: 'No limit' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }
@@ -48,6 +49,11 @@ const settings = [
 // Points (kept simple so Kris can tune them here)
 const POINTS = { escaped: 2, caughtGuessed: 1, caughtFailedEach: 1 };
 const COLS = ['A', 'B', 'C', 'D'];
+// Same room (TV mode): clues are said out loud. Phones only: typed so remote players can see them.
+function clueMode(ctx) {
+  const m = ctx.settings.clueMode || 'auto';
+  return m === 'auto' ? (ctx.mode === 'tv' ? 'spoken' : 'typed') : m;
+}
 const coord = (i) => COLS[i % 4] + (Math.floor(i / 4) + 1);
 
 function parseCustom(text) {
@@ -223,7 +229,7 @@ const actions = {
   },
   clue(state, actor, { text }, ctx) {
     if (state.phase !== 'clues' || state.order[state.turn] !== actor.id) return;
-    const spoken = ctx.settings.clueMode === 'spoken';
+    const spoken = clueMode(ctx) === 'spoken';
     let t = String(text || '').trim().replace(/\s+/g, ' ');
     if (!spoken) {
       if (!t) ctx.fail('Type a clue.');
@@ -242,7 +248,7 @@ const actions = {
     if (state.phase === 'reveal') startClues(state, ctx);
     else if (state.phase === 'clues') {
       const pid = state.order[state.turn];
-      if (pid && !state.clues[pid]) state.clues[pid] = { text: '', skipped: ctx.settings.clueMode !== 'spoken', spoken: ctx.settings.clueMode === 'spoken' };
+      if (pid && !state.clues[pid]) state.clues[pid] = { text: '', skipped: clueMode(ctx) !== 'spoken', spoken: clueMode(ctx) === 'spoken' };
       nextClue(state, ctx);
     } else if (state.phase === 'discuss') startVote(state, ctx);
     else if (state.phase === 'vote' && Object.keys(state.votes).length > 0) tally(state, ctx);
@@ -321,7 +327,7 @@ function view(state, viewer, ctx) {
     round: state.round,
     target: state.target,
     topic: state.topic,
-    clueMode: ctx.settings.clueMode,
+    clueMode: clueMode(ctx),
     secret: showSecret ? state.secret : null,
     secretWord: showSecret ? state.topic.words[state.secret] : null,
     secretCoord: showSecret ? coord(state.secret) : null,

@@ -26,6 +26,10 @@ const settings = [
   ] },
   { key: 'customWords', label: 'Your words', type: 'words', default: '', maxLength: 4000,
     help: 'Comma or new line between words. Mixed into the pack, or used alone with "Only my words".' },
+  { key: 'clueEntry', label: 'Clues', type: 'select', default: 'auto', options: [
+    { value: 'auto', label: 'Auto: said out loud on TV, typed when phones only' },
+    { value: 'spoken', label: 'Always said out loud (tap the number)' }, { value: 'typed', label: 'Always typed on the phone' }
+  ] },
   { key: 'size', label: 'Board', type: 'select', default: 25, options: [
     { value: 25, label: '5 x 5 (standard)' }, { value: 16, label: '4 x 4 (quick)' }
   ] },
@@ -42,6 +46,11 @@ const settings = [
 ];
 
 const TEAMS = ['red', 'blue'];
+// In the same room (TV mode) the spymaster says the clue out loud and only taps the number.
+function spokenClues(ctx) {
+  const e = ctx.settings.clueEntry || 'auto';
+  return e === 'spoken' || (e === 'auto' && ctx.mode === 'tv');
+}
 const other = (t) => (t === 'red' ? 'blue' : 'red');
 const TEAM_NAME = { red: 'Red', blue: 'Blue' };
 
@@ -180,11 +189,14 @@ const actions = {
   clue(state, actor, { word, number }, ctx) {
     const seat = state.seats[actor.id];
     if (state.phase !== 'clue' || !seat || seat.team !== state.turn || seat.role !== 'spymaster') return;
-    const w = String(word || '').trim().toUpperCase().replace(/\s+/g, ' ');
-    if (!w) ctx.fail('Type a clue.');
-    if (!/^[A-Z][A-Z'-]*$/.test(w)) ctx.fail('One word only. Letters, hyphens and apostrophes.');
-    if (w.length > 20) ctx.fail('That clue is too long.');
-    if (state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w)))) ctx.fail('Your clue can not be a word on the board.');
+    const spoken = spokenClues(ctx);
+    const w = spoken ? null : String(word || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!spoken) {
+      if (!w) ctx.fail('Type a clue.');
+      if (!/^[A-Z][A-Z'-]*$/.test(w)) ctx.fail('One word only. Letters, hyphens and apostrophes.');
+      if (w.length > 20) ctx.fail('That clue is too long.');
+      if (state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w)))) ctx.fail('Your clue can not be a word on the board.');
+    }
     const unlimited = number === 'inf' || number === '∞' || number === 0 || number === '0';
     const n = unlimited ? 0 : Math.max(1, Math.min(9, parseInt(number, 10) || 1));
     const limit = ctx.settings.guessLimit;
@@ -306,6 +318,7 @@ function view(state, viewer, ctx) {
     winner: state.winner,
     winReason: state.winReason,
     timerEnds: state.timerEnds,
+    spokenClues: spokenClues(ctx),
     now: Date.now(),
     log: state.log.slice(-4),
     me: seat ? {
