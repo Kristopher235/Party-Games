@@ -1,0 +1,254 @@
+// Secret Dictator simulation test. Run with: node test/secret.js
+// Starts the server on a spare port, then plays full games with fake phones making random legal moves.
+const { spawn } = require('child_process');
+const path = require('path');
+const { io } = require('socket.io-client');
+
+const PORT = 3600 + Math.floor(Math.random() * 300);
+const URL = 'http://localhost:' + PORT;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+let passed = 0, failed = 0;
+const failures = new Set();
+function check(name, ok, extra) {
+  if (ok) { passed++; return true; }
+  failed++;
+  if (!failures.has(name)) console.log('FAIL ' + name + (extra ? '  ' + extra : ''));
+  failures.add(name);
+  return false;
+}
+const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] };
+
+function client(name) {
+  const s = io(URL, { transports: ['websocket'], forceNew: true });
+  s.name = name; s.view = null; s.room = null; s.you = null; s.errors = [];
+  s.on('room:joined', (d) => { s.you = d.you; s.code = d.code; });
+  s.on('room:state', (r) => { s.room = r; });
+  s.on('game:view', ({ gameId, view }) => { if (gameId === 'secret') { s.view = view; if (s.onView) s.onView(view); } });
+  s.on('game:error', ({ message }) => s.errors.push(message));
+  s.on('room:error', ({ message }) => s.errors.push(message));
+  return s;
+}
+const connected = (...cs) => Promise.all(cs.map((c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)))));
+const act = (s, type, payload) => s.emit('game:action', Object.assign({ type }, payload || {}));
+
+// Every TV view: no secrets before the game ends, and the 17 cards are all accounted for.
+const features = new Set();
+function checkTv(v, total) {
+  features.add('phase:' + v.phase);
+  if (v.power) features.add('power:' + v.power.type);
+  if (v.pause && v.pause.chaos) features.add('chaos');
+  if (v.pause && v.pause.kind === 'veto') features.add('veto accepted');
+  if (v.drawCount === total - v.lib - v.fas - v.inHand && v.discardCount === 0 && v.lib + v.fas > 2) features.add('reshuffle');
+  if (v.phase === 'over') {
+    check('TV sees every role at game end', v.seats.every((s) => !!s.role));
+    return;
+  }
+  check('TV view has no "me"', v.me === null);
+  check('TV never sees roles before the end', v.seats.every((s) => s.role === undefined));
+  check('TV never sees parties before the end (revealDead off)', v.seats.every((s) => s.party === undefined), JSON.stringify(v.seats.map((s) => s.party)));
+  const json = JSON.stringify(Object.assign({}, v, { theme: null }));
+  check('TV view has no hands or peeks', !/"(hand|peek|presHand|chanHand|result|intel|roles|deck)":/.test(json));
+  const sum = v.drawCount + v.discardCount + v.inHand + v.lib + v.fas;
+  check('deck conservation (' + total + ' cards)', sum === total, 'sum=' + sum + ' phase=' + v.phase);
+  check('total cards reported', v.totalCards === total);
+  check('draw pile never below 3 at a nomination', v.phase !== 'nominate' || v.drawCount >= 3, 'draw=' + v.drawCount);
+}
+
+// A player's view only shows what that player may know.
+function checkPlayer(p, v, truth, knowsRule) {
+  if (!v.me) return;
+  if (v.phase !== 'over') {
+    check('player never sees roles in seats before the end', v.seats.every((s) => s.role === undefined));
+    const role = v.me.role;
+    const expected = Object.keys(truth).filter((pid) => pid !== v.me.id && truth[pid] !== 'liberal');
+    const got = v.me.knows.map((k) => k.id).sort();
+    if (role === 'liberal') check('liberals know nobody', got.length === 0);
+    if (role === 'fascist') check('fascists know all fascists and the Dictator', JSON.stringify(got) === JSON.stringify(expected.sort()));
+    if (role === 'dictator') {
+      if (knowsRule) check('Dictator knows the fascists when the rule says so', JSON.stringify(got) === JSON.stringify(expected.sort()));
+      else check('Dictator knows nobody when the rule says so', got.length === 0);
+    }
+    v.me.knows.forEach((k) => check('known roles are correct', truth[k.id] === k.role));
+    if (v.me.hand) {
+      if (v.phase === 'legPres') check('President holds 3 cards', v.me.hand.length === 3 && v.me.isPres);
+      if (v.phase === 'legChan') check('Chancellor holds 2 cards', v.me.hand.length === 2 && v.me.isChan);
+      if (v.phase === 'veto') check('veto hand only for the government', v.me.isPres || v.me.isChan);
+    }
+    if (v.me.peek) check('only the President peeks', v.me.isPres && v.phase === 'power' && v.me.peek.length === 3);
+    if (v.me.result) check('only the President sees the investigation', v.me.isPres);
+  }
+}
+
+// Plays one game. opts: { n, settings, kick: 'president'|'dictator', forceSkip }
+async function playGame(opts) {
+  const n = opts.n;
+  const tv = client('tv');
+  const phones = Array.from({ length: n }, (_, i) => client('P' + (i + 1)));
+  await connected(tv, ...phones);
+  tv.emit('room:create', { role: 'screen', gameId: 'secret' });
+  await wait(150);
+  const code = tv.code;
+  for (const p of phones) { p.emit('room:join', { code, name: p.name }); await wait(15); }
+  await wait(150);
+  if (opts.settings) { tv.emit('room:settings', { values: opts.settings }); await wait(80); }
+  const libCards = (opts.settings && opts.settings.liberalCards) || 6;
+  const fasCards = (opts.settings && opts.settings.fascistCards) || 11;
+  const total = libCards + fasCards;
+
+  tv.emit('room:start');
+  await wait(250);
+  check('game starts and every phone gets a role (n=' + n + ')', phones.every((p) => p.view && p.view.me && p.view.me.role));
+  const truth = {};
+  phones.forEach((p) => { truth[p.you.id] = p.view.me.role; });
+  const counts = { liberal: 0, fascist: 0, dictator: 0 };
+  Object.values(truth).forEach((r) => { counts[r]++; });
+  check('role counts for ' + n + ' players', counts.liberal === ROLE_COUNTS[n][0] && counts.fascist === ROLE_COUNTS[n][1] && counts.dictator === 1, JSON.stringify(counts));
+  const ds = opts.settings && opts.settings.dictatorKnows;
+  const knowsRule = ds === 'always' ? true : ds === 'never' ? false : n <= 6;
+  check('roles phase first', tv.view.phase === 'roles');
+
+  tv.onView = (v) => checkTv(v, total);
+  phones.forEach((p) => { p.onView = (v) => checkPlayer(p, v, truth, knowsRule); });
+
+  let kickedId = null;
+  let guard = 0, kicked = false, skipped = false, rounds = 0;
+  const live = () => phones.filter((p) => p.connected && p.view);
+  let lastStep = -1, stuck = 0;
+  while (guard++ < 4000) {
+    await wait(12);
+    const v = tv.view;
+    if (!v) continue;
+    if (v.phase === 'over') break;
+    if (v.step === lastStep) { if (++stuck > 200) { check('game never gets stuck', false, 'phase=' + v.phase); break; } } else { stuck = 0; lastStep = v.step; }
+    if (v.phase === 'nominate') rounds++;
+
+    // Optional: TV force-skips one step to prove it works.
+    if (opts.forceSkip && !skipped && v.phase === 'vote' && rounds > 2) {
+      skipped = true;
+      act(tv, 'forceSkip');
+      await wait(60);
+      check('force skip resolves a stuck vote', tv.view.phase !== 'vote');
+      continue;
+    }
+    // Optional: remove a player mid-game (counts as executed).
+    if (opts.kick && !kicked && v.phase === 'nominate' && v.fas + v.lib >= 1) {
+      let target = null;
+      if (opts.kick === 'dictator') target = phones.find((p) => truth[p.you.id] === 'dictator' && p.view.me.alive);
+      if (opts.kick === 'president') target = phones.find((p) => p.you.id === v.president && truth[p.you.id] !== 'dictator');
+      if (target) {
+        kicked = true;
+        kickedId = target.you.id;
+        const before = v.president;
+        tv.emit('room:kick', { playerId: target.you.id });
+        await wait(120);
+        const after = tv.view;
+        if (opts.kick === 'dictator') {
+          check('Dictator leaving = Liberals win', after.phase === 'over' && after.winner === 'liberal' && after.winHow === 'left');
+          break;
+        }
+        check('a leaving President passes the presidency on', after.president !== before && after.phase === 'nominate');
+        check('the leaver is shown as out', after.seats.find((s) => s.id === target.you.id).alive === false);
+        continue;
+      }
+    }
+
+    if (v.phase === 'pause') { act(tv, 'advance'); await wait(15); continue; }
+    for (const p of live()) {
+      const pv = p.view;
+      const me = pv.me;
+      if (!me || pv.step !== v.step) continue;
+      if (pv.phase === 'roles' && !me.ready) act(p, 'ready');
+      else if (pv.phase === 'nominate' && me.isPres) {
+        check('eligible list excludes the President and term-limited', !pv.eligible.includes(me.id) && !pv.eligible.includes(pv.lastChan));
+        act(p, 'nominate', { target: pick(pv.eligible) });
+      } else if (pv.phase === 'discuss' && me.isPres) act(p, 'startVote');
+      else if (pv.phase === 'vote' && me.alive && me.vote === null) act(p, 'vote', { ja: Math.random() < (opts.jaRate || 0.72) });
+      else if (pv.phase === 'legPres' && me.isPres && me.hand) {
+        // Mostly play for your party: discard the other side's card.
+        const want = me.party;
+        let i = me.hand.findIndex((c) => c !== want);
+        if (i < 0 || Math.random() < 0.25) i = Math.floor(Math.random() * 3);
+        act(p, 'discard', { index: i });
+      } else if (pv.phase === 'legChan' && me.isChan && me.hand) {
+        if (me.canVeto && Math.random() < 0.5) act(p, 'proposeVeto');
+        else {
+          let i = me.hand.findIndex((c) => c === me.party);
+          if (i < 0 || Math.random() < 0.2) i = Math.floor(Math.random() * 2);
+          act(p, 'enact', { index: i });
+        }
+      } else if (pv.phase === 'veto' && me.isPres) act(p, 'vetoReply', { accept: Math.random() < 0.65 });
+      else if (pv.phase === 'power' && me.isPres && pv.power) {
+        const t = pv.power.type;
+        if (t === 'peek') { check('peek shows 3 cards', me.peek && me.peek.length === 3); act(p, 'powerDone'); }
+        else if (t === 'investigate') {
+          if (me.result) {
+            check('investigation result matches the real party', me.result.party === (truth[me.result.target] === 'liberal' ? 'liberal' : 'fascist'));
+            act(p, 'powerDone');
+          } else act(p, 'investigate', { target: pick(pv.powerTargets) });
+        } else if (t === 'special') {
+          act(p, 'special', { target: pick(pv.powerTargets) });
+        } else if (t === 'execute') {
+          // Liberals hunt: sometimes aim at a known or random target.
+          const known = me.knows.filter((k) => k.role !== 'dictator').map((k) => k.id);
+          const targets = pv.powerTargets.filter((x) => !(me.party === 'fascist' && (known.includes(x) || truth[x] === 'dictator')));
+          act(p, 'execute', { target: pick(targets.length ? targets : pv.powerTargets) });
+        }
+      }
+    }
+  }
+  const end = tv.view;
+  check('game reaches the end (n=' + n + ')', end && end.phase === 'over', end && end.phase);
+  if (end && end.phase === 'over') {
+    check('winner is set', end.winner === 'liberal' || end.winner === 'fascist');
+    phones.filter((p) => p.you.id !== kickedId).forEach((p) => check('phones see all roles at the end', p.view.seats.every((s) => !!s.role)));
+    if (end.winHow === 'policies') check('policy win matches the tracks', (end.winner === 'liberal' && end.lib >= 5) || (end.winner === 'fascist' && end.fas >= 6));
+  }
+  const errs = phones.flatMap((p) => p.errors).filter((e) => !/Veto|already refused/.test(e));
+  check('no illegal-move errors from legal play', errs.length === 0, errs.slice(0, 3).join(' | '));
+  [tv, ...phones].forEach((c) => c.close());
+  return end ? { winner: end.winner, how: end.winHow } : null;
+}
+
+async function runAll() {
+  const results = [];
+  const seen = new Set();
+  const plan = [
+    { n: 5 }, { n: 5 }, { n: 5, settings: { dictatorKnows: 'never' } },
+    { n: 7 }, { n: 7, forceSkip: true }, { n: 7, settings: { dictatorKnows: 'always', powers: 'more', fascistCards: 9, liberalCards: 7 } },
+    { n: 10 }, { n: 10 }, { n: 10, settings: { powers: 'fewer', fascistCards: 12 } },
+    { n: 6, settings: { discussTimer: 60 } }, { n: 8 }, { n: 9 },
+    { n: 7, kick: 'president' }, { n: 7, kick: 'dictator' }, { n: 5, jaRate: 0.4 }, { n: 8, jaRate: 0.45 }
+  ];
+  for (const opts of plan) {
+    const r = await playGame(opts);
+    if (r) { results.push(opts.n + ':' + r.winner + '/' + r.how); seen.add(r.winner + '/' + r.how); }
+  }
+  // Keep playing until both teams have won a normal game (random play).
+  let extra = 0;
+  const needFeatures = () => !features.has('veto accepted') || !features.has('chaos');
+  while ((needFeatures() || !['liberal', 'fascist'].every((w) => [...seen].some((x) => x.startsWith(w + '/') && !x.endsWith('/left')))) && extra < 30) {
+    const r = await playGame({ n: pick([5, 7, 10]), jaRate: pick([0.45, 0.72]) });
+    if (r) { results.push('x:' + r.winner + '/' + r.how); seen.add(r.winner + '/' + r.how); }
+    extra++;
+  }
+  console.log('Results: ' + results.join(', '));
+  ['phase:discuss', 'phase:veto', 'veto accepted', 'chaos', 'reshuffle', 'power:investigate', 'power:peek', 'power:special', 'power:execute']
+    .forEach((f) => check('feature reached: ' + f, features.has(f)));
+  check('Liberals can win', [...seen].some((x) => x.startsWith('liberal/') && !x.endsWith('/left')));
+  check('Fascists can win', [...seen].some((x) => x.startsWith('fascist/')));
+}
+
+(async () => {
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '0' }), stdio: ['ignore', 'ignore', 'pipe']
+  });
+  let serverErr = '';
+  srv.stderr.on('data', (d) => { serverErr += d; });
+  await wait(1200);
+  try { await runAll(); } catch (e) { failed++; console.log('FAIL crashed: ' + e.stack); }
+  srv.kill();
+  check('server logged no errors', !serverErr.trim(), serverErr.slice(0, 600));
+  console.log(failed ? failed + ' FAILED checks (' + failures.size + ' kinds), ' + passed + ' passed' : 'ALL ' + passed + ' CHECKS PASSED');
+  process.exit(failed ? 1 : 0);
+})();

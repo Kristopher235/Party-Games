@@ -70,7 +70,7 @@ let current = 0;
 let tv = true;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-for (let n = 2; n <= 8; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 4) o.selected = true; $('count').appendChild(o); }
+for (let n = 2; n <= 10; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 4) o.selected = true; $('count').appendChild(o); }
 fetch('/api/games').then((r) => r.json()).then((d) => d.games.forEach((g) => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; $('game').appendChild(o); }));
 if (window.innerWidth < 900) document.body.classList.add('one');
 updateModeButton();

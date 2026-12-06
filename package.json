@@ -12,7 +12,8 @@
   "name": "party-games",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/smoke.js"
+    "test": "node test/smoke.js",
+    "test:all": "node test/smoke.js && node test/secret.js"
   },
   "version": "2.0.0",
   "devDependencies": {

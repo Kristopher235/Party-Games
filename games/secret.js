@@ -1,0 +1,681 @@
+// Secret Dictator: a hidden-role game of elections, policies and betrayal (Secret Hitler style).
+// Liberals try to pass 5 Liberal policies or execute the Dictator. Fascists try to pass 6 Fascist
+// policies or get the Dictator elected Chancellor once 3 Fascist policies are down.
+const { shuffle } = require('./_util');
+
+// Every player-facing name lives here. Rename the game by editing this object only.
+// The client never hardcodes these: they are sent in every view as `theme`.
+const THEME = {
+  name: 'Secret Dictator',
+  emoji: '🗳️',
+  tagline: 'Pass laws. Trust no one. Find the Dictator.',
+  liberal: { team: 'Liberals', member: 'Liberal', party: 'Liberal party', policy: 'Liberal policy', policies: 'Liberal policies', color: '#2f63b8' },
+  fascist: { team: 'Fascists', member: 'Fascist', party: 'Fascist party', policy: 'Fascist policy', policies: 'Fascist policies', color: '#c8372d' },
+  leader: 'the Dictator',
+  Leader: 'The Dictator',
+  leaderName: 'Dictator',
+  president: 'President',
+  chancellor: 'Chancellor',
+  ja: 'Ja!',
+  nein: 'Nein!',
+  government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: 'The President sees one player\'s party card.' },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The President secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The President picks the next President.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
+  }
+};
+
+const meta = {
+  id: 'secret',
+  name: THEME.name,
+  emoji: THEME.emoji,
+  tagline: THEME.tagline,
+  desc: 'A hidden-role game for 5 to 10 players. Liberals and Fascists elect governments and pass policies. One Fascist is secretly the Dictator.',
+  min: 5,
+  max: 10,
+  color: '#c8372d',
+  howTo: [
+    'Everyone gets a secret role. Most are ' + THEME.liberal.team + '. A few are ' + THEME.fascist.team + ', and one of them is ' + THEME.leader + '.',
+    'Each round the ' + THEME.president + ' picks a ' + THEME.chancellor + '. Everyone votes ' + THEME.ja + ' or ' + THEME.nein + ' on their phone.',
+    'The ' + THEME.president + ' draws 3 policies and passes 2. The ' + THEME.chancellor + ' enacts 1.',
+    THEME.liberal.team + ' win with 5 ' + THEME.liberal.member + ' policies or by executing ' + THEME.leader + '.',
+    THEME.fascist.team + ' win with 6 ' + THEME.fascist.member + ' policies, or by electing ' + THEME.leader + ' ' + THEME.chancellor + ' after 3.'
+  ]
+};
+
+const settings = [
+  { key: 'showVotes', label: 'Show who voted how', type: 'toggle', default: true,
+    help: 'Standard. Off: the TV only shows the totals.' },
+  { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, type: 'select', default: 'auto', options: [
+    { value: 'auto', label: 'Auto (5-6 players only, standard)' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }
+  ] },
+  { key: 'powers', label: 'Executive powers', type: 'select', default: 'standard', options: [
+    { value: 'standard', label: 'Standard (by player count)' }, { value: 'fewer', label: 'Fewer powers' },
+    { value: 'more', label: 'More powers' }, { value: 'none', label: 'No powers (pure politics)' }
+  ], help: 'Powers unlock on the ' + THEME.fascist.member + ' track.' },
+  { key: 'fascistCards', label: THEME.fascist.member + ' policies in the deck', type: 'select', default: 11, options: [
+    { value: 11, label: '11 (standard)' }, { value: 9, label: '9 (easier for ' + THEME.liberal.team + ')' },
+    { value: 10, label: '10' }, { value: 12, label: '12 (harder for ' + THEME.liberal.team + ')' }
+  ] },
+  { key: 'liberalCards', label: THEME.liberal.member + ' policies in the deck', type: 'select', default: 6, options: [
+    { value: 6, label: '6 (standard)' }, { value: 5, label: '5' }, { value: 7, label: '7' }, { value: 8, label: '8' }
+  ] },
+  { key: 'dictatorZone', label: THEME.Leader + ' wins as ' + THEME.chancellor + ' after', type: 'select', default: 3, options: [
+    { value: 3, label: '3 ' + THEME.fascist.member + ' policies (standard)' }, { value: 2, label: '2 policies' },
+    { value: 4, label: '4 policies' }
+  ] },
+  { key: 'veto', label: 'Veto power after 5 ' + THEME.fascist.member + ' policies', type: 'toggle', default: true },
+  { key: 'discussTimer', label: 'Discussion before each vote', type: 'select', default: 0, options: [
+    { value: 0, label: 'Off (vote right away)' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }
+  ] },
+  { key: 'revealDead', label: 'Reveal party when executed', type: 'toggle', default: false,
+    help: 'Off is standard: the table only learns they were not ' + THEME.leader + '.' }
+];
+
+// Roles by player count: [liberals, fascists] (+ 1 Dictator).
+const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] };
+// The 5 slots on the Fascist track that can hold a power. Slot 6 wins the game.
+const POWER_TRACKS = {
+  standard: {
+    small: [null, null, 'peek', 'execute', 'execute'],
+    medium: [null, 'investigate', 'special', 'execute', 'execute'],
+    large: ['investigate', 'investigate', 'special', 'execute', 'execute']
+  },
+  fewer: {
+    small: [null, null, 'peek', 'execute', null],
+    medium: [null, null, 'peek', 'execute', null],
+    large: [null, 'investigate', 'special', 'execute', null]
+  },
+  more: {
+    small: ['investigate', 'peek', 'special', 'execute', 'execute'],
+    medium: ['investigate', 'investigate', 'special', 'execute', 'execute'],
+    large: ['investigate', 'investigate', 'special', 'execute', 'execute']
+  },
+  none: { small: [null, null, null, null, null], medium: [null, null, null, null, null], large: [null, null, null, null, null] }
+};
+const LIB_GOAL = 5;
+const FAS_GOAL = 6;
+const PAUSE_MS = { vote: 3200, enact: 4200, execute: 4200, veto: 3500 };
+
+function sizeOf(n) { return n <= 6 ? 'small' : n <= 8 ? 'medium' : 'large'; }
+function powerTrack(n, preset) { return (POWER_TRACKS[preset] || POWER_TRACKS.standard)[sizeOf(n)].slice(); }
+const partyOf = (role) => (role === 'liberal' ? 'liberal' : 'fascist');
+const nameOf = (state, pid) => state.names[pid] || 'Someone';
+
+// ---------------------------------------------------------------- setup
+function setup(ctx) {
+  const s = ctx.settings;
+  const players = ctx.players.slice(0, meta.max);
+  const n = players.length;
+  if (n < meta.min) ctx.fail(THEME.name + ' needs at least ' + meta.min + ' players.');
+  const [libs, fas] = ROLE_COUNTS[n];
+  const pile = shuffle([].concat(Array(libs).fill('liberal'), Array(fas).fill('fascist'), ['dictator']));
+  const state = {
+    phase: 'roles',            // roles -> nominate -> (discuss) -> vote -> pause -> legPres -> legChan -> (veto) -> pause -> (power) -> nominate ... -> over
+    step: 1,                   // bumps on every phase change (the client uses it to replay animations once)
+    n,
+    seats: players.map((p) => p.id),
+    names: {}, colors: {},
+    roles: {}, alive: {}, ready: {},
+    deck: [], discard: [],
+    totalCards: 0,
+    lib: 0, fas: 0, tracker: 0,
+    track: powerTrack(n, s.powers),
+    knows: s.dictatorKnows === 'always' ? true : s.dictatorKnows === 'never' ? false : n <= 6,
+    zone: Number(s.dictatorZone) || 3,
+    vetoOn: s.veto !== false,
+    showVotes: s.showVotes !== false,
+    revealDead: !!s.revealDead,
+    discussSecs: Number(s.discussTimer) || 0,
+    presIdx: Math.floor(Math.random() * n), // seat index of the regular rotation
+    president: null, chancellor: null,       // chancellor = nominee until elected
+    lastPres: null, lastChan: null,          // term limits (last elected government)
+    votes: {}, lastVote: null,
+    presHand: null, chanHand: null,
+    vetoRefused: false,
+    power: null,               // { type, target, result }
+    peek: null,
+    investigated: {},          // pid -> true (each player once)
+    intel: {},                 // president pid -> [{ target, party }] (private notes)
+    pause: null,               // { kind, id, ... } timed TV moment
+    history: [],               // public record of each government
+    log: [],
+    winner: null, winReason: '', winHow: '',
+    timerEnds: null
+  };
+  players.forEach((p, i) => {
+    state.names[p.id] = p.name;
+    state.colors[p.id] = p.color;
+    state.roles[p.id] = pile[i];
+    state.alive[p.id] = true;
+  });
+  const libCards = Number(s.liberalCards) || 6;
+  const fasCards = Number(s.fascistCards) || 11;
+  state.deck = shuffle([].concat(Array(libCards).fill('liberal'), Array(fasCards).fill('fascist')));
+  state.totalCards = libCards + fasCards;
+  state.log.push('Roles are dealt. Check your phone.');
+  return state;
+}
+
+// ---------------------------------------------------------------- helpers
+function setPhase(state, phase) { state.phase = phase; state.step += 1; }
+function aliveIds(state) { return state.seats.filter((pid) => state.alive[pid]); }
+function isSeated(state, pid) { return state.seats.includes(pid); }
+function eligibleChancellors(state) {
+  const alive = aliveIds(state);
+  const out = alive.filter((pid) => {
+    if (pid === state.president) return false;
+    if (pid === state.lastChan) return false;
+    if (pid === state.lastPres && alive.length > 5) return false;
+    return true;
+  });
+  // Safety net: never leave a President with nobody to pick.
+  return out.length ? out : alive.filter((pid) => pid !== state.president);
+}
+function termLimited(state, pid) {
+  if (!state.alive[pid]) return false;
+  if (pid === state.lastChan) return true;
+  return pid === state.lastPres && aliveIds(state).length > 5;
+}
+function nextAliveIdx(state, idx) {
+  for (let k = 1; k <= state.seats.length; k++) {
+    const j = (idx + k) % state.seats.length;
+    if (state.alive[state.seats[j]]) return j;
+  }
+  return idx;
+}
+function reshuffleIfNeeded(state) {
+  if (state.deck.length >= 3) return false;
+  state.deck = shuffle(state.deck.concat(state.discard));
+  state.discard = [];
+  state.log.push('The discard pile was shuffled back into the draw pile.');
+  return true;
+}
+function clearRound(state) {
+  state.chancellor = null;
+  state.votes = {};
+  state.presHand = null;
+  state.chanHand = null;
+  state.vetoRefused = false;
+  state.power = null;
+  state.peek = null;
+  state.timerEnds = null;
+}
+
+function startPause(state, ctx, kind, data, then) {
+  const id = state.step + 1;
+  setPhase(state, 'pause');
+  state.pause = Object.assign({ kind, id, then }, data || {});
+  const ms = PAUSE_MS[kind] + (kind === 'vote' ? state.n * 180 : 0);
+  state.timerEnds = null;
+  ctx.setTimer('pause', ms, (st, c) => { if (st.phase === 'pause' && st.pause && st.pause.id === id) endPause(st, c); });
+}
+function endPause(state, ctx) {
+  const p = state.pause;
+  if (!p) return;
+  ctx.clearTimer('pause');
+  state.pause = null;
+  state.lastPause = { kind: p.kind, policy: p.policy || null };
+  if (p.then === 'win') { finish(state, ctx, p.winner, p.reason, p.how); return; }
+  if (state.phase === 'over') return;
+  if (p.then === 'afterVote') {
+    // Someone in the new government left during the reveal: the round is void.
+    if (state.lastVote.passed && (!state.alive[state.lastVote.president] || !state.alive[state.lastVote.chancellor])) { nextRound(state, ctx); return; }
+    afterVote(state, ctx);
+  } else if (p.then === 'afterEnact') afterEnact(state, ctx, p.policy, p.chaos);
+  else if (p.then === 'afterVeto') failElection(state, ctx);
+  else nextRound(state, ctx);
+}
+
+function startRounds(state, ctx) {
+  state.president = state.seats[state.presIdx];
+  if (!state.alive[state.president]) { state.presIdx = nextAliveIdx(state, state.presIdx); state.president = state.seats[state.presIdx]; }
+  clearRound(state);
+  setPhase(state, 'nominate');
+  state.log.push(nameOf(state, state.president) + ' is the first ' + THEME.president + '.');
+}
+function nextRound(state, ctx, specialPid) {
+  clearRound(state);
+  if (specialPid) {
+    state.president = specialPid; // the rotation anchor (presIdx) stays on the caller
+  } else {
+    state.presIdx = nextAliveIdx(state, state.presIdx);
+    state.president = state.seats[state.presIdx];
+  }
+  setPhase(state, 'nominate');
+}
+
+function openVote(state, ctx) {
+  state.votes = {};
+  state.timerEnds = null;
+  ctx.clearTimer('discuss');
+  setPhase(state, 'vote');
+}
+function allVoted(state) { return aliveIds(state).every((pid) => state.votes[pid] !== undefined); }
+function resolveVote(state, ctx) {
+  const alive = aliveIds(state);
+  const ja = alive.filter((pid) => state.votes[pid] === true).length;
+  const nein = alive.length - ja;
+  const passed = ja > alive.length / 2;
+  state.lastVote = {
+    president: state.president, chancellor: state.chancellor, ja, nein, passed,
+    votes: alive.map((pid) => ({ id: pid, ja: state.votes[pid] === true }))
+  };
+  state.history.push({ president: state.president, chancellor: state.chancellor, ja, nein, passed, policy: null, veto: false });
+  state.log.push((passed ? 'Elected: ' : 'Rejected: ') + nameOf(state, state.president) + ' and ' + nameOf(state, state.chancellor) + ' (' + ja + '-' + nein + ').');
+  startPause(state, ctx, 'vote', { passed, ja, nein }, 'afterVote');
+}
+function afterVote(state, ctx) {
+  const v = state.lastVote;
+  if (v.passed) {
+    state.tracker = 0;
+    state.lastPres = v.president;
+    state.lastChan = v.chancellor;
+    if (state.fas >= state.zone && state.roles[v.chancellor] === 'dictator') {
+      finish(state, ctx, 'fascist', THEME.Leader + ' (' + nameOf(state, v.chancellor) + ') was elected ' + THEME.chancellor + '.', 'elected');
+      return;
+    }
+    reshuffleIfNeeded(state);
+    state.presHand = state.deck.splice(0, 3);
+    setPhase(state, 'legPres');
+    return;
+  }
+  failElection(state, ctx);
+}
+// The election tracker moves. On the third failure the top policy is enacted with no power.
+function failElection(state, ctx) {
+  state.tracker += 1;
+  if (state.tracker >= 3) {
+    reshuffleIfNeeded(state);
+    const card = state.deck.shift();
+    state.tracker = 0;
+    state.lastPres = null;
+    state.lastChan = null;
+    state.log.push('Three failed governments. The country is in chaos: the top policy is enacted.');
+    state.history.push({ chaos: true, policy: card });
+    enactPolicy(state, ctx, card, true);
+    return;
+  }
+  nextRound(state, ctx);
+}
+function enactPolicy(state, ctx, card, chaos) {
+  if (card === 'liberal') state.lib += 1; else state.fas += 1;
+  reshuffleIfNeeded(state);
+  state.presHand = null;
+  state.chanHand = null;
+  state.log.push((card === 'liberal' ? THEME.liberal.policy : THEME.fascist.policy) + ' enacted' + (chaos ? ' by chaos.' : '.'));
+  startPause(state, ctx, 'enact', { policy: card, chaos: !!chaos }, 'afterEnact');
+}
+function afterEnact(state, ctx, card, chaos) {
+  if (state.lib >= LIB_GOAL) { finish(state, ctx, 'liberal', 'Five ' + THEME.liberal.policies + ' were enacted.', 'policies'); return; }
+  if (state.fas >= FAS_GOAL) { finish(state, ctx, 'fascist', 'Six ' + THEME.fascist.policies + ' were enacted.', 'policies'); return; }
+  const power = !chaos && card === 'fascist' && state.alive[state.president] ? state.track[state.fas - 1] : null;
+  if (power) { startPower(state, ctx, power); return; }
+  nextRound(state, ctx);
+}
+function startPower(state, ctx, type) {
+  state.power = { type, target: null, result: null };
+  if (type === 'peek') { reshuffleIfNeeded(state); state.peek = state.deck.slice(0, 3); }
+  setPhase(state, 'power');
+  state.log.push(THEME.president + ' ' + nameOf(state, state.president) + ' gets a power: ' + THEME.powers[type].name + '.');
+}
+function powerTargets(state) {
+  if (state.phase !== 'power' || !state.power || state.power.target) return [];
+  const others = aliveIds(state).filter((pid) => pid !== state.president);
+  if (state.power.type === 'investigate') {
+    const fresh = others.filter((pid) => !state.investigated[pid]);
+    return fresh.length ? fresh : others;
+  }
+  if (state.power.type === 'peek') return [];
+  return others;
+}
+function finish(state, ctx, winner, reason, how) {
+  ctx.clearTimer('pause');
+  ctx.clearTimer('discuss');
+  state.pause = null;
+  state.winner = winner;
+  state.winReason = reason;
+  state.winHow = how || '';
+  state.timerEnds = null;
+  state.presHand = null;
+  state.chanHand = null;
+  setPhase(state, 'over');
+  state.log.push((winner === 'liberal' ? THEME.liberal.team : THEME.fascist.team) + ' win! ' + reason);
+  ctx.win(state.seats.filter((pid) => partyOf(state.roles[pid]) === winner));
+}
+// Kill a player (execution or leaving). Returns true if the game ended.
+function killPlayer(state, ctx, pid) {
+  state.alive[pid] = false;
+  delete state.votes[pid];
+  if (state.roles[pid] === 'dictator') return true;
+  return false;
+}
+
+// Return any cards in hand to the top of the draw pile (when a round is aborted).
+function returnHands(state) {
+  const back = [].concat(state.chanHand || [], state.presHand || []);
+  if (back.length) state.deck = back.concat(state.deck);
+  state.presHand = null;
+  state.chanHand = null;
+}
+
+// ---------------------------------------------------------------- actions
+const actions = {
+  ready(state, actor, msg, ctx) {
+    if (state.phase !== 'roles' || !isSeated(state, actor.id)) return;
+    state.ready[actor.id] = true;
+    if (aliveIds(state).every((pid) => state.ready[pid])) startRounds(state, ctx);
+  },
+  nominate(state, actor, { target }, ctx) {
+    if (state.phase !== 'nominate' || actor.id !== state.president) return;
+    if (!eligibleChancellors(state).includes(target)) ctx.fail('That player can not be ' + THEME.chancellor + ' this round.');
+    state.chancellor = target;
+    state.log.push(nameOf(state, state.president) + ' nominated ' + nameOf(state, target) + ' for ' + THEME.chancellor + '.');
+    if (state.discussSecs > 0) {
+      setPhase(state, 'discuss');
+      state.timerEnds = Date.now() + state.discussSecs * 1000;
+      const step = state.step;
+      ctx.setTimer('discuss', state.discussSecs * 1000, (st, c) => { if (st.phase === 'discuss' && st.step === step) openVote(st, c); });
+    } else {
+      openVote(state, ctx);
+    }
+  },
+  startVote(state, actor, msg, ctx) {
+    if (state.phase !== 'discuss' || (actor.id !== state.president && !actor.isController)) return;
+    openVote(state, ctx);
+  },
+  vote(state, actor, { ja }, ctx) {
+    if (state.phase !== 'vote' || !isSeated(state, actor.id)) return;
+    if (!state.alive[actor.id]) ctx.fail('You are out of the game and can not vote.');
+    state.votes[actor.id] = ja === true || ja === 1 || ja === 'true' || ja === 'ja';
+    if (allVoted(state)) resolveVote(state, ctx);
+  },
+  discard(state, actor, { index }, ctx) {
+    if (state.phase !== 'legPres' || actor.id !== state.president || !state.presHand) return;
+    const i = Number(index);
+    if (!(i >= 0 && i < state.presHand.length)) ctx.fail('Pick a policy to discard.');
+    state.discard.push(state.presHand.splice(i, 1)[0]);
+    state.chanHand = state.presHand;
+    state.presHand = null;
+    state.vetoRefused = false;
+    setPhase(state, 'legChan');
+  },
+  enact(state, actor, { index }, ctx) {
+    if (state.phase !== 'legChan' || actor.id !== state.chancellor || !state.chanHand) return;
+    const i = Number(index);
+    if (!(i >= 0 && i < state.chanHand.length)) ctx.fail('Pick a policy to enact.');
+    const card = state.chanHand.splice(i, 1)[0];
+    state.discard.push(...state.chanHand);
+    state.chanHand = null;
+    const h = state.history[state.history.length - 1];
+    if (h) h.policy = card;
+    enactPolicy(state, ctx, card, false);
+  },
+  proposeVeto(state, actor, msg, ctx) {
+    if (state.phase !== 'legChan' || actor.id !== state.chancellor) return;
+    if (!state.vetoOn || state.fas < 5) ctx.fail('Veto is not unlocked yet.');
+    if (state.vetoRefused) ctx.fail('The ' + THEME.president + ' already refused the veto.');
+    state.log.push(THEME.chancellor + ' ' + nameOf(state, state.chancellor) + ' proposed a veto.');
+    setPhase(state, 'veto');
+  },
+  vetoReply(state, actor, { accept }, ctx) {
+    if (state.phase !== 'veto' || actor.id !== state.president) return;
+    const yes = accept === true || accept === 1 || accept === 'true' || accept === 'yes';
+    if (!yes) {
+      state.vetoRefused = true;
+      state.log.push(THEME.president + ' ' + nameOf(state, state.president) + ' refused the veto.');
+      setPhase(state, 'legChan');
+      return;
+    }
+    state.discard.push(...state.chanHand);
+    state.chanHand = null;
+    const h = state.history[state.history.length - 1];
+    if (h) h.veto = true;
+    state.log.push('Veto! Both policies were discarded.');
+    reshuffleIfNeeded(state);
+    startPause(state, ctx, 'veto', {}, 'afterVeto');
+  },
+  investigate(state, actor, { target }, ctx) { usePower(state, actor, target, 'investigate', ctx); },
+  special(state, actor, { target }, ctx) { usePower(state, actor, target, 'special', ctx); },
+  execute(state, actor, { target }, ctx) { usePower(state, actor, target, 'execute', ctx); },
+  powerDone(state, actor, msg, ctx) {
+    if (state.phase !== 'power' || actor.id !== state.president || !state.power) return;
+    const p = state.power;
+    if (p.type === 'investigate' && !p.target) ctx.fail('Pick someone to investigate first.');
+    if (p.type !== 'investigate' && p.type !== 'peek') return;
+    nextRound(state, ctx);
+  },
+  // TV / host: skip a timed moment.
+  advance(state, actor, msg, ctx) {
+    if (!actor.isController || state.phase !== 'pause') return;
+    endPause(state, ctx);
+  },
+  // TV / host: unstick a step when someone wandered off.
+  forceSkip(state, actor, msg, ctx) {
+    if (!actor.isController) return;
+    const pres = nameOf(state, state.president);
+    switch (state.phase) {
+      case 'roles': startRounds(state, ctx); break;
+      case 'nominate':
+        state.log.push(pres + ' was skipped as ' + THEME.president + '.');
+        nextRound(state, ctx);
+        break;
+      case 'discuss': openVote(state, ctx); break;
+      case 'vote':
+        aliveIds(state).forEach((pid) => { if (state.votes[pid] === undefined) state.votes[pid] = false; });
+        state.log.push('Missing votes were counted as ' + THEME.nein);
+        resolveVote(state, ctx);
+        break;
+      case 'legPres': actions.discard(state, { id: state.president }, { index: Math.floor(Math.random() * 3) }, ctx); break;
+      case 'legChan': actions.enact(state, { id: state.chancellor }, { index: Math.floor(Math.random() * 2) }, ctx); break;
+      case 'veto': actions.vetoReply(state, { id: state.president }, { accept: false }, ctx); break;
+      case 'power': {
+        const p = state.power;
+        if (p.type === 'peek' || p.target) { nextRound(state, ctx); break; }
+        const t = powerTargets(state);
+        if (!t.length) { nextRound(state, ctx); break; }
+        usePower(state, { id: state.president }, t[Math.floor(Math.random() * t.length)], p.type, ctx);
+        break;
+      }
+      case 'pause': endPause(state, ctx); break;
+      default: break;
+    }
+  }
+};
+
+function usePower(state, actor, target, type, ctx) {
+  if (state.phase !== 'power' || !state.power || state.power.type !== type || actor.id !== state.president) return;
+  if (state.power.target) return;
+  if (!powerTargets(state).includes(target)) ctx.fail('Pick another player.');
+  const pres = nameOf(state, state.president);
+  state.power.target = target;
+  if (type === 'investigate') {
+    state.investigated[target] = true;
+    const party = partyOf(state.roles[target]);
+    state.power.result = party;
+    (state.intel[state.president] = state.intel[state.president] || []).push({ target, party });
+    state.log.push(pres + ' investigated ' + nameOf(state, target) + '.');
+    state.step += 1;
+    return;
+  }
+  if (type === 'special') {
+    state.log.push(pres + ' chose ' + nameOf(state, target) + ' as the next ' + THEME.president + '.');
+    nextRound(state, ctx, target);
+    return;
+  }
+  if (type === 'execute') {
+    const wasLeader = killPlayer(state, ctx, target);
+    state.log.push(pres + ' executed ' + nameOf(state, target) + '.');
+    if (wasLeader) {
+      startPause(state, ctx, 'execute', { target, leader: true, winner: 'liberal', reason: THEME.Leader + ' (' + nameOf(state, target) + ') was executed.', how: 'executed' }, 'win');
+    } else {
+      startPause(state, ctx, 'execute', { target, leader: false, party: state.revealDead ? partyOf(state.roles[target]) : null }, 'next');
+    }
+  }
+}
+
+// ---------------------------------------------------------------- joins and leaves
+function playerJoined(state, p) {
+  // Joined mid-game: they watch. Keep the name for display.
+  state.names[p.id] = p.name;
+  state.colors[p.id] = p.color;
+}
+
+// Leaving mid-game counts as being executed.
+function playerLeft(state, pid, ctx) {
+  if (!isSeated(state, pid) || state.phase === 'over' || !state.alive[pid]) return;
+  const leader = killPlayer(state, ctx, pid);
+  state.log.push(nameOf(state, pid) + ' left the game and is out.');
+  if (leader) {
+    finish(state, ctx, 'liberal', THEME.Leader + ' (' + nameOf(state, pid) + ') left the game.', 'left');
+    return;
+  }
+  const ph = state.phase;
+  if (ph === 'roles') { if (aliveIds(state).every((x) => state.ready[x])) startRounds(state, ctx); return; }
+  if (ph === 'pause') {
+    // A paused moment can name the leaver; the round logic below will catch up after the pause.
+    return;
+  }
+  const isPres = pid === state.president;
+  const isChan = pid === state.chancellor;
+  if (isPres) {
+    returnHands(state);
+    ctx.clearTimer('discuss');
+    nextRound(state, ctx);
+    return;
+  }
+  if (isChan) {
+    if (ph === 'discuss' || ph === 'vote') {
+      ctx.clearTimer('discuss');
+      clearRound(state);
+      setPhase(state, 'nominate');
+      return;
+    }
+    if (ph === 'legChan' || ph === 'veto') {
+      returnHands(state);
+      nextRound(state, ctx);
+      return;
+    }
+  }
+  if (ph === 'vote' && allVoted(state)) resolveVote(state, ctx);
+  if (ph === 'power' && state.power && !state.power.target && state.power.type !== 'peek' && !powerTargets(state).length) nextRound(state, ctx);
+}
+
+// ---------------------------------------------------------------- views
+function view(state, viewer, ctx) {
+  const over = state.phase === 'over';
+  const seated = isSeated(state, viewer.id);
+  const myRole = seated ? state.roles[viewer.id] : null;
+  const conn = {};
+  ctx.players.forEach((p) => { conn[p.id] = p.connected; });
+  const inRoom = new Set(ctx.players.map((p) => p.id));
+  const eligible = state.phase === 'nominate' ? eligibleChancellors(state) : [];
+  const voteShown = state.phase === 'pause' && state.pause && state.pause.kind === 'vote';
+  const revealVotes = voteShown && state.showVotes;
+
+  const seats = state.seats.map((pid, i) => {
+    const s = {
+      id: pid, seat: i + 1, name: state.names[pid], color: state.colors[pid],
+      connected: inRoom.has(pid) ? !!conn[pid] : false, left: !inRoom.has(pid),
+      alive: !!state.alive[pid],
+      president: pid === state.president && !over,
+      chancellor: pid === state.chancellor && !over,
+      termLimited: !over && termLimited(state, pid),
+      investigated: !!state.investigated[pid],
+      ready: state.phase === 'roles' ? !!state.ready[pid] : undefined,
+      voted: state.phase === 'vote' ? state.votes[pid] !== undefined : undefined,
+      vote: revealVotes ? (state.votes[pid] === undefined ? null : state.votes[pid]) : undefined,
+      role: over ? state.roles[pid] : undefined,
+      party: over ? partyOf(state.roles[pid]) : (!state.alive[pid] && state.revealDead ? partyOf(state.roles[pid]) : undefined)
+    };
+    return s;
+  });
+
+  const pause = state.pause ? Object.assign({}, state.pause) : null;
+  if (pause) { delete pause.then; delete pause.reason; }
+  const lastVote = state.lastVote ? {
+    president: state.lastVote.president, chancellor: state.lastVote.chancellor,
+    ja: state.lastVote.ja, nein: state.lastVote.nein, passed: state.lastVote.passed,
+    votes: state.showVotes ? state.lastVote.votes : null
+  } : null;
+
+  const v = {
+    theme: THEME,
+    phase: state.phase,
+    step: state.step,
+    n: state.n,
+    seats,
+    lib: state.lib, fas: state.fas, libGoal: LIB_GOAL, fasGoal: FAS_GOAL,
+    track: state.track,
+    zone: state.zone,
+    vetoOn: state.vetoOn,
+    vetoUnlocked: state.vetoOn && state.fas >= 5,
+    vetoRefused: state.vetoRefused,
+    tracker: state.tracker,
+    drawCount: state.deck.length,
+    discardCount: state.discard.length,
+    totalCards: state.totalCards,
+    inHand: (state.presHand ? state.presHand.length : 0) + (state.chanHand ? state.chanHand.length : 0),
+    president: state.president,
+    chancellor: state.chancellor,
+    lastPres: state.lastPres, lastChan: state.lastChan,
+    eligible,
+    votedCount: state.phase === 'vote' ? Object.keys(state.votes).length : 0,
+    voterCount: aliveIds(state).length,
+    readyCount: Object.keys(state.ready).filter((pid) => state.alive[pid]).length,
+    lastVote,
+    pause,
+    lastPause: state.lastPause || null,
+    power: state.power ? { type: state.power.type, target: state.power.target } : null,
+    powerTargets: powerTargets(state),
+    showVotes: state.showVotes,
+    knowsRule: state.knows,
+    history: state.history.slice(-8),
+    log: state.log.slice(-6),
+    winner: state.winner, winReason: state.winReason, winHow: state.winHow,
+    timerEnds: state.timerEnds,
+    now: Date.now(),
+    me: null
+  };
+
+  if (seated) {
+    const me = {
+      id: viewer.id,
+      role: myRole,
+      party: partyOf(myRole),
+      alive: !!state.alive[viewer.id],
+      ready: !!state.ready[viewer.id],
+      isPres: viewer.id === state.president,
+      isChan: viewer.id === state.chancellor,
+      vote: state.phase === 'vote' && state.votes[viewer.id] !== undefined ? state.votes[viewer.id] : null,
+      knows: [],
+      hand: null,
+      canVeto: false,
+      peek: null,
+      result: null,
+      intel: (state.intel[viewer.id] || []).map((x) => ({ target: x.target, party: x.party }))
+    };
+    // Who this player knows: Fascists see their team and the Dictator; the Dictator sees the
+    // Fascists only when the rule allows it; Liberals see nobody.
+    if (myRole === 'fascist' || (myRole === 'dictator' && state.knows)) {
+      me.knows = state.seats.filter((pid) => pid !== viewer.id && state.roles[pid] !== 'liberal')
+        .map((pid) => ({ id: pid, role: state.roles[pid] }));
+    }
+    if (state.phase === 'legPres' && me.isPres && state.presHand) me.hand = state.presHand.slice();
+    if (state.phase === 'legChan' && me.isChan && state.chanHand) {
+      me.hand = state.chanHand.slice();
+      me.canVeto = state.vetoOn && state.fas >= 5 && !state.vetoRefused;
+    }
+    if (state.phase === 'veto' && (me.isPres || me.isChan) && state.chanHand) me.hand = state.chanHand.slice();
+    if (state.phase === 'power' && me.isPres && state.power) {
+      if (state.power.type === 'peek') me.peek = state.peek ? state.peek.slice() : null;
+      if (state.power.type === 'investigate' && state.power.target) me.result = { target: state.power.target, party: state.power.result };
+    }
+    v.me = me;
+  }
+  return v;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, THEME };
