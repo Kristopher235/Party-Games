@@ -1,8 +1,12 @@
 # Party Games
 
-A Jackbox-style party game hub. One URL works for the host screen (TV or laptop) and for every player's phone.
+A Jackbox-style party game site. Pick a game on the hub, get a room code and a QR code, and everyone joins from their phone.
 
-Players join with a 4-letter room code and a name, exactly like Jackbox. The host creates a room, shares the code, and picks a game.
+Two modes:
+- **TV mode:** open the site on a laptop and cast it to a TV. The TV shows the shared screen. Phones scan the QR code, type a name, and play.
+- **Phones only:** no TV. Everyone plays on their own phone. The phone that picked the game is the host.
+
+The first phone to join is the host and presses Start. A phone that locks its screen keeps its seat for 3 minutes. If it gets kicked out anyway, typing the same name and room code gets the seat back, and the site remembers both.
 
 ## Games
 
@@ -25,7 +29,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 in one tab and create a room. Open the same URL in a second tab, or on your phone on the same Wi-Fi (use your computer's local IP, for example http://192.168.1.10:3000), and join with the 4-letter code.
+Open http://localhost:3000 (or double-click `start.bat`). To test without phones, click the yellow Test button in the corner. It opens a page with a TV screen and as many fake players as you want. Run `npm test` for the backend checks.
 
 ## Deploy to Render
 

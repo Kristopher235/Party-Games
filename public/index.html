@@ -10,73 +10,89 @@
 <body>
 <div class="app">
 
-  <!-- HOME -->
-  <section id="view-home" class="view active">
+  <!-- HUB: the game list. Open this on the TV / laptop, or on a phone for phones-only. -->
+  <section id="view-hub" class="view active">
     <div class="logo">PARTY<br>GAMES</div>
-    <p class="tagline">Join from your phone. Play on the big screen.</p>
-    <input id="home-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
-    <button id="btn-create" class="btn btn-primary btn-big">CREATE A ROOM</button>
-    <div class="divider">or join a room</div>
-    <input id="join-code" type="text" maxlength="4" placeholder="ROOM CODE" autocomplete="off" style="text-transform:uppercase">
-    <button id="btn-join" class="btn btn-secondary btn-big">JOIN ROOM</button>
-    <p id="home-error" class="error"></p>
-    <p class="how">How it works: one player creates a room and shares the 4-letter code. Everyone else joins from their phone with that code and a name. The host picks a game.</p>
+    <p class="tagline">Pick a game. Everyone joins from their phone.</p>
+    <div class="mode-row">
+      <button id="mode-tv" class="mode-btn on">TV mode</button>
+      <button id="mode-phones" class="mode-btn">Phones only</button>
+    </div>
+    <p id="mode-note" class="muted small center"></p>
+    <div id="hub-name-wrap" class="hidden">
+      <input id="hub-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+    </div>
+    <div id="hub-grid" class="game-grid"></div>
+    <p id="hub-error" class="error"></p>
+    <div id="rejoin" class="rejoin hidden">
+      <button id="btn-rejoin" class="btn btn-secondary"><span id="rejoin-text"></span></button>
+      <p id="rejoin-error" class="error"></p>
+    </div>
+    <p class="center"><a class="link" href="/join">Joining a game? Tap here</a></p>
   </section>
 
-  <!-- LOBBY / GAME SELECT -->
+  <!-- JOIN: phones land here from the QR code. -->
+  <section id="view-join" class="view">
+    <div class="logo small-logo">PARTY<br>GAMES</div>
+    <p class="tagline">Join the game</p>
+    <input id="join-name" type="text" maxlength="20" placeholder="Your name" autocomplete="off">
+    <input id="join-code" type="text" maxlength="4" placeholder="ROOM CODE" autocomplete="off" style="text-transform:uppercase">
+    <button id="btn-join" class="btn btn-primary btn-big">JOIN</button>
+    <p id="join-error" class="error"></p>
+    <p class="center"><a class="link" href="/">Start a game instead</a></p>
+  </section>
+
+  <!-- TV LOBBY: big screen. Code, QR, players. -->
+  <section id="view-tv-lobby" class="view">
+    <div class="tv-lobby">
+      <div class="tv-left">
+        <div id="tv-game" class="tv-game"></div>
+        <h2>Players (<span id="tv-player-count">0</span>)</h2>
+        <ul id="tv-players" class="player-list tv-players"></ul>
+        <p id="tv-status" class="tv-status"></p>
+        <div class="tv-actions">
+          <button id="tv-start" class="btn btn-primary btn-big" disabled>PICK A GAME</button>
+          <button id="tv-change-game" class="btn btn-secondary hidden">Change game</button>
+        </div>
+        <div id="tv-chooser" class="hidden">
+          <h2>Pick a game</h2>
+          <div id="tv-grid" class="game-grid"></div>
+        </div>
+      </div>
+      <div class="tv-right">
+        <div class="room-code-label">GO TO <span id="tv-join-url" class="join-url"></span> AND ENTER</div>
+        <div id="tv-code" class="room-code tv-room-code">----</div>
+        <div class="qr-box"><img id="tv-qr" alt="QR code to join" width="260" height="260"></div>
+        <p class="muted small center">Or scan this with your phone camera.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHONE LOBBY -->
   <section id="view-lobby" class="view">
     <div class="room-code-label">ROOM CODE</div>
     <div id="room-code" class="room-code">----</div>
-    <p class="lobby-hint">Share this code. Everyone joins from their phone.</p>
+    <div id="lobby-qr-wrap" class="hidden">
+      <p class="lobby-hint">Others scan this to join:</p>
+      <div class="qr-box"><img id="lobby-qr" alt="QR code to join" width="200" height="200"></div>
+    </div>
+
+    <div id="lobby-game" class="lobby-game"></div>
+    <p id="lobby-status" class="muted center"></p>
 
     <h2>Players <span id="player-count"></span></h2>
     <ul id="player-list" class="player-list"></ul>
 
-    <div id="host-controls">
-      <h2>Pick a game</h2>
-      <div class="game-grid">
-        <button class="game-card playable" data-game="codenames">
-          <span class="game-emoji">🕵️</span>
-          <span class="game-title">Codenames</span>
-          <span class="game-desc">Give one-word clues. Find your team's words. Avoid the assassin.</span>
-          <span class="game-cta">PLAY NOW</span>
-        </button>
-        <button class="game-card playable" data-game="chameleon">
-          <span class="game-emoji">🦎</span>
-          <span class="game-title">Chameleon</span>
-          <span class="game-desc">3 to 8 players. One is secretly the Chameleon. Give clues, spot the faker.</span>
-          <span class="game-cta">PLAY NOW</span>
-        </button>
-        <button class="game-card playable" data-game="colonists">
-          <span class="game-emoji">🏝️</span>
-          <span class="game-title">Colonists</span>
-          <span class="game-desc">3 to 4 players. Settle the island, trade, build roads and cities. First to 10 points wins.</span>
-          <span class="game-cta">PLAY NOW</span>
-        </button>
-        <button class="game-card locked" disabled>
-          <span class="game-emoji">🧠</span>
-          <span class="game-title">Trivia Blitz</span>
-          <span class="game-desc">Fast multiple-choice questions. Speed earns points.</span>
-          <span class="game-cta locked-cta">COMING SOON</span>
-        </button>
-        <button class="game-card locked" disabled>
-          <span class="game-emoji">🎨</span>
-          <span class="game-title">Draw &amp; Guess</span>
-          <span class="game-desc">Draw the secret word. Everyone else guesses.</span>
-          <span class="game-cta locked-cta">COMING SOON</span>
-        </button>
-        <button class="game-card locked" disabled>
-          <span class="game-emoji">🎤</span>
-          <span class="game-title">More games</span>
-          <span class="game-desc">New party games will appear here.</span>
-          <span class="game-cta locked-cta">COMING SOON</span>
-        </button>
+    <div id="host-controls" class="hidden">
+      <button id="btn-start" class="btn btn-primary btn-big" disabled>PICK A GAME</button>
+      <button id="btn-change-game" class="btn btn-secondary hidden">Change game</button>
+      <div id="lobby-chooser" class="hidden">
+        <h2>Pick a game</h2>
+        <div id="lobby-grid" class="game-grid"></div>
       </div>
-      <p id="lobby-host-note" class="muted">You are the host. Tap a game to start.</p>
-      <p class="muted small">Chameleon needs 3 to 8 players. If more than 8 join, only the first 8 play. Colonists needs 3 to 4 players.</p>
       <p id="lobby-error" class="error"></p>
     </div>
-    <p id="lobby-wait-note" class="muted hidden">Waiting for the host to pick a game.</p>
+    <p id="lobby-wait-note" class="muted center"></p>
   </section>
 
   <!-- CODENAMES -->
@@ -196,6 +212,8 @@
       <button id="btn-new-ch-round" class="btn btn-primary btn-big hidden">NEW ROUND</button>
       <p class="muted small">Only the host can start a new round.</p>
     </div>
+  </section>
+
   <!-- COLONISTS -->
   <section id="view-colonists" class="view">
     <div class="game-top">
@@ -236,6 +254,7 @@
   </section>
 
 </div>
+<a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
 <script src="/client.js"></script>
 </body>
 </html>

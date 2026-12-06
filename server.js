@@ -1,16 +1,66 @@
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const os = require('os');
 const { Server } = require('socket.io');
+const QRCode = require('qrcode');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+// A player who drops (phone locks, Wi-Fi blips) keeps their seat for GRACE_MS.
+// Socket.IO connection state recovery gives them the same socket id back if they return in time.
+const GRACE_MS = process.env.GRACE_MS !== undefined ? parseInt(process.env.GRACE_MS, 10) : 180000;
+const io = new Server(server, {
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  connectionStateRecovery: GRACE_MS > 0 ? { maxDisconnectionDuration: GRACE_MS, skipMiddlewares: true } : undefined
+});
 const PORT = process.env.PORT || 3000;
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// Phones land here from the QR code. Same page, the client sees the path and shows the join screen.
+app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+// Game registry. To add a game: add it here, add its rules below, add its screens in public/.
+// min/max are player counts (extra players watch). tv:true means it has a TV screen view.
+const GAMES = {
+  codenames: { id: 'codenames', name: 'Codenames', emoji: '\u{1F575}\u{FE0F}', min: 2, max: 20, tv: true, desc: 'Give one-word clues. Find your team\'s words. Avoid the assassin.' },
+  chameleon: { id: 'chameleon', name: 'Chameleon', emoji: '\u{1F98E}', min: 3, max: 8, tv: true, desc: 'One of you is secretly the Chameleon. Give clues, spot the faker.' },
+  colonists: { id: 'colonists', name: 'Colonists', emoji: '\u{1F3DD}\u{FE0F}', min: 3, max: 4, tv: true, desc: 'Settle the island, trade, build roads and cities. First to 10 points wins.' }
+};
+const COMING_SOON = [
+  { name: 'Trivia Blitz', emoji: '\u{1F9E0}', desc: 'Fast multiple-choice questions. Speed earns points.' },
+  { name: 'Draw & Guess', emoji: '\u{1F3A8}', desc: 'Draw the secret word. Everyone else guesses.' }
+];
+app.get('/api/games', (req, res) => res.json({ games: Object.values(GAMES), comingSoon: COMING_SOON }));
+
+// QR code that sends phones to /join with the room code filled in.
+function lanIp() {
+  // Prefer a home Wi-Fi style address (192.168.x or 10.x). Skip virtual adapters (WSL, Hyper-V, Docker) when possible.
+  const nets = os.networkInterfaces();
+  const found = [];
+  for (const name of Object.keys(nets)) {
+    for (const n of nets[name]) if (n.family === 'IPv4' && !n.internal) found.push(n.address);
+  }
+  return found.find((a) => a.startsWith('192.168.')) || found.find((a) => a.startsWith('10.')) || found[0] || null;
+}
+function joinUrl(req, code) {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  let host = req.get('host') || ('localhost:' + PORT);
+  // On a laptop, "localhost" means nothing to a phone. Use the Wi-Fi address instead.
+  if (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) && lanIp()) host = lanIp() + ':' + (host.split(':')[1] || PORT);
+  return { url: proto + '://' + host + '/join?room=' + code, host };
+}
+app.get('/qr/:code.svg', async (req, res) => {
+  const code = String(req.params.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  const svg = await QRCode.toString(joinUrl(req, code).url, { type: 'svg', margin: 1, color: { dark: '#12101f', light: '#ffffff' } });
+  res.type('image/svg+xml').send(svg);
+});
+app.get('/api/join-info', (req, res) => {
+  const j = joinUrl(req, 'ABCD');
+  res.json({ host: j.host + '/join' });
+});
 
 // ---------------------------------------------------------------- words (200)
 const WORDS = [
@@ -81,7 +131,20 @@ function publicPlayers(room) {
   }));
 }
 function broadcastRoom(room) {
-  io.to(room.code).emit('playerList', { code: room.code, players: publicPlayers(room), game: room.game });
+  io.to(room.code).emit('playerList', {
+    code: room.code, players: publicPlayers(room), game: room.game,
+    pendingGame: room.pendingGame, mode: room.mode, hostId: room.hostId,
+    hasScreen: Object.keys(room.screens).length > 0
+  });
+}
+// Everyone who should receive game state: players plus any TV screens.
+// A screen is a spectator: it gets the public view and never plays.
+function viewers(room) {
+  return [...Object.values(room.players), ...Object.values(room.screens)];
+}
+// Who can press Start, Back to Lobby, New Board and so on: the host phone or the TV screen.
+function isController(room, socket) {
+  return socket.id === room.hostId || !!room.screens[socket.id];
 }
 function getRoomForSocket(socket) {
   return socket.data.roomCode ? rooms.get(socket.data.roomCode) : null;
@@ -110,7 +173,7 @@ function emitCodenames(room) {
   const state = room.codenames;
   if (!state) return;
   const counts = codenamesCounts(state);
-  Object.values(room.players).forEach((p) => {
+  viewers(room).forEach((p) => {
     const sock = io.sockets.sockets.get(p.id);
     if (!sock) return;
     const boardView = state.board.map((c) => ({
@@ -202,7 +265,7 @@ function emitChameleon(room) {
   }).filter(Boolean);
   const voteCounts = {};
   Object.values(s.votes).forEach((v) => { voteCounts[v] = (voteCounts[v] || 0) + 1; });
-  Object.values(room.players).forEach((p) => {
+  viewers(room).forEach((p) => {
     const sock = io.sockets.sockets.get(p.id);
     if (!sock) return;
     const isParticipant = s.participants.includes(p.id);
@@ -639,7 +702,7 @@ function emitColonists(room) {
   s.participants.forEach((id) => s.ps[id].roads.forEach((e) => roads.push({ edge: e, player: id })));
   const cur = s.participants[s.turnIndex];
   const setupPlayerId = s.phase === 'setup' ? s.setupOrder[s.setupIndex] : null;
-  Object.values(room.players).forEach((p) => {
+  viewers(room).forEach((p) => {
     const sock = io.sockets.sockets.get(p.id);
     if (!sock) return;
     const isParticipant = s.participants.includes(p.id);
@@ -693,17 +756,181 @@ function emitColonists(room) {
   });
 }
 
+function launchGame(room, game, socket) {
+  const def = GAMES[game];
+  if (!def) return;
+  if (Object.keys(room.players).length < def.min) {
+    socket.emit('gameError', { message: def.name + ' needs at least ' + def.min + ' players in the room.' });
+    return;
+  }
+  room.game = game;
+  room.pendingGame = game;
+  room.codenames = null; room.chameleon = null; room.colonists = null;
+  if (game === 'chameleon') newChameleonRound(room);
+  else if (game === 'colonists') newColonistsGame(room);
+  else room.codenames = newCodenamesBoard();
+  io.to(room.code).emit('gameStarted', { game });
+  broadcastRoom(room);
+  if (game === 'codenames') emitCodenames(room);
+}
+
 // ---------------------------------------------------------------- Socket.IO
+// Remove a player or screen for real (after the grace window, or at once if GRACE_MS is 0).
+function dropMember(leaverId, code) {
+  const room = rooms.get(code);
+  if (!room) return;
+  if (room.screens[leaverId]) {
+    delete room.screens[leaverId];
+    if (Object.keys(room.players).length === 0 && Object.keys(room.screens).length === 0) rooms.delete(code);
+    else broadcastRoom(room);
+    return;
+  }
+  if (!room.players[leaverId]) return;
+  const wasChameleon = room.game === 'chameleon' && room.chameleon;
+  const s = wasChameleon ? room.chameleon : null;
+  const chameleonLeft = !!(s && s.chameleonId === leaverId);
+  const wasParticipant = !!(s && s.participants.includes(leaverId));
+  const idxInOrder = s ? s.order.indexOf(leaverId) : -1;
+  delete room.players[leaverId];
+  if (Object.keys(room.players).length === 0) {
+    if (Object.keys(room.screens).length === 0) rooms.delete(room.code);
+    else { room.hostId = null; broadcastRoom(room); }
+    return;
+  }
+  if (leaverId === room.hostId) {
+    const next = Object.values(room.players)[0];
+    next.isHost = true;
+    room.hostId = next.id;
+  }
+  if (wasChameleon && s.phase !== 'over') {
+    s.participants = s.participants.filter((id) => id !== leaverId);
+    s.order = s.order.filter((id) => id !== leaverId);
+    delete s.votes[leaverId];
+    Object.keys(s.votes).forEach((voter) => { if (s.votes[voter] === leaverId) delete s.votes[voter]; });
+    if (idxInOrder !== -1 && idxInOrder < s.clueIndex) s.clueIndex -= 1;
+    if (chameleonLeft) {
+      s.winner = 'players';
+      s.winReason = 'The Chameleon left the game. The other players win the round.';
+      s.phase = 'over';
+      awardChameleonWin(room, 'players');
+    } else if (s.participants.length < 3) {
+      s.winReason = 'Not enough players left. Round over.';
+      s.phase = 'over';
+    } else if (s.phase === 'clue') {
+      if (s.clueIndex >= s.order.length) s.phase = 'vote';
+    } else if (s.phase === 'vote') {
+      if (Object.keys(s.votes).length >= s.participants.length) tallyChameleonVotes(room);
+    }
+    emitChameleon(room);
+  }
+  if (room.game === 'colonists' && room.colonists) {
+    const cs = room.colonists;
+    const wasCoParticipant = cs.participants.includes(leaverId);
+    if (wasCoParticipant && cs.phase !== 'over') {
+      const curSetup = cs.phase === 'setup' ? cs.setupOrder[cs.setupIndex] : null;
+      cs.ps[leaverId].left = true;
+      if (cs.phase === 'setup') {
+        cs.setupOrder = cs.setupOrder.filter((id) => id !== leaverId);
+        if (cs.setupOrder[cs.setupIndex] !== curSetup) {
+          cs.setupStage = 'settlement';
+          cs.setupSettlement = null;
+        }
+        if (cs.setupIndex >= cs.setupOrder.length) {
+          cs.phase = 'play';
+          cs.turnIndex = 0;
+          coLog(room, 'Setup done. ' + cs.ps[cs.participants[0]].name + ' starts.');
+        }
+      }
+      if (cs.robber.phase === 'discard' && cs.robber.discards[leaverId] !== undefined) {
+        delete cs.robber.discards[leaverId];
+        if (Object.keys(cs.robber.discards).length === 0) {
+          cs.robber.phase = null;
+          coStartRobberMove(room, cs.participants[cs.turnIndex], false);
+        }
+      }
+      if (cs.robber.phase === 'move' && cs.robber.mover === leaverId) {
+        cs.robber.phase = null; cs.robber.mover = null; cs.robber.victimChoices = null;
+      }
+      if (cs.tradeOffer && cs.tradeOffer.from === leaverId) cs.tradeOffer = null;
+      if (cs.phase === 'play' && cs.participants[cs.turnIndex] === leaverId) coEndTurn(room);
+      if (coActivePlayers(room).length < 3) {
+        cs.phase = 'over';
+        const remaining = cs.participants.filter((id) => !cs.ps[id].left)
+          .sort((a, b) => cs.ps[b].points - cs.ps[a].points);
+        if (remaining.length > 0) {
+          cs.winner = remaining[0];
+          cs.winReason = 'Not enough players left. ' + cs.ps[remaining[0]].name + ' had the most points and wins.';
+        } else {
+          cs.winReason = 'Not enough players left. Game over.';
+        }
+        coLog(room, cs.winReason);
+      }
+      emitColonists(room);
+    }
+  }
+  broadcastRoom(room);
+  if (room.game === 'codenames') emitCodenames(room);
+}
+
+const pendingDrops = new Map();
+
+// A dropped player (seat still held) comes back by typing the same name. Their old socket id is
+// replaced with the new one everywhere in the room state. Socket ids are long random strings,
+// so a plain find-and-replace over the state objects is safe.
+function rekey(node, oldId, newId, seen) {
+  seen = seen || new Set();
+  if (!node || typeof node !== 'object' || seen.has(node)) return;
+  seen.add(node);
+  if (Array.isArray(node)) {
+    node.forEach((v, i) => { if (v === oldId) node[i] = newId; else rekey(v, oldId, newId, seen); });
+    return;
+  }
+  Object.keys(node).forEach((k) => {
+    let v = node[k];
+    if (v === oldId) { node[k] = newId; v = newId; }
+    if (k === oldId) { node[newId] = v; delete node[k]; }
+    rekey(v, oldId, newId, seen);
+  });
+}
+function reclaimSeat(room, oldId, socket) {
+  clearTimeout(pendingDrops.get(oldId));
+  pendingDrops.delete(oldId);
+  const newId = socket.id;
+  // keep the player's place in the list
+  room.players = Object.fromEntries(Object.entries(room.players).map(([k, v]) => [k === oldId ? newId : k, v]));
+  room.players[newId].id = newId;
+  if (room.hostId === oldId) room.hostId = newId;
+  [room.scores, room.chameleon, room.colonists, room.codenames].forEach((st) => rekey(st, oldId, newId));
+}
 io.on('connection', (socket) => {
-  socket.on('createRoom', ({ name }) => {
-    const cleanName = String(name || 'Player').trim().slice(0, 20) || 'Player';
+  // Same player back within the grace window: cancel their pending removal.
+  if (socket.recovered && pendingDrops.has(socket.id)) {
+    clearTimeout(pendingDrops.get(socket.id));
+    pendingDrops.delete(socket.id);
+  }
+  // role 'screen' = a TV/laptop that shows the shared view and does not play.
+  // role 'player' (default) = phones-only room, the creator is the host player.
+  socket.on('createRoom', ({ name, role, game }) => {
     const code = makeCode();
-    const room = { code, hostId: socket.id, players: {}, game: null, codenames: null, chameleon: null, colonists: null, scores: {} };
-    room.players[socket.id] = { id: socket.id, name: cleanName, isHost: true, team: null, spymaster: false };
+    const isScreen = role === 'screen';
+    const room = {
+      code, hostId: null, players: {}, screens: {}, mode: isScreen ? 'tv' : 'phones',
+      pendingGame: GAMES[game] ? game : null, game: null,
+      codenames: null, chameleon: null, colonists: null, scores: {}
+    };
     rooms.set(code, room);
     socket.data.roomCode = code;
     socket.join(code);
-    socket.emit('roomCreated', { code, player: room.players[socket.id] });
+    if (isScreen) {
+      room.screens[socket.id] = { id: socket.id, name: 'TV', isScreen: true, team: null, spymaster: false };
+      socket.data.role = 'screen';
+      socket.emit('roomCreated', { code, role: 'screen', mode: room.mode, pendingGame: room.pendingGame });
+    } else {
+      const cleanName = String(name || 'Player').trim().slice(0, 20) || 'Player';
+      room.hostId = socket.id;
+      room.players[socket.id] = { id: socket.id, name: cleanName, isHost: true, team: null, spymaster: false };
+      socket.emit('roomCreated', { code, role: 'player', player: room.players[socket.id], mode: room.mode, pendingGame: room.pendingGame });
+    }
     broadcastRoom(room);
   });
 
@@ -713,10 +940,27 @@ io.on('connection', (socket) => {
     const room = rooms.get(cleanCode);
     if (!room) return socket.emit('joinError', { message: 'Room not found. Check the 4-letter code and try again.' });
     if (Object.keys(room.players).length >= 20) return socket.emit('joinError', { message: 'That room is full.' });
-    room.players[socket.id] = { id: socket.id, name: cleanName, isHost: false, team: null, spymaster: false };
+    // Same name as a player who dropped (seat still held): give them their seat back.
+    const same = Object.values(room.players).find((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+    if (same && pendingDrops.has(same.id)) {
+      reclaimSeat(room, same.id, socket);
+      socket.data.roomCode = cleanCode;
+      socket.join(cleanCode);
+      socket.emit('roomJoined', { code: cleanCode, player: room.players[socket.id], mode: room.mode, pendingGame: room.pendingGame, rejoined: true });
+      broadcastRoom(room);
+      if (room.game === 'codenames' && room.codenames) emitCodenames(room);
+      if (room.game === 'chameleon' && room.chameleon) emitChameleon(room);
+      if (room.game === 'colonists' && room.colonists) emitColonists(room);
+      return;
+    }
+    if (same) return socket.emit('joinError', { message: 'That name is already in this room. Pick a different name.' });
+    // In a TV room the first phone to join is the host (VIP): they press Start.
+    const becomesHost = !room.hostId;
+    if (becomesHost) room.hostId = socket.id;
+    room.players[socket.id] = { id: socket.id, name: cleanName, isHost: becomesHost, team: null, spymaster: false };
     socket.data.roomCode = cleanCode;
     socket.join(cleanCode);
-    socket.emit('roomJoined', { code: cleanCode, player: room.players[socket.id] });
+    socket.emit('roomJoined', { code: cleanCode, player: room.players[socket.id], mode: room.mode, pendingGame: room.pendingGame });
     broadcastRoom(room);
     if (room.game === 'codenames' && room.codenames) emitCodenames(room);
     if (room.game === 'chameleon' && room.chameleon) emitChameleon(room);
@@ -741,56 +985,37 @@ io.on('connection', (socket) => {
     if (room.game === 'codenames') emitCodenames(room);
   });
 
+  // Controller (host phone or TV) picks which game the room will play.
+  socket.on('chooseGame', ({ game }) => {
+    const room = getRoomForSocket(socket);
+    if (!room || !isController(room, socket) || room.game || !GAMES[game]) return;
+    room.pendingGame = game;
+    broadcastRoom(room);
+  });
+  socket.on('startGame', () => {
+    const room = getRoomForSocket(socket);
+    if (!room || !isController(room, socket) || room.game) return;
+    if (!room.pendingGame) return socket.emit('gameError', { message: 'Pick a game first.' });
+    launchGame(room, room.pendingGame, socket);
+  });
+  // Old one-step event: pick and start at once.
   socket.on('selectGame', ({ game }) => {
     const room = getRoomForSocket(socket);
-    if (!room || socket.id !== room.hostId) return;
-    // Only Codenames, Chameleon and Colonists are playable. Other cards are locked on the client.
-    if (game !== 'codenames' && game !== 'chameleon' && game !== 'colonists') return;
-    if (game === 'chameleon') {
-      if (Object.keys(room.players).length < 3) {
-        socket.emit('gameError', { message: 'Chameleon needs at least 3 players in the room.' });
-        return;
-      }
-      room.game = game;
-      room.codenames = null;
-      room.colonists = null;
-      newChameleonRound(room);
-      io.to(room.code).emit('gameStarted', { game });
-      broadcastRoom(room);
-      return;
-    }
-    if (game === 'colonists') {
-      if (Object.keys(room.players).length < 3) {
-        socket.emit('gameError', { message: 'Colonists needs at least 3 players in the room.' });
-        return;
-      }
-      room.game = game;
-      room.codenames = null;
-      room.chameleon = null;
-      newColonistsGame(room);
-      io.to(room.code).emit('gameStarted', { game });
-      broadcastRoom(room);
-      return;
-    }
-    room.game = game;
-    room.chameleon = null;
-    room.colonists = null;
-    room.codenames = newCodenamesBoard();
-    io.to(room.code).emit('gameStarted', { game });
-    broadcastRoom(room);
-    emitCodenames(room);
+    if (!room || !isController(room, socket) || !GAMES[game]) return;
+    room.pendingGame = game;
+    launchGame(room, game, socket);
   });
 
   socket.on('newBoard', () => {
     const room = getRoomForSocket(socket);
-    if (!room || socket.id !== room.hostId || room.game !== 'codenames') return;
+    if (!room || !isController(room, socket) || room.game !== 'codenames') return;
     room.codenames = newCodenamesBoard();
     emitCodenames(room);
   });
 
   socket.on('endGame', () => {
     const room = getRoomForSocket(socket);
-    if (!room || socket.id !== room.hostId) return;
+    if (!room || !isController(room, socket)) return;
     room.game = null; room.codenames = null; room.chameleon = null; room.colonists = null;
     Object.values(room.players).forEach((p) => { p.team = null; p.spymaster = false; });
     io.to(room.code).emit('backToLobby', {});
@@ -907,7 +1132,7 @@ io.on('connection', (socket) => {
 
   socket.on('newChameleonRound', () => {
     const room = getRoomForSocket(socket);
-    if (!room || socket.id !== room.hostId || room.game !== 'chameleon') return;
+    if (!room || !isController(room, socket) || room.game !== 'chameleon') return;
     if (Object.keys(room.players).length < 3) return;
     newChameleonRound(room);
   });
@@ -1245,7 +1470,7 @@ io.on('connection', (socket) => {
 
   socket.on('newColonistsGame', () => {
     const room = getRoomForSocket(socket);
-    if (!room || socket.id !== room.hostId || room.game !== 'colonists') return;
+    if (!room || !isController(room, socket) || room.game !== 'colonists') return;
     newColonistsGame(room);
   });
 
@@ -1277,91 +1502,11 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    const room = getRoomForSocket(socket);
-    if (!room) return;
-    const wasChameleon = room.game === 'chameleon' && room.chameleon;
-    const s = wasChameleon ? room.chameleon : null;
-    const chameleonLeft = !!(s && s.chameleonId === socket.id);
-    const wasParticipant = !!(s && s.participants.includes(socket.id));
-    const idxInOrder = s ? s.order.indexOf(socket.id) : -1;
-    delete room.players[socket.id];
-    if (Object.keys(room.players).length === 0) {
-      rooms.delete(room.code);
-      return;
-    }
-    if (socket.id === room.hostId) {
-      const next = Object.values(room.players)[0];
-      next.isHost = true;
-      room.hostId = next.id;
-    }
-    if (wasChameleon && s.phase !== 'over') {
-      s.participants = s.participants.filter((id) => id !== socket.id);
-      s.order = s.order.filter((id) => id !== socket.id);
-      delete s.votes[socket.id];
-      Object.keys(s.votes).forEach((voter) => { if (s.votes[voter] === socket.id) delete s.votes[voter]; });
-      if (idxInOrder !== -1 && idxInOrder < s.clueIndex) s.clueIndex -= 1;
-      if (chameleonLeft) {
-        s.winner = 'players';
-        s.winReason = 'The Chameleon left the game. The other players win the round.';
-        s.phase = 'over';
-        awardChameleonWin(room, 'players');
-      } else if (s.participants.length < 3) {
-        s.winReason = 'Not enough players left. Round over.';
-        s.phase = 'over';
-      } else if (s.phase === 'clue') {
-        if (s.clueIndex >= s.order.length) s.phase = 'vote';
-      } else if (s.phase === 'vote') {
-        if (Object.keys(s.votes).length >= s.participants.length) tallyChameleonVotes(room);
-      }
-      emitChameleon(room);
-    }
-    if (room.game === 'colonists' && room.colonists) {
-      const cs = room.colonists;
-      const wasCoParticipant = cs.participants.includes(socket.id);
-      if (wasCoParticipant && cs.phase !== 'over') {
-        const curSetup = cs.phase === 'setup' ? cs.setupOrder[cs.setupIndex] : null;
-        cs.ps[socket.id].left = true;
-        if (cs.phase === 'setup') {
-          cs.setupOrder = cs.setupOrder.filter((id) => id !== socket.id);
-          if (cs.setupOrder[cs.setupIndex] !== curSetup) {
-            cs.setupStage = 'settlement';
-            cs.setupSettlement = null;
-          }
-          if (cs.setupIndex >= cs.setupOrder.length) {
-            cs.phase = 'play';
-            cs.turnIndex = 0;
-            coLog(room, 'Setup done. ' + cs.ps[cs.participants[0]].name + ' starts.');
-          }
-        }
-        if (cs.robber.phase === 'discard' && cs.robber.discards[socket.id] !== undefined) {
-          delete cs.robber.discards[socket.id];
-          if (Object.keys(cs.robber.discards).length === 0) {
-            cs.robber.phase = null;
-            coStartRobberMove(room, cs.participants[cs.turnIndex], false);
-          }
-        }
-        if (cs.robber.phase === 'move' && cs.robber.mover === socket.id) {
-          cs.robber.phase = null; cs.robber.mover = null; cs.robber.victimChoices = null;
-        }
-        if (cs.tradeOffer && cs.tradeOffer.from === socket.id) cs.tradeOffer = null;
-        if (cs.phase === 'play' && cs.participants[cs.turnIndex] === socket.id) coEndTurn(room);
-        if (coActivePlayers(room).length < 3) {
-          cs.phase = 'over';
-          const remaining = cs.participants.filter((id) => !cs.ps[id].left)
-            .sort((a, b) => cs.ps[b].points - cs.ps[a].points);
-          if (remaining.length > 0) {
-            cs.winner = remaining[0];
-            cs.winReason = 'Not enough players left. ' + cs.ps[remaining[0]].name + ' had the most points and wins.';
-          } else {
-            cs.winReason = 'Not enough players left. Game over.';
-          }
-          coLog(room, cs.winReason);
-        }
-        emitColonists(room);
-      }
-    }
-    broadcastRoom(room);
-    if (room.game === 'codenames') emitCodenames(room);
+    const id = socket.id;
+    const code = socket.data.roomCode;
+    if (!code) return;
+    if (GRACE_MS <= 0) return dropMember(id, code);
+    pendingDrops.set(id, setTimeout(() => { pendingDrops.delete(id); dropMember(id, code); }, GRACE_MS));
   });
 });
 

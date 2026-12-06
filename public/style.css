@@ -176,3 +176,55 @@ h2 { font-size: 22px; margin: 20px 0 10px; }
 @media (max-width: 560px) { .vote-grid { grid-template-columns: 1fr; } }
 .vote-grid .btn { padding: 14px; font-size: 17px; }
 .vote-grid .btn.voted { background: #7c5cff; outline: 3px solid #ffcf3f; }
+
+/* Test box (corner button, hidden for real players) */
+.test-fab {
+  position: fixed; right: 12px; bottom: 12px; z-index: 50;
+  background: #ffcf3f; color: #12101f; font-weight: 800; font-size: 14px;
+  padding: 9px 14px; border-radius: 999px; text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0,0,0,.5); opacity: .85;
+}
+.test-fab:hover { opacity: 1; }
+
+/* ---- Shell: hub, join, lobbies ---- */
+.center { text-align: center; }
+.link { color: #a9a3c7; font-size: 15px; }
+.small-logo { font-size: 44px; margin: 12px 0 8px; }
+.mode-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+.mode-btn {
+  font: inherit; font-weight: 800; font-size: 16px; border: 2px solid #3a345e; background: #1e1a36;
+  color: #cfc9ea; padding: 10px 20px; border-radius: 999px; cursor: pointer;
+}
+.mode-btn.on { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+#mode-note { margin-bottom: 16px; min-height: 20px; }
+#hub-name-wrap { max-width: 420px; margin: 0 auto; }
+.game-meta { display: block; margin-top: 8px; font-size: 13px; font-weight: 700; color: #ffcf3f; letter-spacing: .5px; }
+.lobby-game { text-align: center; background: #1e1a36; border-radius: 16px; padding: 16px; margin: 14px 0 6px; }
+.lobby-game .game-emoji { display: block; font-size: 38px; }
+.lobby-game .game-title { display: block; font-size: 24px; font-weight: 900; margin: 4px 0; }
+.lobby-game .game-desc { display: block; color: #cfc9ea; font-size: 15px; }
+.qr-box { background: #fff; border-radius: 16px; padding: 10px; width: max-content; margin: 8px auto; line-height: 0; }
+.qr-box img { display: block; }
+#host-controls .btn { margin-top: 10px; }
+.join-url { color: #ffcf3f; }
+
+/* TV lobby */
+.tv-lobby { display: flex; gap: 48px; align-items: flex-start; justify-content: center; flex-wrap: wrap; padding-top: 16px; }
+.tv-left { flex: 1 1 420px; max-width: 640px; }
+.tv-right { flex: 0 0 auto; text-align: center; }
+.tv-game .game-emoji { font-size: 56px; display: block; }
+.tv-game .game-title { display: block; font-size: 44px; font-weight: 900; margin: 4px 0; }
+.tv-game .game-desc { display: block; color: #cfc9ea; font-size: 20px; }
+.tv-players { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.tv-players li { font-size: 22px; padding: 10px 18px; }
+.tv-status { font-size: 22px; color: #ffcf3f; font-weight: 700; margin: 14px 0; min-height: 30px; }
+.tv-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.tv-room-code { font-size: 96px; letter-spacing: 12px; }
+.tv-lobby h2 { margin: 18px 0 6px; }
+
+/* TV mode in game screens: the TV only watches. Controller buttons stay. */
+body.tv .app { max-width: 1280px; }
+body.tv .view:not(#view-hub):not(#view-tv-lobby) :is(button.btn, input, label, .clue-form):not(#btn-end-game):not(#btn-end-game-ch):not(#btn-end-game-co):not(#btn-new-board):not(#btn-new-ch-round):not(#btn-new-co-game) { display: none !important; }
+
+.rejoin { max-width: 420px; margin: 18px auto 6px; }
+.rejoin .btn { width: 100%; }

@@ -3,7 +3,11 @@ const socket = io();
 let myId = null;
 let myName = '';
 let roomCode = '';
-let isHost = false;
+let isHost = false;        // this phone is the host (VIP) and can press Start
+let role = null;           // 'screen' (TV) or 'player' (phone), null before a room exists
+let roomMode = null;       // 'tv' or 'phones'
+let pendingGame = null;    // game picked for the room
+let hostName = '';
 let myTeam = null;
 let amSpymaster = false;
 let players = [];
@@ -12,98 +16,219 @@ let chState = null;
 let coState = null;
 let coMode = null;
 let currentGame = null;
+let GAMES = [];
+let COMING = [];
+let gamesById = {};
+let tvMode = true;         // hub toggle: TV screen + phones, or phones only
+let chooserOpen = false;   // "Change game" list is showing
 
 const $ = (id) => document.getElementById(id);
+const GAME_VIEWS = { codenames: 'view-codenames', chameleon: 'view-chameleon', colonists: 'view-colonists' };
 
 function showView(id) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   $(id).classList.add('active');
   window.scrollTo(0, 0);
 }
+function activeViewId() {
+  const v = document.querySelector('.view.active');
+  return v ? v.id : null;
+}
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+// Host phone or TV screen: can press Start, Back to Lobby, New Board, and so on.
+function isCtl() { return isHost || role === 'screen'; }
 
-// ---------- Home ----------
-$('btn-create').addEventListener('click', () => {
-  myName = $('home-name').value.trim() || 'Player';
-  socket.emit('createRoom', { name: myName });
+// ---------- Game list (comes from the server registry) ----------
+function cardHtml(g) {
+  return '<button class="game-card playable" data-game="' + g.id + '">' +
+    '<span class="game-emoji">' + g.emoji + '</span>' +
+    '<span class="game-title">' + esc(g.name) + '</span>' +
+    '<span class="game-desc">' + esc(g.desc) + '</span>' +
+    '<span class="game-meta">' + g.min + (g.max !== g.min ? ' to ' + g.max : '') + ' players</span>' +
+    '</button>';
+}
+function soonHtml(g) {
+  return '<button class="game-card locked" disabled>' +
+    '<span class="game-emoji">' + g.emoji + '</span>' +
+    '<span class="game-title">' + esc(g.name) + '</span>' +
+    '<span class="game-desc">' + esc(g.desc) + '</span>' +
+    '<span class="game-cta locked-cta">COMING SOON</span></button>';
+}
+function renderGameGrids() {
+  const playable = GAMES.map(cardHtml).join('');
+  $('hub-grid').innerHTML = playable + COMING.map(soonHtml).join('');
+  $('lobby-grid').innerHTML = playable;
+  $('tv-grid').innerHTML = playable;
+}
+fetch('/api/games').then((r) => r.json()).then((d) => {
+  GAMES = d.games; COMING = d.comingSoon;
+  GAMES.forEach((g) => { gamesById[g.id] = g; });
+  renderGameGrids();
+  renderLobby();
 });
+fetch('/api/join-info').then((r) => r.json()).then((d) => { $('tv-join-url').textContent = d.host; });
+
+// One click handler for every game card: hub starts a room, a room picks its game.
+document.addEventListener('click', (e) => {
+  const card = e.target.closest('.game-card[data-game]');
+  if (!card) return;
+  const game = card.dataset.game;
+  if (!role) startFromHub(game);
+  else if (isCtl()) { socket.emit('chooseGame', { game }); chooserOpen = false; }
+});
+
+// ---------- Hub ----------
+function setTvMode(on) {
+  tvMode = on;
+  $('mode-tv').classList.toggle('on', on);
+  $('mode-phones').classList.toggle('on', !on);
+  $('hub-name-wrap').classList.toggle('hidden', on);
+  $('mode-note').textContent = on
+    ? 'This screen shows the game. Everyone plays on their phone. Put this on a TV or project it.'
+    : 'No TV. Everyone plays on their own phone. You are the host.';
+}
+$('mode-tv').addEventListener('click', () => setTvMode(true));
+$('mode-phones').addEventListener('click', () => setTvMode(false));
+function startFromHub(game) {
+  $('hub-error').textContent = '';
+  if (tvMode) { socket.emit('createRoom', { role: 'screen', game }); return; }
+  myName = $('hub-name').value.trim();
+  if (!myName) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
+  socket.emit('createRoom', { name: myName, game });
+}
+
+// ---------- Join (phones, from the QR code or by typing the code) ----------
 $('btn-join').addEventListener('click', () => {
-  myName = $('home-name').value.trim() || 'Player';
+  myName = $('join-name').value.trim();
   const code = $('join-code').value.trim().toUpperCase();
-  if (code.length !== 4) { $('home-error').textContent = 'Enter the 4-letter room code.'; return; }
+  if (!myName) { $('join-error').textContent = 'Type your name.'; return; }
+  if (code.length !== 4) { $('join-error').textContent = 'Enter the 4-letter room code.'; return; }
   socket.emit('joinRoom', { code, name: myName });
 });
 $('join-code').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); });
 
 socket.on('connect', () => { myId = socket.id; });
-socket.on('roomCreated', ({ code, player }) => {
-  roomCode = code; isHost = true; myId = player.id;
-  enterLobby();
+socket.on('roomCreated', (d) => {
+  roomCode = d.code; role = d.role; roomMode = d.mode; pendingGame = d.pendingGame;
+  if (role === 'screen') document.body.classList.add('tv');
+  else { isHost = true; myId = d.player.id; }
+  enterRoom();
 });
-socket.on('roomJoined', ({ code, player }) => {
-  roomCode = code; isHost = false; myId = player.id;
-  enterLobby();
+socket.on('roomJoined', (d) => {
+  roomCode = d.code; role = 'player'; isHost = false; myId = d.player.id;
+  roomMode = d.mode; pendingGame = d.pendingGame;
+  myName = d.player.name;
+  localStorage.setItem('pgLast', JSON.stringify({ name: myName, code: roomCode, t: Date.now() }));
+  enterRoom();
 });
-socket.on('joinError', ({ message }) => { $('home-error').textContent = message; });
+socket.on('joinError', ({ message }) => {
+  $('join-error').textContent = message;
+  $('rejoin-error').textContent = message;
+  if (/not found/i.test(message)) { localStorage.removeItem('pgLast'); $('rejoin').classList.add('hidden'); }
+});
 
-function enterLobby() {
-  $('room-code').textContent = roomCode;
-  $('cn-room-code').textContent = roomCode;
-  $('ch-room-code').textContent = roomCode;
-  $('co-room-code').textContent = roomCode;
-  $('host-controls').classList.toggle('hidden', !isHost);
-  $('lobby-wait-note').classList.toggle('hidden', isHost);
-  $('lobby-host-note').classList.toggle('hidden', !isHost);
-  $('btn-end-game').classList.toggle('hidden', !isHost);
-  $('btn-new-board').classList.toggle('hidden', !isHost);
-  showView('view-lobby');
+function enterRoom() {
+  ['room-code', 'cn-room-code', 'ch-room-code', 'co-room-code', 'tv-code'].forEach((id) => { $(id).textContent = roomCode; });
+  $('tv-qr').src = '/qr/' + roomCode + '.svg';
+  $('lobby-qr').src = '/qr/' + roomCode + '.svg';
+  syncControls();
+  showLobbyView();
+}
+function showLobbyView() {
+  showView(role === 'screen' ? 'view-tv-lobby' : 'view-lobby');
+  renderLobby();
+}
+function syncControls() {
+  const ctl = isCtl();
+  ['btn-end-game', 'btn-new-board', 'btn-end-game-ch', 'btn-new-ch-round', 'btn-end-game-co', 'btn-new-co-game']
+    .forEach((id) => { const el = $(id); if (el) el.classList.toggle('hidden', !ctl); });
 }
 
-// ---------- Lobby ----------
-socket.on('playerList', ({ code, players: list, game }) => {
-  players = list;
-  roomCode = code;
-  $('room-code').textContent = code;
-  $('player-count').textContent = '(' + list.length + ')';
-  $('player-list').innerHTML = list.map((p) =>
-    '<li>' + esc(p.name) + (p.isHost ? ' <span class="host-badge">HOST</span>' : '') + '</li>'
-  ).join('');
-  const me = list.find((p) => p.id === myId);
-  if (me) { isHost = me.isHost; myTeam = me.team; amSpymaster = me.spymaster; }
+// ---------- Lobby (phone and TV) ----------
+function lobbyStatus() {
+  const g = gamesById[pendingGame];
+  const n = players.length;
+  if (!g) return { g: null, need: 0, text: 'Pick a game to play.' };
+  const need = Math.max(0, g.min - n);
+  if (need > 0) return { g, need, text: 'Need ' + need + ' more player' + (need === 1 ? '' : 's') + ' to start ' + g.name + '.' };
+  if (!hostName) return { g, need, text: 'Waiting for players to join.' };
+  return { g, need, text: 'Ready. ' + hostName + ' presses Start.' };
+}
+function playerChips() {
+  return players.map((p) => '<li>' + esc(p.name) + (p.isHost ? ' <span class="host-badge">HOST</span>' : '') + '</li>').join('');
+}
+function gameBlock(g) {
+  if (!g) return '<div class="muted">No game picked yet.</div>';
+  return '<span class="game-emoji">' + g.emoji + '</span><span class="game-title">' + esc(g.name) + '</span>' +
+    '<span class="game-desc">' + esc(g.desc) + '</span>' +
+    '<span class="game-meta">' + g.min + (g.max !== g.min ? ' to ' + g.max : '') + ' players</span>';
+}
+function renderLobby() {
+  const st = lobbyStatus();
+  const startLabel = st.g ? (st.need ? 'WAITING FOR PLAYERS' : 'START ' + st.g.name.toUpperCase()) : 'PICK A GAME';
+  const canStart = !!st.g && st.need === 0;
+  // phone
+  $('player-count').textContent = '(' + players.length + ')';
+  $('player-list').innerHTML = playerChips();
+  $('lobby-game').innerHTML = gameBlock(st.g);
+  $('lobby-qr-wrap').classList.toggle('hidden', roomMode !== 'phones');
   $('host-controls').classList.toggle('hidden', !isHost);
   $('lobby-wait-note').classList.toggle('hidden', isHost);
-  currentGame = game;
-  if (game === 'codenames') showView('view-codenames');
-  if (game === 'chameleon') showView('view-chameleon');
-  if (game === 'colonists') showView('view-colonists');
-  renderTeams();
-});
+  $('lobby-wait-note').textContent = st.g ? (hostName ? 'Waiting for ' + hostName + ' to start ' + st.g.name + '.' : 'Waiting for the host.') : 'Waiting for the host to pick a game.';
+  $('btn-start').textContent = startLabel;
+  $('btn-start').disabled = !canStart;
+  $('lobby-status').textContent = st.text;
+  $('lobby-chooser').classList.toggle('hidden', !(isHost && (!st.g || chooserOpen)));
+  $('btn-change-game').classList.toggle('hidden', !st.g);
+  // TV
+  $('tv-players').innerHTML = playerChips() || '<li class="muted">Waiting for players. Scan the code.</li>';
+  $('tv-player-count').textContent = players.length;
+  $('tv-game').innerHTML = gameBlock(st.g);
+  $('tv-status').textContent = st.text;
+  $('tv-start').textContent = startLabel;
+  $('tv-start').disabled = !canStart;
+  $('tv-chooser').classList.toggle('hidden', !(role === 'screen' && (!st.g || chooserOpen)));
+  $('tv-change-game').classList.toggle('hidden', !st.g);
+}
+['btn-start', 'tv-start'].forEach((id) => $(id).addEventListener('click', () => socket.emit('startGame')));
+['btn-change-game', 'tv-change-game'].forEach((id) => $(id).addEventListener('click', () => { chooserOpen = !chooserOpen; renderLobby(); }));
 
-document.querySelectorAll('.game-card.playable').forEach((card) => {
-  card.addEventListener('click', () => {
-    if (!isHost) return;
-    socket.emit('selectGame', { game: card.dataset.game });
-  });
+socket.on('playerList', ({ code, players: list, game, pendingGame: pg, mode }) => {
+  players = list;
+  roomCode = code;
+  pendingGame = pg;
+  roomMode = mode;
+  const host = list.find((p) => p.isHost);
+  hostName = host ? host.name : '';
+  const me = list.find((p) => p.id === myId);
+  if (me) { isHost = me.isHost; myTeam = me.team; amSpymaster = me.spymaster; }
+  currentGame = game;
+  syncControls();
+  if (game && GAME_VIEWS[game]) showView(GAME_VIEWS[game]);
+  else if (role && Object.values(GAME_VIEWS).includes(activeViewId())) showLobbyView();
+  else if (role) renderLobby();
+  renderTeams();
 });
 
 socket.on('gameStarted', ({ game }) => {
   currentGame = game;
-  if (game === 'codenames') showView('view-codenames');
-  if (game === 'chameleon') showView('view-chameleon');
-  if (game === 'colonists') { coMode = null; showView('view-colonists'); }
+  chooserOpen = false;
+  if (game === 'colonists') coMode = null;
+  if (GAME_VIEWS[game]) showView(GAME_VIEWS[game]);
 });
 socket.on('gameError', ({ message }) => {
   if (currentGame === 'colonists') { $('co-error').textContent = message; return; }
   $('lobby-error').textContent = message;
+  $('tv-status').textContent = message;
 });
 socket.on('backToLobby', () => {
   currentGame = null;
   myTeam = null; amSpymaster = false; cnState = null; chState = null; coState = null; coMode = null;
   $('spymaster-check').checked = false;
   $('lobby-error').textContent = '';
-  showView('view-lobby');
+  if (role) showLobbyView();
 });
 
 // ---------- Codenames ----------
@@ -256,8 +381,8 @@ socket.on('chameleonState', (state) => {
   $('ch-room-code').textContent = roomCode;
   $('ch-round').textContent = 'Round ' + state.round;
   $('ch-category').textContent = state.category;
-  $('btn-end-game-ch').classList.toggle('hidden', !isHost);
-  $('btn-new-ch-round').classList.toggle('hidden', !isHost);
+  $('btn-end-game-ch').classList.toggle('hidden', !isCtl());
+  $('btn-new-ch-round').classList.toggle('hidden', !isCtl());
   $('ch-cap-note').classList.toggle('hidden', players.length <= state.participants.length);
 
   // Secret area: word for everyone except the Chameleon and spectators
@@ -640,8 +765,8 @@ function renderColonists() {
   if (!state) return;
   $('co-room-code').textContent = roomCode;
   $('co-phase').textContent = state.phase === 'setup' ? 'Setup' : state.phase === 'play' ? 'Playing' : 'Game over';
-  $('btn-end-game-co').classList.toggle('hidden', !isHost);
-  $('btn-new-co-game').classList.toggle('hidden', !isHost);
+  $('btn-end-game-co').classList.toggle('hidden', !isCtl());
+  $('btn-new-co-game').classList.toggle('hidden', !isCtl());
   $('co-error').textContent = '';
 
   if (state.phase === 'setup' && state.me && state.me.isSetupTurn) {
@@ -732,3 +857,40 @@ socket.on('colonistsState', (state) => {
   coState = state;
   renderColonists();
 });
+
+// ---------- Boot: pick the first screen, URL options, Test box ----------
+(function boot() {
+  const q = new URLSearchParams(location.search);
+  const room = (q.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  const name = (q.get('name') || '').slice(0, 20);
+  const onJoin = location.pathname === '/join' || !!room;
+  if (room) $('join-code').value = room;
+  if (name) { $('join-name').value = name; $('hub-name').value = name; }
+  // Remember the last room: prefill the join form, and offer a one-tap Rejoin on the hub.
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem('pgLast') || 'null'); } catch (e) {}
+  if (last && Date.now() - last.t > 6 * 3600 * 1000) { localStorage.removeItem('pgLast'); last = null; }
+  if (last && !room && !name) {
+    $('join-name').value = last.name;
+    $('join-code').value = last.code;
+    $('rejoin-text').textContent = 'Rejoin room ' + last.code + ' as ' + last.name;
+    $('rejoin').classList.remove('hidden');
+    $('btn-rejoin').addEventListener('click', () => { myName = last.name; socket.emit('joinRoom', { code: last.code, name: last.name }); });
+  } else if (last && room && !name) {
+    $('join-name').value = last.name;   // scanned the QR again: fill in the old name
+  }
+  setTvMode(true);
+  showView(onJoin ? 'view-join' : 'view-hub');
+  // Options used by the Test page: ?auto=join, ?autoscreen=1&game=x, ?autophones=1&game=x&name=x
+  if (q.get('auto') === 'join' && room.length === 4 && name) $('btn-join').click();
+  if (q.get('autoscreen') === '1' && q.get('game')) startFromHub(q.get('game'));
+  if (q.get('autophones') === '1' && q.get('game') && name) { setTvMode(false); startFromHub(q.get('game')); }
+
+  // Test box: only on localhost / home network, or after opening any page with ?test=1.
+  if (q.get('test') === '1') localStorage.setItem('pgTest', '1');
+  if (q.get('test') === '0') localStorage.removeItem('pgTest');
+  const h = location.hostname;
+  const local = h === 'localhost' || h === '127.0.0.1' || /^(192\.168|10\.)\./.test(h);
+  const inFrame = window.self !== window.top;
+  if (!inFrame && (local || localStorage.getItem('pgTest') === '1')) $('test-fab').classList.remove('hidden');
+})();
