@@ -36,6 +36,7 @@ window.PG = (function () {
     }
     const kept = {};
     el.querySelectorAll('[data-keep][id]').forEach((n) => { kept[n.id] = n.type === 'checkbox' ? n.checked : n.value; });
+    const opened = [...el.querySelectorAll('details[open]')].map((n, i) => n.id || n.className || String(i));
     const scrolls = {};
     el.querySelectorAll('[data-keep-scroll][id]').forEach((n) => { scrolls[n.id] = n.scrollTop; });
     el.innerHTML = html;
@@ -45,6 +46,7 @@ window.PG = (function () {
       if (!n) return;
       if (n.type === 'checkbox') n.checked = kept[id]; else n.value = kept[id];
     });
+    if (opened.length) el.querySelectorAll('details').forEach((n, i) => { if (opened.includes(n.id || n.className || String(i))) n.open = true; });
     Object.keys(scrolls).forEach((id) => { const n = el.querySelector('#' + CSS.escape(id)); if (n) n.scrollTop = scrolls[id]; });
     if (focusId) {
       const n = el.querySelector('#' + CSS.escape(focusId));

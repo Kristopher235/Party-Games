@@ -274,7 +274,8 @@
       : '');
     PG.render($('pl-game'), g
       ? '<div class="game-card"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><b>' + esc(g.name) + '</b><span>' + esc(g.tagline) + '</span></div></div>' +
-        '<div class="settings-chips">' + settingsChips() + '</div>'
+        '<div class="settings-chips">' + settingsChips() + '</div>' +
+        (g.howTo && g.howTo.length ? '<details class="howto"><summary>How to play</summary><ol>' + g.howTo.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol></details>' : '')
       : '<div class="game-card"><div><b>No game picked</b><span>The host picks one.</span></div></div>');
     const st = lobbyStatus();
     PG.render($('pl-host'), isHost()
