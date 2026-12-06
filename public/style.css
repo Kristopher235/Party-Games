@@ -1,0 +1,148 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #12101f;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  min-height: 100vh;
+}
+.app { max-width: 920px; margin: 0 auto; padding: 20px 16px 48px; }
+.view { display: none; }
+.view.active { display: block; }
+.hidden { display: none !important; }
+.muted { color: #a9a3c7; }
+.small { font-size: 14px; line-height: 1.5; }
+.error { color: #ff6b6b; font-weight: 700; min-height: 22px; margin-top: 10px; text-align: center; }
+
+/* Home */
+.logo {
+  font-size: 64px; font-weight: 900; line-height: 0.95; text-align: center;
+  letter-spacing: 2px; margin: 28px 0 12px;
+  background: linear-gradient(90deg, #ffcf3f, #ff5a5a, #7c5cff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.tagline { text-align: center; color: #cfc9ea; font-size: 18px; margin-bottom: 24px; }
+input[type="text"], input[type="number"] {
+  width: 100%; padding: 16px; font-size: 20px; border-radius: 14px;
+  border: 2px solid #3a345e; background: #1e1a36; color: #fff; margin-bottom: 12px;
+  text-align: center; outline: none;
+}
+input:focus { border-color: #7c5cff; }
+.btn {
+  border: none; border-radius: 16px; padding: 16px 20px; font-size: 18px;
+  font-weight: 800; cursor: pointer; color: #fff; background: #3a345e; width: 100%;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: #7c5cff; }
+.btn-secondary { background: #ff5a5a; }
+.btn-big { padding: 18px 20px; font-size: 20px; }
+.btn-small { width: auto; padding: 10px 14px; font-size: 14px; background: #3a345e; }
+.btn-red { background: #d63030; margin-top: 8px; }
+.btn-blue { background: #2470d6; margin-top: 8px; }
+.divider { text-align: center; color: #a9a3c7; margin: 18px 0 12px; font-weight: 700; }
+.how { margin-top: 24px; color: #a9a3c7; line-height: 1.6; text-align: center; }
+
+/* Lobby */
+.room-code-label { text-align: center; color: #a9a3c7; font-weight: 800; letter-spacing: 3px; margin-top: 10px; }
+.room-code {
+  text-align: center; font-size: 72px; font-weight: 900; letter-spacing: 12px;
+  color: #ffcf3f; margin: 4px 0 8px;
+}
+.lobby-hint { text-align: center; color: #cfc9ea; margin-bottom: 20px; }
+h2 { font-size: 22px; margin: 20px 0 10px; }
+.player-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.player-list li {
+  background: #1e1a36; border: 2px solid #3a345e; border-radius: 999px;
+  padding: 10px 14px; font-weight: 700;
+}
+.player-list li .host-badge { color: #ffcf3f; }
+.game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .game-grid { grid-template-columns: 1fr; } }
+.game-card {
+  background: #1e1a36; border: 3px solid #3a345e; border-radius: 20px; color: #fff;
+  padding: 20px; text-align: left; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+}
+.game-card.playable { border-color: #7c5cff; background: #241f4d; }
+.game-card.playable:active { transform: scale(0.98); }
+.game-card.locked { opacity: 0.6; cursor: not-allowed; }
+.game-emoji { font-size: 36px; }
+.game-title { font-size: 22px; font-weight: 900; }
+.game-desc { color: #cfc9ea; line-height: 1.45; flex: 1; }
+.game-cta { font-weight: 900; color: #ffcf3f; letter-spacing: 1px; }
+.locked-cta { color: #a9a3c7; }
+
+/* Codenames */
+.game-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.game-top-title { font-size: 28px; font-weight: 900; }
+.game-top-code { color: #a9a3c7; font-weight: 700; margin-top: 4px; }
+.score-row { display: flex; gap: 10px; margin: 16px 0; align-items: stretch; }
+.score-box { flex: 1; border-radius: 16px; padding: 12px; text-align: center; }
+.score-box.red { background: #d63030; }
+.score-box.blue { background: #2470d6; }
+.score-box span { display: block; font-weight: 900; letter-spacing: 1px; }
+.score-box strong { display: block; font-size: 36px; line-height: 1; }
+.score-box em { font-style: normal; font-size: 13px; opacity: 0.9; }
+.turn-box { flex: 1.4; background: #1e1a36; border: 2px solid #3a345e; border-radius: 16px; padding: 12px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+#turn-label { font-size: 20px; font-weight: 900; }
+.clue-label { color: #ffcf3f; font-weight: 800; margin-top: 4px; font-size: 17px; }
+.team-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .team-row { grid-template-columns: 1fr; } }
+.team-col { background: #1e1a36; border-radius: 16px; padding: 14px; }
+.team-col h3 { margin-bottom: 8px; }
+.red-team h3 { color: #ff8a8a; }
+.blue-team h3 { color: #8ab8ff; }
+.team-list { min-height: 28px; color: #cfc9ea; line-height: 1.6; }
+.spymaster-toggle { display: block; margin: 14px 0 6px; font-weight: 700; font-size: 17px; }
+.spymaster-toggle input { width: 22px; height: 22px; vertical-align: middle; margin-right: 8px; }
+.clue-form { background: #241f4d; border: 2px solid #7c5cff; border-radius: 16px; padding: 16px; margin: 14px 0; }
+.clue-form-title { font-weight: 900; font-size: 18px; margin-bottom: 10px; }
+.clue-inputs { display: flex; gap: 8px; }
+.clue-inputs input[type="text"] { flex: 3; margin: 0; text-transform: uppercase; }
+.clue-inputs input[type="number"] { flex: 1; margin: 0; }
+.clue-inputs .btn { flex: 1.4; width: auto; }
+@media (max-width: 560px) { .clue-inputs { flex-wrap: wrap; } .clue-inputs .btn { flex: 1 1 100%; } }
+.notice { background: #1e1a36; border: 2px solid #3a345e; border-radius: 14px; padding: 14px; margin: 12px 0; font-weight: 700; text-align: center; line-height: 1.5; }
+.board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
+@media (max-width: 560px) { .board { gap: 6px; } }
+.card {
+  aspect-ratio: 1.6; border-radius: 12px; border: none; cursor: pointer;
+  background: #e8e2c8; color: #222; font-weight: 900; font-size: 15px;
+  padding: 6px; word-break: break-word; line-height: 1.15;
+}
+@media (max-width: 560px) { .card { font-size: 11px; border-radius: 8px; } }
+.card:disabled { cursor: not-allowed; }
+.card.spymaster-red { background: #d63030; color: #fff; }
+.card.spymaster-blue { background: #2470d6; color: #fff; }
+.card.spymaster-neutral { background: #b8a86a; color: #222; }
+.card.spymaster-assassin { background: #111; color: #fff; outline: 3px solid #ffcf3f; }
+.card.revealed-red { background: #d63030; color: #fff; opacity: 0.95; }
+.card.revealed-blue { background: #2470d6; color: #fff; opacity: 0.95; }
+.card.revealed-neutral { background: #b8a86a; color: #222; }
+.card.revealed-assassin { background: #111; color: #fff; outline: 3px solid #ffcf3f; }
+.clue-history { list-style: none; margin-bottom: 16px; }
+.clue-history li { background: #1e1a36; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-weight: 700; }
+.clue-history li.red { border-left: 6px solid #d63030; }
+.clue-history li.blue { border-left: 6px solid #2470d6; }
+.win-screen { background: #241f4d; border: 3px solid #ffcf3f; border-radius: 20px; padding: 24px; text-align: center; margin: 16px 0; }
+.win-title { font-size: 36px; font-weight: 900; margin-bottom: 8px; }
+.win-screen p { margin-bottom: 14px; line-height: 1.5; }
+
+/* Chameleon */
+.ch-secret {
+  background: #241f4d; border: 2px solid #ffcf3f; border-radius: 16px;
+  padding: 18px; margin: 16px 0 8px; text-align: center; font-size: 20px;
+  font-weight: 800; line-height: 1.5;
+}
+.ch-secret .secret-word { color: #ffcf3f; font-size: 28px; letter-spacing: 1px; }
+.ch-category { text-align: center; color: #cfc9ea; font-size: 17px; margin-bottom: 8px; }
+.ch-category strong { color: #fff; }
+.scoreboard { list-style: none; margin-bottom: 8px; }
+.scoreboard li {
+  display: flex; justify-content: space-between; background: #1e1a36;
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-weight: 700;
+}
+.scoreboard li .wins { color: #ffcf3f; }
+.vote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+@media (max-width: 560px) { .vote-grid { grid-template-columns: 1fr; } }
+.vote-grid .btn { padding: 14px; font-size: 17px; }
+.vote-grid .btn.voted { background: #7c5cff; outline: 3px solid #ffcf3f; }

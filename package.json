@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.19.2","socket.io":"^4.7.5"},"description":"Jackbox-style party games. Join with a 4-letter room code. Codenames and Chameleon are playable now, more games coming soon.","engines":{"node":">=18"},"main":"server.js","name":"party-games","scripts":{"start":"node server.js"},"version":"1.1.0"}
