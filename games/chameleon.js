@@ -19,29 +19,26 @@ const meta = {
   ]
 };
 
+// Clues work both ways in every mode: on your turn you type the word, or tap "I said it out loud".
 const settings = [
-  { key: 'pack', label: 'Topics', type: 'select', default: 'all', options: [
+  { key: 'pack', label: 'Topics', type: 'select', default: 'all', tv: true, options: [
     { value: 'all', label: 'Everything' }, { value: 'classic', label: 'Classic (no pop culture)' },
     { value: 'pop', label: 'Pop culture only' }, { value: 'custom', label: 'Only my topics' }
   ] },
   { key: 'customTopics', label: 'Your topics', type: 'words', default: '', maxLength: 4000,
     placeholder: 'Pizza Toppings: Pepperoni, Mushroom, Olives, Ham, Pineapple, Onion, Peppers, Sausage',
     help: 'One topic per line: Topic name, a colon, then 8 to 16 words separated by commas.' },
-  { key: 'clueMode', label: 'Clues', type: 'select', default: 'auto', options: [
-    { value: 'auto', label: 'Auto: said out loud on TV, typed when phones only' },
-    { value: 'spoken', label: 'Always said out loud' }, { value: 'typed', label: 'Always typed on phones' }
-  ] },
-  { key: 'clueTime', label: 'Time per clue', type: 'select', default: 0, options: [
+  { key: 'clueTime', label: 'Time per clue', short: 'Clue time', type: 'select', default: 0, options: [
     { value: 0, label: 'No limit' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }
   ] },
-  { key: 'discussTime', label: 'Discussion before voting', type: 'select', default: 60, options: [
+  { key: 'discussTime', label: 'Discussion before voting', short: 'Discussion', type: 'select', default: 60, options: [
     { value: 0, label: 'Host starts the vote' }, { value: 30, label: '30 seconds' }, { value: 60, label: '1 minute' },
     { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
   ] },
-  { key: 'target', label: 'Points to win', type: 'select', default: 5, options: [
+  { key: 'target', label: 'Points to win', short: 'First to', type: 'select', default: 5, tv: true, options: [
     { value: 3, label: '3 (short)' }, { value: 5, label: '5' }, { value: 7, label: '7' }, { value: 10, label: '10 (long)' }
   ] },
-  { key: 'ties', label: 'Tied vote', type: 'select', default: 'revote', options: [
+  { key: 'ties', label: 'Tied vote', short: 'Ties', type: 'select', default: 'revote', options: [
     { value: 'revote', label: 'Revote between the tied players' }, { value: 'escape', label: 'The Chameleon escapes' }
   ] }
 ];
@@ -49,11 +46,6 @@ const settings = [
 // Points (kept simple so Kris can tune them here)
 const POINTS = { escaped: 2, caughtGuessed: 1, caughtFailedEach: 1 };
 const COLS = ['A', 'B', 'C', 'D'];
-// Same room (TV mode): clues are said out loud. Phones only: typed so remote players can see them.
-function clueMode(ctx) {
-  const m = ctx.settings.clueMode || 'auto';
-  return m === 'auto' ? (ctx.mode === 'tv' ? 'spoken' : 'typed') : m;
-}
 const coord = (i) => COLS[i % 4] + (Math.floor(i / 4) + 1);
 
 function parseCustom(text) {
@@ -218,37 +210,44 @@ function finishRound(state, ctx, why) {
 }
 
 const actions = {
-  ready(state, actor) {
+  ready(state, actor, msg, ctx) {
     if (state.phase !== 'reveal' || !state.participants.includes(actor.id)) return;
     state.ready[actor.id] = true;
+    // everyone has seen their card: clues start by themselves
+    if (state.participants.every((pid) => state.ready[pid])) startClues(state, ctx);
   },
   // host/TV: everyone has seen their card
   startClues(state, actor, msg, ctx) {
     if (state.phase !== 'reveal' || !actor.isController) return;
     startClues(state, ctx);
   },
-  clue(state, actor, { text }, ctx) {
+  // Your turn: { text } = typed clue, { spoken: true } = "I said it out loud". Either one moves the turn on.
+  clue(state, actor, { text, spoken }, ctx) {
     if (state.phase !== 'clues' || state.order[state.turn] !== actor.id) return;
-    const spoken = clueMode(ctx) === 'spoken';
-    let t = String(text || '').trim().replace(/\s+/g, ' ');
-    if (!spoken) {
-      if (!t) ctx.fail('Type a clue.');
-      if (t.length > 24) ctx.fail('Keep it short: one word.');
-      if (t.split(' ').length > 2) ctx.fail('One word, two at most.');
-      const secret = state.topic.words[state.secret].toLowerCase();
-      // Only real players are blocked from saying the word. Blocking the Chameleon would leak it.
-      if (actor.id !== state.chameleon && t.toLowerCase() === secret) ctx.fail('Your clue can not be the secret word itself.');
-    } else t = '';
-    state.clues[actor.id] = { text: t, spoken };
+    if (spoken) {
+      state.clues[actor.id] = { text: '', spoken: true };
+      nextClue(state, ctx);
+      return;
+    }
+    const t = String(text || '').trim().replace(/\s+/g, ' ');
+    if (!t) ctx.fail('Type a clue, or tap "I said it out loud".');
+    if (t.length > 24) ctx.fail('Keep it short: one word.');
+    if (t.split(' ').length > 2) ctx.fail('One word, two at most.');
+    const secret = state.topic.words[state.secret].toLowerCase();
+    // Only real players are blocked from saying the word. Blocking the Chameleon would leak it.
+    if (actor.id !== state.chameleon && t.toLowerCase() === secret) ctx.fail('Your clue can not be the secret word itself.');
+    state.clues[actor.id] = { text: t, spoken: false };
     nextClue(state, ctx);
   },
-  // host/TV moves things along (spoken clues, someone stuck, end discussion early)
+  // host/TV moves things along (someone forgot to tap, end discussion early)
   advance(state, actor, msg, ctx) {
     if (!actor.isController) return;
     if (state.phase === 'reveal') startClues(state, ctx);
     else if (state.phase === 'clues') {
+      // Same room: they most likely said it out loud. Phones only: it was skipped.
       const pid = state.order[state.turn];
-      if (pid && !state.clues[pid]) state.clues[pid] = { text: '', skipped: clueMode(ctx) !== 'spoken', spoken: clueMode(ctx) === 'spoken' };
+      const room = ctx.mode === 'tv';
+      if (pid && !state.clues[pid]) state.clues[pid] = { text: '', spoken: room, skipped: !room };
       nextClue(state, ctx);
     } else if (state.phase === 'discuss') startVote(state, ctx);
     else if (state.phase === 'vote' && Object.keys(state.votes).length > 0) tally(state, ctx);
@@ -327,7 +326,6 @@ function view(state, viewer, ctx) {
     round: state.round,
     target: state.target,
     topic: state.topic,
-    clueMode: clueMode(ctx),
     secret: showSecret ? state.secret : null,
     secretWord: showSecret ? state.topic.words[state.secret] : null,
     secretCoord: showSecret ? coord(state.secret) : null,
@@ -359,4 +357,40 @@ function view(state, viewer, ctx) {
   };
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
+// Test bots (Test page only). One move per call. Bots may read the whole state.
+const BOT_CLUES = ['Classic', 'Crunchy', 'Famous', 'Tiny', 'Loud', 'Sweet', 'Old', 'Fast', 'Shiny', 'Cozy', 'Wild', 'Spicy',
+  'Round', 'Fancy', 'Messy', 'Cold', 'Sticky', 'Soft', 'Sharp', 'Bright', 'Summer', 'Weekend', 'Grandma', 'Ouch'];
+const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
+function bot(state, pid, ctx) {
+  const inRound = state.participants && state.participants.includes(pid);
+  const host = ctx && ctx.actor && ctx.actor.isController;
+  switch (state.phase) {
+    case 'reveal':
+      return inRound && !state.ready[pid] ? { type: 'ready' } : null;
+    case 'clues': {
+      if (state.order[state.turn] !== pid) return null;
+      // half say it out loud, half type a word
+      if (Math.random() < 0.1) return { type: 'clue', spoken: true };
+      const secret = state.topic.words[state.secret].toLowerCase();
+      return { type: 'clue', text: anyOf(BOT_CLUES.filter((w) => w.toLowerCase() !== secret)) };
+    }
+    case 'discuss':
+      return host ? { type: 'advance' } : null;
+    case 'vote': {
+      if (!inRound || state.votes[pid]) return null;
+      const opts = (state.candidates || state.participants).filter((x) => x !== pid);
+      if (!opts.length) return null;
+      // players lean toward the real Chameleon so both outcomes happen
+      const lean = pid !== state.chameleon && opts.includes(state.chameleon) && Math.random() < 0.55;
+      return { type: 'vote', target: lean ? state.chameleon : anyOf(opts) };
+    }
+    case 'guess':
+      return pid === state.chameleon ? { type: 'guess', index: Math.floor(Math.random() * state.topic.words.length) } : null;
+    case 'result':
+      return host ? { type: 'nextRound' } : null;
+    default:
+      return null;
+  }
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

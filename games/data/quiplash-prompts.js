@@ -1,4 +1,4 @@
-// Prompts for Quiplash. Short, open, easy to be funny about. "spicy" is adults-only flavored.
+// Prompts for Quiplash. Short, open, easy to be funny about. "spicy" is adults-only flavored. "unhinged" is the no-limits, Cards Against Humanity level pack.
 const classic = `
 The worst thing to hear your pilot say over the speaker
 A terrible name for a retirement home
@@ -137,5 +137,74 @@ A rejected beer slogan
 The weirdest thing someone has done in an IKEA bed
 `;
 
+const unhinged = `
+The worst thing to scream during sex
+A terrible name for a strip club
+The grossest thing you could find in a hotel hot tub
+A porn parody of a famous movie
+The worst thing to find in your partner's search history
+Something you should never say while naked
+The worst thing to say right after sex
+A rejected condom flavor
+The real reason you got kicked out of the club
+The worst thing to text your ex at 3 a.m.
+The first thing God says when he sees your browser history
+The worst thing to bring to a swingers' party
+A terrible name for an STD clinic
+The most disturbing thing to find in your dad's nightstand
+A new sex position named after a fast food item
+What the ghost in your house has seen you do
+A truly cursed OnlyFans niche
+Your most shameful bathroom confession
+The worst thing to accidentally send to the family group chat
+What's really in the hot dog water
+A terrible slogan for a sperm bank
+The worst thing to yell while being arrested
+What your therapist says about you after you leave
+A cocktail that should be illegal
+The worst thing to find in a used mattress
+The least flattering chapter title of your autobiography
+What the drunk stranger in the club bathroom tells you
+The worst thing to whisper during a prostate exam
+A Tinder bio that's way too honest
+The real reason you're still single
+A horrible thing to get tattooed on your lower back
+The most cursed thing to do at Thanksgiving dinner
+The worst thing your sex robot could say
+An inappropriate thing to say to a stripper
+The grossest thing you'd do for $1,000
+A terrible Viagra side effect
+What the cops found in your trunk
+The worst nickname for your private parts
+A bad thing to moan
+What the dog saw that night
+The most unhinged thing to write on a birthday cake
+The worst thing to do at a nude beach
+Something you should never microwave at the office
+A crime you'd definitely get away with
+The real reason your neighbor's blinds are always closed
+The worst thing to find out from a DNA test
+What your doctor writes down after your physical
+The dirtiest thing that is technically still legal
+A completely innocent word that sounds filthy
+The worst thing to shout at a gender reveal party
+Something from Vegas that should NOT stay in Vegas
+The worst place to hook up
+The grossest sound you've made in public
+A sex toy made for people over 80
+What your hookup's roommate heard through the wall
+The worst flavor of lube
+A pickup line that only works at a funeral
+The weirdest thing to say during a lap dance
+Your search history, summed up in five words
+The real reason the hotel charged you a cleaning fee
+A terrible name for a male stripper
+The worst thing to get caught doing in a Walmart parking lot
+What you'd do with a 10-minute head start from the cops
+The worst thing to hear from the next bathroom stall
+A safe word that would ruin the mood
+The worst possible thing to sext
+`;
+
 const toList = (b) => b.split('\n').map((s) => s.trim()).filter(Boolean);
-module.exports = { classic: toList(classic), spicy: toList(spicy) };
+module.exports = { classic: toList(classic), spicy: toList(spicy), unhinged: toList(unhinged) };

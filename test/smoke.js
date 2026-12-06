@@ -88,7 +88,6 @@ async function rooms() {
 }
 
 async function codenames({ tv, ps }) {
-  tv.emit('room:settings', { values: { clueEntry: 'typed' } }); await wait(120);
   ps[2].emit('room:start'); await wait(150);
   check('non-host can not start', tv.last['room:state'].phase === 'lobby');
   ps[1].emit('room:start'); await wait(300);
@@ -118,7 +117,7 @@ async function codenames({ tv, ps }) {
   check('clue must be one word', view(tv).phase === 'clue');
   act(spy, 'clue', { word: 'zebra-ish', number: 2 }); await wait(150);
   v = view(tv);
-  check('valid clue starts guessing with number + 1 guesses', v.phase === 'guess' && v.guessesLeft === 3);
+  check('typed clue (TV mode) starts guessing with number + 1 guesses', v.phase === 'guess' && v.guessesLeft === 3 && v.clue.word === 'ZEBRA-ISH' && v.clue.spoken === false);
   act(guesser, 'pass'); await wait(150);
   check('must guess once before passing', view(tv).phase === 'guess');
   const key = view(spy).board;
@@ -145,22 +144,23 @@ async function codenames({ tv, ps }) {
   check('session win recorded', tv.last['room:state'].players.some((p) => p.wins === 1));
   tv.emit('room:lobby'); await wait(200);
   check('back to lobby', tv.last['room:state'].phase === 'lobby');
-  // TV mode default: clue said out loud, spymaster only taps the number
-  tv.emit('room:settings', { values: { clueEntry: 'auto' } }); await wait(120);
+  // Clues both ways, any mode: typed word above, now "I said it out loud" + number
+  check('no clue-entry setting any more', !('clueEntry' in tv.last['room:state'].settings));
   tv.emit('room:start'); await wait(250);
   tv.emit('game:action', { type: 'shuffleTeams' }); await wait(120);
   tv.emit('game:action', { type: 'begin' }); await wait(200);
-  const sv = view(tv);
   const spk = ps.find((p) => view(p).me && view(p).me.canClue);
-  check('TV mode: views say clues are spoken', sv.spokenClues === true);
-  act(spk, 'clue', { number: 2 }); await wait(150);
-  check('spoken clue: number only starts guessing', view(tv).phase === 'guess' && view(tv).clue.word === null && view(tv).guessesLeft === 3);
+  check('view no longer carries a clue mode', !('spokenClues' in view(tv)));
+  act(spk, 'clue', { spoken: true, word: 'ignored', number: 2 }); await wait(150);
+  check('spoken clue: number only starts guessing', view(tv).phase === 'guess' && view(tv).clue.word === null && view(tv).clue.spoken === true && view(tv).guessesLeft === 3);
+  check('spoken clue in history has no word', view(tv).history.slice(-1)[0].word === null);
   tv.emit('room:lobby'); await wait(200);
 }
 
 async function chameleon({ tv, ps }) {
   tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
-  tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0, clueMode: 'typed' } }); await wait(120);
+  tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0 } }); await wait(120);
+  check('Chameleon has no clue mode setting (clues work both ways)', !('clueMode' in tv.last['room:state'].settings));
   tv.emit('room:start'); await wait(300);
   let v = view(tv);
   check('Chameleon starts', v && v.phase === 'reveal' && v.topic.words.length === 16);
@@ -170,17 +170,29 @@ async function chameleon({ tv, ps }) {
   const ch = chams[0];
   check('Chameleon does not see the word', view(ch).secretWord === null);
   check('others see the word', ps.filter((p) => p !== ch).every((p) => view(p).secretWord));
-  tv.emit('game:action', { type: 'startClues' }); await wait(150);
+  ps.slice(0, 3).forEach((p) => act(p, 'ready')); await wait(150);
+  check('clues wait until everyone has seen their card', view(tv).phase === 'reveal');
+  act(ps[3], 'ready'); await wait(150);
+  check('everyone ready: clues start by themselves', view(tv).phase === 'clues');
+  let triedSecret = false;
   for (let i = 0; i < 4; i++) {
     const cur = view(tv).current;
     const p = ps.find((x) => x.last['room:joined'].you.id === cur);
-    if (p !== ch && i === 0) {
-      act(p, 'clue', { text: view(p).secretWord }); await wait(120);
-      check('a real player can not say the secret word', view(tv).current === cur);
+    if (i === 0) {
+      act(p, 'clue', { text: '  ' }); await wait(120);
+      check('an empty typed clue is refused', view(tv).current === cur && p.errors.length > 0);
     }
-    act(p, 'clue', { text: 'hint' + i }); await wait(120);
+    if (p !== ch && !triedSecret) {
+      triedSecret = true;
+      act(p, 'clue', { text: view(p).secretWord }); await wait(120);
+      check('a real player can not type the secret word', view(tv).current === cur);
+    }
+    // two typed clues, two said out loud
+    act(p, 'clue', i % 2 ? { spoken: true } : { text: 'hint' + i }); await wait(120);
   }
   v = view(tv);
+  check('TV shows typed clue words', v.players.filter((p) => p.clue && !p.clue.spoken && /^hint\d$/.test(p.clue.text)).length === 2);
+  check('spoken clues show as said out loud (no word)', v.players.filter((p) => p.clue && p.clue.spoken && !p.clue.text).length === 2);
   check('after all clues: discussion', v.phase === 'discuss');
   tv.emit('game:action', { type: 'advance' }); await wait(150);
   check('host starts the vote', view(tv).phase === 'vote');
@@ -201,14 +213,50 @@ async function chameleon({ tv, ps }) {
   tv.emit('game:action', { type: 'nextRound' }); await wait(200);
   check('next round starts with a new topic or word', view(tv).phase === 'reveal' && view(tv).round === 2);
   tv.emit('room:lobby'); await wait(150);
-  tv.emit('room:settings', { values: { clueMode: 'auto' } }); await wait(120);
   tv.emit('room:start'); await wait(250);
-  check('TV mode: Chameleon clues are spoken by default', view(tv).clueMode === 'spoken');
   tv.emit('game:action', { type: 'startClues' }); await wait(120);
   const cur = view(tv).current;
   const sp = ps.find((x) => x.last['room:joined'].you.id === cur);
-  act(sp, 'clue', {}); await wait(150);
-  check('spoken clue: tapping Done moves to the next player', view(tv).current !== cur);
+  act(sp, 'clue', { spoken: true }); await wait(150);
+  check('"I said it out loud" moves to the next player', view(tv).current !== cur && view(tv).players.find((p) => p.id === cur).clue.spoken === true);
+  const cur2 = view(tv).current;
+  tv.emit('game:action', { type: 'advance' }); await wait(150);
+  check('TV mode: Next player counts as said out loud', view(tv).current !== cur2 && view(tv).players.find((p) => p.id === cur2).clue.spoken === true);
+  tv.emit('room:lobby'); await wait(150);
+  chameleonBots();
+}
+
+// Bots alone (no server): play whole games with the Test-page bot and check every phase shows up.
+function chameleonBots() {
+  const mod = require('../games/chameleon');
+  const players = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, name: 'Bot ' + (i + 1), color: '#fff', connected: true }));
+  const settings = {};
+  mod.settings.forEach((s) => { settings[s.key] = s.default; });
+  const seen = new Set();
+  let finished = 0, moves = 0;
+  for (let game = 0; game < 4; game++) {
+    const timers = {};
+    const ctx = (actor) => ({ mode: 'tv', settings, players, actor, meta: mod.meta,
+      fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+      setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } });
+    const state = mod.setup(ctx(null));
+    for (let step = 0; step < 4000 && state.phase !== 'over'; step++) {
+      seen.add(state.phase);
+      let acted = false;
+      for (const p of players) {
+        const actor = { id: p.id, name: p.name, isScreen: false, isHost: p.id === 'a', isController: p.id === 'a', isBot: true };
+        const msg = mod.bot(state, p.id, ctx(actor));
+        if (!msg) continue;
+        try { mod.actions[msg.type](state, actor, msg, ctx(actor)); acted = true; moves++; break; } catch (e) { if (!e.isGameError) throw e; }
+      }
+      if (!acted) { const k = Object.keys(timers)[0]; if (!k) break; const fn = timers[k]; delete timers[k]; fn(state, ctx(null)); }
+    }
+    seen.add(state.phase);
+    if (state.phase === 'over' && state.winners && state.winners.length) finished++;
+  }
+  check('bots alone play Chameleon to the end', finished === 4, moves + ' moves');
+  const all = ['reveal', 'clues', 'discuss', 'vote', 'accuse', 'guess', 'result', 'over'];
+  check('bots reach every Chameleon phase', all.every((ph) => seen.has(ph)), all.filter((ph) => !seen.has(ph)).join(' '));
 }
 
 async function phonesOnly() {

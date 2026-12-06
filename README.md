@@ -15,9 +15,9 @@ The first phone to join is the host and presses Start. A phone that locks its sc
 - **Chameleon:** everyone knows the secret word except the Chameleon.
 - **Wavelength:** one psychic, one clue, everyone guesses on the dial.
 - **Secret Hitler:** hidden roles, elections and policies (rename it in settings).
-- **Colonists:** Catan-style island game with custom maps and rules.
+- **Catan:** the island trading game with custom maps, rule settings and counter offers.
 
-Every game has a Settings sheet in the lobby (custom words and prompts, timers, rule tweaks).
+Every game has a Settings sheet in the lobby (custom words and prompts, timers, rule tweaks) and three looks: Clean (default), Themed and Party. Music and sound play from the TV (credits in `public/audio/CREDITS.md`).
 
 ## Tech
 
@@ -31,7 +31,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 (or double-click `start.bat`). To test without phones, click the yellow Test button in the corner. It opens a page with a TV screen and as many fake players as you want. Run `npm test` for the backend checks.
+Open http://localhost:3000 (or double-click `start.bat`). To test without phones, open **Test mode** from the link at the bottom of the hub (`/test.html`): pick a game and a player count, and you get the TV, your own phone and bots that play by themselves. Tap 👁 on a bot to see its phone. Run `npm test` for the backend checks.
 
 ## Deploy to Render
 

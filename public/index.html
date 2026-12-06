@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/games/wavelength.css">
 <script src="/socket.io/socket.io.js"></script>
 </head>
-<body>
+<body class="skin-clean">
 
 <!-- HUB: the game list. On a laptop/TV in TV mode, or on a phone for phones only. -->
 <section id="view-hub" class="view">
@@ -32,6 +32,7 @@
         <button id="mode-phones">📱 Phones only</button>
       </div>
       <p id="mode-note" class="mode-note"></p>
+      <div class="hub-look"><span>Look</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="clean">Clean</button><button data-hubskin="themed">Themed</button><button data-hubskin="party">Party</button></div></div>
       <div id="hub-name-wrap" class="hub-name hidden">
         <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
         <div id="hub-look" class="look-picker"></div>
@@ -41,6 +42,7 @@
     <div id="hub-tiles" class="tiles"></div>
     <div class="hub-foot">
       <a class="btn btn-ghost" href="/join">Joining a game? Enter a code</a>
+      <a class="link-btn" href="/test.html">🧪 Test mode: try any game solo with bots</a>
     </div>
   </div>
 </section>
@@ -71,12 +73,12 @@
     <div class="tvl-game" id="tvl-game"></div>
     <div class="tvl-how" id="tvl-how"></div>
     <div class="tvl-join">
-      <div class="go">Go to</div>
+      <div class="go">Join on your phone at</div>
       <div class="url" id="tvl-url">...</div>
-      <div class="go">and enter</div>
+      <div class="go">Room code</div>
       <div class="code-tiles" id="tvl-code"></div>
       <div class="qr-box"><img id="tvl-qr" alt="Scan to join"></div>
-      <div class="scan">or scan with your phone camera</div>
+      <div class="scan">or scan with your camera</div>
     </div>
     <div class="tvl-bottom">
       <div class="tvl-players" id="tvl-players"></div>
@@ -137,6 +139,7 @@
 <script src="/js/sound.js"></script>
 <script src="/games/codenames.js"></script>
 <script src="/games/chameleon.js"></script>
+<script src="/games/colonists3d.js"></script>
 <script src="/games/colonists.js"></script>
 <script src="/games/secret.js"></script>
 <script src="/games/quiplash.js"></script>

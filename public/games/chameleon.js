@@ -1,4 +1,5 @@
 // Chameleon screens. TV = topic card + clue board. Phone = your secret card, your clue, your vote.
+// Clues work both ways: on your turn the phone takes a typed word OR "I said it out loud".
 (function () {
   const esc = PG.esc;
   const COLS = ['A', 'B', 'C', 'D'];
@@ -24,28 +25,35 @@
     document.querySelectorAll('.ch-peek').forEach((n) => n.classList.toggle('open', peek));
   });
 
+  // Long words get a smaller size so they fit their square.
+  function sizeCls(word) {
+    const longest = Math.max(...String(word).split(/\s+/).map((w) => w.length));
+    return longest > 11 ? ' xl' : longest > 8 || word.length > 16 ? ' l' : '';
+  }
   function grid(v, opts = {}) {
     const words = v.topic.words;
-    let html = '<div class="ch-card' + (opts.cls ? ' ' + opts.cls : '') + '" style="--head:' + headColor(v.topic.name) + '"><div class="ch-card-head"><span class="ch-topic-k">TOPIC</span><span class="ch-topic">' + esc(v.topic.name) + '</span></div>';
-    html += '<div class="ch-grid"><span></span>' + COLS.map((c) => '<span class="ch-col">' + c + '</span>').join('');
+    let html = '<div class="ch-card' + (opts.cls ? ' ' + opts.cls : '') + '" style="--head:' + headColor(v.topic.name) + '">' +
+      '<div class="ch-card-head"><span class="ch-topic-k">TOPIC</span><span class="ch-topic">' + esc(v.topic.name) + '</span></div>';
+    html += '<div class="ch-grid"><span class="ch-corner"></span>' + COLS.map((c) => '<span class="ch-col">' + c + '</span>').join('');
     const rows = Math.ceil(words.length / 4);
     for (let r = 0; r < rows; r++) {
       html += '<span class="ch-row">' + (r + 1) + '</span>';
       for (let c = 0; c < 4; c++) {
         const i = r * 4 + c;
         if (i >= words.length) { html += '<span></span>'; continue; }
-        const cls = ['ch-cell'];
+        const cls = ['ch-cell' + sizeCls(words[i])];
         if (opts.secret !== null && opts.secret !== undefined && i === opts.secret) cls.push('secret');
         if (opts.guess !== null && opts.guess !== undefined && i === opts.guess) cls.push(opts.guess === opts.secret ? 'guess-right' : 'guess-wrong');
         if (opts.tap) cls.push('tap');
         const attrs = opts.tap ? ' data-act="guess" data-index="' + i + '" data-confirm="Guess ' + esc(words[i]) + '?"' : '';
-        html += '<span class="' + cls.join(' ') + '"' + attrs + '>' + esc(words[i]) + '</span>';
+        html += '<span class="' + cls.join(' ') + '"' + attrs + '><span>' + esc(words[i]) + '</span></span>';
       }
     }
-    return html + '</div></div>';
+    return html + '</div><div class="ch-card-foot"><span>🦎</span> The Chameleon</div></div>';
   }
   const timer = (v) => (v.timerEnds ? '<span class="ch-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const pname = (v, id) => { const p = v.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
+  const caughtOutcome = (v) => v.outcome === 'caught' || v.outcome === 'left';
   function outcomeText(v) {
     const ch = pname(v, v.chameleon);
     switch (v.outcome) {
@@ -58,26 +66,69 @@
       default: return { big: '', small: '' };
     }
   }
+  // TV header: [big line, small line]
   function stepText(v) {
     switch (v.phase) {
-      case 'reveal': return 'Check your phone for your secret card';
-      case 'clues': return v.clueMode === 'spoken' ? esc(pname(v, v.current)) + ', say your clue out loud' : esc(pname(v, v.current)) + ' is typing a clue';
-      case 'discuss': return 'Discuss! Who is the Chameleon?';
-      case 'vote': return v.revote ? 'Tie! Vote again between the tied players' : 'Vote on your phone';
-      case 'accuse': return v.accused ? 'The group accuses...' : 'It\'s a tie...';
-      case 'guess': return esc(pname(v, v.chameleon)) + ' was the Chameleon! One guess to escape...';
+      case 'reveal': return ['Check your phone for your secret card', 'The Chameleon only sees the topic. Keep your screen hidden!'];
+      case 'clues': { const nx = nextUp(v); return ['<b>' + esc(pname(v, v.current)) + '</b>, give your clue!', 'Type one word on your phone.' + (nx ? ' Next up: <b>' + esc(pname(v, nx)) + '</b>' : ' Last clue!')]; }
+      case 'discuss': return ['Discuss! Who is the Chameleon?', 'Who gave a weird clue? ' + (v.timerEnds ? 'Voting starts when the time runs out.' : 'Vote when you are ready.')];
+      case 'vote': return v.revote ? ['Tie! Vote again', 'Only the tied players can be picked.'] : ['Vote on your phone', 'Who is the Chameleon? You can change your vote until everyone is in.'];
+      case 'accuse': return v.accused ? ['The group accuses...', 'Were they right?'] : ['It\'s a tie...', v.revote ? 'Time for a second vote.' : 'Nobody is voted out.'];
+      case 'guess': return ['<b>' + esc(pname(v, v.chameleon)) + '</b> was the Chameleon!', 'One guess at the secret word to escape...'];
       case 'result':
-      case 'over': return outcomeText(v).big;
-      default: return '';
+      case 'over': { const o = outcomeText(v); return [o.big, o.small]; }
+      default: return ['', ''];
     }
+  }
+  const clueCount = (v) => v.players.filter((p) => p.clue).length;
+  // Who goes after the current player (null if the current player is last).
+  function nextUp(v) {
+    const i = v.order.indexOf(v.current);
+    for (let k = i + 1; k < v.order.length; k++) { const p = v.players.find((x) => x.id === v.order[k]); if (p && !p.clue) return p.id; }
+    return null;
+  }
+  // The clue that just came in: shown big in the middle of the TV for a few seconds.
+  function spotlight(v, prev) {
+    if (!prev || prev.round !== v.round || !(v.phase === 'clues' || v.phase === 'discuss')) return '';
+    const fresh = v.players.find((p) => p.clue && !((prev.players.find((x) => x.id === p.id) || {}).clue));
+    if (!fresh || fresh.clue.skipped) return '';
+    const word = fresh.clue.spoken ? '🗣️ said it out loud' : esc(fresh.clue.text);
+    return '<div class="ch-spot"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '">' + word + '</div></div></div>';
+  }
+
+  // ---------------------------------------------------------------- TV sound
+  // Compare the last view with this one. Never on the first render, at most two sounds per update.
+  let sfxSeen = null;
+  function sounds(v, api) {
+    const p = api.prev;
+    if (v === sfxSeen) return;
+    sfxSeen = v;
+    if (!p) return;
+    const out = [];
+    const phaseChanged = p.phase !== v.phase;
+    if (p.round !== v.round) out.push('flip');
+    else {
+      if ((v.phase === 'clues' || p.phase === 'clues') && clueCount(v) > clueCount(p)) out.push('pop');
+      if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) out.push('vote');
+      if (p.phase === 'vote' && v.phase === 'accuse') out.push('reveal');
+      if (v.phase === 'guess' && phaseChanged) out.push('sting');
+      if ((v.phase === 'result' || v.phase === 'over') && phaseChanged) {
+        if (v.outcome === 'caught') out.push('sting');
+        else if (v.outcome === 'escaped' || v.outcome === 'tie' || v.outcome === 'guessed') out.push('cheer');
+      }
+      if (phaseChanged && !out.some((s) => s !== 'pop' && s !== 'vote')) out.push('whoosh');
+    }
+    out.slice(0, 2).forEach((s) => api.sfx(s));
   }
 
   // ---------------------------------------------------------------- TV
-  function tvPlayer(v, p) {
+  function tvPlayer(v, p, prev) {
     const cls = ['ch-pl'];
     if (v.current === p.id) cls.push('current');
-    if (p.isChameleon) cls.push('was-ch');
+    const isCh = p.isChameleon || (v.phase === 'guess' && v.chameleon === p.id);
+    if (isCh) cls.push('was-ch');
     if (v.accused === p.id) cls.push('accused');
+    const pp = prev && prev.round === v.round ? prev.players.find((x) => x.id === p.id) : null;
     let right = '';
     if (v.phase === 'reveal') right = p.ready ? '<span class="ch-tag ok">Ready</span>' : '<span class="ch-tag">Looking...</span>';
     else if (v.phase === 'vote') right = p.voted ? '<span class="ch-tag ok">Voted</span>' : '<span class="ch-tag">...</span>';
@@ -86,16 +137,28 @@
       right = '<span class="ch-votes">' + (n ? '<b>' + n + '</b> vote' + (n === 1 ? '' : 's') : '') + '</span>';
     }
     let clue = '';
-    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken">🗣️ said it</span>' : p.clue.skipped ? '<span class="ch-bubble skip">no clue</span>' : '<span class="ch-bubble">' + esc(p.clue.text) + '</span>';
+    const fresh = pp && !pp.clue ? ' fresh' : '';
+    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken' + fresh + '">🗣️ said out loud</span>'
+      : p.clue.skipped ? '<span class="ch-bubble skip' + fresh + '">no clue</span>'
+      : '<span class="ch-bubble' + fresh + '">' + esc(p.clue.text) + '</span>';
     else if (v.current === p.id) clue = '<span class="ch-bubble typing"><i></i><i></i><i></i></span>';
-    const arrow = p.votedFor ? '<span class="ch-arrow">→ ' + esc(pname(v, p.votedFor)) + '</span>' : '';
-    const pts = v.roundPoints && v.roundPoints[p.id] ? '<span class="ch-plus">+' + v.roundPoints[p.id] + '</span>' : '';
-    return '<div class="' + cls.join(' ') + '">' + PG.avatar(p) + '<div class="ch-pl-mid"><div class="ch-pl-name">' + esc(p.name) +
-      (p.isChameleon ? ' <span class="ch-lizard">🦎</span>' : '') + '<span class="ch-score">' + p.score + '</span>' + pts + '</div>' + clue + arrow + '</div>' + right + '</div>';
+    const arrow = p.votedFor ? '<span class="ch-arrow">voted ' + esc(pname(v, p.votedFor)) + '</span>' : '';
+    const pts = v.roundPoints && v.roundPoints[p.id] ? '<span class="ch-plus' + (prev && prev.phase !== v.phase ? ' fresh' : '') + '">+' + v.roundPoints[p.id] + '</span>' : '';
+    return '<div class="' + cls.join(' ') + '">' + PG.avatar(p) + '<div class="ch-pl-mid"><div class="ch-pl-name"><span class="nm">' + esc(p.name) + '</span>' +
+      (isCh ? '<span class="ch-lizard">🦎</span>' : '') + pts + '<span class="ch-score">' + p.score + '</span></div>' +
+      (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div>' + right + '</div>';
   }
-  function tvControls(v) {
+  function sideHead(v) {
+    const n = v.players.length;
+    if (v.phase === 'reveal') return ['Checking cards', v.players.filter((p) => p.ready).length + '/' + n + ' ready'];
+    if (v.phase === 'clues') return ['Clues in turn order', clueCount(v) + '/' + n];
+    if (v.phase === 'discuss') return ['Clues', ''];
+    if (v.phase === 'vote') return [v.revote ? 'Revote' : 'Votes', v.votesIn + '/' + v.votersCount + ' in'];
+    return ['Votes', ''];
+  }
+  function tvControls(v, api) {
     if (v.phase === 'reveal') return '<button class="btn btn-primary" data-act="startClues">Everyone ready</button>';
-    if (v.phase === 'clues') return '<button class="btn btn-ghost" data-act="advance">' + (v.clueMode === 'spoken' ? 'Next player' : 'Skip this clue') + '</button>';
+    if (v.phase === 'clues') return '<button class="btn btn-ghost" data-act="advance">' + (api.mode === 'tv' ? 'Next player' : 'Skip this clue') + '</button>';
     if (v.phase === 'discuss') return '<button class="btn btn-primary" data-act="advance">Vote now</button>';
     if (v.phase === 'vote') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Count the votes now?">Count votes now</button>';
     if (v.phase === 'result') return '<button class="btn btn-primary btn-big" data-act="nextRound">Next round</button>';
@@ -114,13 +177,23 @@
     return '';
   }
   function tv(el, v, api) {
+    sounds(v, api);
+    const prev = api.prev;
     const done = v.phase === 'result' || v.phase === 'over';
-    const html = '<div class="ch-tv phase-' + v.phase + '">' +
-      '<header class="ch-top"><div class="ch-round">Round ' + v.round + ' <span>first to ' + v.target + '</span></div><div class="ch-step' + (done ? ' out ' + (v.outcome === 'caught' || v.outcome === 'left' ? 'caught' : 'esc') : '') + '">' + stepText(v) +
-      (done ? '<small>' + outcomeText(v).small + '</small>' : '') + '</div>' + timer(v) + '</header>' +
-      '<div class="ch-main"><div class="ch-left">' + grid(v, { secret: done ? v.secret : null, guess: done ? v.guess : null }) + tvOverlay(v) + '</div>' +
-      '<div class="ch-right"><div class="ch-players">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</div>' +
-      '<div class="ch-ctl">' + tvControls(v) + '</div></div></div></div>';
+    const step = stepText(v);
+    const stepFresh = !prev || stepText(prev).join() !== step.join() ? ' fresh' : '';
+    const byOrder = v.order.map((id) => v.players.find((p) => p.id === id)).filter(Boolean);
+    v.players.forEach((p) => { if (!byOrder.includes(p)) byOrder.push(p); });
+    const side = sideHead(v);
+    const html = '<div class="ch-tv phase-' + v.phase + (v.players.length > 6 ? ' many' : '') + '">' +
+      '<header class="ch-top"><div class="ch-round">Round ' + v.round + ' <span>first to ' + v.target + '</span></div>' +
+      '<div class="ch-step' + stepFresh + (done ? ' out ' + (caughtOutcome(v) ? 'caught' : 'esc') : '') + '"><div class="ch-step-t">' + step[0] + '</div>' +
+      '<small>' + step[1] + '</small></div>' + timer(v) + '</header>' +
+      '<div class="ch-main"><div class="ch-left">' + grid(v, { secret: done ? v.secret : null, guess: done ? v.guess : null }) +
+      (v.phase === 'accuse' || v.phase === 'over' ? tvOverlay(v) : '') + spotlight(v, prev) + '</div>' +
+      '<div class="ch-right"><div class="ch-side"><span>' + side[0] + '</span><b>' + side[1] + '</b></div>' +
+      '<div class="ch-players" style="--rows:' + Math.ceil(byOrder.length / 2) + '">' + byOrder.map((p) => tvPlayer(v, p, prev)).join('') + '</div>' +
+      '<div class="ch-ctl">' + tvControls(v, api) + '</div></div></div></div>';
     api.render(el, html);
   }
 
@@ -132,60 +205,72 @@
       : '<div class="ch-mycard-in"><div class="k">THE SECRET WORD IS</div><div class="w">' + esc(v.secretWord) + '</div><div class="s">' + esc(v.topic.name) + ' · ' + esc(v.secretCoord) + '</div></div>';
     return '<button class="ch-peek' + (peek ? ' open' : '') + (compact ? ' compact' : '') + '"><div class="ch-cover"><span>' + (compact ? 'Tap to peek at your card' : 'Tap to see your secret card') + '</span><small>Keep it hidden from others</small></div>' + inner + '</button>';
   }
+  function clueText(c) { return c.spoken ? '🗣️ said out loud' : c.skipped ? 'no clue' : esc(c.text); }
   function clueList(v) {
     return '<div class="ch-clues">' + v.order.map((id) => {
       const p = v.players.find((x) => x.id === id);
       if (!p) return '';
       const c = p.clue;
-      const txt = c ? (c.spoken ? '🗣️ said it out loud' : c.skipped ? 'no clue' : esc(c.text)) : (v.current === id ? '...' : '');
-      return '<div class="ch-clue' + (v.current === id ? ' now' : '') + '">' + PG.avatar(p) + '<b>' + esc(p.name) + '</b><span>' + txt + '</span></div>';
+      const txt = c ? clueText(c) : (v.current === id ? '...' : '');
+      return '<div class="ch-clue' + (v.current === id ? ' now' : '') + (c && (c.spoken || c.skipped) ? ' quiet' : '') + '">' + PG.avatar(p) + '<b>' + esc(p.name) + '</b><span>' + txt + '</span></div>';
     }).join('') + '</div>';
   }
-  function scoreStrip(v) {
-    return '<div class="ch-strip"><span>Round <b>' + v.round + '</b></span><span>First to <b>' + v.target + '</b></span>' + timer(v) + '</div>';
+  function scoreStrip(v, api) {
+    const mine = api.me ? v.players.find((p) => p.id === api.me.id) : null;
+    return '<div class="ch-strip"><span>Round <b>' + v.round + '</b></span><span>First to <b>' + v.target + '</b></span>' +
+      (mine ? '<span>You <b>' + mine.score + '</b></span>' : '') + timer(v) + '</div>';
+  }
+  // Your clue turn: type the word, or tap "I said it out loud". Same room leans on speaking, phones only on typing.
+  function clueTurn(v, api) {
+    const room = api.mode === 'tv';
+    const hint = v.me.chameleon ? 'Blend in. Give a word that fits <b>' + esc(v.topic.name) + '</b>.' : 'One word that shows you know the secret word.';
+    return '<div class="ch-turn mine"><div class="t">Your turn!</div><p>' + hint + '</p>' +
+      '<form class="ch-type" data-act="clue"><input class="input" id="ch-clue" name="text" data-keep maxlength="24" placeholder="Type your clue" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send">' +
+      '<button class="btn btn-primary" type="submit">Send</button></form>' +
+      '<div class="ch-or"><span>or</span></div>' +
+      '<button class="btn btn-ghost btn-block ch-said" data-act="clue" data-spoken="1">🗣️ I said it out loud instead</button></div>';
   }
   function phone(el, v, api) {
     if (v.round !== peekRound) { peek = false; peekRound = v.round; }
     const me = v.me;
-    let body = scoreStrip(v);
+    let body = scoreStrip(v, api);
     // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
     const remote = api.mode === 'phones';
     const showGrid = remote;
-    const turnsUntil = me && v.current ? v.order.indexOf(api.me.id) - v.order.indexOf(v.current) : -1;
+    const myId = api.me ? api.me.id : null;
+    const turnsUntil = me && v.current ? v.order.indexOf(myId) - v.order.indexOf(v.current) : -1;
     switch (v.phase) {
       case 'reveal':
         body += myCard(v, false);
         if (me) body += me.ready ? '<div class="wait-note">Waiting for everyone to look<span class="dots"></span> (' + v.players.filter((p) => p.ready).length + '/' + v.players.length + ')</div>'
-          : '<button class="btn btn-primary btn-big btn-block" data-act="ready" style="margin-top:14px">I\'VE SEEN MY CARD</button>';
-        if (api.isHost) body += '<button class="btn btn-ghost btn-block" style="margin-top:10px" data-act="startClues">Start clues now</button>';
+          : '<button class="btn btn-primary btn-big btn-block ch-gap" data-act="ready">I\'VE SEEN MY CARD</button>';
+        if (api.isHost) body += '<button class="btn btn-ghost btn-block ch-gap-s" data-act="startClues">Start clues now</button>';
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
       case 'clues':
         body += myCard(v, true);
-        if (me && me.myTurn) {
-          body += v.clueMode === 'spoken'
-            ? '<div class="ch-turn"><div class="t">Your turn!</div><p>Say one word out loud that proves you know the secret word.</p><button class="btn btn-primary btn-big btn-block" data-act="clue">DONE</button></div>'
-            : '<form class="ch-turn" data-act="clue"><div class="t">Your turn!</div><input class="input" id="ch-clue" name="text" data-keep maxlength="24" placeholder="Your clue" autocomplete="off" spellcheck="false"><button class="btn btn-primary btn-big btn-block" type="submit">SEND CLUE</button><p class="help">One word. Not too obvious, not too vague.</p></form>';
-        } else {
-          body += '<div class="ch-now">' + PG.avatar(v.players.find((p) => p.id === v.current) || {}) + '<span><b>' + esc(pname(v, v.current)) + '</b> ' + (v.clueMode === 'spoken' ? 'is giving a clue' : 'is thinking') + '</span></div>';
-          if (turnsUntil > 0) body += '<p class="help center">' + (turnsUntil === 1 ? 'You are next.' : 'Your turn in ' + turnsUntil + '.') + '</p>';
-          else if (me && me.clue) body += '<p class="help center">You already gave your clue.</p>';
+        if (me && me.myTurn) body += clueTurn(v, api);
+        else {
+          body += '<div class="ch-now">' + PG.avatar(v.players.find((p) => p.id === v.current) || {}) + '<span><b>' + esc(pname(v, v.current)) + '</b> is giving a clue</span></div>';
+          if (turnsUntil > 0) body += '<div class="ch-upnext' + (turnsUntil === 1 ? ' soon' : '') + '">' + (turnsUntil === 1 ? '⏭ You are next. Think of your word!' : 'Your turn in <b>' + turnsUntil + '</b> players') + '</div>';
+          else if (me && me.clue) body += '<div class="ch-upnext done">Your clue: <b>' + clueText(me.clue) + '</b></div>';
         }
-        if (remote || v.clueMode !== 'spoken') body += clueList(v);
-        if (api.isHost) body += '<p class="center"><button class="link-btn" data-act="advance">' + (v.clueMode === 'spoken' ? 'Next player' : 'Skip this player') + '</button></p>';
+        if (api.isHost) body += '<p class="center"><button class="link-btn" data-act="advance">' + (remote ? 'Skip this player' : 'Next player') + '</button></p>';
+        if (remote) body += clueList(v);
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
       case 'discuss':
-        body += '<div class="ch-turn"><div class="t">Discuss!</div><p>Who gave a weird clue? Talk it out.</p></div>' + myCard(v, true) + (remote || v.clueMode !== 'spoken' ? clueList(v) : '');
-        if (api.isHost) body += '<button class="btn btn-primary btn-block" data-act="advance">Vote now</button>';
+        body += '<div class="ch-turn"><div class="t">Discuss!</div><p>Who gave a weird clue? Talk it out.</p></div>' + myCard(v, true);
+        if (api.isHost) body += '<button class="btn btn-primary btn-block ch-gap" data-act="advance">Vote now</button>';
+        if (remote) body += clueList(v);
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
       case 'vote': {
-        const cands = v.players.filter((p) => (!v.candidates || v.candidates.includes(p.id)) && (!me || true));
+        const cands = v.players.filter((p) => !v.candidates || v.candidates.includes(p.id));
         body += '<div class="ch-turn"><div class="t">' + (v.revote ? 'Revote!' : 'Who is the Chameleon?') + '</div><p>' + v.votesIn + ' of ' + v.votersCount + ' votes in</p></div>';
         if (me) {
           body += '<div class="ch-vote">' + cands.map((p) => {
-            const self = api.me && p.id === api.me.id;
+            const self = p.id === myId;
             const c = p.clue && !p.clue.spoken ? (p.clue.skipped ? 'no clue' : esc(p.clue.text)) : '';
             return '<button class="ch-vote-btn' + (me.vote === p.id ? ' on' : '') + '"' + (self ? ' disabled' : ' data-act="vote" data-target="' + p.id + '"') + '>' + PG.avatar(p) +
               '<span class="nc"><span class="n">' + esc(p.name) + (self ? ' (you)' : '') + '</span>' + (c ? '<span class="c">' + c + '</span>' : '') + '</span></button>';
@@ -196,7 +281,9 @@
         break;
       }
       case 'accuse':
-        body += '<div class="ch-turn big"><div class="k">' + (v.accused ? 'THE GROUP ACCUSES' : 'IT\'S A TIE') + '</div><div class="t">' + (v.accused ? esc(pname(v, v.accused)) : (v.revote ? 'Second vote coming' : 'Nobody is out')) + '</div></div>';
+        body += '<div class="ch-turn big"><div class="k">' + (v.accused ? 'THE GROUP ACCUSES' : 'IT\'S A TIE') + '</div>' +
+          (v.accused ? PG.avatar(v.players.find((p) => p.id === v.accused) || {}, { cls: 'ch-acc-av' }) : '') +
+          '<div class="t">' + (v.accused ? esc(pname(v, v.accused)) : (v.revote ? 'Second vote coming' : 'Nobody is out')) + '</div></div>';
         break;
       case 'guess':
         if (me && me.canGuess) body += '<div class="ch-turn"><div class="t">You got caught!</div><p>Guess the secret word to escape.</p></div>' + grid(v, { cls: 'ph', tap: true });
@@ -205,19 +292,21 @@
       case 'result':
       case 'over': {
         const o = outcomeText(v);
-        const mine = api.me && v.roundPoints ? v.roundPoints[api.me.id] : 0;
-        body += '<div class="ch-res ' + (v.outcome === 'caught' || v.outcome === 'left' ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + ' for you!</div>' : '') + '</div>';
+        const mine = myId && v.roundPoints ? v.roundPoints[myId] : 0;
+        body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + ' for you!</div>' : '') + '</div>';
         if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>';
-        body += '<div class="section-title"><span>Scores</span></div>' + v.scoreboard.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wins">' + s.score + '</span></div>').join('');
         if (api.isHost) body += v.phase === 'result'
-          ? '<button class="btn btn-primary btn-big btn-block" style="margin-top:16px" data-act="nextRound">NEXT ROUND</button>'
-          : '<div class="row" style="margin-top:16px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
-        if (api.mode === 'phones') body += grid(v, { cls: 'ph', secret: v.secret, guess: v.guess });
+          ? '<button class="btn btn-primary btn-big btn-block" data-act="nextRound">NEXT ROUND</button>'
+          : '<div class="row"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
+        body += '<div class="section-title"><span>Scores</span><span>first to ' + v.target + '</span></div><div class="ch-scores">' + v.scoreboard.map((s) =>
+          '<div class="player-row' + (s.id === myId ? ' me' : '') + '">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +
+          (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + '<span class="wins">' + s.score + '</span></div>').join('') + '</div>';
+        if (remote) body += grid(v, { cls: 'ph', secret: v.secret, guess: v.guess });
         break;
       }
     }
-    api.render(el, '<div class="ch-ph">' + body + '</div>');
+    api.render(el, '<div class="ch-ph phase-' + v.phase + '">' + body + '</div>');
   }
 
-  PG.register('chameleon', { art, tv, phone });
+  PG.register('chameleon', { art, tv, phone, mood: 'quirky', quietPhases: true });
 })();

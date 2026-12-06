@@ -87,3 +87,114 @@
 .qp-mini.a { background: linear-gradient(160deg, #ff6fa1, #e0306c); } .qp-mini.b { background: linear-gradient(160deg, #4fd4ff, #1d8fd6); }
 .qp-mini b { white-space: nowrap; color: #fff; }
 .qp-ph-stamp { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 34px; color: var(--sun); transform: rotate(-4deg); margin: 6px 0; }
+
+/* =====================================================================
+   CLEAN look: light, calm, flat. White cards on soft grey, pink/blue edges.
+   ===================================================================== */
+body.skin-clean .qp-tv { background: #e9ecf2; color: #171a2e; }
+body.skin-clean .qp-tv::before { display: none; }
+body.skin-clean .qp-kicker { color: #5b4cf0; }
+body.skin-clean .qp-big { color: #171a2e; text-shadow: none; }
+body.skin-clean .qp-sub, body.skin-clean .qp-foot { color: #5a5f7a; }
+body.skin-clean .qp-sub small { color: #8b90aa; }
+body.skin-clean .qp-timer { background: #171a2e; color: #fff; }
+body.skin-clean .qp-timer.urgent { background: #e5484d; }
+body.skin-clean .qp-who-p.done .avatar::after { box-shadow: 0 0 0 2px #fff; }
+body.skin-clean .qp-prompt { background: #fff; color: #171a2e; box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgba(25, 28, 60, 0.1); border: 1px solid rgba(22, 24, 48, 0.08); }
+body.skin-clean .qp-vs-mid { color: #8b90aa; text-shadow: none; font-size: calc(var(--u) * 2.6); }
+body.skin-clean .qp-bubble { background: #fff; color: #171a2e; box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgba(25, 28, 60, 0.1); border-top: calc(var(--u) * 0.7) solid; }
+body.skin-clean .qp-bubble.a { border-color: #ff4f8b; }
+body.skin-clean .qp-bubble.b { border-color: #2f8de4; }
+body.skin-clean .qp-bubble.win { box-shadow: 0 0 0 calc(var(--u) * 0.35) #5b4cf0, 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(91, 76, 240, 0.2); }
+body.skin-clean .qp-bar { background: #eceef4; }
+body.skin-clean .qp-bubble.a .qp-bar span { background: #ff4f8b; }
+body.skin-clean .qp-bubble.b .qp-bar span { background: #2f8de4; }
+body.skin-clean .qp-author { background: #e9ecf2; color: #171a2e; }
+body.skin-clean .qp-author em { color: #5b4cf0; }
+body.skin-clean .qp-stamp { color: #5b4cf0; text-shadow: 0 calc(var(--u) * 0.4) 0 #fff, 0 0 calc(var(--u) * 3) rgba(255, 255, 255, 0.9); }
+body.skin-clean .qp-stamp.jinx { color: #171a2e; text-shadow: 0 0 calc(var(--u) * 3) rgba(255, 255, 255, 0.9); }
+body.skin-clean .qp-row { background: #fff; color: #171a2e; box-shadow: 0 calc(var(--u) * 0.3) calc(var(--u) * 1.2) rgba(25, 28, 60, 0.07); }
+body.skin-clean .qp-sbar { background: #eceef4; }
+body.skin-clean .qp-row em { color: #1f9d5a; }
+body.skin-clean .qp-lcard, body.skin-clean .qp-lcard:nth-child(even) { background: #fff; color: #171a2e; box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 1.6) rgba(25, 28, 60, 0.09); border-top: calc(var(--u) * 0.5) solid #ff4f8b; }
+body.skin-clean .qp-lcard:nth-child(even) { border-top-color: #2f8de4; }
+body.skin-clean .qp-lcard .num { background: #171a2e; color: #fff; }
+/* phone */
+body.skin-clean .qp-pcard { background: #fff; color: #171a2e; box-shadow: 0 4px 16px rgba(25, 28, 60, 0.1); border: 1px solid rgba(22, 24, 48, 0.08); }
+body.skin-clean .qp-strip b { color: #5b4cf0; }
+body.skin-clean .qp-pick { background: #fff; color: #171a2e; box-shadow: 0 3px 12px rgba(25, 28, 60, 0.1); border-left: 8px solid; text-align: left; }
+body.skin-clean .qp-pick.a { border-color: #ff4f8b; } body.skin-clean .qp-pick.b { border-color: #2f8de4; }
+body.skin-clean .qp-pick.lv { background: #fff; border-color: #5b4cf0; }
+body.skin-clean .qp-pick.on { box-shadow: 0 0 0 3px #5b4cf0, 0 3px 12px rgba(25, 28, 60, 0.1); }
+body.skin-clean .qp-mini { background: #fff; color: #171a2e; box-shadow: 0 2px 10px rgba(25, 28, 60, 0.08); border-left: 6px solid; }
+body.skin-clean .qp-mini.a { border-color: #ff4f8b; } body.skin-clean .qp-mini.b { border-color: #2f8de4; }
+body.skin-clean .qp-mini b { color: #171a2e; }
+body.skin-clean .qp-ph-stamp { color: #5b4cf0; }
+
+/* =====================================================================
+   THEMED look: loud cartoon game show. Sunny yellow, halftone dots,
+   thick black outlines and hard offset shadows, pink vs cyan answers.
+   ===================================================================== */
+body.skin-themed.g-quiplash {
+  --bg: #ffd23f; --bg-2: #fff6d6; --bg-3: #ffffff;
+  --panel: #ffffff; --panel-2: #fff1b8; --line: #111111;
+  --ink: #111111; --muted: #4a3f1a; --dim: #7a6a33; --soft: #111111;
+  --card: #ffffff; --input-bg: #ffffff; --ghost: #ffffff; --ring: #111111;
+  --accent: #ff3d7f; --accent-dark: #111111; --accent-ink: #ffffff;
+  --tile-bg: #ffffff; --tile-dark: #111111; --tile-ink: #111111;
+  --toast-bg: #111111; --toast-ink: #ffd23f;
+  --glow: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.12) 1.2px, transparent 1.6px) 0 0 / 16px 16px;
+}
+body.skin-themed.g-quiplash .btn { box-shadow: 0 0 0 3px #111, 4px 5px 0 3px #111; border-radius: 14px; }
+body.skin-themed.g-quiplash .btn:active { transform: translate(3px, 4px); box-shadow: 0 0 0 3px #111, 1px 1px 0 3px #111; }
+body.skin-themed.g-quiplash .btn-ghost { box-shadow: 0 0 0 3px #111, 4px 5px 0 3px #111; }
+body.skin-themed.g-quiplash .panel, body.skin-themed.g-quiplash .player-row, body.skin-themed.g-quiplash .game-card, body.skin-themed.g-quiplash .howto,
+body.skin-themed.g-quiplash .tvl-join, body.skin-themed.g-quiplash .qp-wait { border: 3px solid #111; box-shadow: 5px 6px 0 #111; }
+body.skin-themed.g-quiplash .chip { border: 2px solid #111; box-shadow: none; }
+body.skin-themed.g-quiplash .avatar { box-shadow: 0 0 0 3px #111, 2px 3px 0 3px #111; }
+body.skin-themed.g-quiplash .code-tiles span { border: 3px solid #111; box-shadow: 5px 6px 0 #111; }
+body.skin-themed.g-quiplash .tvl-game h1 { text-shadow: 4px 4px 0 #ff3d7f; }
+
+body.skin-themed .qp-tv { background: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.13) calc(var(--u) * 0.14), transparent calc(var(--u) * 0.2)) 0 0 / calc(var(--u) * 1.4) calc(var(--u) * 1.4), radial-gradient(70% 70% at 50% 45%, #ffe27a, #ffc21a); color: #111; }
+body.skin-themed .qp-tv::before { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.28) 0 9deg, transparent 9deg 18deg); animation-duration: 90s; }
+body.skin-themed .qp-kicker { color: #111; background: #fff; padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); border: calc(var(--u) * 0.25) solid #111; border-radius: 999px; box-shadow: calc(var(--u) * 0.3) calc(var(--u) * 0.35) 0 #111; letter-spacing: .2em; }
+body.skin-themed .qp-big { color: #fff; -webkit-text-stroke: calc(var(--u) * 0.32) #111; paint-order: stroke fill; text-shadow: calc(var(--u) * 0.5) calc(var(--u) * 0.6) 0 #111; }
+body.skin-themed .qp-sub, body.skin-themed .qp-foot { color: #111; }
+body.skin-themed .qp-sub small { color: #4a3f1a; }
+body.skin-themed .qp-timer { background: #111; color: #ffd23f; }
+body.skin-themed .qp-timer.urgent { background: #ff3d7f; color: #fff; }
+body.skin-themed .qp-who-p { color: #111; }
+body.skin-themed .qp-who-p .avatar { box-shadow: 0 0 0 calc(var(--u) * 0.25) #111; }
+body.skin-themed .qp-prompt { background: #fff; color: #111; border: calc(var(--u) * 0.35) solid #111; box-shadow: calc(var(--u) * 0.7) calc(var(--u) * 0.8) 0 #111; }
+body.skin-themed .qp-vs-mid { color: #fff; -webkit-text-stroke: calc(var(--u) * 0.25) #111; paint-order: stroke fill; text-shadow: calc(var(--u) * 0.35) calc(var(--u) * 0.4) 0 #111; }
+body.skin-themed .qp-bubble { color: #111; border: calc(var(--u) * 0.35) solid #111; box-shadow: calc(var(--u) * 0.8) calc(var(--u) * 0.9) 0 #111; }
+body.skin-themed .qp-bubble.a { background: #ff7aa8; }
+body.skin-themed .qp-bubble.b { background: #4fd8ff; }
+body.skin-themed .qp-bubble.win { transform: scale(1.04) rotate(-1deg); box-shadow: calc(var(--u) * 0.8) calc(var(--u) * 0.9) 0 #111, 0 0 0 calc(var(--u) * 0.8) #fff; }
+body.skin-themed .qp-bar { background: rgba(255, 255, 255, 0.55); border: calc(var(--u) * 0.2) solid #111; }
+body.skin-themed .qp-bar span { background: #111; }
+body.skin-themed .qp-author { background: #fff; color: #111; border: calc(var(--u) * 0.2) solid #111; }
+body.skin-themed .qp-author em { color: #ff3d7f; }
+body.skin-themed .qp-stamp { color: #ff3d7f; -webkit-text-stroke: calc(var(--u) * 0.4) #111; paint-order: stroke fill; text-shadow: calc(var(--u) * 0.6) calc(var(--u) * 0.7) 0 #111; }
+body.skin-themed .qp-stamp.jinx { color: #fff; }
+body.skin-themed .qp-row { background: #fff; color: #111; border: calc(var(--u) * 0.25) solid #111; box-shadow: calc(var(--u) * 0.4) calc(var(--u) * 0.45) 0 #111; }
+body.skin-themed .qp-sbar { background: #fff1b8; border: calc(var(--u) * 0.15) solid #111; }
+body.skin-themed .qp-row em { color: #0a8f4a; }
+body.skin-themed .qp-lcard { background: #ff7aa8; color: #111; border: calc(var(--u) * 0.3) solid #111; box-shadow: calc(var(--u) * 0.5) calc(var(--u) * 0.6) 0 #111; }
+body.skin-themed .qp-lcard:nth-child(even) { background: #4fd8ff; }
+body.skin-themed .qp-lcard .num { background: #fff; color: #111; border: calc(var(--u) * 0.25) solid #111; }
+body.skin-themed .qp-crown { filter: drop-shadow(calc(var(--u) * 0.4) calc(var(--u) * 0.5) 0 #111); }
+/* phone */
+body.skin-themed .qp-strip { color: #4a3f1a; }
+body.skin-themed .qp-strip b { color: #ff3d7f; }
+body.skin-themed .qp-count { color: #4a3f1a; }
+body.skin-themed .qp-pcard { background: #fff; color: #111; border: 3px solid #111; box-shadow: 5px 6px 0 #111; }
+body.skin-themed .qp-answer textarea { border: 3px solid #111; }
+body.skin-themed .qp-pick { color: #111; border: 3px solid #111; box-shadow: 5px 6px 0 #111; }
+body.skin-themed .qp-pick.a { background: #ff7aa8; } body.skin-themed .qp-pick.b { background: #4fd8ff; }
+body.skin-themed .qp-pick.lv { background: #fff; }
+body.skin-themed .qp-pick.on { box-shadow: 0 0 0 4px #fff, 5px 6px 0 4px #111; }
+body.skin-themed .qp-mini { color: #111; border: 3px solid #111; }
+body.skin-themed .qp-mini.a { background: #ff7aa8; } body.skin-themed .qp-mini.b { background: #4fd8ff; }
+body.skin-themed .qp-mini b { color: #111; }
+body.skin-themed .qp-ph-stamp { color: #ff3d7f; -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 3px 4px 0 #111; }

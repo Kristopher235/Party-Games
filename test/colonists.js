@@ -1,4 +1,4 @@
-// Colonists simulation test. Run with: node test/colonists.js
+// Catan (id colonists) simulation test. Run with: node test/colonists.js
 // Starts its own server (COLONISTS_TEST=1), opens a TV room, joins bot players and plays whole games
 // through socket messages, checking the rules and the "no secrets on the TV" promise after every move.
 const { spawn } = require('child_process');
@@ -194,14 +194,25 @@ async function mainMove(g, c, stats) {
   if (g.turnActs > 30) return g.act(c, 'endTurn');
   // open trade of mine
   if (v.trade && v.trade.from === me.id) {
-    const acc = Object.keys(v.trade.responses).filter((pid) => v.trade.responses[pid] === 'accept');
+    const tr = v.trade;
+    const acc = Object.keys(tr.responses).filter((pid) => tr.responses[pid] === 'accept');
+    const ctr = Object.keys(tr.counters || {}).filter((pid) => RES.every((r) => (tr.counters[pid].give[r] || 0) <= me.hand[r]));
+    if (ctr.length && Math.random() < 0.6) { stats.counterTrades++; return g.act(c, 'acceptCounter', { with: ctr[0], id: tr.id }); }
     if (acc.length) { stats.trades++; return g.act(c, 'confirmTrade', { with: acc[0] }); }
-    const pending = g.ps.filter((o) => o !== c && o.view && o.view.me && !o.view.me.left && !v.trade.responses[o.you.id]);
+    const pending = g.ps.filter((o) => o !== c && o.view && o.view.me && !o.view.me.left && !tr.responses[o.you.id]);
     if (pending.length) {
       const o = pending[0];
-      const can = RES.every((r) => (v.trade.want[r] || 0) <= o.view.me.hand[r]);
-      const err = await g.act(o, 'respond', { answer: can && Math.random() < 0.6 ? 'accept' : 'decline', id: v.trade.id });
-      check('respond accepted', !err, err);
+      const oh = o.view.me.hand;
+      const can = RES.every((r) => (tr.want[r] || 0) <= oh[r]);
+      const spare = RES.filter((r) => oh[r] > 0 && !tr.give[r]);
+      let err;
+      if (spare.length && Math.random() < 0.3) {
+        stats.counters++;
+        err = await g.act(o, 'counter', { id: tr.id, give: { [pick(spare)]: 1 }, want: tr.give });
+      } else {
+        err = await g.act(o, 'respond', { answer: can && Math.random() < 0.6 ? 'accept' : 'decline', id: tr.id });
+      }
+      check('respond / counter accepted', !err, err);
       return null;
     }
     return g.act(c, 'cancelOffer');
@@ -246,7 +257,7 @@ async function play(g, label, maxSteps, stats) {
   }
   invariants(g, label);
 }
-const newStats = () => ({ rolls: 0, sevens: 0, discards: 0, robbers: 0, steals: 0, knights: 0, freeRoads: 0, trades: 0, offers: 0, bank: 0, cities: 0, settlements: 0, roads: 0, devBought: 0 });
+const newStats = () => ({ rolls: 0, sevens: 0, discards: 0, robbers: 0, steals: 0, knights: 0, freeRoads: 0, trades: 0, offers: 0, counters: 0, counterTrades: 0, bank: 0, cities: 0, settlements: 0, roads: 0, devBought: 0 });
 
 // ---------------------------------------------------------------- scenarios
 async function fullGame(label, n, settings, maxSteps) {
@@ -383,6 +394,97 @@ async function rulesChecks() {
   g.close();
 }
 
+// Counter offers: answer an open offer with other amounts; the offerer can take one counter.
+async function counterChecks() {
+  const label = 'counters';
+  const g = new Game(4, { map: 'beginner', randomSeats: false });
+  await g.open();
+  await g.start();
+  const fx0 = g.tv.view.fx;
+  check(label + ': view has a public sound list', fx0 && typeof fx0.g === 'string' && Array.isArray(fx0.list));
+  for (let i = 0; i < 20 && g.tv.view.phase === 'setup'; i++) await g.act(g.tv, '__test', { op: 'expire' });
+  check(label + ': setup placements send build cues', g.tv.view.fx.list.some((e) => e.sfx === 'build'));
+  const cur = g.byId(g.tv.view.current);
+  const [A, B, C] = g.ps.filter((p) => p !== cur);
+  const id = (c) => c.you.id;
+  const T = () => g.tv.view.trade;
+  const lastFx = () => g.tv.view.fx.list[g.tv.view.fx.list.length - 1].sfx;
+  await g.act(cur, '__test', { op: 'dice', a: 2, b: 3 });
+  await g.act(cur, 'roll');
+  check(label + ': a roll sends a dice cue', g.tv.view.fx.list.some((e) => e.sfx === 'dice') && g.tv.view.turn.step === 'main');
+  await g.act(cur, '__test', { op: 'give', res: { sheep: 2, wheat: 2 } });
+  await g.act(A, '__test', { op: 'give', res: { brick: 3 } });
+  await g.act(B, '__test', { op: 'give', res: { ore: 2 } });
+  await g.act(C, '__test', { op: 'give', res: { brick: 1 } });
+
+  let err = await g.act(A, 'offer', { give: { brick: 1 }, want: { sheep: 1 } });
+  check(label + ': only the current player makes the main offer', !!err, err);
+  await g.act(cur, 'offer', { give: { sheep: 1 }, want: { brick: 1 } });
+  const id1 = T().id;
+  err = await g.act(A, 'counter', { id: id1, give: { brick: 2 }, want: { sheep: 1, wheat: 1 } });
+  const ca = T().counters[id(A)];
+  check(label + ': counter is stored from the offerer side', !err && T().responses[id(A)] === 'counter' && ca &&
+    JSON.stringify(ca.give) === JSON.stringify({ sheep: 1, wheat: 1 }) && JSON.stringify(ca.want) === JSON.stringify({ brick: 2 }), err || JSON.stringify(ca));
+  err = await g.act(B, 'counter', { id: id1, give: { wood: 12 }, want: { sheep: 1 } });
+  check(label + ': can not counter with cards you lack', !!err && !T().counters[id(B)], err);
+  err = await g.act(B, 'counter', { id: id1, give: { ore: 1 }, want: { sheep: 2 } });
+  check(label + ': several players can counter', !err && Object.keys(T().counters).length === 2, err);
+  check(label + ': counters are public on the TV and other phones', !!g.tv.view.trade.counters[id(B)] && !!C.view.trade.counters[id(A)]);
+  err = await g.act(cur, 'counter', { id: id1, give: { sheep: 1 }, want: { ore: 1 } });
+  check(label + ': can not counter your own offer', !!err, err);
+  err = await g.act(C, 'counter', { id: id1 + 99, give: { brick: 1 }, want: { sheep: 2 } });
+  check(label + ': a counter must answer the open offer', !!err && !T().counters[id(C)], err);
+  err = await g.act(C, 'counter', { id: id1, give: { brick: 1 }, want: { sheep: 1 } });
+  check(label + ': a counter equal to the offer counts as accept', !err && T().responses[id(C)] === 'accept' && !T().counters[id(C)], err);
+  await g.act(A, 'respond', { answer: 'decline', id: id1 });
+  check(label + ': answering again drops your counter', T().responses[id(A)] === 'decline' && !T().counters[id(A)]);
+  invariants(g, label);
+
+  await g.act(cur, 'cancelOffer');
+  check(label + ': cancel clears the offer and its counters', T() === null);
+  await g.act(cur, 'offer', { give: { sheep: 1 }, want: { brick: 1 } });
+  await g.act(A, 'counter', { id: T().id, give: { brick: 2 }, want: { sheep: 1, wheat: 1 } });
+  check(label + ': counter on the new offer', !!T().counters[id(A)]);
+  await g.act(cur, 'offer', { give: { wheat: 1 }, want: { brick: 1 } });
+  check(label + ': a new offer clears counters and answers', Object.keys(T().counters).length === 0 && Object.keys(T().responses).length === 0);
+  const id2 = T().id;
+  err = await g.act(cur, 'acceptCounter', { with: id(B), id: id2 });
+  check(label + ': can not accept a counter nobody made', !!err, err);
+  await g.act(A, 'counter', { id: id2, give: { brick: 2 }, want: { sheep: 1, wheat: 1 } });
+  await g.act(B, 'counter', { id: id2, give: { ore: 1 }, want: { wheat: 9 } });
+  err = await g.act(cur, 'acceptCounter', { with: id(B), id: id2 });
+  check(label + ': offerer needs the cards a counter asks for', !!err && !!T() && !!T().counters[id(B)], err);
+  err = await g.act(B, 'acceptCounter', { with: id(A), id: id2 });
+  check(label + ': only the offerer accepts counters', !!err && !!T().counters[id(A)], err);
+  // A loses the bricks (Monopoly) before the offerer takes the counter: refused, and the stale counter goes away.
+  await g.act(cur, '__test', { op: 'dev', card: 'monopoly' });
+  await g.act(cur, 'playDev', { card: 'monopoly', res: 'brick' });
+  check(label + ': monopoly sends a card cue', lastFx() === 'card');
+  err = await g.act(cur, 'acceptCounter', { with: id(A), id: id2 });
+  check(label + ': can not accept a counter once their cards are gone', !!err && !!T() && !T().counters[id(A)] && T().responses[id(A)] === undefined, err);
+  // A gets bricks again and counters; accepting runs exactly that counter.
+  await g.act(A, '__test', { op: 'give', res: { brick: 2 } });
+  await g.act(A, 'counter', { id: id2, give: { brick: 2 }, want: { sheep: 1, wheat: 1 } });
+  const ch = Object.assign({}, cur.view.me.hand), ah = Object.assign({}, A.view.me.hand);
+  err = await g.act(cur, 'acceptCounter', { with: id(A), id: id2 });
+  const ch2 = cur.view.me.hand, ah2 = A.view.me.hand;
+  check(label + ': accepting a counter swaps exactly its cards', !err &&
+    ch2.brick === ch.brick + 2 && ch2.sheep === ch.sheep - 1 && ch2.wheat === ch.wheat - 1 && ch2.ore === ch.ore && ch2.wood === ch.wood &&
+    ah2.brick === ah.brick - 2 && ah2.sheep === ah.sheep + 1 && ah2.wheat === ah.wheat + 1 && ah2.ore === ah.ore && ah2.wood === ah.wood,
+  err || JSON.stringify({ ch, ch2, ah, ah2 }));
+  check(label + ': the trade closes after a counter is taken', T() === null && lastFx() === 'trade');
+  check(label + ': the log tells everyone', g.tv.view.log.some((e) => /counter/.test(e.text)));
+  invariants(g, label);
+  // Bank trade and building send cues too.
+  await g.act(cur, '__test', { op: 'give', res: { wood: 1, brick: 1 } });
+  if (cur.view.me.spots.road.length) {
+    await g.act(cur, 'road', { edge: cur.view.me.spots.road[0] });
+    check(label + ': a road sends a build cue', g.tv.view.fx.list.some((e) => e.sfx === 'build' && e.id > 0) && ['build', 'ding'].includes(lastFx()));
+  }
+  pass(label + ': counter offers');
+  g.close();
+}
+
 async function setupChecks() {
   // 5 players on a 4-player map: refused. 2 players: refused unless allowed.
   let g = new Game(5, { map: 'random' });
@@ -406,8 +508,37 @@ async function setupChecks() {
   g.close();
 }
 
+// Test-page bots (games/colonists.js bot()): drive whole games straight through the module, like the server's bot tick.
+function botGames() {
+  const mod = require(path.join(__dirname, '..', 'games', 'colonists.js'));
+  class GErr extends Error { constructor(m) { super(m); this.isGameError = true; } }
+  const cfgs = [[4, { map: 'random' }], [6, { map: 'large' }], [3, { map: 'lake', friendly: true, dev: true }], [3, { map: 'small', dev: false, vp: 8 }]];
+  cfgs.forEach(([n, extra], gi) => {
+    const settings = Object.assign({ vp: 10, discard: 7, dev: true, randomSeats: true, start: 'second', timer: 0, allow2: false }, extra);
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + (i + 1), color: '#999', connected: true }));
+    const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { throw new GErr(m); }, win() {}, setTimer() {}, clearTimer() {} });
+    const st = mod.setup(ctx(null));
+    let refused = 0, stuck = 0;
+    for (let k = 0; k < 20000 && st.phase !== 'over' && stuck < 60; k++) {
+      let moved = false;
+      for (const p of players.slice().sort(() => Math.random() - 0.5)) {
+        const actor = { id: p.id, name: p.name, isScreen: false, isHost: false, isController: false, isBot: true };
+        const msg = mod.bot(st, p.id, ctx(actor));
+        if (!msg) continue;
+        try { mod.actions[msg.type](st, actor, msg, ctx(actor)); moved = true; break; } catch (e) { if (!e.isGameError) throw e; refused++; }
+      }
+      stuck = moved ? 0 : stuck + 1;
+    }
+    check('bots: ' + n + 'p ' + settings.map + ' game reaches a winner', st.phase === 'over' && !!st.winner, 'phase ' + st.phase + ' turn ' + st.turnNo);
+    check('bots: ' + n + 'p ' + settings.map + ' moves are legal', refused === 0, refused + ' refused');
+    if (gi === 0) console.log('  bot game: ' + st.turnNo + ' turns');
+  });
+  pass('bots play Catan to the end');
+}
+
 // ---------------------------------------------------------------- run
 async function run() {
+  try { botGames(); } catch (e) { check('bot games crashed', false, e.stack); }
   const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '0', COLONISTS_TEST: '1' }),
     stdio: ['ignore', 'pipe', 'pipe']
@@ -418,6 +549,7 @@ async function run() {
   try {
     await setupChecks();
     await rulesChecks();
+    await counterChecks();
     await fullGame('standard 4p', 4, { map: 'random' }, 6000);
     await fullGame('large 6p', 6, { map: 'large', vp: 8 }, 8000);
     await fullGame('lake 3p friendly', 3, { map: 'lake', friendly: true, discard: 9, start: 'both', vp: 8 }, 6000);

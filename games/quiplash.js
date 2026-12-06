@@ -20,10 +20,11 @@ const meta = {
 };
 
 const settings = [
-  { key: 'pack', label: 'Prompts', type: 'select', default: 'classic', options: [
+  { key: 'pack', label: 'Prompts', type: 'select', default: 'classic', tv: true, options: [
     { value: 'classic', label: 'Classic' }, { value: 'mix', label: 'Classic + Spicy (adults)' },
-    { value: 'spicy', label: 'Spicy only (adults)' }, { value: 'custom', label: 'Only my prompts' }
-  ] },
+    { value: 'spicy', label: 'Spicy (adults)' }, { value: 'spicyplus', label: 'Spicy + Unhinged (very adult)' },
+    { value: 'unhinged', label: 'Unhinged only (no limits)' }, { value: 'custom', label: 'Only my prompts' }
+  ], help: 'Spicy is adult humor. Unhinged is the no-limits, Cards Against Humanity level stuff.' },
   { key: 'customPrompts', label: 'Your prompts', type: 'words', default: '', maxLength: 6000,
     placeholder: 'The worst thing to say at Kris\'s birthday', help: 'One prompt per line. Mixed into the pack, or used alone with "Only my prompts".' },
   { key: 'rounds', label: 'Rounds', type: 'select', default: 2, options: [
@@ -47,9 +48,11 @@ function promptPool(s) {
   let pool = [];
   if (s.pack === 'custom') pool = custom;
   else if (s.pack === 'spicy') pool = PROMPTS.spicy.concat(custom);
+  else if (s.pack === 'spicyplus') pool = PROMPTS.spicy.concat(PROMPTS.unhinged, custom);
+  else if (s.pack === 'unhinged') pool = PROMPTS.unhinged.concat(custom);
   else if (s.pack === 'mix') pool = PROMPTS.classic.concat(PROMPTS.spicy, custom);
   else pool = PROMPTS.classic.concat(custom);
-  if (pool.length < 12) pool = pool.concat(PROMPTS.classic);
+  if (pool.length < 12) pool = pool.concat(s.pack === 'unhinged' || s.pack === 'spicyplus' ? PROMPTS.spicy : PROMPTS.classic);
   return [...new Set(pool)];
 }
 function draw(state, n) {
@@ -263,6 +266,26 @@ function lastAllIn(state, ctx) {
   return ctx.players.filter((p) => p.connected).every((p) => state.last.answers[p.id] !== undefined);
 }
 
+// Test bots (Test page only): answer with stock lines and vote at random.
+const BOT_LINES = SAFETY.concat(['A bot wrote this', 'Beep boop, I am very funny', 'Error 404: joke not found', 'Grandma\'s secret recipe', 'Free pizza', 'A goose with a knife', 'Exactly three bees', 'Not again, Kevin']);
+const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
+function bot(state, pid) {
+  if (state.phase === 'answer') {
+    const t = myMatchups(state, pid).find((x) => x.m.answers[pid] === undefined);
+    return t ? { type: 'answer', index: t.i, text: anyOf(BOT_LINES) } : null;
+  }
+  if (state.phase === 'vote') {
+    const m = state.matchups[state.current];
+    return m && !m.authors.includes(pid) && !m.votes[pid] ? { type: 'vote', pick: anyOf(m.authors) } : null;
+  }
+  if (state.phase === 'lastAnswer') return state.last.answers[pid] === undefined ? { type: 'lastAnswer', text: anyOf(BOT_LINES) } : null;
+  if (state.phase === 'lastVote' && !state.last.votes[pid]) {
+    const opts = Object.keys(state.last.answers).filter((x) => x !== pid);
+    return opts.length ? { type: 'lastVote', pick: anyOf(opts) } : null;
+  }
+  return null;
+}
+
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
@@ -324,4 +347,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

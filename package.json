@@ -4,7 +4,7 @@
     "qrcode": "^1.5.4",
     "socket.io": "^4.7.5"
   },
-  "description": "Jackbox-style party games. TV screen plus phones, or phones only. Codenames, Chameleon and Colonists.",
+  "description": "Jackbox-style party games. TV screen plus phones, or phones only. Quiplash, Codenames, Chameleon, Wavelength, Secret Hitler and Catan.",
   "engines": {
     "node": ">=18"
   },
@@ -13,7 +13,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/smoke.js",
-    "test:all": "node test/smoke.js && node test/secret.js && node test/colonists.js"
+    "test:all": "node test/smoke.js && node test/secret.js && node test/colonists.js && node test/bots.js",
+    "test:bots": "node test/bots.js"
   },
   "version": "2.0.0",
   "devDependencies": {

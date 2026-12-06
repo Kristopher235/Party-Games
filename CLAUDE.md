@@ -10,17 +10,36 @@ Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 - Polish matters: it should look and feel like a finished product, close to the original games.
 
 ## How it works (design)
-- **TV mode = same room (default).** Everyone sits in front of the TV and talks. Never make phones type what people would just say out loud (Codenames clue word, Chameleon clue, discussion). Phones only do secret info and taps. The TV is the rich, stylized screen; phones stay simple, clear and easy to tap.
+- **TV mode = same room (default).** Everyone sits in front of the TV and talks. Phones do secret info and taps. Clues work both ways (Kris, Dec 2026): the phone offers "type it" OR "I said it out loud", in any mode (Codenames, Chameleon, Wavelength). The TV is the rich, stylized screen; phones stay simple, clear and easy to tap.
 - **Phones only = maybe not in the same room.** The phone must show everything (board, clues, log, other players) and typed input is fine.
 - **Phones fit on one screen.** Main info + main buttons visible without scrolling (aim for about 390x700). Extra info goes in tabs, a collapsible section or below the fold. Board games pop the board up on the phone only when you must place something (or tap View board). Think about real play: what does each person need right now, on the TV vs on their phone? Do not crowd.
-- **Later ideas (Kris):** a private custom word pack for his friend group (Codenames, Chameleon); a solid 3D Catan board on the TV as a bonus skin (correct hexes, 6/8 red, right token counts); per-game TV skins with a lobby preview.
-- **Looks (planned).** Phones keep one clean style. The TV can have per-game skins: Themed (matches the game, default), Clean (minimal), and 3D for board games only (TV only). Keep TV colors/textures in CSS variables or skin classes so reskins are cheap.
+- **Later ideas (Kris):** a private custom word pack for his friend group (Codenames, Chameleon); a solid 3D Catan board on the TV (correct hexes, 6/8 red, right token counts), in a simple version for Clean and a fancy one for Themed.
+- **Looks:** see "Looks (skins)" below. Clean is the default (Kris picked the light minimal style as the main one; the original dark neon look is kept as "Party").
 - **Game first, then room.** Hub lists games. Click one and a room is made for it. After a game, "Back to lobby" keeps the room, players and code: play again or change game.
 - **Two modes.** TV mode (default): the hub is opened on a laptop cast to a TV; that device is a **screen** (shared view, never plays). Phones scan the QR and play. Phones only: no TV, the phone that picked the game is the host; phone screens must then also show the shared info.
 - **Join.** QR goes to `/join?room=ABCD` with the code filled in; the player types a name.
 - **Host.** First phone to join is host. Host (phone) or the TV can: start, change game, edit settings, back to lobby, restart, make someone else host, remove a player. Every phone can leave (⋯ menu).
 - **Rejoin.** Players have a stable id and a token (saved in localStorage `pg:player`). Reload or reopen = silent resume. Typing the same name in the same room also takes the seat back if that player is disconnected. Lobby seats are held 3 min (`HOLD_MS`); in a running game the seat is held until the game ends or the host removes them. Host who is away 60 s hands host to the next player.
 - **Render free tier.** Sleeps after ~15 min with no HTTP traffic. While anyone is in a room and something happened in the last hour, each client fetches `/health` every 4 min, so it stays awake during play and sleeps after. Rooms are lost on restart/deploy.
+
+## Looks (skins) - Dec 2026
+The room has a look, picked by the TV or host in Settings (top of the sheet) or the ⋯ menu: **Clean** (default), **Themed**, **Party**. Phones follow the room's look. Board games also get a **3D board** toggle (TV only, `meta.board3d: true`), which works with any look.
+- `<body>` gets `skin-clean` | `skin-themed` | `skin-party`, plus `g-<gameId>` while a game is picked, plus `board-3d` when on. Server: `room.skin`, `room.board3d`, socket `room:look {skin, board3d}`.
+- **Party** = the original dark neon look. Every game's existing CSS is the Party look; keep it as the base rules.
+- **Clean** = light and calm (like a modern app): background #e9ecf2, white cards with soft shadows, ink #171a2e, muted #5a5f7a, accent #5b4cf0. Keep the game's meaning colors (team red/blue, liberal blue/fascist red) but flat: no glows, spinning rays, heavy gradients or textures. Phones light too.
+- **Themed** = dressed as the game's world, close to the real game (Codenames: wood table + paper cards; Quiplash: bright cartoon game show; Wavelength: 70s retro dial; Chameleon: jungle; Secret Hitler: 1930s propaganda poster paper; Catan: parchment + sea). Phones use the same palette, kept simple.
+- Shell variables (base.css) that skins swap: `--bg --bg-2 --bg-3 --panel --panel-2 --line --ink --muted --dim --soft --card --input-bg --ghost --ring --accent --accent-dark --accent-ink --tile-bg --tile-dark --tile-ink --toast-bg --toast-ink --glow --shadow`. A game sets its Themed shell colors in its own CSS: `body.skin-themed.g-<id> { --bg: ...; --accent: ...; }` (lobby, sheets and buttons then match the game).
+- Game CSS overrides: `body.skin-clean .xx-tv { ... }`, `body.skin-themed .xx-tv { ... }`. Never rely on `var(--ink)` being white: in Clean it is dark.
+
+## Sound
+- `public/js/sound.js`: TV only. Files in `public/audio/sfx/<name>.mp3` and `public/audio/music/<mood>/*.mp3` (listed by `/api/audio`, credits in `public/audio/CREDITS.md`). Missing files fall back to generated sounds. Sound button (top left on the TV) = on/off + music and effects volume.
+- Music moods: `lobby, writing, chill, spy, quirky, dreamy, tense, island, results`. The shell plays `lobby` in the lobby and `results` at game over. A game picks the mood in its client: `PG.register(id, { mood: 'spy' })` or `music(view) { return view.phase === 'answer' ? 'writing' : 'chill'; }`.
+- Sound effects: in a client `tv()` render call `api.sfx(name)` (TV only) by comparing `api.prev` with `view`. Names: `join start whoosh ding pop win bad tick timeup reveal vote cheer score dice build upgrade card trade robber steal flip policy sting needle`. The shell plays `whoosh` on phase changes unless the game sets `quietPhases: true`.
+
+## Test mode (bots)
+- `/test.html` (linked from the hub): pick game, players, your phones, mode, look -> TV + your phone(s) + bots. Bots play by themselves (speed: pause/slow/normal/fast, Step). 👁 opens any bot's phone, 🤖 toggles a bot off so you play it.
+- Server: test rooms (`room.test`), `room:addBots`, `room:testBot`, `room:testSpeed`, `room:testStep`, `room:testSeat` (gives a bot seat's token so the Test page can open its phone at `/?seat=CODE&token=...`).
+- A game supports bots by exporting `bot(state, botId, ctx)` -> `{ type, ...payload }` (one move) or `null`. Bots may read the whole state. One bot move per tick.
 
 ## Files
 - `server.js` core: rooms, players, lobby, settings, host tools, rejoin, game engine, QR (`/qr/ABCD.svg`), `/api/games`, `/api/join-info`, `/health`, `/join`.
@@ -70,20 +89,20 @@ PG.register('<id>', {
 
 ## Games
 - **Quiplash** (`quiplash`): two prompts each, head-to-head votes, QUIPLASH bonus, jinx, safety quips, Last Lash. Custom prompts.
-- **Codenames**: team pick, spymaster key on phone, spoken clue + number on TV (typed when phones only), pointing, guess limits, assassins, timer, word packs + custom words, 4x4.
-- **Chameleon**: 29 topic cards, secret card flip, spoken/typed clues, vote + revote, Chameleon guess, points (escape 2, caught+right 1, caught+wrong 1 each to others).
-- **Wavelength** (`wavelength`): psychic sees target on a spectrum, gives clue, guessers slide a needle; 4/3/2 bands; custom spectrums.
+- **Codenames**: team pick, spymaster key on phone, clue typed or said out loud + number (any mode), pointing, guess limits, assassins, timer, word packs + custom words, 4x4.
+- **Chameleon**: 29 topic cards, secret card flip, typed or spoken clues with a big TV spotlight and "your turn in N" on phones, vote + revote, Chameleon guess, points (escape 2, caught+right 1, caught+wrong 1 each to others).
+- **Wavelength** (`wavelength`): psychic sees the target, types the clue or says it out loud, guessers drag the dial needle; 4/3/2 bands; custom spectrums.
 - **Secret Hitler** (`secret`): 5-10 players, full rules, "Name and words" setting (Secret Hitler, Secret Dictator, Secret Mob Boss, Secret Lizard King) from THEMES in games/secret.js.
-- **Colonists** (Catan): full base rules, 6 maps incl. 5-6 player board, rule settings.
+- **Catan** (`colonists`, CSS prefix `co-`): full base rules, 6 maps incl. 5-6 player board, rule settings, trades with counter offers. Shown as "Catan" (renamed from Colonists, Dec 2026).
 
 ## Shell features
 - Emoji + color picked on the join screen (`pg:look`), changeable by tapping your avatar in the phone lobby (`room:profile`). `PG.avatar` shows emoji for any player id/name.
-- Sound (TV only, `public/js/sound.js`): generated SFX (join, start, phase change, win) and a lobby music loop; mute button top-left. Real tracks dropped in `public/audio/music/` replace the built-in loop (`/api/music`).
+- Sound: see "Sound" above (real music per game and phase, sound effects, volume sheet on the TV).
 - Session wins (★) in the lobby; Play again / Restart = rematch.
 
 ## Roadmap (from Kris + Milo brief, Dec 2026)
 - Maybe later: Fibbage-style bluff game (reuse Quiplash), Just One, Two Truths and a Lie. Big maybe: Monopoly.
 - Cut: Trivia, Draw & Guess, Blank Slate, Heads Up, Telestrations, Mafia, any drawing games.
-- Naming: use real game names (friends-only project). Only Colonists is renamed.
+- Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
-- Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, or `npm run test:all`.
+- Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.

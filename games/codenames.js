@@ -14,43 +14,35 @@ const meta = {
   howTo: [
     'Split into Red and Blue. Each team has one Spymaster.',
     'Spymasters see which words belong to which team.',
-    'Give a one-word clue and a number. Your team taps the words.',
+    'Say or type a one-word clue, then tap a number. Your team taps the words.',
     'Find all your agents first. Hit the assassin and you lose.'
   ]
 };
 
+// Clues: the spymaster can always type the word OR say it out loud and tap "I said it out loud". No setting.
 const settings = [
-  { key: 'pack', label: 'Word pack', type: 'select', default: 'classic', options: [
+  { key: 'pack', label: 'Word pack', short: 'Words', tv: true, type: 'select', default: 'classic', options: [
     { value: 'classic', label: 'Classic' }, { value: 'easy', label: 'Easy (family)' },
     { value: 'pop', label: 'Pop culture + Classic' }, { value: 'custom', label: 'Only my words' }
   ] },
-  { key: 'customWords', label: 'Your words', type: 'words', default: '', maxLength: 4000,
+  { key: 'customWords', label: 'Your words', short: 'My words', type: 'words', default: '', maxLength: 4000,
     help: 'Comma or new line between words. Mixed into the pack, or used alone with "Only my words".' },
-  { key: 'clueEntry', label: 'Clues', type: 'select', default: 'auto', options: [
-    { value: 'auto', label: 'Auto: said out loud on TV, typed when phones only' },
-    { value: 'spoken', label: 'Always said out loud (tap the number)' }, { value: 'typed', label: 'Always typed on the phone' }
-  ] },
   { key: 'size', label: 'Board', type: 'select', default: 25, options: [
     { value: 25, label: '5 x 5 (standard)' }, { value: 16, label: '4 x 4 (quick)' }
   ] },
   { key: 'assassins', label: 'Assassins', type: 'select', default: 1, options: [
     { value: 0, label: 'None' }, { value: 1, label: '1 (standard)' }, { value: 2, label: '2' }, { value: 3, label: '3' }
   ] },
-  { key: 'guessLimit', label: 'Guesses per clue', type: 'select', default: 'plus1', options: [
+  { key: 'guessLimit', label: 'Guesses per clue', short: 'Guesses', type: 'select', default: 'plus1', options: [
     { value: 'plus1', label: 'Number + 1 (standard)' }, { value: 'exact', label: 'Exactly the number' }, { value: 'unlimited', label: 'Unlimited' }
   ] },
-  { key: 'timer', label: 'Turn timer', type: 'select', default: 0, options: [
+  { key: 'timer', label: 'Turn timer', short: 'Timer', type: 'select', default: 0, options: [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' },
     { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
   ] }
 ];
 
 const TEAMS = ['red', 'blue'];
-// In the same room (TV mode) the spymaster says the clue out loud and only taps the number.
-function spokenClues(ctx) {
-  const e = ctx.settings.clueEntry || 'auto';
-  return e === 'spoken' || (e === 'auto' && ctx.mode === 'tv');
-}
 const other = (t) => (t === 'red' ? 'blue' : 'red');
 const TEAM_NAME = { red: 'Red', blue: 'Blue' };
 
@@ -91,7 +83,8 @@ function setup(ctx) {
     marks: {},                // pid -> card index they are pointing at
     history: [],              // { team, word, number, guesses: [{ word, color }] }
     winner: null, winReason: '',
-    timerEnds: null, log: []
+    timerEnds: null, log: [],
+    teamsSince: Date.now()    // test bots wait a moment before the host bot starts
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; });
   randomizeTeams(state, ctx.players.map((p) => p.id));
@@ -186,13 +179,14 @@ const actions = {
   },
 
   // ---- spymaster ----
-  clue(state, actor, { word, number }, ctx) {
+  // Two ways, any mode: { word, number } typed on the phone, or { spoken: true, number } after saying it out loud.
+  // No word at all also counts as spoken.
+  clue(state, actor, { word, number, spoken }, ctx) {
     const seat = state.seats[actor.id];
     if (state.phase !== 'clue' || !seat || seat.team !== state.turn || seat.role !== 'spymaster') return;
-    const spoken = spokenClues(ctx);
-    const w = spoken ? null : String(word || '').trim().toUpperCase().replace(/\s+/g, ' ');
-    if (!spoken) {
-      if (!w) ctx.fail('Type a clue.');
+    const said = spoken === true || spoken === 1 || spoken === '1' || spoken === 'true';
+    const w = said ? '' : String(word || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (w) {
       if (!/^[A-Z][A-Z'-]*$/.test(w)) ctx.fail('One word only. Letters, hyphens and apostrophes.');
       if (w.length > 20) ctx.fail('That clue is too long.');
       if (state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w)))) ctx.fail('Your clue can not be a word on the board.');
@@ -200,11 +194,11 @@ const actions = {
     const unlimited = number === 'inf' || number === '∞' || number === 0 || number === '0';
     const n = unlimited ? 0 : Math.max(1, Math.min(9, parseInt(number, 10) || 1));
     const limit = ctx.settings.guessLimit;
-    state.clue = { word: w, number: unlimited ? '∞' : n, team: state.turn, by: actor.id };
+    state.clue = { word: w || null, spoken: !w, number: unlimited ? '∞' : n, team: state.turn, by: actor.id };
     state.guessesLeft = unlimited || limit === 'unlimited' ? null : (limit === 'exact' ? n : n + 1);
     state.guessesMade = 0;
     state.phase = 'guess';
-    state.history.push({ team: state.turn, word: w, number: state.clue.number, guesses: [] });
+    state.history.push({ team: state.turn, word: w || null, number: state.clue.number, guesses: [] });
     startTimer(state, ctx);
   },
 
@@ -286,6 +280,57 @@ function playerLeft(state, pid, ctx) {
   }
 }
 
+// ---------------------------------------------------------------- test bots
+// One move per call (Test page). Bots read the whole state: they fill teams, give clues (typed or spoken),
+// point then reveal (a bit better than random, rarely the assassin) and end turns.
+const BOT_CLUES = ['ANIMAL', 'METAL', 'OCEAN', 'MUSIC', 'TRAVEL', 'NATURE', 'SPORT', 'HISTORY', 'FOOD', 'MAGIC',
+  'CITY', 'WEATHER', 'MOVIE', 'SCIENCE', 'POWER', 'KITCHEN', 'ROYAL', 'TOOLS', 'FAMILY', 'GARDEN', 'MONEY', 'PARTY'];
+const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
+
+function bot(state, pid, ctx) {
+  const seat = state.seats[pid];
+  if (state.phase === 'teams') {
+    if (!seat) return { type: 'setTeam', team: members(state, 'red').length <= members(state, 'blue').length ? 'red' : 'blue' };
+    if (!members(state, seat.team, 'spymaster').length) return { type: 'setRole', role: 'spymaster' };
+    if (seat.role === 'operative' && members(state, seat.team).length > members(state, other(seat.team)).length + 1) {
+      return { type: 'setTeam', team: other(seat.team) };
+    }
+    const ready = teamReady(state, 'red') && teamReady(state, 'blue');
+    // The host bot starts after a short pause, so people on the Test page can still pick a team.
+    if (ready && ctx.actor && ctx.actor.isController && Date.now() - (state.teamsSince || 0) > 2500) return { type: 'begin' };
+    return null;
+  }
+  if (!seat || seat.team !== state.turn) return null;
+
+  if (state.phase === 'clue') {
+    if (seat.role !== 'spymaster') return null;
+    const number = Math.max(1, Math.min(remaining(state, state.turn), 1 + Math.floor(Math.random() * 3)));
+    if (Math.random() < 0.1) return { type: 'clue', spoken: true, number };
+    const ok = BOT_CLUES.filter((w) => !state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w))));
+    return ok.length ? { type: 'clue', word: anyOf(ok), number } : { type: 'clue', spoken: true, number };
+  }
+
+  if (state.phase === 'guess' && canGuess(state, pid)) {
+    const mine = state.marks[pid];
+    if (mine !== undefined && state.board[mine] && !state.board[mine].revealed) return { type: 'reveal', index: mine };
+    if (state.guessesMade >= 1) {
+      const target = typeof state.clue.number === 'number' ? state.clue.number : 3;
+      if ((state.guessesMade >= target && Math.random() < 0.75) || Math.random() < 0.08) return { type: 'pass' };
+    }
+    // Sometimes back up a teammate's pointer (shows two avatars on one card on the TV).
+    const team = Object.keys(state.marks).filter((id) => id !== pid && state.seats[id] && state.seats[id].team === state.turn);
+    if (team.length && Math.random() < 0.5) return { type: 'mark', index: state.marks[team[0]] };
+    const open = state.board.map((c, i) => ({ c, i })).filter((x) => !x.c.revealed);
+    const own = open.filter((x) => x.c.color === state.turn);
+    const safe = open.filter((x) => x.c.color !== 'assassin');
+    let pick;
+    if (own.length && Math.random() < 0.4) pick = anyOf(own);
+    else pick = anyOf(safe.length && Math.random() < 0.85 ? safe : open);
+    return pick ? { type: 'mark', index: pick.i } : null;
+  }
+  return null;
+}
+
 function view(state, viewer, ctx) {
   const seat = state.seats[viewer.id] || null;
   const isSpy = !!seat && seat.role === 'spymaster' && state.phase !== 'teams';
@@ -318,7 +363,6 @@ function view(state, viewer, ctx) {
     winner: state.winner,
     winReason: state.winReason,
     timerEnds: state.timerEnds,
-    spokenClues: spokenClues(ctx),
     now: Date.now(),
     log: state.log.slice(-4),
     me: seat ? {
@@ -330,4 +374,4 @@ function view(state, viewer, ctx) {
   };
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

@@ -1,5 +1,5 @@
-// Colonists screens. TV = the island, player panels, dice and the story so far.
-// Phone = your hand, your moves, and the board whenever you need to tap a spot.
+// Catan screens (internal id 'colonists'). TV = the island, player panels, dice, trades and the story so far.
+// Phone = your hand, your moves, trades and counter offers, and the board whenever you need to tap a spot.
 (function () {
   const esc = PG.esc;
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
@@ -70,8 +70,14 @@
       grad('wood', '#4caf50', '#2a6e2e') + grad('brick', '#e07a4c', '#b24a25') + grad('sheep', '#b5e06b', '#7fb33f') +
       grad('wheat', '#ffd95a', '#e0a722') + grad('ore', '#a9b2c0', '#717b8b') + grad('desert', '#f4ddae', '#dcbb7c') +
       grad('water', '#4fa6dc', '#2a78b8') +
+      // Themed look: warm, earthy tiles like the printed board
+      grad('t-wood', '#55803a', '#2e5020') + grad('t-brick', '#c4703f', '#8c4221') + grad('t-sheep', '#afc468', '#7d9842') +
+      grad('t-wheat', '#ebc760', '#c4932c') + grad('t-ore', '#9d9c96', '#696b6c') + grad('t-desert', '#e4cf98', '#c6a76b') +
+      grad('t-water', '#2c709f', '#164a72') +
       '<radialGradient id="co-g-robber" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#6b6b78"/><stop offset="1" stop-color="#1c1c22"/></radialGradient>' +
       '<filter id="co-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>' +
+      // Dark outline around harbor icons so light ones (sheep wool, ore snow) read on the badge.
+      '<filter id="co-outline" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.7" result="d"/><feFlood flood-color="#2b2216" flood-opacity=".85"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '<symbol id="co-s-tree" viewBox="0 0 100 100"><rect x="44" y="72" width="12" height="20" rx="2" fill="#5b3a1e"/><polygon points="50,6 82,50 18,50" fill="#1b5e20"/><polygon points="50,26 90,78 10,78" fill="#21682a"/><polygon points="50,6 64,28 50,24" fill="#5aa65e" opacity=".55"/></symbol>' +
       '<symbol id="co-s-mount" viewBox="0 0 100 100"><polygon points="2,92 38,20 58,54 70,36 98,92" fill="#596271"/><polygon points="38,20 50,44 42,40 34,48 28,42" fill="#f4f6f9"/><polygon points="70,36 79,54 71,50 64,56" fill="#e6eaef"/><polygon points="38,20 2,92 22,92" fill="#000" opacity=".12"/></symbol>' +
       '<symbol id="co-s-sheep" viewBox="0 0 100 100"><rect x="34" y="66" width="7" height="18" rx="3" fill="#333"/><rect x="58" y="66" width="7" height="18" rx="3" fill="#333"/>' +
@@ -114,9 +120,9 @@
         '<line x1="' + n(q.x) + '" y1="' + n(q.y) + '" x2="' + n(x2) + '" y2="' + n(y2) + '" stroke="#a87b4f" stroke-width="7" stroke-linecap="round"/>';
     };
     const generic = port.type === 'generic';
-        let inner;
+    let inner;
     if (generic) inner = '<text x="' + n(port.x) + '" y="' + n(port.y + 0.03) + '" text-anchor="middle" class="co-port-t big">3:1</text><text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t small">ANY</text>';
-    else inner = '<use href="#co-s-' + SYM[port.type] + '" x="' + n(port.x - 0.13) + '" y="' + n(port.y - 0.23) + '" width="' + n(0.26) + '" height="' + n(0.26) + '"/>' +
+    else inner = '<use href="#co-s-' + SYM[port.type] + '" x="' + n(port.x - 0.14) + '" y="' + n(port.y - 0.25) + '" width="' + n(0.28) + '" height="' + n(0.28) + '" filter="url(#co-outline)"/>' +
       '<text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t">2:1</text>';
     return '<g class="co-port">' + dock(a) + dock(b) +
       '<circle class="co-port-badge ' + (generic ? 'generic' : 'r-' + port.type) + '" cx="' + n(port.x) + '" cy="' + n(port.y) + '" r="' + n(0.3) + '" filter="url(#co-shadow)"/>' +
@@ -272,18 +278,48 @@
       return '<div class="co-log-row k-' + e.kind + '"' + (p ? ' style="--pc:' + p.color + '"' : '') + '><span class="co-log-ic">' + (LOG_ICON[e.kind] || '•') + '</span><span>' + esc(e.text) + '</span></div>';
     }).join('');
   }
+  const enough = (hand, cost) => !!hand && Object.keys(cost || {}).every((r) => (hand[r] || 0) >= cost[r]);
+  // The open offer and every answer as compact rows. Columns are always from the offerer's side
+  // (what they give, what they get), so a counter lines up under the offer it changes.
+  //   o.tv: chips only, names go in the status text.  o.act: the offerer's phone (Trade / Accept buttons).
+  function tradeTable(v, o) {
+    o = o || {};
+    const tr = v.trade;
+    const me = v.me;
+    const mine = !!(me && me.id === tr.from);
+    const from = P(v, tr.from);
+    const others = v.players.filter((p) => p.id !== tr.from && !p.left);
+    const who = (p, label) => '<span class="co-tt-who">' + chip(p, 'sm') + (o.tv ? '' : '<span>' + esc(label || p.name) + '</span>') + '</span>';
+    const cols = (give, want) => '<span class="co-tt-c">' + cardsText(give) + '</span><span class="co-tt-x">⇄</span><span class="co-tt-c">' + cardsText(want) + '</span>';
+    const pad = o.act ? '<span></span>' : '';
+    let h = '<div class="co-tt' + (o.act ? ' act' : '') + (o.tv ? ' tv' : '') + '">' +
+      '<div class="co-tt-row head"><span></span><small>' + (mine ? 'You give' : 'Gives') + '</small><span></span><small>' + (mine ? 'You get' : 'Gets') + '</small>' + pad + '</div>' +
+      '<div class="co-tt-row offer">' + who(from, mine ? 'Offer' : from.name) + cols(tr.give, tr.want) + pad + '</div>';
+    others.forEach((p) => {
+      const r = tr.responses[p.id];
+      const c = r === 'counter' && tr.counters ? tr.counters[p.id] : null;
+      if (c) {
+        h += '<div class="co-tt-row counter" title="Counter offer">' + who(p) + cols(c.give, c.want) +
+          (o.act ? '<button class="btn btn-primary btn-sm" data-act="acceptCounter" data-with="' + p.id + '" data-id="' + tr.id + '"' + (enough(me.hand, c.give) ? '' : ' disabled') + '>Accept</button>' : '') + '</div>';
+        return;
+      }
+      const nm = o.tv ? '<b>' + esc(p.name) + '</b> ' : '';
+      const txt = r === 'accept' ? '✓ ' + nm + (o.tv ? 'accepts' : 'Accepts') : r === 'decline' ? '✗ ' + nm + (o.tv ? 'says no' : 'No thanks') : '… ' + nm + (o.tv ? 'is thinking' : 'Thinking');
+      h += '<div class="co-tt-row ' + (r || 'wait') + '">' + who(p) + '<span class="co-tt-st">' + txt + '</span>' +
+        (o.act ? (r === 'accept' ? '<button class="btn btn-green btn-sm" data-act="confirmTrade" data-with="' + p.id + '"' + (enough(me.hand, tr.give) ? '' : ' disabled') + '>Trade</button>' : '<span></span>') : '') + '</div>';
+    });
+    return h + '</div>';
+  }
+  // TV panel (and the watcher's phone): the open offer, every answer and every counter.
   function tradeHtml(v, opts) {
     const tr = v.trade;
     if (!tr) return '';
+    opts = opts || {};
     const from = P(v, tr.from);
-    const others = v.players.filter((p) => p.id !== tr.from && !p.left);
-    return '<div class="co-trade ' + (opts && opts.cls || '') + '" style="--pc:' + from.color + '"><div class="co-trade-head">' + chip(from) + '<span><b>' + esc(from.name) + '</b> wants to trade</span></div>' +
-      '<div class="co-trade-body"><div class="co-trade-side"><small>Gives</small><div>' + cardsText(tr.give) + '</div></div><div class="co-trade-arrow">⇄</div>' +
-      '<div class="co-trade-side"><small>Wants</small><div>' + cardsText(tr.want) + '</div></div></div>' +
-      '<div class="co-trade-resp">' + others.map((p) => {
-        const r = tr.responses[p.id];
-        return '<span class="co-resp ' + (r || 'wait') + '">' + chip(p, 'sm') + (r === 'accept' ? '✓' : r === 'decline' ? '✗' : '…') + '</span>';
-      }).join('') + '</div></div>';
+    const nc = Object.keys(tr.counters || {}).length;
+    return '<div class="co-trade ' + (opts.cls || '') + '" style="--pc:' + from.color + '"><div class="co-trade-head"><span><b>' + esc(from.name) + '</b> wants to trade</span>' +
+      (nc ? '<span class="co-trade-tag">' + nc + ' counter' + (nc === 1 ? '' : 's') + '</span>' : '') + '</div>' +
+      tradeTable(v, { tv: opts.cls === 'tv' }) + '</div>';
   }
   function badgeRow(p) {
     return (p.longest ? '<span class="co-badge road">🛣️ Longest Road</span>' : '') + (p.army ? '<span class="co-badge army">⚔️ Largest Army</span>' : '');
@@ -345,24 +381,65 @@
       (w ? '<div class="co-over-title">' + chip(w, 'xl') + '<span>' + esc(w.name) + ' wins!</span></div>' : '') +
       '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + buttons + '</div></div>';
   }
+  // ---------------------------------------------------------------- TV sounds
+  // The server keeps a short public list of sound cues (view.fx = { g: game key, list: [{ id, sfx }] }).
+  // Play the cues that are new since the previous view: at most 2, the most important ones, in the order they happened.
+  const SFX_RANK = ['ding', 'upgrade', 'steal', 'trade', 'robber', 'card', 'build', 'dice'];
+  let sfxView = null;
+  function tvSounds(v, api) {
+    if (v === sfxView) return; // the same view drawn again (a room update): already handled
+    sfxView = v;
+    const prev = api.prev;
+    if (!api.sfx || !prev || !prev.fx || !v.fx || prev.fx.g !== v.fx.g) return; // first render or a new game
+    if (v.phase === 'over') return; // the shell plays the win
+    const seen = prev.fx.list.reduce((m, e) => Math.max(m, e.id), 0);
+    const names = [];
+    v.fx.list.forEach((e) => { if (e.id > seen && SFX_RANK.includes(e.sfx) && !names.includes(e.sfx)) names.push(e.sfx); });
+    const top = names.slice().sort((a, b) => SFX_RANK.indexOf(a) - SFX_RANK.indexOf(b)).slice(0, 2);
+    names.filter((nm) => top.includes(nm)).forEach((nm, i) => {
+      if (i) setTimeout(() => api.sfx(nm), 420); else api.sfx(nm);
+    });
+  }
+
   function tv(el, v, api) {
+    tvSounds(v, api);
     const fresh = freshSet(v);
     const many = v.players.length > 4;
-    const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + '">' +
+    // 3D board (TV only, Settings toggle): one persistent WebGL canvas from colonists3d.js, re-attached after each render.
+    const is3d = document.body.classList.contains('board-3d') && !!window.CO3D;
+    const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
       '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</aside>' +
-      '<main class="co-tv-board">' + boardSvg(v, { fresh }) +
+      '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly robber</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
         '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
       overHtml(v, api, false) + '</div>';
     api.render(el, html);
+    if (is3d) window.CO3D.render(el.querySelector('#co3d'), v, { themed: document.body.classList.contains('skin-themed') });
   }
 
   // ---------------------------------------------------------------- phone: local UI state
-  const ui = { tab: null, mode: null, board: false, bank: { give: null, get: null }, offer: { give: {}, want: {} }, discard: {}, pick: null, picked: [] };
+  const ui = {
+    tab: null, mode: null, board: false, bank: { give: null, get: null }, offer: { give: {}, want: {} }, discard: {}, pick: null, picked: [],
+    counter: { open: false, id: null, give: {}, want: {} } // my counter draft, from my side (give = what I give)
+  };
   let last = null;
   function rerender() { if (last) phone(last.el, last.v, last.api); }
   function resetOffer() { ui.offer = { give: {}, want: {} }; }
+  // Open the counter builder, prefilled from my last counter, or else from the offer (seen from my side).
+  function openCounter(v) {
+    const tr = v.trade, me = v.me;
+    if (!tr || !me || tr.from === me.id) return;
+    const prev = tr.responses[me.id] === 'counter' && tr.counters ? tr.counters[me.id] : null;
+    const give = {}, want = {};
+    RES.forEach((r) => {
+      const g = prev ? prev.want[r] : tr.want[r];
+      const w = prev ? prev.give[r] : tr.give[r];
+      if (g) give[r] = Math.min(g, me.hand[r]);
+      if (w) want[r] = w;
+    });
+    ui.counter = { open: true, id: tr.id, give, want };
+  }
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.co-tgt')) { ui.mode = null; return; }
@@ -379,18 +456,25 @@
       case 'bget': ui.bank.get = ui.bank.get === d.res ? null : d.res; break;
       case 'bgo': if (ui.bank.give && ui.bank.get) api.action('bank', { give: ui.bank.give, get: ui.bank.get }); break;
       case 'step': {
-        const bag = d.side === 'discard' ? ui.discard : ui.offer[d.side];
+        const draft = d.bag === 'counter' ? ui.counter : ui.offer;
+        const bag = d.side === 'discard' ? ui.discard : draft[d.side];
         const cur = bag[d.res] || 0;
         let next = cur + Number(d.d);
         if (d.side !== 'want') next = Math.min(next, me ? me.hand[d.res] : 0);
         if (d.side === 'discard') { const tot = RES.reduce((a, r) => a + (ui.discard[r] || 0), 0); if (Number(d.d) > 0 && tot >= me.owes) next = cur; }
         next = Math.max(0, Math.min(next, 19));
         bag[d.res] = next;
-        if (d.side === 'give' && next > 0) ui.offer.want[d.res] = 0;
-        if (d.side === 'want' && next > 0) ui.offer.give[d.res] = 0;
+        if (d.side === 'give' && next > 0) draft.want[d.res] = 0;
+        if (d.side === 'want' && next > 0) draft.give[d.res] = 0;
         break;
       }
       case 'offer': api.action('offer', { give: ui.offer.give, want: ui.offer.want }); break;
+      case 'ctrOpen': openCounter(v); break;
+      case 'ctrClose': ui.counter.open = false; break;
+      case 'ctrSend':
+        api.action('counter', { id: ui.counter.id, give: ui.counter.give, want: ui.counter.want });
+        ui.counter.open = false;
+        break;
       case 'clearOffer': resetOffer(); break;
       case 'discard': api.action('discard', { cards: ui.discard }); break;
       case 'pick': ui.pick = d.card; ui.picked = []; break;
@@ -421,8 +505,12 @@
     if (ui.pick && !(me && me.dev.some((c) => c.type === ui.pick && c.canPlay))) { ui.pick = null; ui.picked = []; }
     if (me) RES.forEach((r) => { if ((ui.offer.give[r] || 0) > me.hand[r]) ui.offer.give[r] = me.hand[r]; });
     if (ui.bank.give && me && me.hand[ui.bank.give] < me.rates[ui.bank.give]) ui.bank.give = null;
-    // A fresh offer of mine: clear the draft.
-    if (v.trade && me && v.trade.from === me.id && ui.sentTrade !== v.trade.id) { ui.sentTrade = v.trade.id; resetOffer(); }
+    // A fresh offer of mine: clear the draft and fold the Trade tab (the offer card shows up top).
+    if (v.trade && me && v.trade.from === me.id && ui.sentTrade !== v.trade.id) { ui.sentTrade = v.trade.id; resetOffer(); ui.tab = null; }
+    // The counter builder only answers the offer it was opened for.
+    const tr = v.trade;
+    if (ui.counter.open && (!tr || !me || me.left || tr.id !== ui.counter.id || tr.from === me.id)) ui.counter.open = false;
+    if (ui.counter.open) RES.forEach((r) => { if ((ui.counter.give[r] || 0) > me.hand[r]) ui.counter.give[r] = me.hand[r]; });
   }
 
   // ---------------------------------------------------------------- phone: pieces
@@ -563,18 +651,7 @@
     const t = v.turn;
     const main = me.myTurn && t && t.step === 'main';
     let h = '';
-    // my open offer
-    if (v.trade && v.trade.from === me.id) {
-      const tr = v.trade;
-      const others = v.players.filter((p) => p.id !== me.id && !p.left);
-      h += '<div class="co-panel"><div class="co-panel-title">Your offer</div><div class="co-trade-body"><div class="co-trade-side"><small>You give</small><div>' + cardsText(tr.give) + '</div></div><div class="co-trade-arrow">⇄</div><div class="co-trade-side"><small>You get</small><div>' + cardsText(tr.want) + '</div></div></div>' +
-        '<div class="co-offer-list">' + others.map((p) => {
-          const r = tr.responses[p.id];
-          return '<div class="co-offer-row" style="--pc:' + p.color + '">' + chip(p) + '<span class="grow">' + esc(p.name) + '</span>' +
-            (r === 'accept' ? '<button class="btn btn-green btn-sm" data-act="confirmTrade" data-with="' + p.id + '">Trade</button>' : '<span class="co-resp-txt ' + (r || '') + '">' + (r === 'decline' ? 'No thanks' : 'Thinking…') + '</span>') + '</div>';
-        }).join('') + '</div><button class="btn btn-ghost btn-block btn-sm" data-act="cancelOffer">Cancel offer</button></div>';
-    }
-    if (!main) return h + '<p class="co-note">Trading opens on your turn, after you roll.</p>' + phRates(v);
+    if (!main) return '<p class="co-note">Trading opens on your turn, after you roll. You can answer or counter offers any time.</p>' + phRates(v);
     // bank
     const g = ui.bank.give, gt = ui.bank.get;
     h += '<div class="co-panel"><div class="co-panel-title">Trade with the bank</div><div class="co-sub">You give</div><div class="co-chips">' +
@@ -585,11 +662,22 @@
     // players
     const give = ui.offer.give, want = ui.offer.want;
     const sum = (o) => RES.reduce((a, r) => a + (o[r] || 0), 0);
-    h += '<div class="co-panel"><div class="co-panel-title">Offer to players</div>' +
-      '<div class="co-offer-grid"><div><div class="co-sub">You give</div>' + RES.map((r) => stepper('give', r, give[r] || 0, (give[r] || 0) >= me.hand[r], me.hand[r])).join('') + '</div>' +
-      '<div><div class="co-sub">You want</div>' + RES.map((r) => stepper('want', r, want[r] || 0, false)).join('') + '</div></div>' +
+    h += '<div class="co-panel"><div class="co-panel-title">Offer to players</div>' + tradeBuilder(me, ui.offer, 'offer') +
       '<div class="row"><button class="btn btn-ghost btn-sm" data-co="clearOffer">Clear</button><button class="btn btn-primary grow" data-co="offer"' + (sum(give) && sum(want) ? '' : ' disabled') + '>' + (v.trade && v.trade.from === me.id ? 'Replace offer' : 'Send offer') + '</button></div></div>';
     return h;
+  }
+  // The trade builder (offers and counters): one compact row per resource, what you give and what you get.
+  // The small number on the icon is how many you hold.
+  function tradeBuilder(me, draft, bagName) {
+    const step = (side, r, val, maxed) => '<span class="co-tb-step' + (val ? ' on' : '') + '">' +
+      '<button data-co="step" data-bag="' + bagName + '" data-side="' + side + '" data-res="' + r + '" data-d="-1"' + (val ? '' : ' disabled') + '>−</button><b>' + val + '</b>' +
+      '<button data-co="step" data-bag="' + bagName + '" data-side="' + side + '" data-res="' + r + '" data-d="1"' + (maxed ? ' disabled' : '') + '>+</button></span>';
+    return '<div class="co-tb"><div class="co-tb-row head"><span></span><small>You give</small><small>You get</small></div>' +
+      RES.map((r) => {
+        const g = draft.give[r] || 0, w = draft.want[r] || 0;
+        return '<div class="co-tb-row r-' + r + '"><span class="co-tb-ic">' + ICON[r] + '<small>' + me.hand[r] + '</small></span>' +
+          step('give', r, g, g >= me.hand[r]) + step('want', r, w, w >= 19) + '</div>';
+      }).join('') + '</div>';
   }
   function phRates(v) {
     const me = v.me;
@@ -621,19 +709,67 @@
       return '<div class="co-dev d-' + k + '"><span class="co-dev-ic">' + DEV[k].icon + '</span><span class="co-dev-txt"><b>' + DEV[k].name + (g.n > 1 ? ' ×' + g.n : '') + '</b><small>' + DEV[k].text + '</small></span>' + btn + '</div>';
     }).join('') + '</div>' + (played ? '<p class="co-note">One development card per turn.</p>' : '');
   }
-  function phIncoming(v) {
+  // Someone else's offer: Accept, No thanks or Counter. In phones-only mode it also lists the other answers.
+  function phIncoming(v, phonesMode) {
     const me = v.me;
     const tr = v.trade;
     if (!tr || !me || tr.from === me.id || me.left) return '';
     const from = P(v, tr.from);
-    const can = RES.every((r) => (tr.want[r] || 0) <= me.hand[r]);
+    const can = enough(me.hand, tr.want);
     const mine = tr.responses[me.id];
-    return '<div class="co-incoming" style="--pc:' + from.color + '"><div class="co-trade-head">' + chip(from) + '<span><b>' + esc(from.name) + '</b> offers a trade</span></div>' +
+    const myC = mine === 'counter' && tr.counters ? tr.counters[me.id] : null; // offerer's side: give = I get, want = I give
+    const ans = (answer, label, cls, off) => '<button class="btn ' + cls + ' grow" data-act="respond" data-answer="' + answer + '" data-id="' + tr.id + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
+    const ctr = (label) => '<button class="btn btn-primary grow" data-co="ctrOpen">↩ ' + label + '</button>';
+    let state = '', row;
+    if (mine === 'accept') {
+      state = '<div class="co-incoming-state ok">✓ You accepted. Waiting for ' + esc(from.name) + '.</div>';
+      row = ans('decline', 'Take back', 'btn-ghost') + ctr('Counter');
+    } else if (myC) {
+      state = '<div class="co-incoming-state ctr">↩ Your counter: you give ' + cardsText(myC.want) + ' for ' + cardsText(myC.give) + '</div>';
+      row = ans('decline', 'No thanks', 'btn-ghost') + ctr('Change') + ans('accept', 'Accept', 'btn-green', !can);
+    } else {
+      if (mine === 'decline') state = '<div class="co-incoming-state">You said no thanks.</div>';
+      row = (mine === 'decline' ? '' : ans('decline', 'No thanks', 'btn-ghost')) + ctr('Counter') + ans('accept', 'Accept', 'btn-green', !can);
+    }
+    // Phones only: nobody sees a TV, so show how everyone else answered (counters are public).
+    let others = '';
+    if (phonesMode) {
+      others = v.players.filter((p) => p.id !== tr.from && p.id !== me.id && !p.left).map((p) => {
+        const r = tr.responses[p.id];
+        const c = r === 'counter' && tr.counters ? tr.counters[p.id] : null;
+        const txt = c ? '↩ gives ' + cardsText(c.want) + ' for ' + cardsText(c.give) : r === 'accept' ? '✓ Accepts' : r === 'decline' ? '✗ No thanks' : '… Thinking';
+        return '<div class="co-oth ' + (c ? 'counter' : r || 'wait') + '">' + chip(p, 'sm') + '<b>' + esc(p.name) + '</b><span>' + txt + '</span></div>';
+      }).join('');
+      if (others) others = '<div class="co-oths">' + others + '</div>';
+    }
+    return '<div class="co-incoming" style="--pc:' + from.color + '"><div class="co-trade-head">' + chip(from, 'sm') + '<span><b>' + esc(from.name) + '</b> offers a trade</span></div>' +
       '<div class="co-trade-body"><div class="co-trade-side"><small>You get</small><div>' + cardsText(tr.give) + '</div></div><div class="co-trade-arrow">⇄</div><div class="co-trade-side"><small>You give</small><div>' + cardsText(tr.want) + '</div></div></div>' +
-      (mine === 'accept' ? '<div class="co-incoming-state ok">✓ You accepted. Waiting for ' + esc(from.name) + '.</div><button class="btn btn-ghost btn-block btn-sm" data-act="respond" data-answer="decline" data-id="' + tr.id + '">Take it back</button>'
-        : mine === 'decline' ? '<div class="co-incoming-state">You said no thanks.</div><button class="btn btn-ghost btn-block btn-sm" data-act="respond" data-answer="accept" data-id="' + tr.id + '"' + (can ? '' : ' disabled') + '>Accept after all</button>'
-          : '<div class="row"><button class="btn btn-ghost grow" data-act="respond" data-answer="decline" data-id="' + tr.id + '">No thanks</button><button class="btn btn-green grow" data-act="respond" data-answer="accept" data-id="' + tr.id + '"' + (can ? '' : ' disabled') + '>Accept</button></div>' +
-            (can ? '' : '<p class="co-note">You do not have the cards they want.</p>')) + '</div>';
+      state + '<div class="row co-ans">' + row + '</div>' +
+      (can || mine === 'counter' ? '' : '<p class="co-note">You do not have the cards they want. You can still counter.</p>') + others + '</div>';
+  }
+  // My open offer: every answer, Trade with anyone who accepted, Accept a counter, or Cancel.
+  function phOutgoing(v) {
+    const me = v.me;
+    const tr = v.trade;
+    if (!tr || !me || tr.from !== me.id) return '';
+    return '<div class="co-panel co-out" style="--pc:' + me.color + '"><div class="co-panel-title"><span>Your offer</span><button class="btn btn-ghost btn-sm" data-act="cancelOffer">Cancel offer</button></div>' +
+      tradeTable(v, { act: true }) + '</div>';
+  }
+  // Counter builder: full screen on top, prefilled from the offer (from my side).
+  function phCounter(v) {
+    const me = v.me;
+    const tr = v.trade;
+    if (!ui.counter.open || !tr || !me) return '';
+    const from = P(v, tr.from);
+    const c = ui.counter;
+    const sum = (o) => RES.reduce((a, r) => a + (o[r] || 0), 0);
+    const same = RES.every((r) => (c.give[r] || 0) === (tr.want[r] || 0) && (c.want[r] || 0) === (tr.give[r] || 0));
+    const ok = sum(c.give) > 0 && sum(c.want) > 0;
+    return '<div class="co-overlay co-cover"><div class="co-ov-head" style="--pc:' + from.color + '"><div class="co-ov-txt"><b>Counter ' + esc(from.name) + '</b>' +
+      '<small>Their offer: you get ' + cardsText(tr.give) + ' for ' + cardsText(tr.want) + '</small></div><button class="btn btn-ghost btn-sm" data-co="ctrClose">Back</button></div>' +
+      '<div class="co-cbody">' + tradeBuilder(me, c, 'counter') +
+      '<p class="co-note">' + (same ? 'Same as their offer. Sending it counts as Accept.' : 'Change the amounts, then send. ' + esc(from.name) + ' can take it or leave it.') + '</p></div>' +
+      '<div class="co-ov-foot"><button class="btn btn-primary btn-big btn-block" data-co="ctrSend"' + (ok ? '' : ' disabled') + '>' + (same ? 'Accept their offer' : 'Send counter') + '</button></div></div>';
   }
   function phPlayers(v) {
     return '<div class="co-mini-players">' + v.players.map((p) => {
@@ -660,7 +796,7 @@
       return;
     }
     const targets = needsBoard(v);
-    if (v.trade && v.trade.from === me.id) ui.tab = 'trade';
+    const tradeCard = phOutgoing(v) + phIncoming(v, phonesMode);
     const tabs = [['trade', '🤝 Trade'], ['cards', '📜 Cards' + (me.dev.length ? ' ' + me.dev.length : '')]];
     if (!v.devOn) tabs.pop();
     const tabBar = '<div class="seg co-tabs">' + tabs.map(([k, label]) => '<button class="' + (ui.tab === k ? 'on' : '') + '" data-co="tab" data-tab="' + k + '">' + label + '</button>').join('') +
@@ -673,19 +809,21 @@
     let html;
     if (phonesMode) {
       // Board on top, the story in the middle, hand + actions docked at the bottom.
-      html = '<div class="co-ph pm" style="--me:' + me.color + '">' + phBanner(v) + phBoardInline(v, fresh, targets) +
-        phIncoming(v) + (bigPanel ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
+      // An open trade shrinks the board a little so the offer and its answers fit above the dock.
+      html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v) + phBoardInline(v, fresh, targets) +
+        tradeCard + (bigPanel ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
         (v.log.length ? '<div class="co-log ph">' + logHtml(v, 5) + '</div>' : '') + hostSkip +
         '<div class="co-dock">' + phHand(v, true) + (bigPanel ? '' : phMain(v, api)) + phBuild(v) + tabBar + '</div>' +
-        (targets ? phBoardOverlay(v, fresh, targets) : '') + '</div>';
+        (targets ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     } else {
-      // Everything you need fits one screen; extras (trade, cards) open below.
-      html = '<div class="co-ph tvm" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phIncoming(v) +
-        phHand(v) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + tabBar + tabPanel + hostSkip +
-        (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + '</div>';
+      // Everything you need fits one screen; extras (trade, cards) open below. An open trade uses the small hand.
+      html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + tradeCard +
+        phHand(v, !!tradeCard) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + tabBar + tabPanel + hostSkip +
+        (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     }
     api.render(el, html);
   }
 
-  PG.register('colonists', { art, tv, phone });
+  // mood: the shell's music for this game. quietPhases: skip the shell's phase whoosh (Catan changes phase all the time).
+  PG.register('colonists', { art, tv, phone, mood: 'island', quietPhases: true });
 })();

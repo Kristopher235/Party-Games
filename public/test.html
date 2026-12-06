@@ -6,167 +6,195 @@
 <title>Party Games Test Mode</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0c0a17; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; background: #1e1a36; border-bottom: 2px solid #3a345e; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
-  h1 { font-size: 16px; font-weight: 900; color: #ffcf3f; margin-right: 6px; }
+  body { background: #101218; color: #e8eaf2; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px; }
+  header { position: sticky; top: 0; z-index: 5; background: #181b24; border-bottom: 1px solid #2a2f3d; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+  h1 { font-size: 15px; font-weight: 900; color: #ffcf3f; margin-right: 4px; white-space: nowrap; }
+  a.home { color: #8b92a8; font-size: 12px; text-decoration: none; margin-left: auto; }
   .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .sep { width: 1px; height: 26px; background: #3a345e; margin: 0 4px; }
-  button, select { font: inherit; font-weight: 700; font-size: 14px; border: 0; border-radius: 10px; padding: 9px 13px; background: #3a345e; color: #fff; cursor: pointer; }
-  button.primary { background: #7c5cff; }
+  .sep { width: 1px; height: 24px; background: #2a2f3d; margin: 0 2px; }
+  button, select { font: inherit; font-weight: 700; font-size: 13px; border: 0; border-radius: 9px; padding: 8px 12px; background: #2a2f3d; color: #fff; cursor: pointer; }
+  button.primary { background: #5b4cf0; }
   button.on { background: #ffcf3f; color: #12101f; }
   button:disabled { opacity: .4; cursor: default; }
-  label { font-size: 13px; color: #a9a3c7; }
-  #code { font-weight: 900; letter-spacing: 3px; color: #ffcf3f; font-size: 18px; min-width: 70px; }
-  #status { color: #a9a3c7; font-size: 13px; }
-  #tabs { display: none; gap: 6px; padding: 10px 14px 0; flex-wrap: wrap; }
-  #stage { padding: 14px; display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; }
-  .slot { flex: 0 0 auto; }
-  .slot .label { font-size: 12px; font-weight: 800; color: #a9a3c7; margin-bottom: 4px; letter-spacing: 1px; }
-  iframe { width: 390px; height: 760px; border: 2px solid #3a345e; border-radius: 18px; background: #12101f; display: block; }
-  .slot.screen iframe { width: 1000px; height: 620px; border-radius: 10px; }
-  body.one #tabs { display: flex; }
-  body.one .slot { display: none; }
-  body.one .slot.show { display: block; width: 100%; max-width: 480px; margin: 0 auto; }
-  body.one .slot.screen.show { max-width: 1100px; }
-  body.one #stage { justify-content: center; overflow-x: visible; }
-  body.one iframe { width: 100%; height: calc(100vh - 170px); min-height: 520px; }
+  label { font-size: 12px; color: #8b92a8; font-weight: 700; }
+  #code { font-weight: 900; letter-spacing: 3px; color: #ffcf3f; font-size: 16px; }
+  #status { color: #8b92a8; font-size: 12px; }
+  .seg { display: inline-flex; background: #0c0e13; border-radius: 9px; padding: 3px; gap: 2px; }
+  .seg button { padding: 6px 10px; background: transparent; color: #8b92a8; }
+  .seg button.on { background: #2a2f3d; color: #fff; }
+  #players { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pl { display: flex; align-items: center; gap: 6px; background: #0c0e13; border: 1px solid #2a2f3d; border-radius: 999px; padding: 3px 4px 3px 4px; }
+  .pl .em { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+  .pl .nm { font-weight: 800; font-size: 12px; padding-right: 2px; }
+  .pl .nm small { color: #ffcf3f; font-weight: 900; margin-left: 3px; }
+  .pl button { padding: 3px 8px; font-size: 11px; border-radius: 999px; background: #2a2f3d; }
+  .pl button.on { background: #2fd27a; color: #062b16; }
+  .pl.away { opacity: .5; }
+  #stage { padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+  #stage.phones-only { grid-template-columns: 1fr; }
+  .tvcol { min-width: 0; }
+  .phones { display: flex; gap: 12px; overflow-x: auto; max-width: calc(100vw - 28px); padding-bottom: 6px; }
+  #stage:not(.phones-only) .phones { max-width: 830px; flex-wrap: wrap; }
+  .slot { flex: 0 0 auto; position: relative; }
+  .slot .label { font-size: 11px; font-weight: 900; color: #8b92a8; margin-bottom: 4px; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .slot .label button { padding: 2px 8px; font-size: 11px; }
+  iframe { border: 1px solid #2a2f3d; background: #fff; display: block; }
+  .slot.phone iframe { width: 390px; height: 760px; border-radius: 22px; }
+  .slot.tv iframe { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; }
+  .empty { color: #8b92a8; padding: 40px 10px; text-align: center; line-height: 1.6; }
+  .empty b { color: #fff; }
+  @media (max-width: 1300px) { #stage { grid-template-columns: 1fr; } #stage:not(.phones-only) .phones { max-width: none; flex-wrap: nowrap; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>🧪 TEST MODE</h1>
-  <div class="group">
-    <label for="mode">Mode</label>
-    <select id="mode"><option value="tv">TV + phones</option><option value="phones">Phones only</option></select>
-    <label for="game">Game</label>
-    <select id="game"></select>
-    <label for="count">Players</label>
-    <select id="count"></select>
-    <label><input type="checkbox" id="autostart" checked> auto start</label>
-    <button id="start" class="primary">Start room</button>
+  <div class="bar">
+    <h1>🧪 TEST MODE</h1>
+    <div class="group">
+      <label for="game">Game</label><select id="game"></select>
+      <label for="count">Players</label><select id="count"></select>
+      <label for="humans">Your phones</label><select id="humans"><option value="0">0 (all bots)</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+      <label for="mode">Mode</label><select id="mode"><option value="tv">TV + phones</option><option value="phones">Phones only</option></select>
+      <label for="skin">Look</label><select id="skin"><option value="clean">Clean</option><option value="themed">Themed</option><option value="party">Party</option></select>
+      <button id="start" class="primary">Start</button>
+    </div>
+    <a class="home" href="/">Back to the game site</a>
   </div>
-  <div class="sep"></div>
-  <div class="group">
-    <button id="begin" disabled>Start game</button>
-    <button id="lobby" disabled>Back to lobby</button>
-    <button id="add" disabled>+ Player</button>
-  </div>
-  <div class="sep"></div>
-  <div class="group">
-    <button id="viewmode">One at a time</button>
+  <div class="bar" id="live" style="display:none">
     <span id="code">----</span>
-    <span id="status">Pick a game and tap Start room.</span>
+    <div class="sep"></div>
+    <label>Bots</label>
+    <div class="seg" id="speed"><button data-ms="0">Pause</button><button data-ms="1600">Slow</button><button data-ms="700" class="on">Normal</button><button data-ms="200">Fast</button></div>
+    <button id="step">Step</button>
+    <div class="sep"></div>
+    <button id="begin">Start / Restart game</button>
+    <button id="lobby">Back to lobby</button>
+    <button id="addbot">+ Bot</button>
+    <div class="sep"></div>
+    <span id="status"></span>
   </div>
+  <div class="bar" id="players"></div>
 </header>
-<div id="tabs"></div>
-<div id="stage"></div>
+<div id="stage"><div class="empty">Pick a game and press <b>Start</b>.<br>You get the TV, your own phone, and bots for everyone else.<br>Bots play by themselves. Tap 👁 on any bot to see its phone, or 🤖 to take it over.</div></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const stage = $('stage');
-const frames = [];
-let code = null;
-let current = 0;
-let tv = true;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let code = null, ctrlFrame = null, tvMode = true;
+const views = {}; // playerId -> slot element
+for (let n = 1; n <= 12; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 5) o.selected = true; $('count').appendChild(o); }
+fetch('/api/games').then((r) => r.json()).then((d) => d.games.forEach((g) => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name + ' (' + g.min + '-' + g.max + ')'; $('game').appendChild(o); }));
+const saved = JSON.parse(localStorage.getItem('pgTestSetup') || '{}');
+['game', 'count', 'humans', 'mode', 'skin'].forEach((k) => { if (saved[k]) setTimeout(() => { $(k).value = saved[k]; }, k === 'game' ? 300 : 0); });
 
-for (let n = 2; n <= 10; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 4) o.selected = true; $('count').appendChild(o); }
-fetch('/api/games').then((r) => r.json()).then((d) => d.games.forEach((g) => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; $('game').appendChild(o); }));
-if (window.innerWidth < 900) document.body.classList.add('one');
-updateModeButton();
-
-function updateModeButton() { $('viewmode').textContent = document.body.classList.contains('one') ? 'Show all side by side' : 'One at a time'; }
-$('viewmode').onclick = () => { document.body.classList.toggle('one'); updateModeButton(); showSlot(current); };
+const ctrl = () => { try { return ctrlFrame && ctrlFrame.contentWindow; } catch (e) { return null; } };
+const sock = () => { const w = ctrl(); return w && w.__pgSocket; };
+const room = () => { const w = ctrl(); return w && w.__pg && w.__pg.room; };
 function setStatus(t) { $('status').textContent = t; }
-function enable(on) { ['begin', 'lobby', 'add'].forEach((id) => { $(id).disabled = !on; }); }
 
-function addSlot(label, src, isScreen) {
-  const i = frames.length;
-  const slot = document.createElement('div');
-  slot.className = 'slot' + (isScreen ? ' screen' : '');
-  slot.innerHTML = '<div class="label">' + label + '</div>';
+function slot(label, src, kind, pid) {
+  const el = document.createElement('div');
+  el.className = 'slot ' + kind;
+  el.innerHTML = '<div class="label"><span>' + label + '</span>' + (pid ? '<button>Close</button>' : '') + '</div>';
   const f = document.createElement('iframe');
   f.src = src;
-  slot.appendChild(f);
-  stage.appendChild(slot);
-  frames.push({ slot, f });
-  const tab = document.createElement('button');
-  tab.textContent = label.split(' ')[0];
-  tab.onclick = () => showSlot(i);
-  $('tabs').appendChild(tab);
-  showSlot(current);
-  return f;
+  el.appendChild(f);
+  if (pid) el.querySelector('button').onclick = () => { el.remove(); delete views[pid]; renderPlayers(); };
+  return { el, f };
 }
-function showSlot(i) {
-  current = i;
-  frames.forEach((fr, k) => fr.slot.classList.toggle('show', k === i));
-  [...$('tabs').children].forEach((t, k) => t.classList.toggle('on', k === i));
-}
-function reset() {
-  stage.innerHTML = ''; $('tabs').innerHTML = ''; frames.length = 0; code = null; current = 0;
-  $('code').textContent = '----'; enable(false);
-}
-function waitForCode(f, id, tries = 60) {
+function waitForCode(f, tries = 80) {
   return new Promise((resolve, reject) => {
     const t = setInterval(() => {
-      try {
-        const txt = (f.contentWindow.__pg && f.contentWindow.__pg.code) || '';
-        if (/^[A-Z]{4}$/.test(txt)) { clearInterval(t); resolve(txt); }
-      } catch (e) {}
-      if (--tries <= 0) { clearInterval(t); reject(new Error('No room code appeared. Is the server running?')); }
-    }, 250);
+      try { const c = f.contentWindow.__pg && f.contentWindow.__pg.code; if (/^[A-Z]{4}$/.test(c || '')) { clearInterval(t); resolve(c); } } catch (e) {}
+      if (--tries <= 0) { clearInterval(t); reject(new Error('No room code. Is the server running?')); }
+    }, 200);
   });
-}
-const phoneCount = () => frames.filter((fr) => !fr.slot.classList.contains('screen')).length;
-function addPhone() {
-  const n = phoneCount() + 1;
-  addSlot('P' + n + (n === 1 ? ' (HOST)' : ''), '/join?room=' + code + '&name=P' + n + '&auto=join&frame=1');
 }
 
 $('start').onclick = async () => {
-  reset();
-  tv = $('mode').value === 'tv';
-  const game = $('game').value;
-  const n = parseInt($('count').value, 10);
+  const game = $('game').value, total = +$('count').value, humans = Math.min(+$('humans').value, total), skin = $('skin').value;
+  tvMode = $('mode').value === 'tv';
+  localStorage.setItem('pgTestSetup', JSON.stringify({ game, count: total, humans, mode: $('mode').value, skin }));
+  const stage = $('stage');
+  stage.innerHTML = '';
+  stage.className = tvMode ? '' : 'phones-only';
+  Object.keys(views).forEach((k) => delete views[k]);
+  const tvcol = document.createElement('div'); tvcol.className = 'tvcol';
+  const phones = document.createElement('div'); phones.className = 'phones'; phones.id = 'phones';
+  if (tvMode) stage.appendChild(tvcol);
+  stage.appendChild(phones);
+  $('live').style.display = 'flex';
   setStatus('Creating room...');
+  let made = 0;
   try {
-    if (tv) {
-      const screen = addSlot('TV (screen)', '/?autoscreen=1&game=' + game + '&frame=1', true);
-      code = await waitForCode(screen, 'tv-code');
+    if (tvMode) {
+      const s = slot('TV', '/?autoscreen=1&testroom=1&game=' + game + '&skin=' + skin + '&frame=1', 'tv');
+      tvcol.appendChild(s.el); ctrlFrame = s.f;
     } else {
-      const host = addSlot('P1 (HOST)', '/?autophones=1&game=' + game + '&name=P1&frame=1');
-      code = await waitForCode(host, 'room-code');
+      const s = slot('YOU (host)', '/?autophones=1&testroom=1&game=' + game + '&skin=' + skin + '&name=You&frame=1', 'phone');
+      phones.appendChild(s.el); ctrlFrame = s.f; made = 1;
     }
+    code = await waitForCode(ctrlFrame);
   } catch (e) { setStatus(e.message); return; }
   $('code').textContent = code;
-  for (let i = tv ? 0 : 1; i < n; i++) { addPhone(); await wait(250); }
-  showSlot(0);
-  enable(true);
-  setStatus(n + ' players in room ' + code + '.');
-  if ($('autostart').checked) { await wait(600); $('begin').click(); }
+  for (let i = made; i < humans; i++) {
+    const name = i === 0 ? 'You' : 'You' + (i + 1);
+    const s = slot(name.toUpperCase(), '/join?room=' + code + '&name=' + name + '&auto=join&frame=1', 'phone');
+    phones.appendChild(s.el);
+    await wait(350);
+  }
+  const bots = total - Math.max(humans, made);
+  if (bots > 0) { await wait(300); sock().emit('room:addBots', { count: bots }); }
+  setSpeed(document.querySelector('#speed .on').dataset.ms);
+  setStatus(total + ' players in room ' + code + '.');
+  await wait(700);
+  begin();
 };
-$('add').onclick = () => { if (code) { addPhone(); setStatus(phoneCount() + ' players in room ' + code + '.'); } };
-function clickIn(frame, sels) {
-  try {
-    const d = frame.f.contentDocument;
-    for (const sel of sels) { const el = d.querySelector(sel); if (el && !el.disabled && el.offsetParent !== null) { el.click(); return true; } }
-  } catch (e) { setStatus(e.message); }
-  return false;
+function begin() {
+  const s = sock(), r = room();
+  if (!s || !r) { setStatus('Not ready yet.'); return; }
+  s.emit(r.phase === 'playing' ? 'room:restart' : 'room:start');
 }
-// The TV screen (or P1 in phones-only) is the controller. Send room commands through its socket.
-function controllerSocket() { try { return frames[0].f.contentWindow.__pgSocket; } catch (e) { return null; } }
-function controllerRoom() { try { return frames[0].f.contentWindow.__pg.room; } catch (e) { return null; } }
-$('begin').onclick = () => {
-  const sock = controllerSocket(), room = controllerRoom();
-  if (!sock || !room) { setStatus('Not ready yet.'); return; }
-  sock.emit(room.phase === 'playing' ? 'room:restart' : 'room:start');
-  setStatus(room.phase === 'playing' ? 'Restarted the game.' : 'Game started (if there are enough players).');
+$('begin').onclick = begin;
+$('lobby').onclick = () => { const s = sock(); if (s) s.emit('room:lobby'); };
+$('addbot').onclick = () => { const s = sock(); if (s) s.emit('room:addBots', { count: 1 }); };
+$('step').onclick = () => { const s = sock(); if (s) s.emit('room:testStep'); };
+function setSpeed(ms) {
+  document.querySelectorAll('#speed button').forEach((b) => b.classList.toggle('on', b.dataset.ms === String(ms)));
+  const s = sock(); if (s) s.emit('room:testSpeed', { ms: +ms });
+}
+$('speed').onclick = (e) => { const b = e.target.closest('[data-ms]'); if (b) setSpeed(b.dataset.ms); };
+
+function viewPlayer(pid) {
+  if (views[pid]) { views[pid].el.scrollIntoView({ behavior: 'smooth', inline: 'center' }); return; }
+  sock().emit('room:testSeat', { playerId: pid }, (seat) => {
+    if (!seat) { setStatus('Only bots can be opened from here.'); return; }
+    const p = (room().players || []).find((x) => x.id === pid);
+    const s = slot((p ? p.name : 'Bot').toUpperCase(), '/?seat=' + seat.code + '&token=' + seat.token + '&frame=1', 'phone', pid);
+    $('phones').appendChild(s.el);
+    views[pid] = s;
+    s.el.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+    renderPlayers();
+  });
+}
+let lastSig = '';
+function renderPlayers() {
+  const r = room();
+  if (!r) return;
+  const sig = JSON.stringify([r.players.map((p) => [p.id, p.bot, p.connected, p.isHost]), Object.keys(views), r.phase]);
+  if (sig === lastSig) return;
+  lastSig = sig;
+  $('players').innerHTML = r.players.map((p) =>
+    '<div class="pl' + (p.connected ? '' : ' away') + '"><span class="em" style="background:' + p.color + '">' + (p.emoji || '') + '</span><span class="nm">' + p.name + (p.isHost ? '<small>HOST</small>' : '') + '</span>' +
+    (p.botMade ? '<button data-view="' + p.id + '" class="' + (views[p.id] ? 'on' : '') + '" title="See this phone">👁</button><button data-bot="' + p.id + '" class="' + (p.bot ? 'on' : '') + '" title="Bot plays by itself">🤖</button>' : '') + '</div>').join('');
+}
+$('players').onclick = (e) => {
+  const v = e.target.closest('[data-view]'), b = e.target.closest('[data-bot]');
+  if (v) viewPlayer(v.dataset.view);
+  if (b) { const p = room().players.find((x) => x.id === b.dataset.bot); sock().emit('room:testBot', { playerId: b.dataset.bot, bot: !(p && p.bot) }); }
 };
-$('lobby').onclick = () => {
-  const sock = controllerSocket();
-  if (sock) sock.emit('room:lobby');
-  setStatus('Sent everyone back to the lobby.');
-};
+setInterval(renderPlayers, 400);
 </script>
 </body>
 </html>

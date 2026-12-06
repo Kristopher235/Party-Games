@@ -1,4 +1,4 @@
-// Colonists: a Catan-style island game. Settle, trade, build, and race to the target VP.
+// Catan (internal id 'colonists', files colonists.*). Settle, trade, build, and race to the target VP.
 // Board math: pointy-top hexes in axial coords (q, r). A hex corner sits at axial
 // (q + A/3, r + B/3), so the integer pair (3q + A, 3r + B) names a vertex exactly.
 const { shuffle } = require('./_util');
@@ -30,17 +30,18 @@ const pickOne = (arr) => arr[rnd(arr.length)];
 
 const meta = {
   id: 'colonists',
-  name: 'Colonists',
+  name: 'Catan',
   emoji: '🏝️',
-  tagline: 'Settle the island. Trade, build and race to 10 points.',
-  desc: 'The classic island trading game. Build roads, settlements and cities, trade with friends, and be first to the target score.',
+  tagline: 'Settle Catan. Trade, build and race to 10 points.',
+  desc: 'The classic Catan trading game. Build roads, settlements and cities, trade with friends, and be first to the target score.',
   min: 2,
   max: 6,
   color: '#e9a23b',
+  board3d: true, // Settings shows "3D board on the TV" (public/games/colonists3d.js)
   howTo: [
     'Everyone places 2 settlements and 2 roads to start.',
     'Roll the dice each turn. Tiles with that number pay anyone next to them.',
-    'Trade with the bank or with friends. Spend cards to build.',
+    'Trade with the bank or with friends. Anyone can counter an offer. Spend cards to build.',
     'A 7 moves the robber. First to the target score on their turn wins.'
   ]
 };
@@ -230,8 +231,8 @@ function setup(ctx) {
   const def = MAPS[st.map] || MAPS.random;
   const large = !!def.large;
   const n = ctx.players.length;
-  if (n === 2 && !st.allow2) ctx.fail('Colonists needs 3 players. Turn on "Allow 2 players" in Settings to play with 2.');
-  if (n < 2) ctx.fail('Colonists needs at least 2 players.');
+  if (n === 2 && !st.allow2) ctx.fail('Catan needs 3 players. Turn on "Allow 2 players" in Settings to play with 2.');
+  if (n < 2) ctx.fail('Catan needs at least 2 players.');
   if (!large && n > 4) ctx.fail('This map fits 4 players. Pick the "Large (5-6 players)" map in Settings.');
   let ids = ctx.players.slice(0, large ? 6 : 4).map((p) => p.id);
   if (st.randomSeats !== false) ids = shuffle(ids);
@@ -273,6 +274,7 @@ function setup(ctx) {
     trade: null, tradeSeq: 0,
     produced: null,
     log: [], logSeq: 0,
+    fx: [], fxSeq: 0, fxGame: Math.random().toString(36).slice(2, 8),
     winner: null, winReason: '', timerEnds: null
   };
   log(s, 'The island is ready. ' + ps[order[0]].name + ' places first.', null, 'info');
@@ -287,6 +289,11 @@ function log(s, text, priv, kind, pid) {
   if (priv) entry.priv = priv;
   s.log.push(entry);
   if (s.log.length > 60) s.log = s.log.slice(-60);
+}
+// Public sound cue for the TV (build, upgrade, dice, robber, steal, card, trade, ding).
+function fx(s, name) {
+  s.fx.push({ id: ++s.fxSeq, sfx: name });
+  if (s.fx.length > 8) s.fx = s.fx.slice(-8);
 }
 const active = (s, pid) => !!(s.ps[pid] && !s.ps[pid].left);
 const nameOf = (s, pid) => (s.ps[pid] ? s.ps[pid].name : 'Someone');
@@ -424,10 +431,10 @@ function recalcTitles(s) {
   s.longest = pickTitle(s, s.longest, (pid) => s.ps[pid].roadLen, 5);
   s.army = pickTitle(s, s.army, (pid) => s.ps[pid].knights, 3);
   if (s.longest !== oldL) {
-    if (s.longest) log(s, nameOf(s, s.longest) + ' takes Longest Road (' + s.ps[s.longest].roadLen + ').', null, 'title', s.longest);
+    if (s.longest) { log(s, nameOf(s, s.longest) + ' takes Longest Road (' + s.ps[s.longest].roadLen + ').', null, 'title', s.longest); fx(s, 'ding'); }
     else log(s, 'Nobody holds Longest Road now.', null, 'title');
   }
-  if (s.army !== oldA && s.army) log(s, nameOf(s, s.army) + ' takes Largest Army (' + s.ps[s.army].knights + ' knights).', null, 'title', s.army);
+  if (s.army !== oldA && s.army) { log(s, nameOf(s, s.army) + ' takes Largest Army (' + s.ps[s.army].knights + ' knights).', null, 'title', s.army); fx(s, 'ding'); }
 }
 // You only win on your own turn.
 function checkWin(s, ctx) {
@@ -513,12 +520,14 @@ function placeSetupSettlement(s, pid, vid) {
   }
   const got = Object.keys(gains).length ? ' and collected ' + Object.keys(gains).map((r) => gains[r] + ' ' + r).join(', ') : '';
   log(s, nameOf(s, pid) + ' placed a settlement' + got + '.', null, 'build', pid);
+  fx(s, 'build');
   s.setup.step = 'road';
   s.setup.last = vid;
   recalcTitles(s);
 }
 function placeSetupRoad(s, ctx, pid, eid) {
   s.roads[eid] = pid;
+  fx(s, 'build');
   recalcTitles(s);
   advanceSetup(s, ctx);
 }
@@ -545,6 +554,7 @@ function rollDice(s, ctx) {
   else { a = 1 + rnd(6); b = 1 + rnd(6); }
   const total = a + b;
   s.dice = { a, b, total, seq: ++s.seq, pid: t.pid };
+  fx(s, 'dice');
   t.rolled = true;
   s.order.forEach((pid) => { s.ps[pid].gains = null; });
   log(s, nameOf(s, t.pid) + ' rolled ' + total + '.', null, total === 7 ? 'seven' : 'roll', t.pid);
@@ -625,6 +635,7 @@ function stealCard(s, mover, victim) {
   const r = pickOne(pool);
   v.hand[r] -= 1;
   s.ps[mover].hand[r] += 1;
+  fx(s, 'steal');
   log(s, nameOf(s, mover) + ' stole a card from ' + nameOf(s, victim) + '.', {
     [mover]: 'You stole 1 ' + r + ' from ' + nameOf(s, victim) + '.',
     [victim]: nameOf(s, mover) + ' stole 1 ' + r + ' from you.'
@@ -633,6 +644,7 @@ function stealCard(s, mover, victim) {
 function moveRobber(s, mover, hi) {
   const t = s.turn;
   s.robber = hi;
+  fx(s, 'robber');
   const victims = victimsAt(s, hi, mover).filter((pid) => handCount(s.ps[pid]) > 0 && !protectedPid(s, pid));
   log(s, nameOf(s, mover) + ' moved the robber.', null, 'robber', mover);
   if (!victims.length) { t.step = t.after; return; }
@@ -676,6 +688,12 @@ function cleanCounts(obj) {
 }
 const sumCounts = (c) => Object.keys(c).reduce((a, r) => a + c[r], 0);
 const countsText = (c) => Object.keys(c).map((r) => c[r] + ' ' + r).join(' + ');
+const sameCounts = (a, b) => RES.every((r) => (a[r] || 0) === (b[r] || 0));
+// p gives `give` to o, o gives `want` to p.
+function swapCards(p, o, give, want) {
+  Object.keys(give).forEach((r) => { p.hand[r] -= give[r]; o.hand[r] += give[r]; });
+  Object.keys(want).forEach((r) => { o.hand[r] -= want[r]; p.hand[r] += want[r]; });
+}
 
 const actions = {
   settle(s, actor, { vertex }, ctx) {
@@ -695,6 +713,7 @@ const actions = {
     pay(s, p, COSTS.settlement);
     s.buildings[vid] = { pid: actor.id, kind: 'settlement' };
     log(s, p.name + ' built a settlement.', null, 'build', actor.id);
+    fx(s, 'build');
     recalcTitles(s);
     checkWin(s, ctx);
   },
@@ -723,6 +742,7 @@ const actions = {
       s.roads[eid] = actor.id;
       log(s, p.name + ' built a road.', null, 'build', actor.id);
     }
+    fx(s, 'build');
     recalcTitles(s);
     checkWin(s, ctx);
   },
@@ -736,6 +756,7 @@ const actions = {
     pay(s, p, COSTS.city);
     b.kind = 'city';
     log(s, p.name + ' built a city.', null, 'build', actor.id);
+    fx(s, 'upgrade');
     recalcTitles(s);
     checkWin(s, ctx);
   },
@@ -786,6 +807,7 @@ const actions = {
     p.dev.push({ type: card, bought: s.turn.n });
     if (card === 'vp') p.vpCards += 1;
     log(s, p.name + ' bought a development card.', { [actor.id]: 'You bought a ' + DEV_NAME[card] + ' card.' }, 'dev', actor.id);
+    fx(s, 'card');
     checkWin(s, ctx);
   },
   playDev(s, actor, payload, ctx) {
@@ -832,6 +854,7 @@ const actions = {
     }
     p.dev.splice(idx, 1);
     t.devPlayed = true;
+    fx(s, 'card');
     recalcTitles(s);
     checkWin(s, ctx);
   },
@@ -849,6 +872,7 @@ const actions = {
     p.hand[give] -= rate; s.bank[give] += rate;
     p.hand[get] += 1; s.bank[get] -= 1;
     log(s, p.name + ' traded ' + rate + ' ' + give + ' for 1 ' + get + ' with the bank.', null, 'trade', actor.id);
+    fx(s, 'trade');
   },
   offer(s, actor, payload, ctx) {
     const p = mainTurn(s, actor, ctx);
@@ -856,7 +880,8 @@ const actions = {
     if (!sumCounts(give) || !sumCounts(want)) ctx.fail('Pick what you give and what you want.');
     if (Object.keys(give).some((r) => want[r])) ctx.fail('You can not give and want the same thing.');
     if (Object.keys(give).some((r) => p.hand[r] < give[r])) ctx.fail('You do not have those cards.');
-    s.trade = { id: ++s.tradeSeq, from: actor.id, give, want, responses: {} };
+    // A new offer replaces the old one, so every answer and counter starts over.
+    s.trade = { id: ++s.tradeSeq, from: actor.id, give, want, responses: {}, counters: {} };
     log(s, p.name + ' offers ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
   },
   respond(s, actor, { answer, id }, ctx) {
@@ -865,11 +890,35 @@ const actions = {
     if (tr.from === actor.id || !active(s, actor.id)) return;
     if (answer === 'accept') {
       const p = s.ps[actor.id];
-      if (Object.keys(tr.want).some((r) => p.hand[r] < tr.want[r])) ctx.fail('You do not have the cards for this trade.');
+      if (!has(p, tr.want)) ctx.fail('You do not have the cards for this trade.');
       tr.responses[actor.id] = 'accept';
     } else {
       tr.responses[actor.id] = 'decline';
     }
+    delete tr.counters[actor.id];
+  },
+  // Answer the open offer with other amounts. The payload is from the counterer's side
+  // (give = what I give, want = what I want), like an offer. It is stored from the offerer's
+  // side, like the offer itself: counters[pid] = { give: offerer gives, want: offerer gets }.
+  counter(s, actor, payload, ctx) {
+    const tr = s.trade;
+    if (!tr || (payload.id !== undefined && Number(payload.id) !== tr.id)) ctx.fail('That offer is gone.');
+    if (tr.from === actor.id) ctx.fail('This is your own offer. Change it in the Trade tab.');
+    if (!active(s, actor.id)) return;
+    const give = cleanCounts(payload.give), want = cleanCounts(payload.want);
+    if (!sumCounts(give) || !sumCounts(want)) ctx.fail('Pick what you give and what you want.');
+    if (Object.keys(give).some((r) => want[r])) ctx.fail('You can not give and want the same thing.');
+    const p = s.ps[actor.id];
+    if (!has(p, give)) ctx.fail('You do not have those cards.');
+    // The same as the offer seen from my side: that is a plain accept.
+    if (sameCounts(give, tr.want) && sameCounts(want, tr.give)) {
+      tr.responses[actor.id] = 'accept';
+      delete tr.counters[actor.id];
+      return;
+    }
+    tr.responses[actor.id] = 'counter';
+    tr.counters[actor.id] = { give: want, want: give };
+    log(s, p.name + ' counters with ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
   },
   confirmTrade(s, actor, payload, ctx) {
     const p = mainTurn(s, actor, ctx);
@@ -878,11 +927,28 @@ const actions = {
     if (!tr || tr.from !== actor.id) ctx.fail('No open offer.');
     if (tr.responses[other] !== 'accept' || !active(s, other)) ctx.fail('That player has not accepted.');
     const o = s.ps[other];
-    if (Object.keys(tr.give).some((r) => p.hand[r] < tr.give[r])) ctx.fail('You no longer have the cards you offered.');
-    if (Object.keys(tr.want).some((r) => o.hand[r] < tr.want[r])) { delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
-    Object.keys(tr.give).forEach((r) => { p.hand[r] -= tr.give[r]; o.hand[r] += tr.give[r]; });
-    Object.keys(tr.want).forEach((r) => { o.hand[r] -= tr.want[r]; p.hand[r] += tr.want[r]; });
+    if (!has(p, tr.give)) ctx.fail('You no longer have the cards you offered.');
+    if (!has(o, tr.want)) { delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
+    swapCards(p, o, tr.give, tr.want);
     log(s, p.name + ' traded ' + countsText(tr.give) + ' to ' + o.name + ' for ' + countsText(tr.want) + '.', null, 'trade', actor.id);
+    fx(s, 'trade');
+    s.trade = null;
+  },
+  // The offerer takes one player's counter: it runs between the two of them right away.
+  acceptCounter(s, actor, payload, ctx) {
+    const p = mainTurn(s, actor, ctx);
+    const tr = s.trade;
+    const other = payload.with;
+    if (!tr || tr.from !== actor.id) ctx.fail('No open offer.');
+    if (payload.id !== undefined && Number(payload.id) !== tr.id) ctx.fail('That offer is gone.');
+    const c = tr.counters[other];
+    if (tr.responses[other] !== 'counter' || !c || !active(s, other)) ctx.fail('That counter offer is gone.');
+    const o = s.ps[other];
+    if (!has(p, c.give)) ctx.fail('You do not have the cards for that counter.');
+    if (!has(o, c.want)) { delete tr.counters[other]; delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
+    swapCards(p, o, c.give, c.want);
+    log(s, p.name + ' took ' + o.name + "'s counter: " + countsText(c.give) + ' for ' + countsText(c.want) + '.', null, 'trade', actor.id);
+    fx(s, 'trade');
     s.trade = null;
   },
   cancelOffer(s, actor, msg, ctx) {
@@ -926,7 +992,10 @@ function playerLeft(s, pid, ctx) {
   if (!p || p.left || s.phase === 'over') return;
   p.left = true;
   log(s, p.name + ' left the game. Their pieces stay on the island.', null, 'warn', pid);
-  if (s.trade) { if (s.trade.from === pid) s.trade = null; else delete s.trade.responses[pid]; }
+  if (s.trade) {
+    if (s.trade.from === pid) s.trade = null;
+    else { delete s.trade.responses[pid]; delete s.trade.counters[pid]; }
+  }
   delete s.pendingDiscard[pid];
   s.stealFrom = s.stealFrom.filter((x) => x !== pid);
   const left = s.order.filter((x) => active(s, x));
@@ -992,7 +1061,8 @@ function view(s, viewer, ctx) {
     produced: s.produced,
     discard: s.phase === 'play' && t && t.step === 'discard' ? s.pendingDiscard : null,
     stealFrom: t && t.step === 'steal' ? s.stealFrom : [],
-    trade: s.trade,
+    trade: s.trade, // public: the offer, every answer and every counter
+    fx: { g: s.fxGame, list: s.fx },
     bank: s.bank,
     deckLeft: s.deck.length,
     longest: s.longest, army: s.army,
@@ -1049,4 +1119,130 @@ function view(s, viewer, ctx) {
   return out;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
+// ---------------------------------------------------------------- test bots
+// Test page only: one sensible move for bot `pid`, or null. Bots read the whole state.
+// Per-turn memory (how many moves, offers, how long an offer has waited) lives here, not in the game state.
+const botMem = new Map();
+function botTurnMem(s, pid) {
+  const key = s.fxGame + ':' + pid;
+  const tn = s.turn ? s.turn.n : 0;
+  let m = botMem.get(key);
+  if (!m || m.turn !== tn) { m = { turn: tn, moves: 0, offered: false, banks: 0, wait: 0 }; botMem.set(key, m); }
+  if (botMem.size > 400) botMem.clear();
+  return m;
+}
+function bot(s, pid, ctx) {
+  if (s.phase === 'over') return null;
+  const p = s.ps[pid];
+  if (!p || p.left) return null;
+  const best = (list, f) => list.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const spotScore = (vid) => s.geo.vertices[vid].hexes.reduce((a, hi) => a + pips(s.num[hi]), 0) + (s.geo.vertices[vid].port ? 1 : 0) + Math.random();
+  if (s.phase === 'setup') {
+    if (currentPid(s) !== pid) return null;
+    if (s.setup.step === 'settlement') { const sp = settleSpots(s, pid, true); return sp.length ? { type: 'settle', vertex: best(sp, spotScore) } : null; }
+    const rd = roadSpots(s, pid, s.setup.last);
+    return rd.length ? { type: 'road', edge: pickOne(rd) } : null;
+  }
+  const t = s.turn;
+  if (!t) return null;
+  // Anyone: discard half on a 7 (the biggest piles first).
+  if (t.step === 'discard' && s.pendingDiscard[pid]) {
+    const h = Object.assign({}, p.hand), cards = {};
+    for (let i = 0; i < s.pendingDiscard[pid]; i++) {
+      const r = RES.filter((x) => h[x] > 0).sort((a, b) => h[b] - h[a])[0];
+      if (!r) break;
+      h[r]--; cards[r] = (cards[r] || 0) + 1;
+    }
+    return { type: 'discard', cards };
+  }
+  // Anyone else: answer an open offer (accept, decline, or now and then a counter).
+  const tr = s.trade;
+  if (tr && tr.from !== pid && !tr.responses[pid]) {
+    const roll = Math.random();
+    if (has(p, tr.want) && roll < 0.45) return { type: 'respond', answer: 'accept', id: tr.id };
+    const spare = RES.filter((r) => p.hand[r] > 0 && !tr.give[r]);
+    if (spare.length && roll < 0.7) return { type: 'counter', id: tr.id, give: { [pickOne(spare)]: 1 }, want: tr.give };
+    return { type: 'respond', answer: 'decline', id: tr.id };
+  }
+  if (t.pid !== pid) return null;
+  const m = botTurnMem(s, pid);
+  m.moves++;
+  const canPlay = (type) => !t.devPlayed && p.dev.some((c) => c.type === type && c.bought < t.n);
+  switch (t.step) {
+    case 'roll': {
+      const blocked = s.geo.hexes[s.robber] && s.geo.hexes[s.robber].corners.some((v) => s.buildings[v] && s.buildings[v].pid === pid);
+      if (canPlay('knight') && (blocked || Math.random() < 0.25)) return { type: 'playDev', card: 'knight' };
+      return { type: 'roll' };
+    }
+    case 'robber': {
+      const hx = robberHexes(s, pid);
+      const hurt = (hi) => {
+        const corners = s.geo.hexes[hi].corners;
+        if (corners.some((v) => s.buildings[v] && s.buildings[v].pid === pid)) return -5 + Math.random();
+        return victimsAt(s, hi, pid).reduce((a, v) => a + (handCount(s.ps[v]) ? 2 : 0) + publicVP(s, v), 0) + pips(s.num[hi]) / 2 + Math.random();
+      };
+      return { type: 'robber', hex: best(hx, hurt) };
+    }
+    case 'steal': return { type: 'steal', target: best(s.stealFrom, (v) => handCount(s.ps[v]) + Math.random()) };
+    case 'roads': {
+      const rd = roadSpots(s, pid, null);
+      return rd.length ? { type: 'road', edge: pickOne(rd) } : { type: 'skipRoads' };
+    }
+    case 'main': break;
+    default: return null; // waiting for others (discards)
+  }
+  if (m.moves > 40) return { type: 'endTurn' };
+  // My open offer: take a counter I can pay, trade with someone who accepted, or give up after a while.
+  if (tr && tr.from === pid) {
+    const ctr = Object.keys(tr.counters || {}).filter((o) => has(p, tr.counters[o].give) && has(s.ps[o], tr.counters[o].want));
+    if (ctr.length && Math.random() < 0.6) return { type: 'acceptCounter', with: ctr[0], id: tr.id };
+    const acc = Object.keys(tr.responses).filter((o) => tr.responses[o] === 'accept' && active(s, o) && has(s.ps[o], tr.want));
+    if (acc.length && has(p, tr.give)) return { type: 'confirmTrade', with: acc[0] };
+    const waiting = s.order.some((o) => o !== pid && active(s, o) && !tr.responses[o]);
+    if (waiting && ++m.wait < 12) return null;
+    return { type: 'cancelOffer' };
+  }
+  const left = countPieces(s, pid);
+  const cities = citySpots(s, pid);
+  if (has(p, COSTS.city) && cities.length) return { type: 'city', vertex: best(cities, spotScore) };
+  const settles = settleSpots(s, pid, false);
+  if (has(p, COSTS.settlement) && settles.length) return { type: 'settle', vertex: best(settles, spotScore) };
+  // Development cards: play one now and then, buy when there is nothing better to do.
+  if (Math.random() < 0.4) {
+    if (canPlay('knight')) return { type: 'playDev', card: 'knight' };
+    if (canPlay('roads') && roadSpots(s, pid, null).length && left.road < PIECES.road) return { type: 'playDev', card: 'roads' };
+    if (canPlay('monopoly')) {
+      const r = best(RES, (x) => s.order.reduce((a, o) => a + (o === pid ? 0 : s.ps[o].hand[x]), 0) + Math.random());
+      return { type: 'playDev', card: 'monopoly', res: r };
+    }
+    if (canPlay('plenty')) {
+      const want = RES.filter((r) => s.bank[r] > 1).sort((a, b) => p.hand[a] - p.hand[b]);
+      if (want.length) return { type: 'playDev', card: 'plenty', a: want[0], b: want[1] || want[0] };
+    }
+  }
+  if (s.devOn && s.deck.length && has(p, COSTS.dev) && Math.random() < 0.5) return { type: 'buyDev' };
+  // Roads: when there is nowhere left to settle, or now and then.
+  const roads = roadSpots(s, pid, null);
+  if (has(p, COSTS.road) && roads.length && left.road < PIECES.road && (!settles.length || Math.random() < 0.35)) {
+    return { type: 'road', edge: pickOne(roads) };
+  }
+  // Bank: swap a big pile for what a settlement or city still needs.
+  const rt = rates(s, pid);
+  const goal = left.settlement < PIECES.settlement && settles.length ? COSTS.settlement : COSTS.city;
+  const need = RES.filter((r) => (goal[r] || 0) > p.hand[r] && s.bank[r] > 0);
+  const give = RES.filter((r) => p.hand[r] >= rt[r] + (goal[r] || 0) && !need.includes(r)).sort((a, b) => p.hand[b] - p.hand[a])[0];
+  if (give && need.length && m.banks < 3) { m.banks++; return { type: 'bank', give, get: need[0] }; }
+  // A player offer, once a turn, sometimes.
+  if (!m.offered && Math.random() < 0.35) {
+    m.offered = true;
+    const extra = RES.filter((r) => p.hand[r] > (goal[r] || 0));
+    const want = need.length ? need : RES.filter((r) => !p.hand[r]);
+    if (extra.length && want.length) {
+      const g = pickOne(extra), w = pickOne(want.filter((r) => r !== g).length ? want.filter((r) => r !== g) : RES.filter((r) => r !== g));
+      return { type: 'offer', give: { [g]: 1 }, want: { [w]: 1 } };
+    }
+  }
+  return { type: 'endTurn' };
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

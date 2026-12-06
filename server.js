@@ -100,12 +100,24 @@ app.get('/qr/:code.svg', async (req, res) => {
   });
   res.type('image/svg+xml').set('Cache-Control', 'no-store').send(svg);
 });
-app.get('/api/music', (req, res) => {
-  const dir = path.join(__dirname, 'public', 'audio', 'music');
-  let tracks = [];
-  try { tracks = fs.readdirSync(dir).filter((f) => /\.(mp3|ogg|m4a)$/i.test(f)).map((f) => '/audio/music/' + encodeURIComponent(f)); } catch (e) { /* no folder */ }
-  res.json({ tracks });
-});
+// Sound files: public/audio/sfx/<name>.mp3 and public/audio/music/<mood>/*.mp3 (loose files in music/ count as "lobby").
+const AUDIO_RE = /\.(mp3|ogg|m4a)$/i;
+function listAudio() {
+  const base = path.join(__dirname, 'public', 'audio');
+  const out = { sfx: {}, moods: {} };
+  const list = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return []; } };
+  list(path.join(base, 'sfx')).forEach((f) => { if (f.isFile() && AUDIO_RE.test(f.name)) out.sfx[f.name.replace(AUDIO_RE, '')] = '/audio/sfx/' + encodeURIComponent(f.name); });
+  list(path.join(base, 'music')).forEach((f) => {
+    if (f.isFile() && AUDIO_RE.test(f.name)) (out.moods.lobby = out.moods.lobby || []).push('/audio/music/' + encodeURIComponent(f.name));
+    if (f.isDirectory()) {
+      const tracks = list(path.join(base, 'music', f.name)).filter((x) => x.isFile() && AUDIO_RE.test(x.name)).map((x) => '/audio/music/' + encodeURIComponent(f.name) + '/' + encodeURIComponent(x.name));
+      if (tracks.length) out.moods[f.name] = (out.moods[f.name] || []).concat(tracks);
+    }
+  });
+  return out;
+}
+app.get('/api/audio', (req, res) => res.json(listAudio()));
+app.get('/api/music', (req, res) => res.json({ tracks: listAudio().moods.lobby || [] }));
 app.get('/api/join-info', (req, res) => res.json({ host: joinBase(req).host }));
 
 // ---------------------------------------------------------------- rooms
@@ -164,14 +176,17 @@ function roomState(room) {
     phase: room.phase,
     gameId: room.gameId,
     hostId: room.hostId,
+    skin: room.skin, board3d: !!room.board3d,
+    test: room.test ? { speed: room.botSpeed } : null,
     settings: room.gameId ? room.settings[room.gameId] : null,
-    players: room.players.map((p) => ({
+    players: room.players.map((p) => Object.assign({
       id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected,
       isHost: p.id === room.hostId, wins: room.wins[p.id] || 0
-    })),
+    }, room.test ? { bot: !!p.bot, botMade: !!p.botMade } : {})),
     screens: room.screens.filter((s) => s.connected).length
   };
 }
+const SKINS = ['clean', 'themed', 'party'];
 function broadcastRoom(room) {
   room.lastActive = Date.now();
   io.to(room.code).emit('room:state', roomState(room));
@@ -260,7 +275,7 @@ function scheduleHold(room, p) {
   p.holdTimer = setTimeout(() => removePlayer(room, p.id, 'timeout'), HOLD_MS);
 }
 function passHost(room) {
-  const next = room.players.find((p) => p.connected && p.id !== room.hostId) || room.players.find((p) => p.id !== room.hostId);
+  const next = room.players.find((p) => p.connected && !p.bot && p.id !== room.hostId) || room.players.find((p) => p.connected && p.id !== room.hostId) || room.players.find((p) => p.id !== room.hostId);
   room.hostId = next ? next.id : null;
 }
 function removePlayer(room, pid, reason) {
@@ -370,7 +385,7 @@ io.on('connection', (socket) => {
   }
 
   // role 'screen' = TV/laptop showing the shared view. role 'player' = phones-only room, creator is host.
-  socket.on('room:create', guard(({ role, gameId, name, look }) => {
+  socket.on('room:create', guard(({ role, gameId, name, look, skin, test }) => {
     const isScreen = role === 'screen';
     const n = cleanName(name);
     if (!isScreen && !n) throw new GameError('Type your name first.');
@@ -380,6 +395,8 @@ io.on('connection', (socket) => {
       code, mode: isScreen ? 'tv' : 'phones', phase: 'lobby',
       gameId: GAMES[gameId] ? gameId : null, settings: {}, state: null,
       players: [], screens: [], hostId: null, wins: {}, timers: {},
+      skin: SKINS.includes(skin) ? skin : 'clean', board3d: false,
+      test: !!test, botSpeed: 700, nextBotAt: 0,
       createdAt: Date.now(), lastActive: Date.now(), emptySince: null
     };
     Object.keys(GAMES).forEach((gid) => { room.settings[gid] = defaultSettings(gid); });
@@ -459,6 +476,59 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   }));
 
+  // Room look: Clean / Themed / Party, plus the 3D board for board games. Any time, even mid-game.
+  socket.on('room:look', guard(({ skin, board3d }) => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController) return;
+    if (SKINS.includes(skin)) room.skin = skin;
+    if (typeof board3d === 'boolean') room.board3d = board3d;
+    broadcastRoom(room);
+  }));
+
+  // ---- Test rooms only: bot players that play by themselves (games export bot(state, botId, ctx)).
+  function testRoom() {
+    const { room, actor } = whoIs(socket);
+    return room && room.test && actor && actor.isController ? room : null;
+  }
+  socket.on('room:addBots', guard(({ count }) => {
+    const room = testRoom();
+    if (!room) return;
+    const k = Math.max(0, Math.min(Number(count) || 0, MAX_PLAYERS - room.players.length));
+    const used = new Set(room.players.map((p) => p.name.toLowerCase()));
+    for (let i = 0; i < k; i++) {
+      let name, n = room.players.length + 1;
+      do { name = 'Bot ' + n++; } while (used.has(name.toLowerCase()));
+      used.add(name.toLowerCase());
+      const p = newPlayer(room, name, null);
+      p.bot = true; p.botMade = true; p.connected = true;
+    }
+    broadcastRoom(room);
+    syncGame(room);
+  }));
+  socket.on('room:testBot', guard(({ playerId, bot }) => {
+    const room = testRoom();
+    const p = room && getPlayer(room, playerId);
+    if (!p || !p.botMade) return;
+    p.bot = !!bot;
+    if (p.bot) p.connected = true;
+    broadcastRoom(room);
+  }));
+  socket.on('room:testSpeed', guard(({ ms }) => {
+    const room = testRoom();
+    if (!room) return;
+    room.botSpeed = Math.max(0, Math.min(5000, Number(ms) || 0));
+    broadcastRoom(room);
+  }));
+  socket.on('room:testStep', guard(() => { const room = testRoom(); if (room) botTick(room, true); }));
+  // The Test page can watch any bot's phone: it gets that seat's token, then opens /?seat=CODE&token=...
+  socket.on('room:testSeat', (payload, ack) => {
+    try {
+      const room = testRoom();
+      const p = room && getPlayer(room, payload && payload.playerId);
+      if (typeof ack === 'function') ack(p && p.botMade ? { code: room.code, token: p.token } : null);
+    } catch (e) { if (typeof ack === 'function') ack(null); }
+  });
+
   socket.on('room:settings', guard(({ values }) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'lobby' || !room.gameId) return;
@@ -511,6 +581,7 @@ io.on('connection', (socket) => {
       return;
     }
     if (!player) return;
+    if (player.botMade) { player.socketId = null; player.connected = !!player.bot; if (player.bot) { broadcastRoom(room); return; } }
     player.connected = false;
     if (room.phase === 'lobby') scheduleHold(room, player);
     if (!rooms.has(room.code)) return;
@@ -524,11 +595,41 @@ io.on('connection', (socket) => {
   });
 });
 
+// ---------------------------------------------------------------- test bots
+// One bot move per tick, so the TV shows each step. Bots see the whole state (they are test helpers).
+function botTick(room, force) {
+  if (room.phase !== 'playing' || !room.state) return;
+  const mod = GAMES[room.gameId];
+  if (!mod || !mod.bot) return;
+  const bots = room.players.filter((p) => p.bot);
+  for (let i = bots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bots[i], bots[j]] = [bots[j], bots[i]]; }
+  for (const p of bots) {
+    const isHost = room.hostId === p.id;
+    const actor = { id: p.id, name: p.name, color: p.color, isScreen: false, isHost, isController: isHost, isBot: true };
+    let msg = null;
+    try { msg = mod.bot(room.state, p.id, makeCtx(room, actor)); } catch (e) { if (!e.isGameError) console.error('bot failed', room.gameId, e); }
+    if (!msg || !msg.type || !mod.actions[msg.type]) continue;
+    try { mod.actions[msg.type](room.state, actor, msg, makeCtx(room, actor)); }
+    catch (e) { if (!e.isGameError) console.error('bot move failed', room.gameId, msg.type, e); continue; }
+    syncGame(room);
+    broadcastRoom(room);
+    return;
+  }
+}
+setInterval(() => {
+  const now = Date.now();
+  rooms.forEach((room) => {
+    if (!room.test || !room.botSpeed || room.phase !== 'playing' || now < room.nextBotAt) return;
+    room.nextBotAt = now + room.botSpeed;
+    botTick(room, false);
+  });
+}, 100).unref();
+
 // Rooms nobody is connected to for 20 minutes are cleared.
 setInterval(() => {
   const now = Date.now();
   rooms.forEach((room) => {
-    const anyone = room.players.some((p) => p.connected) || room.screens.some((s) => s.connected);
+    const anyone = room.players.some((p) => p.connected && !p.bot) || room.screens.some((s) => s.connected);
     if (anyone) { room.emptySince = null; return; }
     if (!room.emptySince) room.emptySince = now;
     if (now - room.emptySince > 20 * 60 * 1000) deleteRoom(room);

@@ -1,0 +1,82 @@
+// Bot games: for every game that exports bot(), a TV makes a test room, adds bots and lets them play fast.
+// Checks the server never crashes, the game keeps moving, and (where it can in time) reaches game over.
+// Also checks the room look and test-room controls. Run with: node test/bots.js
+const { spawn } = require('child_process');
+const path = require('path');
+const { io } = require('socket.io-client');
+
+const PORT = 3500 + Math.floor(Math.random() * 400);
+const URL = 'http://localhost:' + PORT;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, ok, extra) {
+  if (ok) passed++; else failed++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+}
+function client() {
+  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
+  s.last = {}; s.views = 0; s.phases = new Set();
+  ['room:joined', 'room:state'].forEach((ev) => s.on(ev, (d) => { s.last[ev] = d; }));
+  s.on('game:view', (d) => { s.last.view = d.view; s.views++; if (d.view && d.view.phase) s.phases.add(d.view.phase); });
+  return s;
+}
+const connected = (c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)));
+
+const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4 };
+
+async function playGame(gameId, seconds) {
+  const tv = client();
+  await connected(tv);
+  tv.emit('room:create', { role: 'screen', gameId, test: true, skin: 'themed' });
+  await wait(200);
+  const st0 = tv.last['room:state'];
+  check(gameId + ': test room made with the Themed look', st0 && st0.test && st0.skin === 'themed');
+  tv.emit('room:addBots', { count: PLAYERS[gameId] || 4 });
+  await wait(200);
+  check(gameId + ': bots joined', tv.last['room:state'].players.filter((p) => p.bot).length === (PLAYERS[gameId] || 4));
+  tv.emit('room:testSpeed', { ms: 40 });
+  tv.emit('room:start');
+  const t0 = Date.now();
+  // The TV presses "next / skip" now and then, like a host who is in a hurry.
+  while (Date.now() - t0 < seconds * 1000) {
+    await wait(400);
+    const v = tv.last.view;
+    if (v && v.phase === 'over') break;
+    tv.emit('game:action', { type: 'next' });
+  }
+  const v = tv.last.view;
+  check(gameId + ': game ran with bots (' + tv.phases.size + ' phases seen)', tv.views > 5 && tv.phases.size >= 2, [...tv.phases].join(','));
+  console.log('     ' + gameId + (v && v.phase === 'over' ? ' reached game over' : ' still going after ' + seconds + 's (ok)'));
+  tv.emit('room:look', { skin: 'party' });
+  await wait(150);
+  check(gameId + ': look can change mid-game', tv.last['room:state'].skin === 'party');
+  tv.close();
+}
+
+(async () => {
+  const errors = [];
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: Object.assign({}, process.env, { PORT: String(PORT) }), stdio: ['ignore', 'pipe', 'pipe'] });
+  srv.stderr.on('data', (d) => errors.push(String(d)));
+  await wait(900);
+  try {
+    // non-test rooms refuse bots
+    const tv = client(); await connected(tv);
+    tv.emit('room:create', { role: 'screen', gameId: 'quiplash' });
+    await wait(200);
+    tv.emit('room:addBots', { count: 3 });
+    await wait(200);
+    check('normal rooms do not accept bots', tv.last['room:state'].players.length === 0);
+    check('default look is Clean', tv.last['room:state'].skin === 'clean');
+    tv.close();
+    const games = (await (await fetch(URL + '/api/games')).json()).games.map((g) => g.id);
+    for (const g of games) {
+      const mod = require(path.join(__dirname, '..', 'games', g + '.js'));
+      if (!mod.bot) { console.log('SKIP ' + g + ': no bot() yet'); continue; }
+      await playGame(g, Number(process.env.BOT_SECONDS) || 20);
+    }
+  } catch (e) { check('crashed: ' + e.stack, false); }
+  check('server logged no errors', errors.length === 0, errors.join('\n').slice(0, 800));
+  srv.kill();
+  console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
+  process.exit(failed ? 1 : 0);
+})();

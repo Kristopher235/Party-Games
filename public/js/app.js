@@ -78,6 +78,17 @@
       ? 'This screen is the TV. Cast or plug it into a big screen. Everyone plays on their phone.'
       : 'No TV needed. Everyone plays on their own phone. You are the host.';
   }
+  function syncHubSkin() {
+    const cur = store.get('pg:skin') || 'clean';
+    document.querySelectorAll('[data-hubskin]').forEach((b) => b.classList.toggle('on', b.dataset.hubskin === cur));
+  }
+  $('hub-skin').onclick = (e) => {
+    const b = e.target.closest('[data-hubskin]');
+    if (!b) return;
+    store.set('pg:skin', b.dataset.hubskin);
+    syncHubSkin();
+    applySkin();
+  };
   $('mode-tv').onclick = () => setTvMode(true);
   $('mode-phones').onclick = () => setTvMode(false);
 
@@ -100,12 +111,67 @@
   });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
-    if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId }); return; }
+    const skin = store.get('pg:skin') || 'clean';
+    if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId, skin }); return; }
     const name = $('hub-name').value.trim();
     if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
     store.set('pg:name', name);
-    socket.emit('room:create', { role: 'player', gameId, name, look: S.look });
+    socket.emit('room:create', { role: 'player', gameId, name, look: S.look, skin });
   }
+
+  // ---------------------------------------------------------------- skins (room look)
+  // Clean (default, light), Themed (each game's own look), Party (dark neon). Phones follow the room.
+  const SKINS = [
+    { id: 'clean', name: 'Clean', desc: 'Light and simple. Easy to read.' },
+    { id: 'themed', name: 'Themed', desc: 'Dressed up to match the game.' },
+    { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
+  ];
+  function applySkin() {
+    const skin = (S.room && S.room.skin) || store.get('pg:skin') || 'clean';
+    const gid = (S.room && S.room.gameId) || '';
+    const b = document.body;
+    [...b.classList].forEach((c) => { if (/^(skin-|g-)/.test(c)) b.classList.remove(c); });
+    b.classList.add('skin-' + skin);
+    if (gid) b.classList.add('g-' + gid);
+    b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
+    b.classList.toggle('in-room', !!S.code);
+    const tc = getComputedStyle(b).getPropertyValue('--bg').trim();
+    // Light background (Clean, or a light Themed palette) -> shared light-surface tweaks in base.css.
+    b.classList.toggle('is-light', isLightColor(tc));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && tc) meta.setAttribute('content', tc);
+  }
+  function isLightColor(c) {
+    let r, g, bl;
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c || '');
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+      r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); bl = parseInt(h.slice(4, 6), 16);
+    } else {
+      const m = /rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(c || '');
+      if (!m) return false;
+      r = +m[1]; g = +m[2]; bl = +m[3];
+    }
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl > 150;
+  }
+  function lookPickerHtml() {
+    const cur = (S.room && S.room.skin) || 'clean';
+    const g = meta();
+    return '<div class="skin-pick">' + SKINS.map((k) =>
+      '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
+      (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">Tilted 3D island. Works with any look.</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '');
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-skin]');
+    if (!b || !S.room || !isController()) return;
+    socket.emit('room:look', { skin: b.dataset.skin });
+    store.set('pg:skin', b.dataset.skin);
+    b.parentElement.querySelectorAll('.skin-opt').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'set-board3d' && S.room && isController()) socket.emit('room:look', { board3d: e.target.checked });
+  });
   function renderRejoinCards() {
     const p = store.get('pg:player'), s = store.get('pg:screen');
     let html = '';
@@ -193,19 +259,25 @@
     if (S.role === 'screen') {
       if (r.players.length > prevCount && r.phase === 'lobby') SFX.play('join');
       if (prevPhase === 'lobby' && r.phase === 'playing') SFX.play('start');
-      SFX.music(r.phase === 'lobby');
+      if (r.phase === 'lobby') SFX.mood('lobby');
     }
     S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
     PG.setLooks(r.players);
+    applySkin();
     if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
     if (prevPhase !== r.phase) closeSheetIfStale();
     route();
   });
   socket.on('game:view', ({ gameId, view }) => {
     S.prevView = S.viewGame === gameId ? S.view : null;
-    if (S.role === 'screen' && S.prevView && view) {
-      if (view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
-      else if (view.phase !== S.prevView.phase) SFX.play('whoosh');
+    if (S.role === 'screen' && view) {
+      if (S.prevView && view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
+      else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('whoosh');
+      // Music follows the game and phase: a game can give music(view) -> mood name, or a fixed mood.
+      const def = PG.games[gameId] || {};
+      let mood = def.mood || 'chill';
+      try { if (def.music) mood = def.music(view) || mood; } catch (e) { /* keep default */ }
+      SFX.mood(view.phase === 'over' ? 'results' : mood);
     }
     S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
     if (view && view.now) S.clockOffset = view.now - Date.now();
@@ -230,13 +302,53 @@
     b.classList.toggle('hidden', S.role !== 'screen');
     b.textContent = SFX.isMuted() ? '🔇' : '🔊';
   }
-  $('sound-btn').onclick = () => { SFX.unlock(); SFX.setMuted(!SFX.isMuted()); syncSoundBtn(); if (!SFX.isMuted()) SFX.play('ding'); };
+  $('sound-btn').onclick = () => {
+    SFX.unlock();
+    const pct = (v) => Math.round(v * 100);
+    openSheet('<h3>Sound</h3>' +
+      '<label class="switch"><span><b>Sound on</b><div class="help" style="margin:2px 0 0">Music and effects play from this screen only. Phones stay quiet.</div></span><input type="checkbox" id="snd-on"' + (SFX.isMuted() ? '' : ' checked') + '></label>' +
+      '<label class="field" style="margin-top:12px"><span>Music</span><input type="range" class="range" id="snd-music" min="0" max="100" value="' + pct(SFX.musicVolume()) + '"></label>' +
+      '<label class="field" style="margin-top:16px"><span>Sound effects</span><input type="range" class="range" id="snd-sfx" min="0" max="100" value="' + pct(SFX.sfxVolume()) + '"></label>' +
+      '<div id="snd-now"></div>' + songListHtml() +
+      '<button class="btn btn-primary btn-block" style="margin-top:20px" data-sheet="done">Done</button>', () => {});
+    renderNowPlaying();
+    $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); setTimeout(renderNowPlaying, 1500); } });
+    $('snd-now').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-snd]');
+      if (!b) return;
+      const np = SFX.nowPlaying();
+      if (b.dataset.snd === 'skip') SFX.skip();
+      if (b.dataset.snd === 'ban' && np) { SFX.setBanned(np.url, true); const box = document.querySelector('[data-song="' + CSS.escape(np.url) + '"]'); if (box) box.checked = false; toast('Taken out: ' + np.title); }
+      setTimeout(renderNowPlaying, 1500);
+    });
+    $('snd-on').onchange = (e) => { SFX.setMuted(!e.target.checked); syncSoundBtn(); if (e.target.checked) SFX.play('ding'); };
+    $('snd-music').oninput = (e) => SFX.setMusicVolume(e.target.value / 100);
+    $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
+    $('snd-sfx').onchange = () => SFX.play('ding');
+  };
+  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
+  function renderNowPlaying() {
+    const el = $('snd-now');
+    if (!el) return;
+    const np = SFX.nowPlaying();
+    el.innerHTML = np
+      ? '<div class="snd-now"><div class="grow"><small>NOW PLAYING</small><b>' + esc(np.title) + '</b></div><button class="btn btn-ghost btn-sm" data-snd="skip">Skip ⏭</button><button class="btn btn-ghost btn-sm" data-snd="ban" title="Never play this song again on this TV">Remove</button></div>'
+      : '<p class="help" style="margin-top:14px">No song playing right now.</p>';
+  }
+  function songListHtml() {
+    const lib = SFX.library();
+    return '<details class="howto snd-songs" id="snd-songs" style="margin-top:14px"><summary>Songs in the rotation</summary>' +
+      Object.keys(lib).map((m) => '<div class="snd-mood">' + esc(MOOD_NAMES[m] || m) + '</div>' + lib[m].map((u) =>
+        '<label class="snd-song"><input type="checkbox" data-song="' + esc(u) + '"' + (SFX.isBanned(u) ? '' : ' checked') + '><span>' + esc(SFX.titleOf(u)) + '</span></label>').join('')).join('') +
+      '<p class="help">Unticked songs never play on this TV.</p></details>';
+  }
   function leftRoom() {
     const wasScreen = S.role === 'screen';
     store.del(wasScreen ? 'pg:screen' : 'pg:player');
     S.role = null; S.code = null; S.you = null; S.room = null; S.view = null; S.prevView = null;
     document.body.classList.remove('is-tv');
-    SFX.music(false);
+    applySkin();
+    SFX.mood(null);
     syncSoundBtn();
     closeSheet();
     if (wasScreen) { renderHub(); show('view-hub'); }
@@ -272,11 +384,16 @@
     if (s.type === 'words') { const n = String(v || '').split(/[\n,;]+/).filter((w) => w.trim()).length; return n ? n + ' added' : 'none'; }
     return String(v);
   }
-  function settingsChips(cls) {
+  // Only the settings worth a glance: ones a game marks `tv: true`, plus anything changed from its default. Max 4.
+  function settingsChips(cls, max) {
     const g = meta();
     if (!g || !S.room.settings) return '';
-    return g.settings.filter((s) => s.type !== 'words' || String(S.room.settings[s.key] || '').trim())
-      .map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.label) + ': <b>' + esc(settingLabel(s, S.room.settings[s.key])) + '</b></span>').join('');
+    const v = S.room.settings;
+    const pick = g.settings.filter((s) => {
+      if (s.type === 'words') return !!String(v[s.key] || '').trim();
+      return s.tv || String(v[s.key]) !== String(s.default);
+    }).slice(0, max || 4);
+    return pick.map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.short || s.label) + ': <b>' + esc(settingLabel(s, v[s.key])) + '</b></span>').join('');
   }
 
   // ---------------------------------------------------------------- TV lobby
@@ -285,8 +402,10 @@
     PG.render($('tvl-game'), g
       ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>'
       : '<div><h1>Pick a game</h1><p>Click Change game.</p></div>');
+    $('tvl-how').classList.toggle('many', !!(g && g.howTo && g.howTo.length > 4));
+    const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[0]).name;
     PG.render($('tvl-how'), g
-      ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings">' + settingsChips() + '</div>'
+      ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings"><span class="chip">Look: <b>' + esc(skinName) + (S.room.board3d && g.board3d ? ' 3D' : '') + '</b></span>' + settingsChips('', 3) + '</div>'
       : '');
     $('tvl-url').textContent = S.joinHost + '/join';
     if ($('tvl-code').dataset.code !== S.room.code) {
@@ -294,6 +413,7 @@
       $('tvl-code').innerHTML = S.room.code.split('').map((c) => '<span>' + c + '</span>').join('');
     }
     const players = S.room.players;
+    $('tvl-players').style.setProperty('--pn', Math.max(4, players.length));
     if (!players.length) {
       $('tvl-players').innerHTML = '<div class="tvl-empty">Scan the code to join. First one in is the host.</div>';
     } else {
@@ -305,7 +425,7 @@
     const st = lobbyStatus();
     $('tvl-status').textContent = st.text;
     $('tvl-start').disabled = !st.ok;
-    $('tvl-start').textContent = g ? 'START ' + g.name.toUpperCase() : 'START';
+    $('tvl-start').textContent = 'START';
   }
   $('tvl-start').onclick = () => socket.emit('room:start');
   $('tvl-change').onclick = () => openGamePicker();
@@ -396,7 +516,8 @@
   function openSettings() {
     const g = meta();
     if (!g || !isController()) return;
-    openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="settings-form" id="settings-form">' +
+    openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="field"><span>Look</span></div>' + lookPickerHtml() +
+      '<div class="settings-form" id="settings-form" style="margin-top:18px">' +
       g.settings.map((s) => settingField(s, S.room.settings[s.key])).join('') +
       '</div><button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
     const form = $('settings-form');
@@ -424,12 +545,14 @@
       items.push('<button class="btn btn-ghost btn-block" data-sheet="lobby">Back to lobby</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
     }
+    if (kind === 'tv' || kind === 'tv-game' || ((kind === 'phone' || kind === 'phone-game') && isHost())) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
     if (kind === 'phone' || kind === 'phone-game') items.push('<button class="btn btn-red btn-block" data-sheet="leave">Leave room</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-red btn-block" data-sheet="close">Close room on this screen</button>');
     items.push('<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>');
     openSheet('<h3>Room ' + esc(S.code || '') + '</h3>' + items.join(''), (v) => {
       if (v === 'lobby') socket.emit('room:lobby');
+      if (v === 'look') openSheet('<h3>Look</h3>' + lookPickerHtml() + '<button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
       if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
       if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
       if (v === 'leave') confirmSheet('Leave the room?', S.room && S.room.phase === 'playing' ? 'You will give up your spot in this game.' : 'You can join again with the code.', 'Leave', 'btn-red', () => socket.emit('room:leave'));
@@ -450,6 +573,8 @@
       action: (type, payload) => socket.emit('game:action', Object.assign({ type }, payload || {})),
       core: (cmd) => socket.emit('room:' + cmd),
       render: PG.render, esc: PG.esc, avatar: PG.avatar, toast,
+      // Sound effect on the TV only (phones stay quiet). Names: see public/js/sound.js.
+      sfx: (name) => { if (S.role === 'screen') SFX.play(name); },
       now: () => Date.now() + S.clockOffset
     };
   }
@@ -550,14 +675,20 @@
     const savedS = store.get('pg:screen');
     const lastName = store.get('pg:name');
     setTvMode(true);
+    applySkin();
+    syncHubSkin();
     if (lastName) { $('join-name').value = lastName; $('hub-name').value = lastName; }
     if (name) { $('join-name').value = name; $('hub-name').value = name; }
     if (room) $('join-code').value = room;
     else if (onJoin && fresh(savedP, 6)) $('join-code').value = savedP.code;
 
     // Test page shortcuts
-    if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game') }); return; }
-    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name, look: S.look }); return; }
+    const testRoom = params.get('testroom') === '1';
+    const skinP = params.get('skin') || undefined;
+    if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game'), test: testRoom, skin: skinP }); return; }
+    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name, look: S.look, test: testRoom, skin: skinP }); return; }
+    // Test page: watch a bot's phone (resume that seat with its token).
+    if (params.get('seat') && params.get('token')) { show('view-join'); socket.emit('room:resume', { code: params.get('seat').toUpperCase(), token: params.get('token'), role: 'player' }); return; }
     if (params.get('auto') === 'join' && room.length === 4 && name) { show('view-join'); socket.emit('room:join', { code: room, name, look: S.look }); return; }
 
     // Coming back: phone that scanned the same room again, or the TV page was reloaded.

@@ -1,4 +1,4 @@
-// Colonists map layouts. Each map is a list of hex rows (top to bottom, each row centered),
+// Catan map layouts. Each map is a list of hex rows (top to bottom, each row centered),
 // a resource pool, number tokens and harbor types. games/colonists.js builds the board from these.
 //   rows:      hexes per row
 //   water:     [q, r] axial spots inside the island that are lakes (no land, no harbors)

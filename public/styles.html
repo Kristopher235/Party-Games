@@ -77,7 +77,7 @@
 </head>
 <body>
 <h1>Pick a look</h1>
-<p class="intro">Same tiny scene in each style: a few Codenames cards, a Colonists island, players and a button. A and C are the easiest to keep consistent. B looks the most like real board games. E (3D) is a real live render; best saved for board games like Colonists.</p>
+<p class="intro">Same tiny scene in each style: a few Codenames cards, a Catan island, players and a button. A and C are the easiest to keep consistent. B looks the most like real board games. E (3D) is a real live render; best saved for board games like Catan.</p>
 <div class="grid" id="grid"></div>
 
 <script>
@@ -112,8 +112,8 @@ const OPTIONS = [
 ];
 document.getElementById('grid').innerHTML = OPTIONS.map(([t, p, tags, html], i) =>
   '<div class="opt" id="opt' + i + '"><h2>' + t + '</h2><p>' + p + '</p><div class="tags">' + tags.map((x) => '<span>' + x + '</span>').join('') + '</div>' + html + '</div>').join('') +
-  '<div class="opt" id="opt4"><h2>E. 3D board (live render)</h2><p>Real 3D in the browser (three.js): tilted island, depth, lighting, pieces with height. Looks amazing on a TV for Colonists or a Risk-style game. More work, and heavier on old laptops. Card games stay 2D.</p><div class="tags"><span>3D</span><span>Most work</span><span>Board games only</span></div>' +
-  '<div class="stage s-3d" id="three"><span class="label">Colonists</span><div class="fallback" id="fallback">Loading 3D...</div></div></div>';
+  '<div class="opt" id="opt4"><h2>E. 3D board (live render)</h2><p>Real 3D in the browser (three.js): tilted island, depth, lighting, pieces with height. Looks amazing on a TV for Catan or a Risk-style game. More work, and heavier on old laptops. Card games stay 2D.</p><div class="tags"><span>3D</span><span>Most work</span><span>Board games only</span></div>' +
+  '<div class="stage s-3d" id="three"><span class="label">Catan</span><div class="fallback" id="fallback">Loading 3D...</div></div></div>';
 </script>
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';

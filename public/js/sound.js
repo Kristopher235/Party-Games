@@ -1,10 +1,15 @@
-// Sound effects + lobby music for the TV screen. Everything is generated in the browser (no files needed).
-// Drop real tracks into public/audio/music/ (mp3/ogg) and the lobby plays those instead.
+// Sound for the TV screen: sound effects + background music that follows the game and phase.
+// Real files: public/audio/sfx/<name>.mp3 and public/audio/music/<mood>/*.mp3 (listed by /api/audio).
+// Anything missing falls back to a small sound generated in the browser.
 window.SFX = (function () {
-  let ctx = null, master = null, musicGain = null;
+  let ctx = null, master = null, sfxGain = null, synthMusic = null;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('pg:sound') || 'null') || {}; } catch (e) { return {}; } })();
   let muted = localStorage.getItem('pg:mute') === '1';
-  let musicOn = false, musicTimer = null, nextBar = 0, bar = 0;
-  let tracks = null, audioEl = null;
+  let musicVol = typeof saved.music === 'number' ? saved.music : 0.3;
+  let sfxVol = typeof saved.sfx === 'number' ? saved.sfx : 0.45;
+  let files = { sfx: {}, moods: {} };
+  const buffers = {};
+  let filesReady = false;
 
   function unlock() {
     if (!ctx) {
@@ -12,17 +17,22 @@ window.SFX = (function () {
       if (!AC) return;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.9;
+      master.gain.value = muted ? 0 : 1;
       master.connect(ctx.destination);
-      musicGain = ctx.createGain();
-      musicGain.gain.value = 0.5;
-      musicGain.connect(master);
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxVol;
+      sfxGain.connect(master);
+      synthMusic = ctx.createGain();
+      synthMusic.gain.value = 0;
+      synthMusic.connect(master);
+      loadBuffers();
     }
     if (ctx.state === 'suspended') ctx.resume();
-    if (musicOn) startMusic();
+    if (mood && !muted) playMood(true);
   }
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
 
+  // ---------------------------------------------------------------- generated fallbacks
   function tone(freq, start, dur, opts = {}) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = opts.type || 'sine';
@@ -32,7 +42,7 @@ window.SFX = (function () {
     g.gain.setValueAtTime(0.0001, start);
     g.gain.exponentialRampToValueAtTime(v, start + (opts.attack || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    o.connect(g); g.connect(opts.out || master);
+    o.connect(g); g.connect(opts.out || sfxGain);
     o.start(start); o.stop(start + dur + 0.05);
   }
   function noise(start, dur, vol, out, hp) {
@@ -43,83 +53,193 @@ window.SFX = (function () {
     const src = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     f.type = 'highpass'; f.frequency.value = hp || 6000;
     g.gain.value = vol;
-    src.buffer = buf; src.connect(f); f.connect(g); g.connect(out || master);
+    src.buffer = buf; src.connect(f); f.connect(g); g.connect(out || sfxGain);
     src.start(start);
   }
   const N = (n) => 440 * Math.pow(2, (n - 69) / 12); // midi note -> Hz
-
-  const SOUNDS = {
-    pop(t) { tone(N(84), t, 0.12, { type: 'triangle', slide: N(91), vol: 0.25 }); },
-    join(t) { tone(N(76), t, 0.1, { type: 'triangle', vol: 0.2 }); tone(N(83), t + 0.08, 0.16, { type: 'triangle', vol: 0.2 }); },
-    whoosh(t) { noise(t, 0.35, 0.18, master, 1200); tone(N(60), t, 0.3, { type: 'sine', slide: N(72), vol: 0.06 }); },
-    ding(t) { tone(N(88), t, 0.4, { type: 'sine', vol: 0.18 }); tone(N(95), t, 0.3, { type: 'sine', vol: 0.06 }); },
-    start(t) { [72, 76, 79, 84].forEach((n, i) => tone(N(n), t + i * 0.09, 0.25, { type: 'square', vol: 0.07 })); },
+  const SYNTH = {
+    pop(t) { tone(N(84), t, 0.12, { type: 'triangle', slide: N(91), vol: 0.18 }); },
+    join(t) { tone(N(76), t, 0.1, { type: 'triangle', vol: 0.15 }); tone(N(83), t + 0.08, 0.16, { type: 'triangle', vol: 0.15 }); },
+    whoosh(t) { noise(t, 0.3, 0.07, sfxGain, 1500); },
+    ding(t) { tone(N(88), t, 0.4, { type: 'sine', vol: 0.12 }); tone(N(95), t, 0.3, { type: 'sine', vol: 0.04 }); },
+    start(t) { [72, 76, 79, 84].forEach((n, i) => tone(N(n), t + i * 0.09, 0.25, { type: 'triangle', vol: 0.12 })); },
     win(t) {
-      [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [79, 0.52], [84, 0.64]].forEach(([n, d]) => tone(N(n), t + d, 0.32, { type: 'square', vol: 0.08 }));
-      [60, 64, 67].forEach((n) => tone(N(n), t + 0.64, 0.9, { type: 'triangle', vol: 0.08 }));
-      noise(t + 0.64, 0.6, 0.08, master, 5000);
+      [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [79, 0.52], [84, 0.64]].forEach(([n, d]) => tone(N(n), t + d, 0.32, { type: 'triangle', vol: 0.12 }));
+      [60, 64, 67].forEach((n) => tone(N(n), t + 0.64, 0.9, { type: 'triangle', vol: 0.07 }));
     },
-    bad(t) { tone(N(55), t, 0.35, { type: 'sawtooth', slide: N(43), vol: 0.08 }); },
-    tick(t) { tone(N(96), t, 0.04, { type: 'square', vol: 0.05 }); }
+    bad(t) { tone(N(55), t, 0.3, { type: 'triangle', slide: N(48), vol: 0.12 }); },
+    tick(t) { tone(N(96), t, 0.03, { type: 'sine', vol: 0.05 }); },
+    vote(t) { tone(N(81), t, 0.06, { type: 'sine', vol: 0.08 }); },
+    reveal(t) { [67, 71, 74].forEach((n, i) => tone(N(n), t + i * 0.1, 0.3, { type: 'triangle', vol: 0.09 })); },
+    build(t) { tone(N(45), t, 0.12, { type: 'sine', slide: N(38), vol: 0.25 }); noise(t, 0.05, 0.06, sfxGain, 2500); },
+    dice(t) { for (let i = 0; i < 5; i++) noise(t + i * 0.07 + Math.random() * 0.03, 0.04, 0.12, sfxGain, 3000); }
   };
-  function play(name) {
-    if (muted || !ctx || ctx.state !== 'running' || !SOUNDS[name]) return;
-    SOUNDS[name](ctx.currentTime + 0.01);
-  }
+  const ALIAS = { timeup: 'bad', cheer: 'win', score: 'ding', upgrade: 'build', card: 'pop', trade: 'ding', robber: 'bad', steal: 'pop', flip: 'pop', policy: 'build', sting: 'reveal', needle: 'whoosh' };
 
-  // ---- lobby music: a mellow 4-chord loop with bass, keys, a little arpeggio and brushed hats
-  const CHORDS = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]]; // Am7 Fmaj7 Cmaj7 G7
-  const BPM = 88, BEAT = 60 / BPM;
-  function scheduleBar(t) {
-    const ch = CHORDS[bar % 4];
-    ch.forEach((n) => tone(N(n), t, BEAT * 3.8, { type: 'triangle', vol: 0.025, attack: 0.25, out: musicGain }));
-    tone(N(ch[0] - 12), t, BEAT * 1.6, { type: 'sine', vol: 0.09, out: musicGain });
-    tone(N(ch[0] - 12), t + BEAT * 2, BEAT * 1.6, { type: 'sine', vol: 0.07, out: musicGain });
-    const arp = [ch[1] + 12, ch[2] + 12, ch[3] + 12, ch[2] + 12];
-    for (let i = 0; i < 8; i++) {
-      if ((bar + i) % 3 === 2) continue;
-      tone(N(arp[i % 4]), t + i * BEAT / 2, BEAT * 0.45, { type: 'sine', vol: 0.03, out: musicGain });
-    }
-    for (let i = 0; i < 8; i++) noise(t + i * BEAT / 2, 0.05, i % 2 ? 0.012 : 0.02, musicGain, 7000);
-    bar += 1;
+  // ---------------------------------------------------------------- real files
+  function loadBuffers() {
+    if (!ctx || !filesReady) return;
+    Object.keys(files.sfx).forEach((name) => {
+      if (buffers[name] !== undefined) return;
+      buffers[name] = null;
+      fetch(files.sfx[name]).then((r) => r.arrayBuffer()).then((ab) => ctx.decodeAudioData(ab)).then((b) => { buffers[name] = b; }).catch(() => {});
+    });
   }
-  function pump() {
-    if (!musicOn || !ctx) return;
-    while (nextBar < ctx.currentTime + 1.5) { scheduleBar(nextBar); nextBar += BEAT * 4; }
-  }
-  function startMusic() {
-    if (!ctx || muted) return;
-    if (tracks && tracks.length) {
-      if (!audioEl) { audioEl = new Audio(); audioEl.loop = false; audioEl.volume = 0.35; audioEl.addEventListener('ended', () => { audioEl.src = tracks[Math.floor(Math.random() * tracks.length)]; audioEl.play().catch(() => {}); }); }
-      if (audioEl.paused) { audioEl.src = audioEl.src || tracks[Math.floor(Math.random() * tracks.length)]; audioEl.play().catch(() => {}); }
+  const lastPlayed = {};
+  function play(name) {
+    if (muted || !ctx || ctx.state !== 'running') return;
+    const now = performance.now();
+    if (lastPlayed[name] && now - lastPlayed[name] < 120) return; // no machine-gun repeats
+    lastPlayed[name] = now;
+    const b = buffers[name];
+    if (b) {
+      const src = ctx.createBufferSource();
+      src.buffer = b; src.connect(sfxGain); src.start();
       return;
     }
-    if (musicTimer) return;
-    musicGain.gain.cancelScheduledValues(ctx.currentTime);
-    musicGain.gain.setTargetAtTime(0.5, ctx.currentTime, 0.5);
-    nextBar = ctx.currentTime + 0.1;
-    musicTimer = setInterval(pump, 250);
-    pump();
+    const fn = SYNTH[name] || SYNTH[ALIAS[name]];
+    if (fn) fn(ctx.currentTime + 0.01);
   }
-  function stopMusic() {
-    if (audioEl) audioEl.pause();
-    if (!musicTimer) return;
-    clearInterval(musicTimer); musicTimer = null;
-    if (ctx) musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
-  }
-  function music(on) {
-    if (on === musicOn) return;
-    musicOn = on;
-    if (on) startMusic(); else stopMusic();
-  }
-  fetch('/api/music').then((r) => r.json()).then((d) => { tracks = d.tracks || []; }).catch(() => { tracks = []; });
 
+  // ---------------------------------------------------------------- music by mood
+  // Moods: lobby, writing, chill, spy, quirky, dreamy, tense, island, results.
+  const FALLBACK = { writing: 'lobby', quirky: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
+  let mood = null, current = null, playingMood = null;
+  const lastTrack = {};
+  // Songs taken out of the rotation (saved on this TV).
+  let banned = (() => { try { return JSON.parse(localStorage.getItem('pg:musicOff') || '[]'); } catch (e) { return []; } })();
+  const usable = (k) => (files.moods[k] || []).filter((u) => !banned.includes(u));
+  function tracksFor(m) {
+    let k = m, guard = 0;
+    while (k && !usable(k).length && guard++ < 4) k = FALLBACK[k];
+    return k ? usable(k) : [];
+  }
+  function fadeOut(el) {
+    if (!el) return;
+    const start = el.volume;
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 1200);
+      el.volume = Math.max(0, start * (1 - k));
+      if (k < 1) requestAnimationFrame(step); else { el.pause(); el.src = ''; }
+    };
+    step();
+  }
+  function fadeIn(el, to) {
+    const t0 = performance.now();
+    const step = () => {
+      if (current !== el) return;
+      const k = Math.min(1, (performance.now() - t0) / 1500);
+      el.volume = to * k;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+  function nextTrack(m) {
+    const list = tracksFor(m);
+    if (!list.length) return null;
+    let pick = list[Math.floor(Math.random() * list.length)];
+    if (list.length > 1) while (pick === lastTrack[m]) pick = list[Math.floor(Math.random() * list.length)];
+    lastTrack[m] = pick;
+    return pick;
+  }
+  function playMood(resumeOnly) {
+    if (!ctx || muted || !filesReady) return;
+    if (resumeOnly && current && playingMood === mood) { if (current.paused) current.play().catch(() => {}); return; }
+    if (playingMood === mood && current && !current.paused) return;
+    const src = mood ? nextTrack(mood) : null;
+    if (current) { fadeOut(current); current = null; }
+    stopSynth();
+    playingMood = mood;
+    if (!mood) return;
+    if (!src) { if (mood === 'lobby') startSynth(); return; }
+    const el = new Audio(src);
+    el.volume = 0;
+    el.addEventListener('ended', () => {
+      if (current !== el) return;
+      const nx = nextTrack(mood);
+      if (nx) { el.src = nx; el.play().catch(() => {}); }
+    });
+    current = el;
+    el.play().then(() => fadeIn(el, musicVol)).catch(() => {});
+  }
+  function setMood(m) {
+    m = m || null;
+    if (m === mood) return;
+    mood = m;
+    playMood();
+  }
+  // Skip to another song in the same mood.
+  function skip() {
+    if (!mood) return;
+    playingMood = null;
+    playMood();
+  }
+  function setBanned(url, off) {
+    banned = banned.filter((u) => u !== url);
+    if (off) banned.push(url);
+    localStorage.setItem('pg:musicOff', JSON.stringify(banned));
+    if (off && current && decodeURI(current.src).endsWith(decodeURI(url))) skip();
+  }
+  const titleOf = (url) => decodeURIComponent(String(url || '').split('/').pop()).replace(/\.(mp3|ogg|m4a)$/i, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  function nowPlaying() {
+    if (!current || !current.src) return null;
+    const path = decodeURI(new URL(current.src).pathname);
+    const url = Object.values(files.moods).flat().find((u) => decodeURI(u) === path) || path;
+    return { url, title: titleOf(url), mood: playingMood };
+  }
+
+  // generated lobby loop, only when there are no music files at all
+  const CHORDS = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]];
+  const BEAT = 60 / 88;
+  let synthTimer = null, nextBar = 0, bar = 0;
+  function scheduleBar(t) {
+    const ch = CHORDS[bar % 4];
+    ch.forEach((n) => tone(N(n), t, BEAT * 3.8, { type: 'triangle', vol: 0.02, attack: 0.25, out: synthMusic }));
+    tone(N(ch[0] - 12), t, BEAT * 1.6, { type: 'sine', vol: 0.06, out: synthMusic });
+    tone(N(ch[0] - 12), t + BEAT * 2, BEAT * 1.6, { type: 'sine', vol: 0.05, out: synthMusic });
+    bar += 1;
+  }
+  function startSynth() {
+    if (synthTimer) return;
+    synthMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.5);
+    nextBar = ctx.currentTime + 0.1;
+    synthTimer = setInterval(() => { while (nextBar < ctx.currentTime + 1.5) { scheduleBar(nextBar); nextBar += BEAT * 4; } }, 250);
+  }
+  function stopSynth() {
+    if (!synthTimer) return;
+    clearInterval(synthTimer); synthTimer = null;
+    synthMusic.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+  }
+
+  fetch('/api/audio').then((r) => r.json()).then((d) => {
+    files = { sfx: d.sfx || {}, moods: d.moods || {} };
+    filesReady = true;
+    loadBuffers();
+    if (mood) playMood();
+  }).catch(() => { filesReady = true; });
+
+  // ---------------------------------------------------------------- volume
+  function persist() { localStorage.setItem('pg:sound', JSON.stringify({ music: musicVol, sfx: sfxVol })); }
   function setMuted(m) {
     muted = m;
     localStorage.setItem('pg:mute', m ? '1' : '0');
-    if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05);
-    if (audioEl) audioEl.muted = m;
-    if (!m && musicOn) startMusic();
+    if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
+    if (current) { if (m) current.pause(); else current.play().catch(() => {}); }
+    if (!m) playMood(true);
   }
-  return { play, music, unlock, setMuted, isMuted: () => muted, ready: () => !!ctx && ctx.state === 'running' };
+  function setMusicVol(v) {
+    musicVol = Math.max(0, Math.min(1, v)); persist();
+    if (current) current.volume = musicVol;
+    if (synthTimer) synthMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.1);
+  }
+  function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol; }
+
+  return {
+    play, mood: setMood, unlock, setMuted, isMuted: () => muted,
+    music: (on) => setMood(on ? 'lobby' : null), // old name
+    musicVolume: () => musicVol, sfxVolume: () => sfxVol, setMusicVolume: setMusicVol, setSfxVolume: setSfxVol,
+    ready: () => !!ctx && ctx.state === 'running', currentMood: () => mood,
+    skip, nowPlaying, setBanned, isBanned: (u) => banned.includes(u), titleOf, library: () => files.moods
+  };
 })();

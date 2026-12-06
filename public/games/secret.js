@@ -299,8 +299,31 @@
       (api.isController ? '<div class="sd-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
+  // TV sound: compare the last view with this one. Never on the first render, at most two per update.
+  // The shell re-renders the same view on room updates, so each view object plays once.
+  let soundedView = null;
+  function tvSounds(v, api) {
+    const p = api.prev;
+    if (v === soundedView) return;
+    soundedView = v;
+    if (!p || v.phase === 'over' || p.phase === 'over') return; // the shell plays 'win' at the end
+    const out = [];
+    const add = (n) => { if (out.length < 2 && !out.includes(n)) out.push(n); };
+    const newPause = (kind) => v.phase === 'pause' && v.pause && v.pause.kind === kind && !(p.pause && p.pause.id === v.pause.id);
+    const deadNow = v.seats.filter((s) => !s.alive).length, deadBefore = p.seats.filter((s) => !s.alive).length;
+    if (newPause('vote')) add('reveal');
+    if (newPause('enact') && v.pause.chaos) add('bad'); // chaos: the tracker ran out
+    if (v.lib > p.lib || v.fas > p.fas) add('policy');
+    if (newPause('execute') && deadNow > deadBefore) add('sting');
+    if (v.phase === 'power' && p.phase !== 'power') add('sting');
+    if (v.tracker > p.tracker) add('bad');
+    if (v.phase === 'vote' && p.phase === 'vote' && v.votedCount > p.votedCount) add('vote');
+    if (!out.length && v.phase !== p.phase) add('whoosh'); // quietPhases: the game picks its own phase sounds
+    out.forEach((n) => api.sfx(n));
+  }
   function tv(el, v, api) {
     const t = v.theme;
+    tvSounds(v, api);
     if (v.phase === 'over') {
       api.render(el, '<div class="sd-tv sd-skin-themed phase-over">' + overTv(v, api) + '</div>');
       return;
@@ -501,5 +524,5 @@
     api.render(el, '<div class="sd-ph' + (phonesOnly ? ' phones' : '') + '">' + html + '</div>');
   }
 
-  PG.register('secret', { art, tv, phone });
+  PG.register('secret', { art, tv, phone, mood: 'tense', quietPhases: true });
 })();

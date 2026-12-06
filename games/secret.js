@@ -90,36 +90,37 @@ const meta = {
   ]
 };
 
+// `tv: true` = always shown as a chip on the TV lobby. `short` = the chip label (the sheet keeps the long one).
 const settings = [
-  { key: 'theme', label: 'Name and words', type: 'select', default: 'hitler', options: [
+  { key: 'theme', label: 'Name and words', short: 'Name', tv: true, type: 'select', default: 'hitler', options: [
     { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' }, { value: 'dictator', label: 'Secret Dictator' },
     { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' }
   ], help: 'Same rules, different names on every screen.' },
-  { key: 'showVotes', label: 'Show who voted how', type: 'toggle', default: true,
+  { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
-  { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, type: 'select', default: 'auto', options: [
+  { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, short: THEME.leaderName + ' knows team', type: 'select', default: 'auto', options: [
     { value: 'auto', label: 'Auto (5-6 players only, standard)' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }
   ] },
-  { key: 'powers', label: 'Executive powers', type: 'select', default: 'standard', options: [
+  { key: 'powers', label: 'Executive powers', short: 'Powers', type: 'select', default: 'standard', options: [
     { value: 'standard', label: 'Standard (by player count)' }, { value: 'fewer', label: 'Fewer powers' },
     { value: 'more', label: 'More powers' }, { value: 'none', label: 'No powers (pure politics)' }
   ], help: 'Powers unlock on the ' + THEME.fascist.member + ' track.' },
-  { key: 'fascistCards', label: THEME.fascist.member + ' policies in the deck', type: 'select', default: 11, options: [
+  { key: 'fascistCards', label: THEME.fascist.member + ' policies in the deck', short: THEME.fascist.member + ' cards', type: 'select', default: 11, options: [
     { value: 11, label: '11 (standard)' }, { value: 9, label: '9 (easier for ' + THEME.liberal.team + ')' },
     { value: 10, label: '10' }, { value: 12, label: '12 (harder for ' + THEME.liberal.team + ')' }
   ] },
-  { key: 'liberalCards', label: THEME.liberal.member + ' policies in the deck', type: 'select', default: 6, options: [
+  { key: 'liberalCards', label: THEME.liberal.member + ' policies in the deck', short: THEME.liberal.member + ' cards', type: 'select', default: 6, options: [
     { value: 6, label: '6 (standard)' }, { value: 5, label: '5' }, { value: 7, label: '7' }, { value: 8, label: '8' }
   ] },
-  { key: 'dictatorZone', label: THEME.Leader + ' wins as ' + THEME.chancellor + ' after', type: 'select', default: 3, options: [
+  { key: 'dictatorZone', label: THEME.Leader + ' wins as ' + THEME.chancellor + ' after', short: THEME.leaderName + ' zone', type: 'select', default: 3, options: [
     { value: 3, label: '3 ' + THEME.fascist.member + ' policies (standard)' }, { value: 2, label: '2 policies' },
     { value: 4, label: '4 policies' }
   ] },
-  { key: 'veto', label: 'Veto power after 5 ' + THEME.fascist.member + ' policies', type: 'toggle', default: true },
-  { key: 'discussTimer', label: 'Discussion before each vote', type: 'select', default: 0, options: [
+  { key: 'veto', label: 'Veto power after 5 ' + THEME.fascist.member + ' policies', short: 'Veto', type: 'toggle', default: true },
+  { key: 'discussTimer', label: 'Discussion before each vote', short: 'Discussion', type: 'select', default: 0, options: [
     { value: 0, label: 'Off (vote right away)' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }
   ] },
-  { key: 'revealDead', label: 'Reveal party when executed', type: 'toggle', default: false,
+  { key: 'revealDead', label: 'Reveal party when executed', short: 'Reveal executed', type: 'toggle', default: false,
     help: 'Off is standard: the table only learns they were not ' + THEME.leader + '.' }
 ];
 
@@ -566,6 +567,133 @@ function usePower(state, actor, target, type, ctx) {
   }
 }
 
+// ---------------------------------------------------------------- test bots
+// One move per call, or null. Bots only act on what their seat could know (role, teammates,
+// their own investigations, the public record), plus a dash of chance so games differ.
+const chance = (p) => Math.random() < p;
+const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
+// Who this bot knows is on the bad team: Fascists know all; the Dictator only when the rule says so.
+function botSeesTeams(state, me) {
+  const r = state.roles[me];
+  return r === 'fascist' || (r === 'dictator' && state.knows);
+}
+function botIsBad(state, me, pid) { return botSeesTeams(state, me) && state.roles[pid] !== 'liberal'; }
+// Suspicion from the public record and private intel: higher = more likely bad.
+function botSuspicion(state, me) {
+  const s = {};
+  state.seats.forEach((pid) => { s[pid] = 0; });
+  state.history.forEach((h) => {
+    if (h.chaos || !h.passed || !h.policy || h.veto) return;
+    const d = h.policy === 'fascist' ? 1 : -0.6;
+    s[h.president] += d;
+    s[h.chancellor] += d * 1.3;
+  });
+  (state.intel[me] || []).forEach((x) => { s[x.target] += x.party === 'fascist' ? 20 : -20; });
+  s[me] = -100;
+  return s;
+}
+// Lowest (trust) or highest (suspect) suspicion among ids, ties broken at random.
+function botRank(state, me, ids, most, sure) {
+  if (!ids.length) return null;
+  const s = botSuspicion(state, me);
+  const shuffled = shuffle(ids.slice());
+  shuffled.sort((a, b) => (most ? s[b] - s[a] : s[a] - s[b]));
+  return sure || chance(0.8) ? shuffled[0] : anyOf(shuffled);
+}
+// A bad bot's pick: a teammate (the Leader first when that wins), else anyone.
+function botPickBad(state, me, ids, preferLeader) {
+  const mates = ids.filter((pid) => botIsBad(state, me, pid));
+  const leader = mates.find((pid) => state.roles[pid] === 'dictator');
+  if (preferLeader && leader) return leader;
+  if (mates.length && chance(0.6)) return anyOf(mates);
+  return anyOf(ids);
+}
+function bot(state, me) {
+  if (!isSeated(state, me) || !state.alive[me] || state.phase === 'over' || state.phase === 'pause') return null;
+  const role = state.roles[me];
+  const party = partyOf(role);
+  const bad = party === 'fascist';
+  const sees = botSeesTeams(state, me);
+  switch (state.phase) {
+    case 'roles':
+      return state.ready[me] ? null : { type: 'ready' };
+    case 'nominate': {
+      if (me !== state.president) return null;
+      const ids = eligibleChancellors(state);
+      let target;
+      if (bad && sees) target = botPickBad(state, me, ids, state.fas >= state.zone);
+      else if (bad) target = anyOf(ids); // a Dictator who knows nobody acts like a Liberal
+      else target = botRank(state, me, ids, false, state.fas >= state.zone);
+      return { type: 'nominate', target };
+    }
+    case 'discuss':
+      return me === state.president ? { type: 'startVote' } : null;
+    case 'vote': {
+      if (state.votes[me] !== undefined) return null;
+      const P = state.president, C = state.chancellor;
+      if (me === P || me === C) return { type: 'vote', ja: true };
+      if (sees) {
+        // Leader as Chancellor in the danger zone wins the game: always Ja.
+        if (state.fas >= state.zone && state.roles[C] === 'dictator') return { type: 'vote', ja: true };
+        const friendly = botIsBad(state, me, P) || botIsBad(state, me, C);
+        return { type: 'vote', ja: friendly ? chance(0.9) : chance(state.tracker >= 2 ? 0.6 : 0.4) };
+      }
+      const s = botSuspicion(state, me);
+      if (s[P] >= 10 || s[C] >= 10) return { type: 'vote', ja: false };
+      let p = 0.75 - 0.15 * Math.max(0, s[P]) - 0.2 * Math.max(0, s[C]);
+      // Careful once the Leader can win by election: only trust a proven Chancellor.
+      const zone = !bad && state.fas >= state.zone;
+      if (zone) p = s[C] < 0 ? Math.min(p, 0.6) : 0.07;
+      if (state.tracker >= 2 && !(zone && s[C] >= 0)) p += 0.2;
+      if (role === 'dictator') p = Math.max(p, 0.6);
+      return { type: 'vote', ja: chance(Math.max(0.1, Math.min(0.95, p))) };
+    }
+    case 'legPres': {
+      if (me !== state.president || !state.presHand) return null;
+      const hand = state.presHand;
+      // Liberals bin a Fascist card; Fascists bin a Liberal one (a hidden Dictator sometimes plays nice).
+      const bin = bad && !(role === 'dictator' && state.fas < state.zone && chance(0.4)) ? 'liberal' : 'fascist';
+      let i = hand.indexOf(bin);
+      if (i < 0) i = Math.floor(Math.random() * hand.length);
+      return { type: 'discard', index: i };
+    }
+    case 'legChan': {
+      if (me !== state.chancellor || !state.chanHand) return null;
+      const hand = state.chanHand;
+      const canVeto = state.vetoOn && state.fas >= 5 && !state.vetoRefused;
+      if (canVeto && hand.every((c) => c !== party) && chance(bad ? 0.5 : 0.85)) return { type: 'proposeVeto' };
+      let i = hand.indexOf(party);
+      if (bad && role === 'dictator' && state.fas < state.zone && chance(0.3)) i = hand.indexOf('liberal');
+      if (i < 0) i = 0;
+      return { type: 'enact', index: i };
+    }
+    case 'veto': {
+      if (me !== state.president || !state.chanHand) return null;
+      return { type: 'vetoReply', accept: state.chanHand.every((c) => c !== party) };
+    }
+    case 'power': {
+      if (me !== state.president || !state.power) return null;
+      const pw = state.power;
+      if (pw.type === 'peek') return { type: 'powerDone' };
+      if (pw.type === 'investigate' && pw.target) return { type: 'powerDone' };
+      const ids = powerTargets(state);
+      if (!ids.length) return null;
+      if (pw.type === 'investigate') return { type: 'investigate', target: sees ? anyOf(ids) : botRank(state, me, ids, true) };
+      if (pw.type === 'special') return { type: 'special', target: sees ? botPickBad(state, me, ids, false) : botRank(state, me, ids, false) };
+      if (pw.type === 'execute') {
+        if (sees) {
+          const good = ids.filter((pid) => !botIsBad(state, me, pid));
+          return { type: 'execute', target: anyOf(good.length ? good : ids) };
+        }
+        return { type: 'execute', target: botRank(state, me, ids, true) };
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
 // ---------------------------------------------------------------- joins and leaves
 function playerJoined(state, p) {
   // Joined mid-game: they watch. Keep the name for display.
@@ -728,4 +856,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, THEME };
+module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, THEME };

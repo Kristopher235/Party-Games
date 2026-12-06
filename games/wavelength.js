@@ -12,8 +12,8 @@ const meta = {
   color: '#2ec4b6',
   howTo: [
     'Each round one player is the psychic and sees a hidden target on a spectrum.',
-    'The psychic gives a clue that sits at that spot. "Hot to Cold": coffee = pretty hot.',
-    'Everyone else slides their guess on their phone.',
+    'The psychic says a clue out loud (or types it) that sits at that spot. "Cold to Hot": coffee = pretty hot.',
+    'Everyone else turns the dial on their phone and locks in a guess.',
     'Closer is more points. The psychic scores when the room reads their mind.'
   ]
 };
@@ -90,20 +90,18 @@ Wholesome | Unhinged
 Normal search history | Delete it now
 Fine to say to your boss | Get fired`;
 
+// The psychic can always type a clue OR tap "I said it out loud" (no clue setting).
+// tv: true = shown as a chip on the TV lobby. short = chip label.
 const settings = [
-  { key: 'pack', label: 'Spectrums', type: 'select', default: 'classic', options: [
+  { key: 'pack', label: 'Spectrums', short: 'Spectrums', tv: true, type: 'select', default: 'classic', options: [
     { value: 'classic', label: 'Classic' }, { value: 'mix', label: 'Classic + Spicy (adults)' }, { value: 'custom', label: 'Only my spectrums' }
   ] },
-  { key: 'customSpectrums', label: 'Your spectrums', type: 'words', default: '', maxLength: 4000, placeholder: 'Worst | Best\nLuke\'s idea | Kris\'s idea',
+  { key: 'customSpectrums', label: 'Your spectrums', short: 'Custom', type: 'words', default: '', maxLength: 4000, placeholder: 'Worst | Best\nLuke\'s idea | Kris\'s idea',
     help: 'One per line, left and right ends split with a | bar.' },
-  { key: 'turns', label: 'Turns as psychic', type: 'select', default: 1, options: [
+  { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
     { value: 1, label: 'Once each' }, { value: 2, label: 'Twice each' }, { value: 3, label: 'Three times each' }
   ] },
-  { key: 'clueMode', label: 'Clues', type: 'select', default: 'auto', options: [
-    { value: 'auto', label: 'Auto: said out loud on TV, typed when phones only' },
-    { value: 'spoken', label: 'Always said out loud' }, { value: 'typed', label: 'Always typed' }
-  ] },
-  { key: 'guessTime', label: 'Time to guess', type: 'select', default: 0, options: [
+  { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 0, options: [
     { value: 0, label: 'No limit' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '1 minute' }
   ] }
 ];
@@ -122,10 +120,6 @@ function pool(s) {
   if (s.pack === 'mix') p = p.concat(parse(SPICY));
   return p.concat(custom);
 }
-function clueMode(ctx) {
-  const m = ctx.settings.clueMode || 'auto';
-  return m === 'auto' ? (ctx.mode === 'tv' ? 'spoken' : 'typed') : m;
-}
 
 function setup(ctx) {
   const ids = ctx.players.map((p) => p.id);
@@ -134,7 +128,7 @@ function setup(ctx) {
   for (let t = 0; t < turns; t++) order = order.concat(ids);
   const state = {
     deck: shuffle(pool(ctx.settings)), order, turn: -1, names: {}, colors: {}, scores: {},
-    phase: 'clue', spectrum: null, target: 50, clue: null, guesses: {}, rerolls: 0, result: null, timerEnds: null, history: []
+    phase: 'clue', spectrum: null, target: 50, clue: null, spoken: false, guesses: {}, rerolls: 0, result: null, timerEnds: null, revealedAt: 0, history: []
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
   nextTurn(state, ctx);
@@ -153,6 +147,7 @@ function nextTurn(state, ctx) {
   state.spectrum = drawSpectrum(state);
   state.target = 4 + Math.floor(Math.random() * 93); // keep the bullseye on the dial
   state.clue = null;
+  state.spoken = false;
   state.guesses = {};
   state.rerolls = 0;
   state.result = null;
@@ -180,6 +175,7 @@ function reveal(state, ctx) {
   state.result = { pts, avg };
   state.history.push({ spectrum: state.spectrum, target: state.target, clue: state.clue, psychic: state.psychic });
   state.phase = 'reveal';
+  state.revealedAt = Date.now();
 }
 function finish(state, ctx) {
   state.phase = 'over';
@@ -195,13 +191,14 @@ const actions = {
     state.target = 4 + Math.floor(Math.random() * 93);
     state.rerolls += 1;
   },
-  clue(state, actor, { text }, ctx) {
+  // The psychic either types the clue ({ text }) or says it out loud ({ spoken: true }).
+  // The TV / host can also push on (counts as said out loud).
+  clue(state, actor, { text, spoken }, ctx) {
     if (state.phase !== 'clue' || (actor.id !== state.psychic && !actor.isController)) return;
-    if (clueMode(ctx) === 'typed' && actor.id === state.psychic) {
-      const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      if (!t) ctx.fail('Type your clue.');
-      state.clue = t;
-    }
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (actor.id === state.psychic && !spoken && !t) ctx.fail('Type your clue, or tap "I said it out loud".');
+    state.clue = spoken || actor.id !== state.psychic ? null : t;
+    state.spoken = !state.clue;
     startGuess(state, ctx);
   },
   guess(state, actor, { value }, ctx) {
@@ -217,11 +214,25 @@ const actions = {
   },
   next(state, actor, msg, ctx) {
     if (!actor.isController && actor.id !== state.psychic) return;
-    if (state.phase === 'clue' && actor.isController) startGuess(state, ctx);
+    if (state.phase === 'clue' && actor.isController) { state.clue = null; state.spoken = true; startGuess(state, ctx); }
     else if (state.phase === 'guess' && actor.isController) reveal(state, ctx);
     else if (state.phase === 'reveal') nextTurn(state, ctx);
   }
 };
+
+// Test bots: the psychic types a clue or says it out loud, guessers land somewhere near the target,
+// and the psychic moves on once the reveal has had time to play.
+const BOT_CLUES = ['Coffee', 'A wet sock', 'Tuesday', 'Pineapple on pizza', 'My uncle at a wedding', 'Jazz', 'Grandma\'s couch', 'Lava', 'A parking ticket'];
+function bot(state, pid, ctx) {
+  if (state.phase === 'clue' && pid === state.psychic) {
+    return Math.random() < 0.1 ? { type: 'clue', spoken: true } : { type: 'clue', text: BOT_CLUES[Math.floor(Math.random() * BOT_CLUES.length)] };
+  }
+  if (state.phase === 'guess' && pid !== state.psychic && state.guesses[pid] === undefined) {
+    return { type: 'guess', value: Math.max(0, Math.min(100, state.target + Math.round((Math.random() - 0.5) * 40))) };
+  }
+  if (state.phase === 'reveal' && pid === state.psychic && Date.now() - (state.revealedAt || 0) > 3500) return { type: 'next' };
+  return null;
+}
 
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
@@ -248,7 +259,8 @@ function view(state, viewer, ctx) {
     target: showTarget ? state.target : null,
     bands: BANDS,
     clue: state.clue,
-    clueMode: clueMode(ctx),
+    spoken: !!state.spoken,
+    avg: state.result ? Math.round(state.result.avg * 10) / 10 : null,
     guessers: gs.map((pid) => Object.assign(P(pid), { locked: state.guesses[pid] !== undefined })),
     guesses: state.phase === 'reveal' ? Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid], pts: state.result.pts[pid] })) : null,
     psychicPts: state.result ? state.result.pts[state.psychic] : null,
@@ -259,9 +271,10 @@ function view(state, viewer, ctx) {
       psychic: isPsychic,
       guess: state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null,
       canReroll: isPsychic && state.phase === 'clue' && state.rerolls < 2,
+      rerollsLeft: 2 - state.rerolls,
       score: state.scores[viewer.id] || 0
     }
   };
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

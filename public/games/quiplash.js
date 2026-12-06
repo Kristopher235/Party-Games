@@ -62,7 +62,24 @@
       tvScores(v, 'FINAL SCORES').replace('qp-center', 'qp-center small') +
       (api.isController ? '<div class="row" style="justify-content:center;margin-top:2vh"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
+  // TV sounds: compare with the last view.
+  function sounds(v, p, api) {
+    if (!p) return;
+    if (v.phase !== p.phase) {
+      if (v.phase === 'vote' || v.phase === 'lastVote') api.sfx('whoosh');
+      else if (v.phase === 'reveal' || v.phase === 'lastReveal') {
+        const tag = v.matchup && v.matchup.result && v.matchup.result.tag;
+        api.sfx(tag === 'quiplash' ? 'cheer' : tag === 'jinx' || tag === 'forfeit' ? 'bad' : 'reveal');
+      } else if (v.phase === 'scores') api.sfx('score');
+      else if (v.phase === 'answer' || v.phase === 'lastAnswer') api.sfx('start');
+      return;
+    }
+    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx('vote');
+    if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx('vote');
+    if ((v.phase === 'answer' || v.phase === 'lastAnswer') && v.progress.done > p.progress.done) api.sfx('pop');
+  }
   function tv(el, v, api) {
+    sounds(v, api.prev, api);
     let body = '';
     if (v.phase === 'answer') body = tvProgress(v, 'Answer on your phone!', 'Two prompts each. Be funny.');
     else if (v.phase === 'vote') body = tvMatchup(v, false);
@@ -126,5 +143,8 @@
     api.render(el, '<div class="qp-ph">' + body + '</div>');
   }
 
-  PG.register('quiplash', { art, tv, phone });
+  // Music: groovier while people write, calm while they read and vote.
+  function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : 'chill'; }
+
+  PG.register('quiplash', { art, tv, phone, music, quietPhases: true });
 })();

@@ -210,7 +210,117 @@ async function playGame(opts) {
   return end ? { winner: end.winner, how: end.winHow } : null;
 }
 
+// ---------------------------------------------------------------- bot-only games (in process, fast)
+// Plays whole games where every seat is the module's own bot(). Timers (pauses, discussion) fire
+// whenever no bot has a move, like the real server would after a few seconds.
+const mod = require('../games/secret.js');
+const defaults = () => Object.fromEntries(mod.settings.map((s) => [s.key, s.default]));
+function botOnlyGame(n, settings) {
+  const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + (i + 1), color: '#888', connected: true }));
+  const timers = {};
+  const ctx = {
+    mode: 'tv', settings: Object.assign(defaults(), settings || {}), players, meta: mod.meta,
+    fail(m) { const e = new Error(m); e.isGameError = true; throw e; },
+    win() {}, setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; }
+  };
+  const state = mod.setup(ctx);
+  const total = state.totalCards;
+  const seen = new Set();
+  const errors = [];
+  const tvViewer = { id: 'tv', isScreen: true, isController: true };
+  let moves = 0;
+  for (let guard = 0; guard < 6000 && state.phase !== 'over'; guard++) {
+    seen.add('phase:' + state.phase);
+    if (state.power) seen.add('power:' + state.power.type);
+    if (state.pause && state.pause.chaos) seen.add('chaos');
+    if (state.pause && state.pause.kind === 'veto') seen.add('veto accepted');
+    const tv = mod.view(state, tvViewer, ctx);
+    const sum = tv.drawCount + tv.discardCount + tv.inHand + tv.lib + tv.fas;
+    if (sum !== total) errors.push('deck conservation broke: ' + sum + '/' + total + ' in ' + state.phase);
+    if (tv.seats.some((s) => s.role !== undefined)) errors.push('TV saw a role mid-game');
+    let moved = false;
+    for (const p of players.slice().sort(() => Math.random() - 0.5)) {
+      const msg = mod.bot(state, p.id, Object.assign({}, ctx, { actor: p }));
+      if (!msg) continue;
+      if (!msg.type || !mod.actions[msg.type]) { errors.push('bot sent an unknown move: ' + JSON.stringify(msg)); break; }
+      const before = JSON.stringify(state), phase = state.phase;
+      try { mod.actions[msg.type](state, { id: p.id, name: p.name, isScreen: false, isController: false }, msg, ctx); }
+      catch (e) { if (!e.isGameError) throw e; errors.push(msg.type + ' refused: ' + e.message); }
+      // A move that changes nothing would make the bot repeat it forever on the real server.
+      if (JSON.stringify(state) === before) errors.push('bot move did nothing: ' + msg.type + ' in ' + phase);
+      moves++;
+      moved = true;
+      break;
+    }
+    if (errors.length) break;
+    if (!moved) {
+      const k = Object.keys(timers)[0];
+      if (!k) { errors.push('stuck in ' + state.phase + ' with no bot move and no timer'); break; }
+      const fn = timers[k];
+      delete timers[k];
+      fn(state, ctx);
+    }
+  }
+  if (state.phase !== 'over') errors.push('never ended (phase ' + state.phase + ')');
+  return { state, seen, errors, moves };
+}
+function runBotGames() {
+  const plan = [];
+  for (let n = 5; n <= 10; n++) for (let k = 0; k < 14; k++) plan.push({ n });
+  plan.push({ n: 6, settings: { discussTimer: 60 } }, { n: 7, settings: { powers: 'more', dictatorKnows: 'always' } },
+    { n: 9, settings: { powers: 'none' } }, { n: 10, settings: { powers: 'fewer', fascistCards: 12 } },
+    { n: 5, settings: { dictatorKnows: 'never', liberalCards: 8, fascistCards: 9 } }, { n: 8, settings: { dictatorZone: 2, veto: false } },
+    { n: 6, settings: { theme: 'mob', revealDead: true } }, { n: 7, settings: { theme: 'lizard', showVotes: false } });
+  const seen = new Set();
+  const wins = {};
+  let ended = 0, worst = 0;
+  plan.forEach((o) => {
+    const r = botOnlyGame(o.n, o.settings);
+    r.seen.forEach((f) => seen.add(f));
+    if (check('bot-only game plays legal moves to the end (n=' + o.n + ')', !r.errors.length, r.errors.slice(0, 2).join(' | '))) ended++;
+    if (r.state.phase === 'over') { const key = r.state.winner + '/' + r.state.winHow; wins[key] = (wins[key] || 0) + 1; }
+    worst = Math.max(worst, r.moves);
+  });
+  console.log('Bot-only games: ' + ended + '/' + plan.length + ' ended cleanly, longest ' + worst + ' moves. Wins: ' + JSON.stringify(wins));
+  ['phase:nominate', 'phase:discuss', 'phase:vote', 'phase:legPres', 'phase:legChan', 'phase:veto', 'veto accepted', 'chaos',
+    'power:investigate', 'power:peek', 'power:special', 'power:execute']
+    .forEach((f) => check('bot-only games reach ' + f, seen.has(f)));
+  check('bot-only: Liberals win sometimes', Object.keys(wins).some((k) => k.startsWith('liberal/')));
+  check('bot-only: Fascists win sometimes', Object.keys(wins).some((k) => k.startsWith('fascist/')));
+  check('bot-only: a policy win happens', Object.keys(wins).some((k) => k.endsWith('/policies')));
+}
+
+// One real test room on the server: 7 bots, the server's own bot loop, the TV only skips pauses.
+async function liveBotGame() {
+  const tv = client('tv');
+  await connected(tv);
+  tv.emit('room:create', { role: 'screen', gameId: 'secret', test: true });
+  await wait(150);
+  tv.emit('room:addBots', { count: 7 });
+  await wait(100);
+  check('test room gets 7 bots', tv.room && tv.room.players.length === 7 && tv.room.players.every((p) => p.bot));
+  tv.emit('room:start');
+  tv.emit('room:testSpeed', { ms: 1 });
+  const phases = new Set();
+  const t0 = Date.now();
+  while (Date.now() - t0 < 90000) {
+    await wait(60);
+    const v = tv.view;
+    if (!v) continue;
+    phases.add(v.phase);
+    if (v.phase === 'over') break;
+    if (v.phase === 'pause') act(tv, 'advance');
+  }
+  const v = tv.view;
+  check('live test room: bots play a 7-player game to the end', v && v.phase === 'over', v && v.phase);
+  check('live test room: bots vote and legislate', ['roles', 'nominate', 'vote', 'legPres', 'legChan'].every((p) => phases.has(p)), [...phases].join(','));
+  console.log('Live bot game: ' + (v && v.phase === 'over' ? v.winner + '/' + v.winHow : 'unfinished') + ' in ' + Math.round((Date.now() - t0) / 1000) + 's');
+  tv.close();
+}
+
 async function runAll() {
+  runBotGames();
+  await liveBotGame();
   const results = [];
   const seen = new Set();
   const plan = [
