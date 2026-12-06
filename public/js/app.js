@@ -7,7 +7,7 @@
   const IN_FRAME = params.get('frame') === '1' || window.self !== window.top;
 
   const S = {
-    games: [], byId: {}, comingSoon: [], external: [],
+    games: [], byId: {}, comingSoon: [],
     role: null, code: null, you: null, mode: null,
     room: null, view: null, prevView: null, viewGame: null,
     tvMode: true, joinHost: location.host,
@@ -78,21 +78,30 @@
       ? 'This screen is the TV. Cast or plug it into a big screen. Everyone plays on their phone.'
       : 'No TV needed. Everyone plays on their own phone. You are the host.';
   }
+  // Hub page style (temporary: Kris is picking one). Separate from the look new rooms start with.
+  const HUB_STYLES = ['party', 'clean', 'night', 'arcade'];
+  const hubStyle = () => { const h = store.get('pg:hub'); return HUB_STYLES.includes(h) ? h : 'party'; };
   function syncHubSkin() {
-    const cur = store.get('pg:look2') || 'themed';
+    const cur = store.get('pg:look2') || 'themed', hs = hubStyle();
     document.querySelectorAll('[data-hubskin]').forEach((b) => b.classList.toggle('on', b.dataset.hubskin === cur));
+    document.querySelectorAll('[data-hubstyle]').forEach((b) => b.classList.toggle('on', b.dataset.hubstyle === hs));
   }
   $('hub-skin').onclick = (e) => {
     const b = e.target.closest('[data-hubskin]');
     if (!b) return;
     store.set('pg:look2', b.dataset.hubskin);
     syncHubSkin();
+  };
+  $('hub-style').onclick = (e) => {
+    const b = e.target.closest('[data-hubstyle]');
+    if (!b) return;
+    store.set('pg:hub', b.dataset.hubstyle);
+    syncHubSkin();
     applySkin();
   };
   $('mode-tv').onclick = () => setTvMode(true);
   $('mode-phones').onclick = () => setTvMode(false);
 
-  const EXT_ART = '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><rect x="58" y="14" width="84" height="84" rx="20" fill="#10241f" stroke="#e0b15a" stroke-width="4"/><g transform="translate(70 26) scale(2.5)"><path fill="#e0b15a" d="M2 20V6h3l5 8 5-8h3v14h-3v-8l-4 7h-2l-4-7v8z"/></g><text x="100" y="118" font-family="Georgia,serif" font-weight="700" font-size="13" text-anchor="middle" fill="#e0b15a" letter-spacing="2">BIG BOSS</text></svg>';
   function renderHub() {
     $('hub-tiles').innerHTML = S.games.map((g) =>
       '<button class="tile" data-game="' + g.id + '" style="--g:' + g.color + '">' +
@@ -100,11 +109,6 @@
         '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
         '<div class="meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' +
       '</button>').join('') +
-      S.external.map((g) =>
-        '<a class="tile ext" href="' + esc(g.url) + '" target="_blank" rel="noopener" style="--g:' + g.color + '">' +
-          '<div class="art">' + EXT_ART + '<span class="play-pill">OPENS ↗</span></div>' +
-          '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
-          '<div class="meta"><span class="chip">By <b>' + esc(g.by) + '</b></span><span class="chip">Own site, own room code</span></div></div></a>').join('') +
       S.comingSoon.map((g) =>
         '<div class="tile soon"><div class="art">' + esc(g.emoji) + '</div><div class="info"><div class="name">' + esc(g.name) +
         '</div><div class="tag">' + esc(g.tagline) + '</div><div class="meta"><span class="chip">Coming soon</span></div></div></div>').join('');
@@ -133,11 +137,14 @@
     { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
   ];
   function applySkin() {
-    const skin = (S.room && S.room.skin) || store.get('pg:look2') || 'themed';
+    // In a room the room's look rules. On the home / join page the chosen home style rules.
+    const hub = hubStyle();
+    const skin = S.room ? (S.room.skin || 'themed') : (hub === 'clean' ? 'clean' : hub === 'party' ? 'party' : 'themed');
     const gid = (S.room && S.room.gameId) || '';
     const b = document.body;
-    [...b.classList].forEach((c) => { if (/^(skin-|g-)/.test(c)) b.classList.remove(c); });
+    [...b.classList].forEach((c) => { if (/^(skin-|g-|hub-)/.test(c)) b.classList.remove(c); });
     b.classList.add('skin-' + skin);
+    if (!S.room && (hub === 'night' || hub === 'arcade')) b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
@@ -664,7 +671,7 @@
   // ---------------------------------------------------------------- boot
   fetch('/api/join-info').then((r) => r.json()).then((d) => { S.joinHost = d.host; if (S.room) route(); }).catch(() => {});
   fetch('/api/games').then((r) => r.json()).then((d) => {
-    S.games = d.games; S.comingSoon = d.comingSoon; S.external = d.external || []; S.emojis = d.emojis || []; S.colors = d.colors || [];
+    S.games = d.games; S.comingSoon = d.comingSoon; S.emojis = d.emojis || []; S.colors = d.colors || [];
     if (!S.look || !S.look.emoji) S.look = { emoji: S.emojis[Math.floor(Math.random() * S.emojis.length)], color: S.colors[Math.floor(Math.random() * 10)] };
     renderLookPickers();
     S.games.forEach((g) => { S.byId[g.id] = g; });
@@ -703,7 +710,8 @@
       socket.emit('room:resume', { code: savedP.code, token: savedP.token, role: 'player' });
       return;
     }
-    if (!onJoin && fresh(savedS, 0.5)) {
+    const reloaded = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
+    if (!onJoin && fresh(savedS, 0.5) && reloaded) {
       show('view-hub');
       socket.emit('room:resume', { code: savedS.code, token: savedS.token, role: 'screen' });
       return;

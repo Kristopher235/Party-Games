@@ -14,7 +14,7 @@ Part of Kris's personal folder, not Everbearing work. See `..\CLAUDE.md`.
 - **Phones only = maybe not in the same room.** The phone must show everything (board, clues, log, other players) and typed input is fine.
 - **Phones fit on one screen.** Main info + main buttons visible without scrolling (aim for about 390x700). Extra info goes in tabs, a collapsible section or below the fold. Board games pop the board up on the phone only when you must place something (or tap View board). Think about real play: what does each person need right now, on the TV vs on their phone? Do not crowd.
 - **Later ideas (Kris):** a private custom word pack for his friend group (Codenames, Chameleon); a solid 3D Catan board on the TV (correct hexes, 6/8 red, right token counts), in a simple version for Clean and a fancy one for Themed.
-- **Looks:** see "Looks (skins)" below. Themed is the default (Kris, Dec 2026); Clean is the light minimal one; the original dark neon look is kept as "Party". With no game picked (hub, join page) Themed uses the "game night" shelf look defined in shell.css (`body.skin-themed:not([class*=" g-"])`).
+- **Looks:** see "Looks (skins)" below. Themed is the default (Kris, Dec 2026); Clean is the light minimal one; the original dark neon look is kept as "Party". The home page / join page has its own style, picked on the home page (`pg:hub`): Party (default), Clean, Game night, Arcade (see shell.css, `body.hub-night` / `body.hub-arcade`). Kris is choosing one; when he does, delete the picker and the unused styles. Loading the site always shows the home page; only a page reload puts the TV back in its room (or tap the "Return" card).
 - **Game first, then room.** Hub lists games. Click one and a room is made for it. After a game, "Back to lobby" keeps the room, players and code: play again or change game.
 - **Two modes.** TV mode (default): the hub is opened on a laptop cast to a TV; that device is a **screen** (shared view, never plays). Phones scan the QR and play. Phones only: no TV, the phone that picked the game is the host; phone screens must then also show the shared info.
 - **Join.** QR goes to `/join?room=ABCD` with the code filled in; the player types a name.
@@ -106,3 +106,6 @@ PG.register('<id>', {
 - Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
 - Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.
+
+## Parked: Luke's Big Boss (Dec 2026)
+Luke's game is a separate React app at https://big-boss-slp4.onrender.com (host: /host, join: /join, 4-letter code, same TV + phones idea; green + gold). Kris removed the hub tile for now and may get his GitHub repo. The hub supports link tiles: put `{ id, name, by, tagline, url, joinUrl, color }` in `EXTERNAL` in server.js and re-add the tile code (renderHub) if wanted. Merging his game into this site needs his source.

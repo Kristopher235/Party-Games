@@ -72,10 +72,8 @@ app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // Phones land here from the QR code. Same page; the client sees the path and shows the join screen.
 app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-// Games that live on a friend's own site: the hub shows a tile that opens it in a new tab.
-const EXTERNAL = [
-  { id: 'bigboss', name: 'Big Boss', by: 'Luke', tagline: 'Luke\'s game. Opens on his site.', url: 'https://big-boss-slp4.onrender.com/host', joinUrl: 'https://big-boss-slp4.onrender.com/join', color: '#17382f' }
-];
+// Games that live on a friend's own site would go here (hub shows a tile that opens it in a new tab). Empty for now.
+const EXTERNAL = [];
 app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON, external: EXTERNAL, emojis: EMOJIS, colors: COLORS }));
 
 // QR code that sends phones to /join with the room code filled in.
