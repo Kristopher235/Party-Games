@@ -108,3 +108,11 @@
 .howto { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; }
 .howto summary { font-weight: 800; cursor: pointer; color: var(--muted); }
 .howto ol { margin: 10px 0 2px 20px; display: grid; gap: 6px; color: #e9e5ff; font-weight: 600; line-height: 1.4; }
+.pl-me { border: 0; background: none; cursor: pointer; position: relative; display: inline-block; }
+.pl-edit { position: absolute; right: -4px; bottom: 8px; background: var(--bg-3); border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+/* keep players + Start on screen: the how-to area shrinks instead */
+.tvl { grid-template-rows: auto minmax(0, 1fr) auto; }
+.tvl-how { min-height: 0; overflow: hidden; }
+.tvl-how li { font-size: calc(var(--u) * 1.5); }
+.tvl-settings .chip { font-size: calc(var(--u) * 1.05); }
+.tvl-join { min-height: 0; }

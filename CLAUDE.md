@@ -69,6 +69,21 @@ PG.register('<id>', {
 - Prefix every CSS class with the game's short prefix (`cn-`, `ch-`, `co-`).
 
 ## Games
-- **Codenames** (`games/codenames.js`, `public/games/codenames.*`): team pick phase, spymaster key on phone, one-word clue + number, pointing (marks) shown on TV, reveal confirm, guess limits, assassins, timer, word packs + custom words, 5x5 or 4x4.
-- **Chameleon**: 4x4 topic grid, secret word, typed or spoken clues, vote, Chameleon guess, points.
-- **Colonists** (Catan-style): island board, setup, dice, robber, building, trading, dev cards, longest road, largest army.
+- **Quiplash** (`quiplash`): two prompts each, head-to-head votes, QUIPLASH bonus, jinx, safety quips, Last Lash. Custom prompts.
+- **Codenames**: team pick, spymaster key on phone, spoken clue + number on TV (typed when phones only), pointing, guess limits, assassins, timer, word packs + custom words, 4x4.
+- **Chameleon**: 29 topic cards, secret card flip, spoken/typed clues, vote + revote, Chameleon guess, points (escape 2, caught+right 1, caught+wrong 1 each to others).
+- **Wavelength** (`wavelength`): psychic sees target on a spectrum, gives clue, guessers slide a needle; 4/3/2 bands; custom spectrums.
+- **Secret Hitler** (`secret`): 5-10 players, full rules, "Name and words" setting (Secret Hitler, Secret Dictator, Secret Mob Boss, Secret Lizard King) from THEMES in games/secret.js.
+- **Colonists** (Catan): full base rules, 6 maps incl. 5-6 player board, rule settings.
+
+## Shell features
+- Emoji + color picked on the join screen (`pg:look`), changeable by tapping your avatar in the phone lobby (`room:profile`). `PG.avatar` shows emoji for any player id/name.
+- Sound (TV only, `public/js/sound.js`): generated SFX (join, start, phase change, win) and a lobby music loop; mute button top-left. Real tracks dropped in `public/audio/music/` replace the built-in loop (`/api/music`).
+- Session wins (★) in the lobby; Play again / Restart = rematch.
+
+## Roadmap (from Kris + Milo brief, Dec 2026)
+- Maybe later: Fibbage-style bluff game (reuse Quiplash), Just One, Two Truths and a Lie. Big maybe: Monopoly.
+- Cut: Trivia, Draw & Guess, Blank Slate, Heads Up, Telestrations, Mafia, any drawing games.
+- Naming: use real game names (friends-only project). Only Colonists is renamed.
+- Back burner: game-night leaderboard that crowns a champion across games.
+- Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, or `npm run test:all`.

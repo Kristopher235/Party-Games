@@ -178,3 +178,18 @@ select.input option { background: var(--bg-2); color: var(--ink); }
 .logo .l2 { display: block; color: var(--pink); text-shadow: 0 6px 0 #8f1d4d, 0 14px 30px rgba(255, 79, 139, 0.35); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* emoji avatars + look picker */
+.avatar.emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.avatar.emoji .em { font-size: 1.35em; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.18)); }
+.look-picker { margin-top: 4px; }
+.look-picker .lp-label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 6px 4px; letter-spacing: .04em; text-transform: uppercase; }
+.lp-emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.lp-emojis button { aspect-ratio: 1; border: 0; border-radius: 12px; background: var(--panel-2); font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+.lp-emojis button.on { background: var(--c, var(--violet)); box-shadow: 0 0 0 3px #fff; }
+.lp-colors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lp-colors button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.lp-colors button.on { border-color: #fff; transform: scale(1.12); }
+.lp-colors button.taken { opacity: .25; }
+.sound-btn { position: fixed; left: 14px; top: 14px; z-index: 95; width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(0,0,0,.35); font-size: 20px; cursor: pointer; opacity: .45; transition: opacity .2s; }
+.sound-btn:hover { opacity: 1; }

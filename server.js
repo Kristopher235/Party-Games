@@ -39,10 +39,7 @@ fs.readdirSync(path.join(__dirname, 'games'))
     }
   });
 const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists'];
-const COMING_SOON = [
-  { name: 'Trivia Blitz', emoji: '🧠', tagline: 'Fast questions. Faster thumbs.' },
-  { name: 'Draw & Guess', emoji: '🎨', tagline: 'Draw it badly. Guess it wildly.' }
-];
+const COMING_SOON = [];
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {
     const ia = GAME_ORDER.indexOf(a), ib = GAME_ORDER.indexOf(b);
@@ -75,7 +72,7 @@ app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // Phones land here from the QR code. Same page; the client sees the path and shows the join screen.
 app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON }));
+app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON, emojis: EMOJIS, colors: COLORS }));
 
 // QR code that sends phones to /join with the room code filled in.
 // On the live site this is just https://<your-site>/join?room=CODE.
@@ -103,12 +100,26 @@ app.get('/qr/:code.svg', async (req, res) => {
   });
   res.type('image/svg+xml').set('Cache-Control', 'no-store').send(svg);
 });
+app.get('/api/music', (req, res) => {
+  const dir = path.join(__dirname, 'public', 'audio', 'music');
+  let tracks = [];
+  try { tracks = fs.readdirSync(dir).filter((f) => /\.(mp3|ogg|m4a)$/i.test(f)).map((f) => '/audio/music/' + encodeURIComponent(f)); } catch (e) { /* no folder */ }
+  res.json({ tracks });
+});
 app.get('/api/join-info', (req, res) => res.json({ host: joinBase(req).host }));
 
 // ---------------------------------------------------------------- rooms
 const rooms = new Map();
 const COLORS = ['#ff5a6e', '#3d8bff', '#2fd27a', '#ffb627', '#a66bff', '#ff6bc6', '#17c3b2', '#ff8a3d', '#9ad83a', '#29c5f6', '#e2e2e2', '#c58b5b', '#ff4d4d', '#7a7aff', '#4fe3c1', '#ffd84d'];
 
+const EMOJIS = ['😎', '🤠', '👽', '🤖', '👻', '🐸', '🦊', '🐼', '🐯', '🦄', '🐙', '🦖', '🍕', '🌮', '🔥', '⭐', '🎸', '🚀', '👑', '💀', '🤡', '🐶', '🐱', '🐵'];
+// Emoji + color picked on the join screen. A color someone else has is swapped for a free one.
+function applyLook(room, p, look) {
+  look = look || {};
+  if (EMOJIS.includes(look.emoji)) p.emoji = look.emoji;
+  if (!p.emoji) p.emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+  if (COLORS.includes(look.color) && !room.players.some((x) => x !== p && x.color === look.color)) p.color = look.color;
+}
 function makeCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   let code;
@@ -155,7 +166,7 @@ function roomState(room) {
     hostId: room.hostId,
     settings: room.gameId ? room.settings[room.gameId] : null,
     players: room.players.map((p) => ({
-      id: p.id, name: p.name, color: p.color, connected: p.connected,
+      id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected,
       isHost: p.id === room.hostId, wins: room.wins[p.id] || 0
     })),
     screens: room.screens.filter((s) => s.connected).length
@@ -173,7 +184,7 @@ function makeCtx(room, actor) {
   return {
     mode: room.mode,
     settings: room.settings[room.gameId] || defaultSettings(room.gameId),
-    players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, connected: p.connected })),
+    players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected })),
     actor: actor || null,
     meta: mod ? mod.meta : null,
     fail(message) { throw new GameError(message); },
@@ -316,8 +327,9 @@ function attachScreen(socket, room, scr) {
   broadcastRoom(room);
   sendView(room, scr);
 }
-function newPlayer(room, name) {
-  const p = { id: 'p' + makeId(8), token: makeId(20), name, color: nextColor(room), socketId: null, connected: false, holdTimer: null, hostTimer: null };
+function newPlayer(room, name, look) {
+  const p = { id: 'p' + makeId(8), token: makeId(20), name, color: nextColor(room), emoji: null, socketId: null, connected: false, holdTimer: null, hostTimer: null };
+  applyLook(room, p, look);
   room.players.push(p);
   if (!room.hostId || !getPlayer(room, room.hostId)) room.hostId = p.id;
   if (room.phase === 'playing' && room.state) {
@@ -358,7 +370,7 @@ io.on('connection', (socket) => {
   }
 
   // role 'screen' = TV/laptop showing the shared view. role 'player' = phones-only room, creator is host.
-  socket.on('room:create', guard(({ role, gameId, name }) => {
+  socket.on('room:create', guard(({ role, gameId, name, look }) => {
     const isScreen = role === 'screen';
     const n = cleanName(name);
     if (!isScreen && !n) throw new GameError('Type your name first.');
@@ -377,11 +389,11 @@ io.on('connection', (socket) => {
       room.screens.push(scr);
       attachScreen(socket, room, scr);
     } else {
-      attachPlayer(socket, room, newPlayer(room, n));
+      attachPlayer(socket, room, newPlayer(room, n, look));
     }
   }));
 
-  socket.on('room:join', guard(({ code, name, token }) => {
+  socket.on('room:join', guard(({ code, name, token, look }) => {
     const room = rooms.get(String(code || '').trim().toUpperCase());
     if (!room) throw new GameError('Room not found. Check the 4-letter code.');
     // Same browser coming back (remembered token): give them their seat.
@@ -396,7 +408,15 @@ io.on('connection', (socket) => {
     if (same) throw new GameError('Someone in this room already has that name. Try another.');
     if (room.players.length >= MAX_PLAYERS) throw new GameError('That room is full.');
     leaveCurrent();
-    attachPlayer(socket, room, newPlayer(room, n));
+    attachPlayer(socket, room, newPlayer(room, n, look));
+  }));
+
+  // Change your emoji / color (lobby only, so games keep a stable look).
+  socket.on('room:profile', guard(({ look }) => {
+    const { room, player } = whoIs(socket);
+    if (!room || !player || room.phase !== 'lobby') return;
+    applyLook(room, player, look);
+    broadcastRoom(room);
   }));
 
   // Silent rejoin from a remembered token (page reload, phone woke up after a long sleep).

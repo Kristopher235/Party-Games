@@ -12,15 +12,24 @@ window.PG = (function () {
     const s = parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2);
     return s.toUpperCase();
   }
-  // <span class="avatar"> with the player's color and initials.
+  // Emoji/color each player picked, so game screens (which only pass id/name/color) still show emoji.
+  const looks = { byId: {}, byName: {} };
+  function setLooks(players) {
+    looks.byId = {}; looks.byName = {};
+    (players || []).forEach((p) => { looks.byId[p.id] = p; looks.byName[String(p.name).toLowerCase()] = p; });
+  }
+  // <span class="avatar"> with the player's color and emoji (or initials).
   function avatar(p, opts = {}) {
     if (!p) return '';
+    const look = (p.id && looks.byId[p.id]) || (p.name && looks.byName[String(p.name).toLowerCase()]) || {};
+    const emoji = p.emoji || look.emoji;
     const cls = ['avatar'];
     if (p.connected === false) cls.push('away');
     if (opts.cls) cls.push(opts.cls);
     const style = '--c:' + (p.color || '#8b5cff') + (opts.size ? ';width:' + opts.size + ';height:' + opts.size + ';font-size:calc(' + opts.size + ' * 0.4)' : '');
+    if (emoji) cls.push('emoji');
     return '<span class="' + cls.join(' ') + '" style="' + style + '" title="' + esc(p.name) + '">' +
-      esc(initials(p.name)) + (opts.crown ? '<span class="crown">👑</span>' : '') + '</span>';
+      (emoji ? '<span class="em">' + esc(emoji) + '</span>' : esc(initials(p.name))) + (opts.crown ? '<span class="crown">👑</span>' : '') + '</span>';
   }
 
   // Replace el's HTML but keep what the player is typing: inputs with data-keep keep their value,
@@ -96,5 +105,5 @@ window.PG = (function () {
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
-  return { games, register, esc, initials, avatar, render, renderKeyed, fmtTime, plural };
+  return { games, register, esc, initials, avatar, setLooks, render, renderKeyed, fmtTime, plural };
 })();

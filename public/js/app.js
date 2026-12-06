@@ -104,7 +104,7 @@
     const name = $('hub-name').value.trim();
     if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
     store.set('pg:name', name);
-    socket.emit('room:create', { role: 'player', gameId, name });
+    socket.emit('room:create', { role: 'player', gameId, name, look: S.look });
   }
   function renderRejoinCards() {
     const p = store.get('pg:player'), s = store.get('pg:screen');
@@ -114,6 +114,36 @@
     $('hub-rejoin').innerHTML = html;
     if ($('rj-screen')) $('rj-screen').onclick = () => socket.emit('room:resume', { code: s.code, token: s.token, role: 'screen' });
     if ($('rj-player')) $('rj-player').onclick = () => socket.emit('room:resume', { code: p.code, token: p.token, role: 'player' });
+  }
+
+  // ---------------------------------------------------------------- look (emoji + color)
+  S.look = store.get('pg:look');
+  function lookHtml(taken) {
+    const look = S.look || {};
+    return '<div class="lp-label">Your look</div><div class="lp-emojis" style="--c:' + (look.color || '#8b5cff') + '">' +
+      (S.emojis || []).map((e) => '<button type="button" data-emoji="' + e + '" class="' + (look.emoji === e ? 'on' : '') + '">' + e + '</button>').join('') + '</div>' +
+      '<div class="lp-colors">' + (S.colors || []).map((c) => '<button type="button" data-color="' + c + '" style="background:' + c + '" class="' + (look.color === c ? 'on' : '') + ((taken || []).includes(c) && look.color !== c ? ' taken' : '') + '"></button>').join('') + '</div>';
+  }
+  function renderLookPickers() { ['join-look', 'hub-look'].forEach((id) => { if ($(id)) $(id).innerHTML = lookHtml(); }); }
+  document.addEventListener('click', (e) => {
+    const picker = e.target.closest('.look-picker, #sheet-look');
+    if (!picker) return;
+    const em = e.target.closest('[data-emoji]'), co = e.target.closest('[data-color]');
+    if (!em && !co) return;
+    S.look = Object.assign({}, S.look, em ? { emoji: em.dataset.emoji } : { color: co.dataset.color });
+    store.set('pg:look', S.look);
+    renderLookPickers();
+    if (picker.id === 'sheet-look') {
+      const taken = S.room ? S.room.players.filter((p) => !S.you || p.id !== S.you.id).map((p) => p.color) : [];
+      picker.innerHTML = lookHtml(taken);
+      if (S.room) socket.emit('room:profile', { look: S.look });
+    }
+  });
+  function openLookSheet() {
+    const me = meP();
+    if (me) S.look = { emoji: me.emoji, color: me.color };
+    const taken = S.room.players.filter((p) => !S.you || p.id !== S.you.id).map((p) => p.color);
+    openSheet('<h3>Your look</h3><div id="sheet-look" class="look-picker">' + lookHtml(taken) + '</div><button class="btn btn-primary btn-block" style="margin-top:16px" data-sheet="done">Done</button>', () => {});
   }
 
   // ---------------------------------------------------------------- join
@@ -129,7 +159,7 @@
     if (!name) { $('join-error').textContent = 'Type your name.'; $('join-name').focus(); return; }
     store.set('pg:name', name);
     const saved = store.get('pg:player');
-    socket.emit('room:join', { code, name, token: saved && saved.code === code ? saved.token : undefined });
+    socket.emit('room:join', { code, name, look: S.look, token: saved && saved.code === code ? saved.token : undefined });
   }
 
   // ---------------------------------------------------------------- socket: room
@@ -152,19 +182,31 @@
     S.role = d.role; S.code = d.code; S.you = d.you; S.mode = d.mode; S.wasInRoom = true;
     S.lastEvent = Date.now();
     document.body.classList.toggle('is-tv', d.role === 'screen');
+    syncSoundBtn();
     if (d.role === 'screen') store.set('pg:screen', { code: d.code, token: d.you.token, t: Date.now() });
     else store.set('pg:player', { code: d.code, token: d.you.token, name: d.you.name, t: Date.now() });
     $('tvl-qr').src = '/qr/' + d.code + '.svg';
   });
   socket.on('room:state', (r) => {
     const prevPhase = S.room && S.room.phase;
+    const prevCount = S.room ? S.room.players.length : 0;
+    if (S.role === 'screen') {
+      if (r.players.length > prevCount && r.phase === 'lobby') SFX.play('join');
+      if (prevPhase === 'lobby' && r.phase === 'playing') SFX.play('start');
+      SFX.music(r.phase === 'lobby');
+    }
     S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
+    PG.setLooks(r.players);
     if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
     if (prevPhase !== r.phase) closeSheetIfStale();
     route();
   });
   socket.on('game:view', ({ gameId, view }) => {
     S.prevView = S.viewGame === gameId ? S.view : null;
+    if (S.role === 'screen' && S.prevView && view) {
+      if (view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
+      else if (view.phase !== S.prevView.phase) SFX.play('whoosh');
+    }
     S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
     if (view && view.now) S.clockOffset = view.now - Date.now();
     route();
@@ -182,11 +224,20 @@
     if (S.code) { toast('That room has closed.', true); leftRoom(); }
     renderRejoinCards();
   });
+  // Sound button (TV only): mute/unmute. First tap also unlocks audio in the browser.
+  function syncSoundBtn() {
+    const b = $('sound-btn');
+    b.classList.toggle('hidden', S.role !== 'screen');
+    b.textContent = SFX.isMuted() ? '🔇' : '🔊';
+  }
+  $('sound-btn').onclick = () => { SFX.unlock(); SFX.setMuted(!SFX.isMuted()); syncSoundBtn(); if (!SFX.isMuted()) SFX.play('ding'); };
   function leftRoom() {
     const wasScreen = S.role === 'screen';
     store.del(wasScreen ? 'pg:screen' : 'pg:player');
     S.role = null; S.code = null; S.you = null; S.room = null; S.view = null; S.prevView = null;
     document.body.classList.remove('is-tv');
+    SFX.music(false);
+    syncSoundBtn();
     closeSheet();
     if (wasScreen) { renderHub(); show('view-hub'); }
     else { $('join-code').value = ''; show('view-join'); }
@@ -270,7 +321,7 @@
     const me = meP();
     $('pl-code-top').textContent = S.room.code;
     PG.render($('pl-hero'), me
-      ? PG.avatar(me, { crown: me.isHost }) + '<h2>' + esc(me.name) + '</h2><div class="muted" style="font-weight:700">' + (isHost() ? 'You are the host' : 'You\'re in!') + '</div>'
+      ? '<button class="pl-me" id="pl-me" title="Change your look">' + PG.avatar(me, { crown: me.isHost }) + '<span class="pl-edit">✏️</span></button>' + '<h2>' + esc(me.name) + '</h2><div class="muted" style="font-weight:700">' + (isHost() ? 'You are the host' : 'You\'re in!') + '</div>'
       : '');
     PG.render($('pl-game'), g
       ? '<div class="game-card"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><b>' + esc(g.name) + '</b><span>' + esc(g.tagline) + '</span></div></div>' +
@@ -301,6 +352,7 @@
       ? '<div class="wait-note">' + (g ? 'Waiting for ' + esc(hostName() || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div>'
       : '');
   }
+  $('pl-hero').addEventListener('click', (e) => { if (e.target.closest('#pl-me') && S.room && S.room.phase === 'lobby') openLookSheet(); });
   $('pl-host').addEventListener('click', (e) => {
     if (e.target.id === 'pl-start') socket.emit('room:start');
     if (e.target.id === 'pl-settings') openSettings();
@@ -481,7 +533,9 @@
   // ---------------------------------------------------------------- boot
   fetch('/api/join-info').then((r) => r.json()).then((d) => { S.joinHost = d.host; if (S.room) route(); }).catch(() => {});
   fetch('/api/games').then((r) => r.json()).then((d) => {
-    S.games = d.games; S.comingSoon = d.comingSoon;
+    S.games = d.games; S.comingSoon = d.comingSoon; S.emojis = d.emojis || []; S.colors = d.colors || [];
+    if (!S.look || !S.look.emoji) S.look = { emoji: S.emojis[Math.floor(Math.random() * S.emojis.length)], color: S.colors[Math.floor(Math.random() * 10)] };
+    renderLookPickers();
     S.games.forEach((g) => { S.byId[g.id] = g; });
     renderHub();
     if (S.room) route();
@@ -503,8 +557,8 @@
 
     // Test page shortcuts
     if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game') }); return; }
-    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name }); return; }
-    if (params.get('auto') === 'join' && room.length === 4 && name) { show('view-join'); socket.emit('room:join', { code: room, name }); return; }
+    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name, look: S.look }); return; }
+    if (params.get('auto') === 'join' && room.length === 4 && name) { show('view-join'); socket.emit('room:join', { code: room, name, look: S.look }); return; }
 
     // Coming back: phone that scanned the same room again, or the TV page was reloaded.
     if (onJoin && fresh(savedP, 6) && (!room || room === savedP.code)) {
