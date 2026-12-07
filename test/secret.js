@@ -63,6 +63,9 @@ function checkPlayer(p, v, truth, knowsRule) {
     const role = v.me.role;
     const expected = Object.keys(truth).filter((pid) => pid !== v.me.id && truth[pid] !== 'liberal');
     const got = v.me.knows.map((k) => k.id).sort();
+    // Night phase on: nobody learns their team before the night starts.
+    if (v.nightOn && v.phase === 'roles') { check('nobody knows their team before the night', got.length === 0); return; }
+    if (v.phase === 'night') check('only Fascists (and a knowing Leader) open their eyes', v.me.opensEyes === (role === 'fascist' || (role === 'dictator' && knowsRule)));
     if (role === 'liberal') check('liberals know nobody', got.length === 0);
     if (role === 'fascist') check('fascists know all fascists and the Dictator', JSON.stringify(got) === JSON.stringify(expected.sort()));
     if (role === 'dictator') {
@@ -154,6 +157,7 @@ async function playGame(opts) {
     }
 
     if (v.phase === 'pause') { act(tv, 'advance'); await wait(15); continue; }
+    if (v.phase === 'night') { features.add('phase:night'); act(tv, 'wake'); await wait(15); continue; }
     for (const p of live()) {
       const pv = p.view;
       const me = pv.me;
@@ -240,11 +244,11 @@ function botOnlyGame(n, settings) {
     if (tv.seats.some((s) => s.role !== undefined)) errors.push('TV saw a role mid-game');
     let moved = false;
     for (const p of players.slice().sort(() => Math.random() - 0.5)) {
-      const msg = mod.bot(state, p.id, Object.assign({}, ctx, { actor: p }));
+      const msg = mod.bot(state, p.id, Object.assign({}, ctx, { actor: Object.assign({ isController: p.id === 'b0' }, p) }));
       if (!msg) continue;
       if (!msg.type || !mod.actions[msg.type]) { errors.push('bot sent an unknown move: ' + JSON.stringify(msg)); break; }
       const before = JSON.stringify(state), phase = state.phase;
-      try { mod.actions[msg.type](state, { id: p.id, name: p.name, isScreen: false, isController: false }, msg, ctx); }
+      try { mod.actions[msg.type](state, { id: p.id, name: p.name, isScreen: false, isController: p.id === 'b0' }, msg, ctx); }
       catch (e) { if (!e.isGameError) throw e; errors.push(msg.type + ' refused: ' + e.message); }
       // A move that changes nothing would make the bot repeat it forever on the real server.
       if (JSON.stringify(state) === before) errors.push('bot move did nothing: ' + msg.type + ' in ' + phase);
@@ -270,7 +274,7 @@ function runBotGames() {
   plan.push({ n: 6, settings: { discussTimer: 60 } }, { n: 7, settings: { powers: 'more', dictatorKnows: 'always' } },
     { n: 9, settings: { powers: 'none' } }, { n: 10, settings: { powers: 'fewer', fascistCards: 12 } },
     { n: 5, settings: { dictatorKnows: 'never', liberalCards: 8, fascistCards: 9 } }, { n: 8, settings: { dictatorZone: 2, veto: false } },
-    { n: 6, settings: { theme: 'mob', revealDead: true } }, { n: 7, settings: { theme: 'lizard', showVotes: false } });
+    { n: 6, settings: { theme: 'mob', revealDead: true } }, { n: 7, settings: { nightTimer: 0 } }, { n: 5, settings: { night: 'off' } }, { n: 7, settings: { theme: 'lizard', showVotes: false } });
   const seen = new Set();
   const wins = {};
   let ended = 0, worst = 0;
@@ -282,7 +286,7 @@ function runBotGames() {
     worst = Math.max(worst, r.moves);
   });
   console.log('Bot-only games: ' + ended + '/' + plan.length + ' ended cleanly, longest ' + worst + ' moves. Wins: ' + JSON.stringify(wins));
-  ['phase:nominate', 'phase:discuss', 'phase:vote', 'phase:legPres', 'phase:legChan', 'phase:veto', 'veto accepted', 'chaos',
+  ['phase:night', 'phase:nominate', 'phase:discuss', 'phase:vote', 'phase:legPres', 'phase:legChan', 'phase:veto', 'veto accepted', 'chaos',
     'power:investigate', 'power:peek', 'power:special', 'power:execute']
     .forEach((f) => check('bot-only games reach ' + f, seen.has(f)));
   check('bot-only: Liberals win sometimes', Object.keys(wins).some((k) => k.startsWith('liberal/')));
@@ -318,7 +322,60 @@ async function liveBotGame() {
   tv.close();
 }
 
+// The official tables, per player count: roles, who knows whom, and the Fascist track powers.
+function rulesTable() {
+  const POWERS = {
+    5: [null, null, 'peek', 'execute', 'execute'], 6: [null, null, 'peek', 'execute', 'execute'],
+    7: [null, 'investigate', 'special', 'execute', 'execute'], 8: [null, 'investigate', 'special', 'execute', 'execute'],
+    9: ['investigate', 'investigate', 'special', 'execute', 'execute'], 10: ['investigate', 'investigate', 'special', 'execute', 'execute']
+  };
+  for (let n = 5; n <= 10; n++) {
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, color: '#888', connected: true }));
+    const ctx = { mode: 'tv', settings: Object.assign(defaults(), { night: 'off' }), players, meta: mod.meta, fail(m) { throw new Error(m); }, win() {}, setTimer() {}, clearTimer() {} };
+    const st = mod.setup(ctx);
+    const roles = Object.values(st.roles);
+    const count = (r) => roles.filter((x) => x === r).length;
+    check('rules ' + n + 'p: ' + ROLE_COUNTS[n][0] + ' Liberals, ' + ROLE_COUNTS[n][1] + ' Fascists, 1 Hitler',
+      count('liberal') === ROLE_COUNTS[n][0] && count('fascist') === ROLE_COUNTS[n][1] && count('dictator') === 1);
+    check('rules ' + n + 'p: power track', JSON.stringify(st.track) === JSON.stringify(POWERS[n]), JSON.stringify(st.track));
+    check('rules ' + n + 'p: deck is 6 Liberal + 11 Fascist', st.deck.length === 17 && st.deck.filter((c) => c === 'liberal').length === 6);
+    const tv = mod.view(st, { id: 'tv', isScreen: true, isController: true }, ctx);
+    check('rules ' + n + 'p: TV board shows the right powers', JSON.stringify(tv.track) === JSON.stringify(POWERS[n]) && tv.me === null);
+    const fasIds = players.filter((p) => st.roles[p.id] !== 'liberal').map((p) => p.id);
+    players.forEach((p) => {
+      const me = mod.view(st, { id: p.id, isScreen: false }, ctx).me;
+      const known = me.knows.map((k) => k.id).sort();
+      const others = fasIds.filter((x) => x !== p.id).sort();
+      if (me.role === 'liberal') check('rules ' + n + 'p: Liberals know nobody', !known.length);
+      if (me.role === 'fascist') check('rules ' + n + 'p: Fascists know each other and Hitler', JSON.stringify(known) === JSON.stringify(others));
+      if (me.role === 'dictator') check('rules ' + n + 'p: Hitler ' + (n <= 6 ? 'knows' : 'does not know') + ' the Fascists',
+        n <= 6 ? JSON.stringify(known) === JSON.stringify(others) : !known.length);
+    });
+    // Night on: no one knows anyone until the night starts.
+    const ctx2 = Object.assign({}, ctx, { settings: Object.assign(defaults(), { night: 'on' }) });
+    const st2 = mod.setup(ctx2);
+    check('rules ' + n + 'p: with the night on, teams stay hidden while roles are dealt',
+      players.every((p) => !mod.view(st2, { id: p.id }, ctx2).me.knows.length));
+    players.forEach((p) => mod.actions.ready(st2, { id: p.id }, {}, ctx2));
+    check('rules ' + n + 'p: everyone ready -> night', st2.phase === 'night');
+    players.forEach((p) => {
+      const me = mod.view(st2, { id: p.id }, ctx2).me;
+      const shouldSee = me.role === 'fascist' || (me.role === 'dictator' && n <= 6);
+      check('rules ' + n + 'p: at night only the right players see their team', me.opensEyes === shouldSee && (me.knows.length > 0) === shouldSee);
+    });
+    mod.actions.wake(st2, { id: 'p0', isController: false }, {}, ctx2);
+    check('rules ' + n + 'p: a non-host can not end the night', st2.phase === 'night');
+    mod.actions.wake(st2, { id: 'tv', isController: true }, {}, ctx2);
+    check('rules ' + n + 'p: the TV wakes everyone and round 1 starts', st2.phase === 'nominate');
+  }
+  // Phones-only rooms default to no night.
+  const ctx3 = { mode: 'phones', settings: defaults(), players: Array.from({ length: 5 }, (_, i) => ({ id: 'q' + i, name: 'Q' + i })), fail(m) { throw new Error(m); }, win() {}, setTimer() {}, clearTimer() {} };
+  check('night is off by default with phones only', mod.setup(ctx3).nightOn === false);
+  check('night is on by default in TV mode', mod.setup(Object.assign({}, ctx3, { mode: 'tv' })).nightOn === true);
+}
+
 async function runAll() {
+  rulesTable();
   runBotGames();
   await liveBotGame();
   const results = [];

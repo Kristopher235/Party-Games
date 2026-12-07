@@ -198,3 +198,34 @@ body.skin-themed .qp-mini { color: #111; border: 3px solid #111; }
 body.skin-themed .qp-mini.a { background: #ff7aa8; } body.skin-themed .qp-mini.b { background: #4fd8ff; }
 body.skin-themed .qp-mini b { color: #111; }
 body.skin-themed .qp-ph-stamp { color: #ff3d7f; -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 3px 4px 0 #111; }
+
+/* ---------- many players (up to 12): everything must fit on the TV ---------- */
+.qp-tv { padding-bottom: calc(var(--u) * 5.6); }
+.qp-overbox { gap: calc(var(--u) * 1); }
+.qp-winhead { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); text-align: left; }
+.qp-winhead .qp-crown { font-size: calc(var(--u) * 6.5); }
+.qp-winhead .qp-big { font-size: calc(var(--u) * 5); }
+.qp-winhead .qp-sub { font-size: calc(var(--u) * 1.8); }
+.qp-overbtns { justify-content: center; margin-top: calc(var(--u) * 0.6); }
+.qp-overbtns .btn { min-height: calc(var(--u) * 5); font-size: calc(var(--u) * 1.7); }
+.qp-board.tight { gap: calc(var(--u) * 0.5); }
+.qp-board.tight .qp-row { padding: calc(var(--u) * 0.4) calc(var(--u) * 1.1); font-size: calc(var(--u) * 1.5); }
+.qp-board.tight .qp-row .avatar { width: calc(var(--u) * 3.1); height: calc(var(--u) * 3.1); font-size: calc(var(--u) * 1.2); }
+.qp-board.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.5) calc(var(--u) * 1.4); width: min(100%, calc(var(--u) * 100)); }
+.qp-board.cols2 .qp-row { padding: calc(var(--u) * 0.3) calc(var(--u) * 1); font-size: calc(var(--u) * 1.4); }
+.qp-board.cols2 .qp-row .avatar { width: calc(var(--u) * 2.9); height: calc(var(--u) * 2.9); font-size: calc(var(--u) * 1.1); }
+.qp-board.cols2 .qp-row .n { width: calc(var(--u) * 11); }
+.qp-board.cols2 .qp-row b { min-width: calc(var(--u) * 5); }
+.qp-board.cols2 .qp-row em { min-width: calc(var(--u) * 4.4); }
+/* Last Lash with 5+ answers */
+.qp-lgrid.d3 { grid-template-columns: repeat(3, 1fr); }
+.qp-lgrid.d4 { grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 0.9); }
+.qp-lgrid.d4 .qp-lcard { padding: calc(var(--u) * 1) calc(var(--u) * 0.9) calc(var(--u) * 0.8); gap: calc(var(--u) * 0.4); }
+.qp-lgrid.d4 .qp-lcard .qp-text { font-size: calc(var(--u) * 1.7); }
+.qp-lgrid.d4 .qp-lcard.sm .qp-text { font-size: calc(var(--u) * 1.4); }
+.qp-lgrid.d4 .qp-lcard.xs .qp-text { font-size: calc(var(--u) * 1.15); }
+.qp-lgrid.d4 .qp-lcard .num { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); font-size: calc(var(--u) * 1.3); top: calc(var(--u) * -0.8); left: calc(var(--u) * -0.8); }
+.qp-lgrid.d4 .qp-author { font-size: calc(var(--u) * 1.15); }
+.qp-lgrid.d4 .qp-author .avatar { width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); font-size: calc(var(--u) * 0.9); }
+.qp-match:has(.qp-lgrid.d4) .qp-prompt { font-size: calc(var(--u) * 2.4); padding: calc(var(--u) * 0.8) calc(var(--u) * 2); }
+.qp-match:has(.qp-lgrid.d3) .qp-prompt { font-size: calc(var(--u) * 2.8); padding: calc(var(--u) * 1.1) calc(var(--u) * 2.4); }

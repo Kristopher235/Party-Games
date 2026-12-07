@@ -536,8 +536,160 @@ function botGames() {
   pass('bots play Catan to the end');
 }
 
+// Official rules, checked straight on the game state (games/colonists.js _rules).
+function ruleUnits() {
+  const mod = require(path.join(__dirname, '..', 'games', 'colonists.js'));
+  const R = mod._rules;
+  class GErr extends Error { constructor(m) { super(m); this.isGameError = true; } }
+  const mk = (n, extra) => {
+    const settings = Object.assign({ map: 'random', vp: 10, discard: 7, dev: true, randomSeats: false, start: 'second', timer: 0, allow2: false, friendly: false }, extra);
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'u' + i, name: 'P' + i, color: '#999', connected: true }));
+    const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { throw new GErr(m); }, win() {}, setTimer() {}, clearTimer() {} });
+    const st = mod.setup(ctx(null));
+    return { st, ctx, ids: players.map((p) => p.id) };
+  };
+  const tryAct = (st, ctx, pid, type, payload) => { try { mod.actions[type](st, { id: pid }, Object.assign({ type }, payload), ctx({ id: pid })); return null; } catch (e) { if (!e.isGameError) throw e; return e.message; } };
+  const toPlay = (st, pid, step) => { st.phase = 'play'; st.turn = { pid, n: 10, rolled: step !== 'roll', step: step || 'main', after: 'main', freeRoads: 0, devPlayed: false }; };
+  const edgeOf = (geo, a, b) => geo.vertices[a].edges.find((e) => geo.edges[e].a === b || geo.edges[e].b === b);
+  // A simple path of k road edges that avoids the vertices in `avoid`.
+  const pathOf = (geo, k, avoid) => {
+    for (let start = 0; start < geo.vertices.length; start++) {
+      if (avoid.has(start)) continue;
+      const vs = [start];
+      while (vs.length <= k) {
+        const last = vs[vs.length - 1];
+        const next = geo.vertices[last].adj.find((x) => !vs.includes(x) && !avoid.has(x) && !geo.vertices[x].adj.some((y) => avoid.has(y)));
+        if (next === undefined) break;
+        vs.push(next);
+      }
+      if (vs.length === k + 1) return vs;
+    }
+    return null;
+  };
+  const label = 'official rules';
+
+  // Deck, bank, pieces, board
+  let { st, ctx, ids } = mk(4);
+  const deck = {}; st.deck.forEach((c) => { deck[c] = (deck[c] || 0) + 1; });
+  check(label + ': 25 development cards (14 knight, 5 VP, 2 road building, 2 plenty, 2 monopoly)', st.deck.length === 25 && deck.knight === 14 && deck.vp === 5 && deck.roads === 2 && deck.plenty === 2 && deck.monopoly === 2, JSON.stringify(deck));
+  check(label + ': bank starts with 19 of each resource', RES.every((r) => st.bank[r] === 19));
+  check(label + ': 15 roads, 5 settlements, 4 cities each', R.PIECES.road === 15 && R.PIECES.settlement === 5 && R.PIECES.city === 4);
+  const tiles = {}; st.res.forEach((r) => { tiles[r] = (tiles[r] || 0) + 1; });
+  check(label + ': standard island (4 wood, 3 brick, 4 sheep, 4 wheat, 3 ore, 1 desert)', tiles.wood === 4 && tiles.brick === 3 && tiles.sheep === 4 && tiles.wheat === 4 && tiles.ore === 3 && tiles.desert === 1, JSON.stringify(tiles));
+  const ports = {}; st.geo.ports.forEach((p) => { ports[p.type] = (ports[p.type] || 0) + 1; });
+  check(label + ': 9 harbors (4 generic 3:1, one 2:1 for each resource)', ports.generic === 4 && RES.every((r) => ports[r] === 1), JSON.stringify(ports));
+  check(label + ': setup order is 1..n then n..1', JSON.stringify(st.setup.slots.map((x) => x.pid)) === JSON.stringify(ids.concat(ids.slice().reverse())));
+
+  // Setup: only the second settlement pays, one card per touching tile.
+  const want = {};
+  for (let i = 0; i < st.setup.slots.length; i++) {
+    const pid = st.setup.slots[i].pid;
+    const spot = st.geo.vertices.findIndex((v, vid) => !R.canSettle(st, pid, vid, true));
+    if (i === ids.length - 1) check(label + ': first settlements pay nothing', ids.every((p) => RES.every((r) => st.ps[p].hand[r] === 0)));
+    if (st.setup.slots[i].round === 2) want[pid] = st.geo.vertices[spot].hexes.filter((hi) => st.res[hi] !== 'desert').length;
+    check(label + ': setup settlement ' + i + ' accepted', !tryAct(st, ctx, pid, 'settle', { vertex: spot }));
+    const road = st.geo.edges.findIndex((e, eid) => !R.canRoad(st, pid, eid, st.setup.last));
+    check(label + ': setup road ' + i + ' accepted', !tryAct(st, ctx, pid, 'road', { edge: road }));
+  }
+  check(label + ': second settlement pays one card per tile it touches', ids.every((p) => RES.reduce((a, r) => a + st.ps[p].hand[r], 0) === want[p]), JSON.stringify(want));
+  check(label + ': play starts with player 1 rolling', st.phase === 'play' && st.turn.pid === ids[0] && st.turn.step === 'roll');
+
+  // Harbors: 3:1 for any, 2:1 for its own resource, 4:1 otherwise.
+  ({ st, ctx, ids } = mk(3));
+  st.buildings = {};
+  const gv = st.geo.vertices.findIndex((v) => v.port === 'generic');
+  const sv = st.geo.vertices.findIndex((v) => v.port === 'sheep');
+  check(label + ': no harbor trades 4:1', RES.every((r) => R.rates(st, ids[0])[r] === 4));
+  st.buildings[gv] = { pid: ids[0], kind: 'settlement' };
+  check(label + ': 3:1 harbor', RES.every((r) => R.rates(st, ids[0])[r] === 3));
+  st.buildings[sv] = { pid: ids[0], kind: 'settlement' };
+  const rt = R.rates(st, ids[0]);
+  check(label + ': 2:1 sheep harbor', rt.sheep === 2 && rt.wood === 3, JSON.stringify(rt));
+
+  // Longest road: 5+ to take it, broken by an opponent's settlement, holder keeps a tie.
+  ({ st, ctx, ids } = mk(3));
+  const [A, B] = ids;
+  st.buildings = {}; st.roads = {};
+  const pa = pathOf(st.geo, 6, new Set());
+  const pb = pathOf(st.geo, 6, new Set(pa));
+  check(label + ': test paths found', !!pa && !!pb);
+  for (let i = 0; i < 4; i++) st.roads[edgeOf(st.geo, pa[i], pa[i + 1])] = A;
+  R.recalcTitles(st);
+  check(label + ': 4 roads is not Longest Road', st.longest === null && st.ps[A].roadLen === 4);
+  st.roads[edgeOf(st.geo, pa[4], pa[5])] = A;
+  R.recalcTitles(st);
+  check(label + ': 5 roads takes Longest Road', st.longest === A);
+  for (let i = 0; i < 5; i++) st.roads[edgeOf(st.geo, pb[i], pb[i + 1])] = B;
+  R.recalcTitles(st);
+  check(label + ': a tie keeps the holder', st.longest === A);
+  st.roads[edgeOf(st.geo, pb[5], pb[6])] = B;
+  R.recalcTitles(st);
+  check(label + ': a longer road takes it over', st.longest === B && st.ps[B].roadLen === 6);
+  st.buildings[pb[3]] = { pid: A, kind: 'settlement' };
+  R.recalcTitles(st);
+  check(label + ': an opponent settlement breaks the road', st.ps[B].roadLen === 3 && st.longest === A, 'len ' + st.ps[B].roadLen + ' holder ' + st.longest);
+
+  // Largest army: 3 knights to take it, more than the holder to take it away.
+  ({ st, ctx, ids } = mk(3));
+  st.ps[ids[0]].knights = 2; R.recalcTitles(st);
+  check(label + ': 2 knights is not Largest Army', st.army === null);
+  st.ps[ids[0]].knights = 3; R.recalcTitles(st);
+  check(label + ': 3 knights takes Largest Army', st.army === ids[0]);
+  st.ps[ids[1]].knights = 3; R.recalcTitles(st);
+  check(label + ': matching the holder is not enough', st.army === ids[0]);
+  st.ps[ids[1]].knights = 4; R.recalcTitles(st);
+  check(label + ': beating the holder takes it', st.army === ids[1]);
+
+  // A 7: more than 7 cards discards half, rounded down.
+  ({ st, ctx, ids } = mk(4));
+  toPlay(st, ids[0], 'roll');
+  [7, 8, 9, 3].forEach((n, i) => { const h = st.ps[ids[i]].hand; RES.forEach((r) => { h[r] = 0; }); h.wood = n; st.bank.wood -= n; });
+  st.forceDice = { a: 3, b: 4 };
+  tryAct(st, ctx, ids[0], 'roll', {});
+  check(label + ': 7 cards keeps them, 8 discards 4, 9 discards 4', !st.pendingDiscard[ids[0]] && st.pendingDiscard[ids[1]] === 4 && st.pendingDiscard[ids[2]] === 4 && !st.pendingDiscard[ids[3]], JSON.stringify(st.pendingDiscard));
+  check(label + ': a 7 pays nobody', RES.every((r) => st.ps[ids[3]].hand[r] === (r === 'wood' ? 3 : 0)));
+
+  // Bank short: one player gets what is left; several players get nothing of it.
+  ({ st, ctx, ids } = mk(3));
+  st.buildings = {};
+  const hi = st.num.findIndex((x, i) => x && x !== 7 && st.res[i] !== 'desert' && st.geo.hexes[i].land);
+  const res = st.res[hi], c = st.geo.hexes[hi].corners;
+  st.robber = st.res.indexOf('desert');
+  st.buildings[c[0]] = { pid: ids[0], kind: 'city' };
+  st.buildings[c[3]] = { pid: ids[1], kind: 'settlement' };
+  const moved = 19 - 1; st.bank[res] = 1; st.ps[ids[2]].hand[res] += moved;
+  st.dice = { seq: 1, total: st.num[hi] };
+  R.produce(st, st.num[hi]);
+  check(label + ': bank short with several players: nobody gets it', st.ps[ids[0]].hand[res] === 0 && st.ps[ids[1]].hand[res] === 0 && st.bank[res] === 1);
+  delete st.buildings[c[3]];
+  R.produce(st, st.num[hi]);
+  check(label + ': bank short with one player: they get what is left', st.ps[ids[0]].hand[res] === 1 && st.bank[res] === 0);
+
+  // Piece limits and building costs on the server.
+  ({ st, ctx, ids } = mk(3));
+  toPlay(st, ids[0]);
+  st.buildings = {}; st.roads = {};
+  let placed = 0;
+  st.geo.vertices.forEach((v, vid) => { if (placed < 5 && !R.canSettle(st, ids[0], vid, true)) { st.buildings[vid] = { pid: ids[0], kind: 'settlement' }; placed++; } });
+  const free = st.geo.vertices.findIndex((v, vid) => !R.canSettle(st, ids[0], vid, true));
+  st.geo.vertices[free].edges.forEach((e) => { st.roads[e] = ids[0]; });
+  RES.forEach((r) => { st.ps[ids[0]].hand[r] = 5; });
+  check(label + ': a 6th settlement is refused', /no settlements left/.test(tryAct(st, ctx, ids[0], 'settle', { vertex: free }) || ''));
+
+  // You only win on your own turn.
+  ({ st, ctx, ids } = mk(3));
+  toPlay(st, ids[0]);
+  st.ps[ids[1]].vpCards = 10;
+  R.checkWin(st, ctx({}));
+  check(label + ': 10 points on someone else\'s turn is not a win yet', st.phase === 'play');
+  tryAct(st, ctx, ids[0], 'endTurn', {});
+  check(label + ': ...the win comes at the start of their own turn', st.phase === 'over' && st.winner === ids[1]);
+  pass('official rules checked');
+}
+
 // ---------------------------------------------------------------- run
 async function run() {
+  try { ruleUnits(); } catch (e) { check('rule checks crashed', false, e.stack); }
   try { botGames(); } catch (e) { check('bot games crashed', false, e.stack); }
   const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '0', COLONISTS_TEST: '1' }),

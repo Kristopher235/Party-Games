@@ -91,8 +91,8 @@ function newRound(state, ctx) {
   state.secret = Math.floor(Math.random() * topic.words.length);
   state.participants = people;
   state.chameleon = pick(people);
-  // turn order starts with a different player each round
-  const start = (state.round - 1) % people.length;
+  // turn order goes round the table from a random first player (so going first says nothing about you)
+  const start = Math.floor(Math.random() * people.length);
   state.order = people.slice(start).concat(people.slice(0, start));
   state.turn = 0;
   state.clues = {};
@@ -232,7 +232,7 @@ const actions = {
     const t = String(text || '').trim().replace(/\s+/g, ' ');
     if (!t) ctx.fail('Type a clue, or tap "I said it out loud".');
     if (t.length > 24) ctx.fail('Keep it short: one word.');
-    if (t.split(' ').length > 2) ctx.fail('One word, two at most.');
+    if (t.includes(' ')) ctx.fail('Just one word.');
     const secret = state.topic.words[state.secret].toLowerCase();
     // Only real players are blocked from saying the word. Blocking the Chameleon would leak it.
     if (actor.id !== state.chameleon && t.toLowerCase() === secret) ctx.fail('Your clue can not be the secret word itself.');

@@ -162,34 +162,8 @@ body.hub-night .btn-ghost { box-shadow: inset 0 0 0 2px rgba(255, 230, 170, 0.3)
 body.hub-night .link-btn { color: #d6cdac; }
 body.hub-night .test-fab { background: #f6ecd0; color: #2a1c05; }
 
-/* ---------- Home page style "Arcade": bright yellow, black outlines, hard shadows (like Quiplash) ---------- */
-body.hub-arcade {
-  --bg: #ffd23f; --bg-2: #fff6d6; --bg-3: #ffffff;
-  --panel: #ffffff; --panel-2: #fff1b8; --line: #111111;
-  --ink: #111111; --muted: #4a3f1a; --dim: #7a6a33; --soft: #111111;
-  --card: #ffffff; --input-bg: #ffffff; --ghost: #ffffff; --ring: #111111;
-  --accent: #ff3d7f; --accent-dark: #111111; --accent-ink: #ffffff;
-  --tile-bg: #ffffff; --tile-dark: #111111; --tile-ink: #111111;
-  --toast-bg: #111111; --toast-ink: #ffd23f;
-  --glow: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.13) 1.2px, transparent 1.7px) 0 0 / 16px 16px;
-}
-body.hub-arcade .logo .l1 { color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 6px 0 #111; }
-body.hub-arcade .logo .l2 { color: #ff3d7f; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 6px 0 #111; }
-body.hub-arcade .hub-tag { color: #4a3f1a; }
-body.hub-arcade .btn { box-shadow: 0 0 0 3px #111, 4px 5px 0 3px #111; }
-body.hub-arcade .btn:active { transform: translate(3px, 4px); box-shadow: 0 0 0 3px #111, 1px 1px 0 3px #111; }
-body.hub-arcade .seg { background: #fff; border: 3px solid #111; }
-body.hub-arcade .seg button { color: #111; }
-body.hub-arcade .seg button.on { background: #111; color: #ffd23f; }
-body.hub-arcade .tile { background: #fff; border: 3px solid #111; border-radius: 20px; box-shadow: 6px 8px 0 #111; color: #111; }
-body.hub-arcade .tile:hover { box-shadow: 9px 13px 0 #111; }
-body.hub-arcade .tile .art { border-bottom: 3px solid #111; }
-body.hub-arcade .tile .name { color: #111; }
-body.hub-arcade .tile .tag { color: #4a3f1a; }
-body.hub-arcade .tile .chip { background: #fff1b8; color: #4a3f1a; border: 2px solid #111; }
-body.hub-arcade .tile .chip b { color: #111; }
-body.hub-arcade .tile .play-pill { background: #111; color: #ffd23f; }
-body.hub-arcade .rejoin-card { background: #fff; border: 3px solid #111; box-shadow: 5px 6px 0 #111; }
-body.hub-arcade .avatar { box-shadow: 0 0 0 3px #111; }
-body.hub-arcade .link-btn { color: #111; }
-body.hub-arcade .test-fab { background: #111; color: #ffd23f; }
+/* long names and narrow phones (360px) */
+.lobby-hero h2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; font-size: clamp(22px, 7.5vw, 30px); }
+#pl-host .row .btn { white-space: nowrap; padding: 0 10px; font-size: clamp(14px, 4.2vw, 17px); min-width: 0; }
+#pl-host p { overflow-wrap: anywhere; }
+.wait-note, .game-card > div { min-width: 0; overflow-wrap: anywhere; }

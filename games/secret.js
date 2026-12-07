@@ -117,6 +117,12 @@ const settings = [
     { value: 4, label: '4 policies' }
   ] },
   { key: 'veto', label: 'Veto power after 5 ' + THEME.fascist.member + ' policies', short: 'Veto', type: 'toggle', default: true },
+  { key: 'night', label: 'Night phase', short: 'Night', type: 'select', default: 'auto', options: [
+    { value: 'auto', label: 'Auto (on in TV mode, off with phones only)' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }
+  ], help: 'Like the board game: after the roles, everyone closes their eyes and the ' + THEME.fascist.team + ' open theirs to see their team on their phone. Off: the ' + THEME.fascist.team + ' see their team right away.' },
+  { key: 'nightTimer', label: 'Night phase length', short: 'Night timer', type: 'select', default: 15, options: [
+    { value: 15, label: '15 seconds (standard)' }, { value: 10, label: '10 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No timer (the host wakes everyone)' }
+  ], help: 'The host or TV can always wake everyone early.' },
   { key: 'discussTimer', label: 'Discussion before each vote', short: 'Discussion', type: 'select', default: 0, options: [
     { value: 0, label: 'Off (vote right away)' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }
   ] },
@@ -180,6 +186,10 @@ function setup(ctx) {
     showVotes: s.showVotes !== false,
     revealDead: !!s.revealDead,
     discussSecs: Number(s.discussTimer) || 0,
+    // Night phase: Fascists only see their team once everyone has "closed their eyes".
+    nightOn: s.night === 'on' || s.night === true || ((s.night === 'auto' || s.night === undefined) && ctx.mode !== 'phones'),
+    nightSecs: s.nightTimer === undefined ? 15 : Math.max(0, Number(s.nightTimer) || 0),
+    nightDone: false, nightAt: 0,
     presIdx: Math.floor(Math.random() * n), // seat index of the regular rotation
     president: null, chancellor: null,       // chancellor = nominee until elected
     lastPres: null, lastChan: null,          // term limits (last elected government)
@@ -280,7 +290,32 @@ function endPause(state, ctx) {
   else nextRound(state, ctx);
 }
 
+// Everyone has seen their role: the night (eyes closed, Fascists see each other), or straight to round 1.
+function afterRoles(state, ctx) {
+  if (state.nightOn && !state.nightDone) startNight(state, ctx);
+  else startRounds(state, ctx);
+}
+function startNight(state, ctx) {
+  setPhase(state, 'night');
+  state.nightAt = Date.now();
+  state.timerEnds = state.nightSecs > 0 ? state.nightAt + state.nightSecs * 1000 : null;
+  state.log.push('Night falls. Everyone closes their eyes.');
+  if (state.nightSecs > 0) {
+    const step = state.step;
+    ctx.setTimer('night', state.nightSecs * 1000, (st, c) => { if (st.phase === 'night' && st.step === step) endNight(st, c); });
+  }
+}
+function endNight(state, ctx) {
+  if (state.phase !== 'night') return;
+  ctx.clearTimer('night');
+  state.nightDone = true;
+  state.timerEnds = null;
+  state.log.push('Morning. Everyone opens their eyes.');
+  startRounds(state, ctx);
+}
+
 function startRounds(state, ctx) {
+  state.nightDone = true;
   state.president = state.seats[state.presIdx];
   if (!state.alive[state.president]) { state.presIdx = nextAliveIdx(state, state.presIdx); state.president = state.seats[state.presIdx]; }
   clearRound(state);
@@ -417,7 +452,12 @@ const actions = {
   ready(state, actor, msg, ctx) {
     if (state.phase !== 'roles' || !isSeated(state, actor.id)) return;
     state.ready[actor.id] = true;
-    if (aliveIds(state).every((pid) => state.ready[pid])) startRounds(state, ctx);
+    if (aliveIds(state).every((pid) => state.ready[pid])) afterRoles(state, ctx);
+  },
+  // TV or host: end the night ("everyone open your eyes").
+  wake(state, actor, msg, ctx) {
+    if (state.phase !== 'night' || !actor.isController) return;
+    endNight(state, ctx);
   },
   nominate(state, actor, { target }, ctx) {
     if (state.phase !== 'nominate' || actor.id !== state.president) return;
@@ -508,7 +548,8 @@ const actions = {
     if (!actor.isController) return;
     const pres = nameOf(state, state.president);
     switch (state.phase) {
-      case 'roles': startRounds(state, ctx); break;
+      case 'roles': afterRoles(state, ctx); break;
+      case 'night': endNight(state, ctx); break;
       case 'nominate':
         state.log.push(pres + ' was skipped as ' + TT(state).president + '.');
         nextRound(state, ctx);
@@ -608,7 +649,7 @@ function botPickBad(state, me, ids, preferLeader) {
   if (mates.length && chance(0.6)) return anyOf(mates);
   return anyOf(ids);
 }
-function bot(state, me) {
+function bot(state, me, ctx) {
   if (!isSeated(state, me) || !state.alive[me] || state.phase === 'over' || state.phase === 'pause') return null;
   const role = state.roles[me];
   const party = partyOf(role);
@@ -617,6 +658,9 @@ function bot(state, me) {
   switch (state.phase) {
     case 'roles':
       return state.ready[me] ? null : { type: 'ready' };
+    case 'night':
+      // The host bot wakes everyone after a short look (the night timer also ends it).
+      return ctx && ctx.actor && ctx.actor.isController && (!state.nightSecs || Date.now() - state.nightAt > 4000) ? { type: 'wake' } : null;
     case 'nominate': {
       if (me !== state.president) return null;
       const ids = eligibleChancellors(state);
@@ -711,7 +755,8 @@ function playerLeft(state, pid, ctx) {
     return;
   }
   const ph = state.phase;
-  if (ph === 'roles') { if (aliveIds(state).every((x) => state.ready[x])) startRounds(state, ctx); return; }
+  if (ph === 'roles') { if (aliveIds(state).every((x) => state.ready[x])) afterRoles(state, ctx); return; }
+  if (ph === 'night') return;
   if (ph === 'pause') {
     // A paused moment can name the leaver; the round logic below will catch up after the pause.
     return;
@@ -810,6 +855,7 @@ function view(state, viewer, ctx) {
     powerTargets: powerTargets(state),
     showVotes: state.showVotes,
     knowsRule: state.knows,
+    nightOn: state.nightOn, nightSecs: state.nightSecs,
     history: state.history.slice(-8),
     log: state.log.slice(-6),
     winner: state.winner, winReason: state.winReason, winHow: state.winHow,
@@ -837,7 +883,9 @@ function view(state, viewer, ctx) {
     };
     // Who this player knows: Fascists see their team and the Dictator; the Dictator sees the
     // Fascists only when the rule allows it; Liberals see nobody.
-    if (myRole === 'fascist' || (myRole === 'dictator' && state.knows)) {
+    // With the night phase on, nobody learns their team until the night starts.
+    me.opensEyes = myRole === 'fascist' || (myRole === 'dictator' && state.knows);
+    if (me.opensEyes && !(state.nightOn && state.phase === 'roles')) {
       me.knows = state.seats.filter((pid) => pid !== viewer.id && state.roles[pid] !== 'liberal')
         .map((pid) => ({ id: pid, role: state.roles[pid] }));
     }

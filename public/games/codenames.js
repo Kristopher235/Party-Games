@@ -91,11 +91,12 @@
   }
   function timer(v) { return v.timerEnds ? '<span class="cn-timer" data-ends="' + v.timerEnds + '"></span>' : ''; }
   function spyName(v, team) { const s = v.roster[team].find((p) => p.role === 'spymaster'); return s ? s.name : 'Spymaster'; }
+  function clueLen(w) { return w.length > 13 ? ' xlong' : w.length > 9 ? ' long' : ''; }
   function clueLabel(h) { return h.word ? esc(h.word) : '<i class="cn-spoke">🗣️ Said out loud</i>'; }
   function historyHtml(v, team, limit) {
     const items = v.history.filter((h) => !team || h.team === team).slice(-(limit || 99));
     if (!items.length) return '<div class="cn-log-empty">No clues yet</div>';
-    return items.map((h) => '<div class="cn-log-item ' + h.team + '"><div class="cn-log-clue"><b>' + clueLabel(h) + '</b><span>' + esc(h.number) + '</span></div>' +
+    return items.map((h) => '<div class="cn-log-item ' + h.team + '"><div class="cn-log-clue"><b class="' + (h.word ? clueLen(h.word) : '') + '">' + clueLabel(h) + '</b><span>' + esc(h.number) + '</span></div>' +
       (h.guesses.length ? '<div class="cn-log-guesses">' + h.guesses.map((g) => '<span class="g ' + g.color + '">' + esc(g.word) + '</span>').join('') + '</div>' : '') + '</div>').join('');
   }
 
@@ -132,7 +133,7 @@
     return '<aside class="cn-side ' + team + (active ? ' active' : '') + '">' +
       '<div class="cn-team-head"><div><div class="cn-team-name">' + TEAM[team].toUpperCase() + '</div><small>' + (v.startTeam === team ? 'went first' : '&nbsp;') + '</small></div>' +
       '<div class="cn-left"><b>' + v.left[team] + '</b><small>left</small></div></div>' +
-      '<div class="cn-roster">' + v.roster[team].map((p) => member(p)).join('') + '</div>' +
+      '<div class="cn-roster' + (v.roster[team].length > 5 ? ' many' : '') + '">' + v.roster[team].map((p) => member(p)).join('') + '</div>' +
       '<div class="cn-log">' + historyHtml(v, team, 6) + '</div></aside>';
   }
   function tvBanner(v) {
@@ -143,7 +144,7 @@
     if (v.phase === 'guess' && v.clue) {
       const spoken = !v.clue.word;
       return '<div class="cn-banner ' + v.turn + ' cluecard"><div class="cn-banner-small">' + TEAM[v.turn].toUpperCase() + (spoken ? ' CLUE, SAID OUT LOUD' : ' CLUE') + '</div>' +
-        '<div class="cn-clue' + (spoken ? ' spoken' : '') + '"><span class="w">' + (spoken ? 'CLUE FOR' : esc(v.clue.word)) + '</span><span class="n">' + esc(v.clue.number) + '</span></div>' + guessPips(v) + timer(v) + '</div>';
+        '<div class="cn-clue' + (spoken ? ' spoken' : clueLen(v.clue.word)) + '"><span class="w">' + (spoken ? 'CLUE FOR' : esc(v.clue.word)) + '</span><span class="n">' + esc(v.clue.number) + '</span></div>' + guessPips(v) + timer(v) + '</div>';
     }
     return '';
   }
@@ -156,7 +157,7 @@
   }
   function tvTeams(v) {
     const col = (team) => '<div class="cn-pickcol ' + team + (v.ready[team] ? ' ready' : '') + '"><h2>' + TEAM[team].toUpperCase() + ' TEAM</h2>' +
-      '<div class="cn-pickcol-list">' + (v.roster[team].map((p) => member(p, true)).join('') || '<div class="cn-nobody">Nobody yet</div>') + '</div>' +
+      '<div class="cn-pickcol-list' + (v.roster[team].length > 5 ? ' many' : '') + '">' + (v.roster[team].map((p) => member(p, true)).join('') || '<div class="cn-nobody">Nobody yet</div>') + '</div>' +
       '<div class="cn-ready">' + (v.ready[team] ? '✔ Ready' : 'Needs a Spymaster and a guesser') + '</div></div>';
     return '<div class="cn-tv cn-teams-tv"><div class="cn-teams-head"><h1>Pick your teams</h1><p>Choose Red or Blue on your phone. One person per team is the Spymaster.</p></div>' +
       '<div class="cn-teams-cols">' + col('red') + '<div class="cn-vs">VS</div>' + col('blue') + '</div>' +
@@ -218,7 +219,7 @@
   function phoneBanner(v) {
     if (v.phase === 'clue') return '<div class="cn-ph-banner ' + v.turn + '"><span class="cn-ph-dots"><i></i><i></i><i></i></span><span class="t">' + esc(spyName(v, v.turn)) + ' (' + TEAM[v.turn] + ') is thinking</span>' + timer(v) + '</div>';
     if (v.phase === 'guess' && v.clue) {
-      return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w' + (v.clue.word ? '' : ' spoken') + '">' + (v.clue.word ? esc(v.clue.word) : '🗣️ Said out loud') + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
+      return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w' + (v.clue.word ? clueLen(v.clue.word) : ' spoken') + '">' + (v.clue.word ? esc(v.clue.word) : '🗣️ Said out loud') + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
     }
     return '';
   }
@@ -231,6 +232,22 @@
         : '<div class="cn-guesshint grow">Tap a word to point at it. Tap Reveal to guess.</div>') +
       '<button class="btn btn-ghost" data-act="pass"' + (v.guessesMade < 1 ? ' disabled' : '') + '>End turn</button></div>';
   }
+  // Who is on my team (always visible, one line).
+  function myTeam(v) {
+    if (!v.me) return '';
+    const mates = v.roster[v.me.team].map((p) => '<span class="' + (p.role === 'spymaster' ? 'spy' : '') + '">' + esc(p.name) + (p.role === 'spymaster' ? ' 🕵️' : '') + '</span>').join(', ');
+    return '<div class="cn-myteam ' + v.me.team + '"><b>' + (v.me.role === 'spymaster' ? 'You are the Spymaster' : 'You guess') + '</b><span class="cn-mates">' + mates + '</span></div>';
+  }
+  // One plain line: what to do right now (or why you are waiting).
+  function whatNow(v) {
+    const me = v.me;
+    if (!me) return '';
+    if (me.canUndo) return '<p class="cn-now">Wrong number? <button class="link-btn cn-undo" data-act="undoClue">Take the clue back</button></p>';
+    if (me.role === 'spymaster') return '<p class="cn-now">🕵️ You see the secret key. Keep your phone hidden' + (me.team === v.turn && v.phase === 'guess' ? ' and stay quiet while your team guesses.' : '.') + '</p>';
+    if (me.team !== v.turn) return '<p class="cn-now">' + TEAM[v.turn] + ' team is up. Watch the board and listen.</p>';
+    if (v.phase === 'clue') return '<p class="cn-now">Wait for ' + esc(spyName(v, me.team)) + ' to give your team a clue.</p>';
+    return '';
+  }
   function phone(el, v, api) {
     liveApi = api;
     const clueing = !!(v.me && v.me.canClue && v.phase === 'clue');
@@ -238,7 +255,7 @@
     if (v.phase === 'teams') { api.render(el, phoneTeams(v, api)); return; }
     const flip = newlyRevealed(v, api.prev);
     const tap = !!(v.me && v.me.canGuess);
-    let body = scoreStrip(v);
+    let body = scoreStrip(v) + myTeam(v);
     if (v.phase === 'over') {
       body += '<div class="cn-ph-over ' + v.winner + '"><div class="t">' + TEAM[v.winner].toUpperCase() + ' WINS</div><p>' + esc(v.winReason) + '</p>' +
         (v.me && v.me.team === v.winner ? '<div class="cn-you-won">🎉 Your team won!</div>' : '') + '</div>' +
@@ -250,7 +267,7 @@
       body += phoneBanner(v);
     }
     body += board(v, { flip, tap, mark: v.me ? v.me.mark : null });
-    if (v.me && v.me.role === 'spymaster' && v.phase !== 'over' && !clueing) body += '<p class="help center cn-keynote">🕵️ You see the secret key. Keep your phone hidden.</p>';
+    if (v.phase !== 'over' && !clueing) body += whatNow(v);
     body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
     if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';
     body += guessBar(v);

@@ -78,8 +78,8 @@
       ? 'This screen is the TV. Cast or plug it into a big screen. Everyone plays on their phone.'
       : 'No TV needed. Everyone plays on their own phone. You are the host.';
   }
-  // Hub page style (temporary: Kris is picking one). Separate from the look new rooms start with.
-  const HUB_STYLES = ['party', 'clean', 'night', 'arcade'];
+  // Home page style (Party by default). Separate from the look new rooms start with (Themed by default).
+  const HUB_STYLES = ['party', 'clean', 'night'];
   const hubStyle = () => { const h = store.get('pg:hub'); return HUB_STYLES.includes(h) ? h : 'party'; };
   function syncHubSkin() {
     const cur = store.get('pg:look2') || 'themed', hs = hubStyle();
@@ -144,7 +144,7 @@
     const b = document.body;
     [...b.classList].forEach((c) => { if (/^(skin-|g-|hub-)/.test(c)) b.classList.remove(c); });
     b.classList.add('skin-' + skin);
-    if (!S.room && (hub === 'night' || hub === 'arcade')) b.classList.add('hub-' + hub);
+    if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
@@ -323,7 +323,7 @@
       '<label class="field" style="margin-top:12px"><span>Music</span><input type="range" class="range" id="snd-music" min="0" max="100" value="' + pct(SFX.musicVolume()) + '"></label>' +
       '<label class="field" style="margin-top:16px"><span>Sound effects</span><input type="range" class="range" id="snd-sfx" min="0" max="100" value="' + pct(SFX.sfxVolume()) + '"></label>' +
       '<div id="snd-now"></div>' + songListHtml() +
-      '<button class="btn btn-primary btn-block" style="margin-top:20px" data-sheet="done">Done</button>', () => {});
+      '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
     renderNowPlaying();
     $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); setTimeout(renderNowPlaying, 1500); } });
     $('snd-now').addEventListener('click', (e) => {
@@ -532,7 +532,7 @@
     openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="field"><span>Look</span></div>' + lookPickerHtml() +
       '<div class="settings-form" id="settings-form" style="margin-top:18px">' +
       g.settings.map((s) => settingField(s, S.room.settings[s.key])).join('') +
-      '</div><button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
+      '</div><div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
     const form = $('settings-form');
     let typing = null;
     const send = (el) => {
@@ -662,6 +662,18 @@
     });
   }
   setInterval(tickTimers, 250);
+
+  // Keep the screen on while in a room (phones that lock drop out of the game; the TV should not sleep).
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      if (!S.code || !navigator.wakeLock || wakeLock || document.visibilityState !== 'visible') return;
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+  setInterval(keepAwake, 15000);
 
   // Keep the free server awake only while people are actually playing (no 24/7 pinging).
   setInterval(() => {

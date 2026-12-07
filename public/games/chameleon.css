@@ -391,3 +391,46 @@ body.skin-party .ch-spot-card .who { color: #bdb6e0; }
 .ch-upnext.soon { background: var(--accent); color: var(--accent-ink); animation: chPulse 1.2s ease-in-out infinite alternate; }
 .ch-upnext.done { font-weight: 600; }
 @keyframes chPulse { to { transform: scale(1.03); } }
+
+/* ================================================================ audit: whose turn + readable clues on the TV */
+.ch-tv .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 1.85); padding: calc(var(--u) * .15) calc(var(--u) * 1.1); }
+.ch-tv.many .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 1.45); }
+.ch-tag.turn { background: var(--ch-yellow); color: #3a2a00; }
+body.skin-clean .ch-tag.turn { background: var(--accent); color: #fff; }
+body.skin-themed .ch-tag.turn { background: #ffb020; color: #2a1800; }
+body.skin-themed .ch-bubble.typing { background: #fff6dc; }
+body.skin-themed .ch-bubble.typing i { background: #5c7a4a; }
+/* one line per player (name, clue, score) so 6 players fit with clues and votes showing */
+.ch-pl-mid { flex-direction: row; align-items: center; gap: calc(var(--u) * 1); }
+.ch-pl-name { flex: 0 1 auto; max-width: 46%; }
+.ch-pl-sub { flex: 1; }
+.ch-pl > .ch-score { margin-left: 0; }
+.ch-tv.many .ch-pl-mid { flex-direction: column; align-items: stretch; gap: calc(var(--u) * .25); }
+.ch-tv.many .ch-pl-name { max-width: none; }
+.ch-tv.many .ch-pl > .ch-score { align-self: flex-start; margin-top: calc(var(--u) * .2); }
+/* words never break mid-word; fitCells() in the JS shrinks long ones instead */
+.ch-cell > span { overflow-wrap: normal; hyphens: manual; }
+/* 7+ players: keep each card short so names never get squeezed */
+.ch-votes i { font-style: normal; }
+.ch-tv.many .ch-votes i, .ch-tv.many .ch-arrow { display: none; }
+.ch-tv.many .ch-votes b { font-size: 1.9em; }
+.ch-tv.many .ch-pl-name .nm { flex: 1 1 auto; min-width: calc(var(--u) * 5); }
+.ch-overlay { background: rgba(5, 15, 10, .84); }
+body.skin-themed .ch-overlay { background: rgba(6, 28, 15, .9); }
+body.skin-clean .ch-overlay { background: rgba(233, 236, 242, .94); }
+.ch-score i { font-style: normal; font-family: var(--font); font-size: .62em; font-weight: 800; opacity: .8; }
+.ch-tv.many .ch-score i { display: none; }
+body.skin-clean .ch-pl > .ch-score { background: #f0f1f5; border-radius: 999px; padding: 0 .5em; }
+.ch-bubble i { font-style: normal; }
+.ch-tv.many .ch-bubble.spoken i { display: none; }
+.ch-tv .ch-pl > .ch-score { font-size: calc(var(--u) * 1.8); }
+.ch-tv.many .ch-pl > .ch-score { font-size: calc(var(--u) * 1.5); }
+.ch-ph .link-btn { min-height: 44px; padding: 10px 14px; }
+.ch-ph.phase-result .wait-note, .ch-ph.phase-over .wait-note { margin-top: 0; padding: 12px; font-size: 14px; }
+/* spotlight: long typed words shrink to fit the card area */
+.ch-spot-card { max-width: calc(100% - var(--u) * 2); }
+.ch-spot-card .w:not(.spoken) { font-size: calc(var(--u) * min(7, 52 / var(--len, 8))); max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.ch-spot-card { padding-left: calc(var(--u) * 3); padding-right: calc(var(--u) * 3); }
+/* spotlight: long typed words shrink to fit the card area */
+.ch-spot-card { max-width: calc(100% - var(--u) * 2); padding-left: calc(var(--u) * 3); padding-right: calc(var(--u) * 3); }
+.ch-spot-card .w:not(.spoken) { font-size: calc(var(--u) * min(7, 52 / var(--len, 8))); max-width: 100%; overflow-wrap: anywhere; text-align: center; }

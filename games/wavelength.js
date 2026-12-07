@@ -197,6 +197,14 @@ const actions = {
     if (state.phase !== 'clue' || (actor.id !== state.psychic && !actor.isController)) return;
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (actor.id === state.psychic && !spoken && !t) ctx.fail('Type your clue, or tap "I said it out loud".');
+    if (actor.id === state.psychic && !spoken) {
+      // Real-game rules: no numbers, and not the words on the spectrum card.
+      if (/\d/.test(t) || /\b(zero|two|three|four|five|six|seven|eight|nine|ten|percent)\b/i.test(t)) ctx.fail('No numbers in the clue.');
+      const said = t.toLowerCase().split(/[^a-z']+/).filter(Boolean);
+      const card = (state.spectrum || []).join(' ').toLowerCase().split(/[^a-z']+/).filter((w) => w.length >= 3 && !['not', 'the', 'and', 'for', 'you', 'your', 'very', 'bad', 'good', 'thing'].includes(w));
+      const hit = card.find((w) => said.includes(w));
+      if (hit) ctx.fail('Don\'t use a word from the card ("' + hit + '").');
+    }
     state.clue = spoken || actor.id !== state.psychic ? null : t;
     state.spoken = !state.clue;
     startGuess(state, ctx);

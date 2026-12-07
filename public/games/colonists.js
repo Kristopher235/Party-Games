@@ -212,27 +212,49 @@
     s += v.roads.map((r) => roadSvg(v, r, fresh.has('r' + r.e))).join('');
     s += v.buildings.map((bd) => buildingSvg(v, bd, fresh.has('b' + bd.v + bd.kind))).join('');
     s += robberSvg(v, fresh.has('rob' + v.robber));
-    // tap targets
+    // tap targets. With "Confirm placements" a tap only picks the spot (o.confirm); the Confirm button sends it.
+    const pv = o.preview;
+    const tap = (act, key, id) => (o.confirm ? 'data-co="spot" data-pa="' + act + '" data-pk="' + key + '" data-pv="' + id + '"' : 'data-act="' + act + '" data-' + key + '="' + id + '"');
     (tg.hex || []).forEach((hi) => {
       const h = b.hexes[hi];
-      s += '<g class="co-tgt co-tgt-h" data-act="robber" data-hex="' + hi + '"><circle class="co-hitarea" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.8) + '"/><circle class="co-under" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.46) + '"/><circle class="co-ring" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.46) + '"/></g>';
+      s += '<g class="co-tgt co-tgt-h" ' + tap('robber', 'hex', hi) + '><circle class="co-hitarea" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.8) + '"/><circle class="co-under" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.46) + '"/><circle class="co-ring" cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.46) + '"/></g>';
     });
     (tg.road || []).forEach((eid) => {
       const e = b.edges[eid];
       const a = b.vertices[e.a], c = b.vertices[e.b];
       const L = 'x1="' + n(a.x + (c.x - a.x) * 0.2) + '" y1="' + n(a.y + (c.y - a.y) * 0.2) + '" x2="' + n(a.x + (c.x - a.x) * 0.8) + '" y2="' + n(a.y + (c.y - a.y) * 0.8) + '"';
-      s += '<g class="co-tgt co-tgt-e" data-act="road" data-edge="' + eid + '"><line class="co-hitarea" ' + L + '/><line class="co-under" ' + L + '/><line class="co-ring" ' + L + '/></g>';
+      s += '<g class="co-tgt co-tgt-e" ' + tap('road', 'edge', eid) + '><line class="co-hitarea" ' + L + '/><line class="co-under" ' + L + '/><line class="co-ring" ' + L + '/></g>';
     });
     (tg.settle || []).forEach((vid) => {
       const p = b.vertices[vid];
-      s += '<g class="co-tgt co-tgt-v" data-act="settle" data-vertex="' + vid + '"><circle class="co-hitarea" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.45) + '"/><circle class="co-under" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.19) + '"/><circle class="co-ring" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.19) + '"/><circle class="co-dot" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.07) + '"/></g>';
+      s += '<g class="co-tgt co-tgt-v" ' + tap('settle', 'vertex', vid) + '><circle class="co-hitarea" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.45) + '"/><circle class="co-under" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.19) + '"/><circle class="co-ring" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.19) + '"/><circle class="co-dot" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.07) + '"/></g>';
     });
     (tg.city || []).forEach((vid) => {
       const p = b.vertices[vid];
-      s += '<g class="co-tgt co-tgt-c" data-act="city" data-vertex="' + vid + '"><circle class="co-hitarea" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.48) + '"/><circle class="co-under" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/><circle class="co-ring" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/></g>';
+      s += '<g class="co-tgt co-tgt-c" ' + tap('city', 'vertex', vid) + '><circle class="co-hitarea" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.48) + '"/><circle class="co-under" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/><circle class="co-ring" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/></g>';
     });
+    // The picked spot, waiting for Confirm: a see-through piece in my color with a pulsing gold halo.
+    if (pv && o.me) {
+      let g = '';
+      if (pv.act === 'road' && b.edges[pv.id]) {
+        const e = b.edges[pv.id], a = b.vertices[e.a], c = b.vertices[e.b];
+        g = '<line class="co-ghost-halo" x1="' + n(a.x + (c.x - a.x) * 0.16) + '" y1="' + n(a.y + (c.y - a.y) * 0.16) + '" x2="' + n(a.x + (c.x - a.x) * 0.84) + '" y2="' + n(a.y + (c.y - a.y) * 0.84) + '"/>' + roadSvg(v, { e: pv.id, pid: o.me }, false);
+      } else if ((pv.act === 'settle' || pv.act === 'city') && b.vertices[pv.id]) {
+        const p = b.vertices[pv.id];
+        g = '<circle class="co-ghost-halo" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(pv.act === 'city' ? 0.42 : 0.34) + '"/>' + buildingSvg(v, { v: pv.id, pid: o.me, kind: pv.act === 'city' ? 'city' : 'settlement' }, false);
+      } else if (pv.act === 'robber' && b.hexes[pv.id]) {
+        const h = b.hexes[pv.id];
+        g = '<polygon class="co-ghost-hex" points="' + hexPts(h.x, h.y, 0.93) + '"/>' + robberSvg(Object.assign({}, v, { robber: pv.id }), false);
+      }
+      if (g) s += '<g class="co-ghost">' + g + '</g>';
+    }
     return s + '</svg>';
   }
+  // Tap target type -> the targets list it lives in, and the words on its Confirm button.
+  const SPOT = {
+    settle: { list: 'settle', label: 'Place settlement' }, road: { list: 'road', label: 'Place road' },
+    city: { list: 'city', label: 'Build city' }, robber: { list: 'hex', label: 'Move robber' }
+  };
 
   // ---------------------------------------------------------------- shared bits
   const P = (v, pid) => v.players.find((p) => p.id === pid) || { name: 'Someone', color: '#999', colorName: '' };
@@ -433,7 +455,8 @@
   // ---------------------------------------------------------------- phone: local UI state
   const ui = {
     tab: null, mode: null, board: false, bank: { give: null, get: null }, offer: { give: {}, want: {} }, discard: {}, pick: null, picked: [],
-    counter: { open: false, id: null, give: {}, want: {} } // my counter draft, from my side (give = what I give)
+    counter: { open: false, id: null, give: {}, want: {} }, // my counter draft, from my side (give = what I give)
+    spot: null // "Confirm placements": the picked spot { act, key, id } waiting for Confirm
   };
   let last = null;
   function rerender() { if (last) phone(last.el, last.v, last.api); }
@@ -454,15 +477,20 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.co-tgt')) { ui.mode = null; return; }
+    const tgt = e.target.closest('.co-tgt');
+    if (tgt && !tgt.dataset.co) { ui.mode = null; ui.spot = null; return; } // placed right away (confirm is off)
+    // Confirm button: the shell sends the action (data-act); here we only forget the preview. The next view redraws.
+    if (e.target.closest('.co-spotgo')) { ui.spot = null; ui.mode = null; return; }
     const b = e.target.closest('[data-co]');
     if (!b || b.disabled || !last) return;
     const v = last.v, api = last.api, me = v.me;
     const d = b.dataset;
     switch (d.co) {
+      case 'spot': ui.spot = { act: d.pa, key: d.pk, id: Number(d.pv) }; break; // tap = preview only
+      case 'spotx': ui.spot = null; break;
       case 'tab': ui.tab = ui.tab === d.tab ? null : d.tab; ui.pick = null; break;
-      case 'mode': ui.mode = ui.mode === d.kind ? null : d.kind; break;
-      case 'cancel': ui.mode = null; break;
+      case 'mode': ui.mode = ui.mode === d.kind ? null : d.kind; ui.spot = null; break;
+      case 'cancel': ui.mode = null; ui.spot = null; break;
       case 'board': ui.board = !ui.board; break;
       case 'bgive': ui.bank.give = ui.bank.give === d.res ? null : d.res; if (ui.bank.get === ui.bank.give) ui.bank.get = null; break;
       case 'bget': ui.bank.get = ui.bank.get === d.res ? null : d.res; break;
@@ -555,10 +583,13 @@
     }
     return { big, small, mine, color: mine && me ? me.color : cur.color };
   }
-  function phBanner(v) {
+  // withScore: phones-only has no "You are Red / VP" line, so the banner carries your color and score.
+  function phBanner(v, withScore) {
     const b = bannerInfo(v);
+    const me = v.me;
+    const score = withScore && me ? '<span class="co-ph-score" style="--pc:' + me.color + '" title="Your points"><i></i><b>' + me.vp + '</b>/' + v.target + '</span>' : '';
     return '<div class="co-ph-banner' + (b.mine ? ' mine' : '') + '" style="--pc:' + b.color + '">' +
-      '<div class="co-ph-banner-txt"><b>' + b.big + '</b><small>' + b.small + '</small></div>' + timerHtml(v) + '</div>';
+      '<div class="co-ph-banner-txt"><b>' + b.big + '</b><small>' + b.small + '</small></div>' + timerHtml(v) + score + '</div>';
   }
   function phHand(v, small) {
     const me = v.me;
@@ -591,8 +622,18 @@
   // Phones-only: the board always sits on top (colonist.io style).
   function phBoardInline(v, fresh, targets) {
     const { tg, zoom } = splitTargets(targets);
-    return '<div class="co-ph-board' + (targets ? ' placing' : '') + '">' + boardSvg(v, { fresh, targets: tg, zoom }) +
+    return '<div class="co-ph-board' + (targets ? ' placing' : '') + '">' + boardSvg(v, Object.assign({ fresh, targets: tg, zoom }, pickOpts(v))) +
       (v.dice ? '<div class="co-ph-dice">' + diceBox(v, fresh, 'mini') + '</div>' : '') + '</div>';
+  }
+  // Board options for "Confirm placements": taps preview, the picked spot shows as a see-through piece.
+  function pickOpts(v) { return v.confirm && v.me ? { confirm: true, preview: ui.spot, me: v.me.id } : {}; }
+  // Under the board while placing: a hint, or the big Confirm button once a spot is picked.
+  function spotBar(v, targets) {
+    if (!targets || !v.confirm) return '';
+    const sp = ui.spot;
+    if (!sp || !SPOT[sp.act]) return '<div class="co-spothint">👆 Tap a glowing spot, then confirm it.</div>';
+    return '<div class="co-spotbar"><button class="btn btn-ghost" data-co="spotx">Choose another</button>' +
+      '<button class="btn btn-green btn-big grow co-spotgo" data-act="' + sp.act + '" data-' + sp.key + '="' + sp.id + '">✓ ' + SPOT[sp.act].label + '</button></div>';
   }
   // TV mode: the board pops up full screen only when you place something or tap Board.
   function phBoardOverlay(v, fresh, targets) {
@@ -604,10 +645,10 @@
     else if (me && me.must === 'roads') btn = '<button class="btn btn-ghost btn-sm" data-act="skipRoads">Done</button>';
     else if (!targets) btn = '<button class="btn btn-primary btn-sm" data-co="board">Close</button>';
     const title = targets ? b.big : 'The island';
-    const sub = targets ? b.small : 'The TV shows the same board.';
+    const sub = !targets ? 'The TV shows the same board.' : v.confirm && ui.spot ? 'Happy with it? Tap the green button.' : v.confirm ? b.small.replace(/\.$/, '') + ', then confirm.' : b.small;
     return '<div class="co-overlay"><div class="co-ov-head" style="--pc:' + (me ? me.color : '#fff') + '"><div class="co-ov-txt"><b>' + title + '</b><small>' + sub + '</small></div>' + timerHtml(v) + btn + '</div>' +
-      '<div class="co-ov-board' + (targets ? ' placing' : '') + '">' + boardSvg(v, { fresh, targets: tg, zoom }) + '</div>' +
-      '<div class="co-ov-foot">' + phHand(v, true) + '</div></div>';
+      '<div class="co-ov-board' + (targets ? ' placing' : '') + '">' + boardSvg(v, Object.assign({ fresh, targets: tg, zoom }, targets ? pickOpts(v) : {})) + '</div>' +
+      '<div class="co-ov-foot">' + spotBar(v, targets) + phHand(v, true) + '</div></div>';
   }
   function phMain(v, api) {
     const me = v.me;
@@ -808,6 +849,8 @@
       return;
     }
     const targets = needsBoard(v);
+    // A picked spot stays only while it is still a legal choice right now.
+    if (ui.spot && !(v.confirm && targets && SPOT[ui.spot.act] && (targets[SPOT[ui.spot.act].list] || []).includes(ui.spot.id))) ui.spot = null;
     const tradeCard = phOutgoing(v) + phIncoming(v, phonesMode);
     const tabs = [['trade', '🤝 Trade'], ['cards', '📜 Cards' + (me.dev.length ? ' ' + me.dev.length : '')]];
     if (!v.devOn) tabs.pop();
@@ -822,7 +865,7 @@
     if (phonesMode) {
       // Board on top, the story in the middle, hand + actions docked at the bottom.
       // An open trade shrinks the board a little so the offer and its answers fit above the dock.
-      html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v) + phBoardInline(v, fresh, targets) +
+      html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v, true) + phBoardInline(v, fresh, targets) +
         tradeCard + (bigPanel ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
         (v.log.length ? '<div class="co-log ph">' + logHtml(v, 5) + '</div>' : '') + hostSkip +
         '<div class="co-dock">' + phHand(v, true) + (bigPanel ? '' : phMain(v, api)) + phBuild(v) + tabBar + '</div>' +
@@ -833,6 +876,10 @@
         phHand(v, !!tradeCard) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + tabBar + tabPanel + hostSkip +
         (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     }
+    // Every render rebuilds the DOM: fade a full-screen overlay in only when it first opens (no flicker on each tap).
+    const hasOv = html.indexOf('class="co-overlay') >= 0;
+    if (hasOv && !ui.ovOpen) html = html.replace('class="co-overlay', 'class="co-overlay enter');
+    ui.ovOpen = hasOv;
     api.render(el, html);
   }
 

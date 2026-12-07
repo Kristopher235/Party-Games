@@ -508,3 +508,63 @@ body.skin-clean .cn-card.key-assassin .cn-word, body.skin-clean .cn-ph .cn-card.
 body.skin-themed .cn-ob-btns .btn-ghost { --t: #2a2420; --b: rgba(42, 36, 32, .06); box-shadow: inset 0 0 0 2px rgba(42, 36, 32, .3); }
 /* Themed phone: cards are small, so no upside-down word or photo box */
 body.skin-themed .cn-ph .cn-card .cn-word2, body.skin-themed .cn-ph .cn-card::before { display: none; }
+
+/* ---------- audit (Dec 2026): team line, what-now hint, take-back, tap sizes, contrast ---------- */
+.cn-myteam { display: flex; align-items: baseline; gap: 8px; margin-top: 7px; padding: 0 4px; font-size: 13px; line-height: 1.3; min-width: 0; }
+.cn-myteam b { flex: none; font-weight: 900; }
+.cn-myteam.red b { color: #ff8a80; } .cn-myteam.blue b { color: #8ab8ff; }
+.cn-mates { color: var(--muted); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-mates .spy { color: var(--ink); }
+.cn-now { text-align: center; font-size: 13.5px; font-weight: 700; color: var(--muted); line-height: 1.35; margin: 2px 8px 0; }
+.cn-ph .link-btn { min-height: 44px; }
+.cn-now .cn-undo { padding: 0 6px; color: var(--ink); font-weight: 800; }
+/* phone cards at least 44px tall on a 360px phone */
+.cn-ph .cn-card { aspect-ratio: 1.4; }
+body.skin-clean .cn-myteam.red b { color: var(--cn-red); } body.skin-clean .cn-myteam.blue b { color: var(--cn-blue); }
+body.skin-themed .cn-myteam.red b { color: #ff9b8f; } body.skin-themed .cn-myteam.blue b { color: #9cc0f2; }
+/* Clean: the team that is not up is a white card with team-colored text (no faded white-on-color) */
+body.skin-clean .cn-score:not(.on), body.skin-clean .cn-pick:not(.on) { opacity: 1; background: #fff; border: 1px solid rgba(23,26,46,.1); box-shadow: inset 0 3px 0 currentColor; }
+body.skin-clean .cn-score.red:not(.on), body.skin-clean .cn-pick.red:not(.on) { color: #c4342a; }
+body.skin-clean .cn-score.blue:not(.on), body.skin-clean .cn-pick.blue:not(.on) { color: #2155b0; }
+body.skin-clean .cn-pick:not(.on) .cn-member, body.skin-clean .cn-pick:not(.on) .cn-nobody { color: #3a3f5c; }
+body.skin-clean .cn-score:not(.on) em { background: #f0f1f6; color: #171a2e; }
+body.skin-clean .cn-pick.on { transform: scale(1.02); }
+body.skin-clean .cn-num { opacity: .75; }
+/* TV team pick: the Spymaster gets a full row so the name is never cut */
+.cn-pickcol-list .cn-member.spy { grid-column: 1 / -1; }
+.cn-pickcol-list .cn-member.spy span { overflow: visible; }
+/* short phones: the clue panel and the whole key must fit on one screen */
+@media (max-height: 720px) {
+  .cn-cf-help { display: none; }
+  .cn-clueform { padding: 10px 12px; }
+  .cn-cf-head { margin-bottom: 6px; min-height: 22px; }
+  .cn-cf-step { margin: 7px 0 6px; }
+  .cn-ph .cn-board { margin: 8px 0; }
+}
+/* contrast pass */
+.cn-log-empty { color: var(--muted); }
+body.skin-themed .cn-score:not(.on) { opacity: .85; }
+body.skin-themed .cn-num { opacity: .75; }
+body.skin-themed .cn-card .cn-word2 { color: rgba(70, 55, 35, .55); }
+/* long typed clues (up to 20 letters) shrink to fit */
+.cn-clue.long .w { font-size: calc(var(--u) * 3.6); } .cn-clue.xlong .w { font-size: calc(var(--u) * 2.7); }
+body.skin-clean .cn-clue.long .w { font-size: calc(var(--u) * 3.1); } body.skin-clean .cn-clue.xlong .w { font-size: calc(var(--u) * 2.3); }
+.cn-banner.cluecard { gap: calc(var(--u) * 1.2); padding-right: calc(var(--u) * 8); padding-left: calc(var(--u) * 1.6); }
+.cn-banner.cluecard .cn-banner-small { max-width: calc(var(--u) * 10); line-height: 1.3; }
+.cn-ph-banner.clue .w.long { font-size: 22px; } .cn-ph-banner.clue .w.xlong { font-size: 17px; }
+body.skin-clean .cn-ph-banner.clue .w.long { font-size: 18px; } body.skin-clean .cn-ph-banner.clue .w.xlong { font-size: 14px; }
+/* long typed clues (up to 20 letters) shrink to fit */
+.cn-clue.long .w { font-size: calc(var(--u) * 3.6); } .cn-clue.xlong .w { font-size: calc(var(--u) * 2.7); }
+body.skin-clean .cn-clue.long .w { font-size: calc(var(--u) * 3.1); } body.skin-clean .cn-clue.xlong .w { font-size: calc(var(--u) * 2.3); }
+.cn-ph-banner.clue .w.long { font-size: 22px; } .cn-ph-banner.clue .w.xlong { font-size: 17px; }
+body.skin-clean .cn-ph-banner.clue .w.long { font-size: 18px; } body.skin-clean .cn-ph-banner.clue .w.xlong { font-size: 14px; }
+.cn-log-clue b.long { font-size: .85em; } .cn-log-clue b.xlong { font-size: .68em; }
+body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', sans-serif; font-size: 19px; letter-spacing: .03em; }
+/* big teams (6-8 players): compact rosters so the clue log and every name stay visible */
+.cn-roster.many { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .5) calc(var(--u) * .6); }
+.cn-roster.many .cn-member { font-size: calc(var(--u) * 1.15); gap: calc(var(--u) * .5); }
+.cn-roster.many .cn-member.spy { grid-column: 1 / -1; }
+.cn-tv .cn-roster.many .cn-member .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
+.cn-pickcol-list.many { gap: calc(var(--u) * .5) calc(var(--u) * 1.2); }
+.cn-pickcol-list.many .cn-member.big { font-size: calc(var(--u) * 1.5); }
+.cn-pickcol-list.many .cn-member.big .avatar { width: calc(var(--u) * 3) !important; height: calc(var(--u) * 3) !important; font-size: calc(var(--u) * 1.2) !important; }

@@ -268,3 +268,6 @@ body.is-light .tile:hover { box-shadow: 0 18px 40px rgba(25, 28, 60, 0.16); }
 body.skin-clean .panel, body.skin-clean .player-row, body.skin-clean .game-card, body.skin-clean .howto, body.skin-clean .tile, body.skin-clean .tvl-join { border: 1px solid rgba(22, 24, 48, 0.13); }
 body.skin-clean .panel, body.skin-clean .player-row { box-shadow: 0 1px 2px rgba(25, 28, 60, 0.06), 0 4px 14px rgba(25, 28, 60, 0.07); }
 body.in-room .test-fab { display: none; } /* never cover game buttons */
+/* Done button stays visible at the bottom of long sheets (settings, sound) */
+.sheet-foot { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); margin: 18px -20px calc(-22px - env(safe-area-inset-bottom)); padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); background: var(--bg-2); border-top: 1px solid var(--line); }
+body.skin-clean .sheet-foot { background: #fff; }

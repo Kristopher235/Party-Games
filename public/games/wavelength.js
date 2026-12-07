@@ -120,8 +120,8 @@
     if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only the psychic can see the target</span>';
     if (v.phase === 'guess') return '<span class="wl-st">Turn the dial on your phone · <b>' + locked(v) + '</b> of ' + v.guessers.length + ' locked in</span>' + timer(v);
     const bulls = (v.guesses || []).filter((g) => g.pts === 4).map((g) => esc(g.name));
-    return '<span class="wl-st rev">Room average <b>' + (v.avg || 0) + '</b> · psychic ' + pname(v) + ' scores <b>+' + (v.psychicPts || 0) + '</b>' +
-      (bulls.length ? ' · 🎯 Bullseye: ' + bulls.join(', ') : '') + '</span>';
+    return '<span class="wl-st rev">Room average <b>' + (v.avg || 0) + '</b> · ' + pname(v) + ' (psychic) <b>+' + (v.psychicPts || 0) + '</b>' +
+      (bulls.length === 1 ? ' · 🎯 Bullseye: ' + bulls[0] : bulls.length ? ' · 🎯 ' + bulls.length + ' bullseyes' : '') + '</span>';
   }
   function rowsHtml(v) {
     const rev = v.phase === 'reveal';
@@ -148,7 +148,7 @@
       '<div class="wl-champ">' + w.map((x) => '<span class="wl-champ-av">' + PG.avatar(x) + '<i>👑</i></span>').join('') + '</div>' +
       '<h1>' + w.map((x) => esc(x.name)).join(' & ') + (w.length > 1 ? ' tie!' : ' wins!') + '</h1>' +
       '<div class="wl-over-sub">' + (w[0] ? w[0].score : 0) + ' points · best mind reader in the room</div>' +
-      '<div class="wl-board' + (two ? ' two' : '') + '"' + (two ? ' style="grid-template-rows:repeat(' + Math.ceil(v.scores.length / 2) + ',auto)"' : '') + '>' + rows + '</div>' +
+      '<div class="wl-board' + (two ? ' two' : '') + (v.scores.length > 8 ? ' three' : '') + '"' + (two ? ' style="grid-template-rows:repeat(' + Math.ceil(v.scores.length / (v.scores.length > 8 ? 3 : 2)) + ',auto)"' : '') + '>' + rows + '</div>' +
       (api.isController ? '<div class="wl-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -173,6 +173,7 @@
   // ---------------------------------------------------------------- phone
   // Drag the red needle on the dial (or use the slider). Local only; sent on Lock in.
   let dragging = false;
+  let lastPick = null;
   function setMine(val) {
     val = Math.round(clamp(val));
     const g = document.getElementById('wl-mine');
@@ -205,7 +206,7 @@
   document.addEventListener('input', (e) => { if (e.target.id === 'wl-range') setMine(Number(e.target.value)); });
 
   function clueBox(v) {
-    return v.clue ? '<div class="wl-cluebox">“' + esc(v.clue) + '”</div>'
+    return v.clue ? '<div class="wl-cluebox"><small>' + pname(v) + '’s clue</small>“' + esc(v.clue) + '”</div>'
       : '<div class="wl-cluebox said">🗣 ' + pname(v) + ' said it out loud</div>';
   }
   function phone(el, v, api) {
@@ -223,17 +224,17 @@
       if (v.phase === 'clue') {
         body += dialBox({ target: v.target, bands: v.bands }) + spec(v);
         // Both ways, any mode: type it (shows big on the TV) or say it and tap.
-        body += '<form data-act="clue" class="wl-form"><input class="input" id="wl-clue" name="text" data-keep maxlength="40" placeholder="Type a clue..." autocomplete="off" enterkeyhint="send">' +
+        body += '<form data-act="clue" class="wl-form"><input class="input" id="wl-clue" name="text" data-keep maxlength="40" placeholder="Your clue (no numbers)" autocomplete="off" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Send</button></form>' +
           '<div class="wl-or"><span>or</span></div>' +
           '<button class="btn btn-ghost btn-block" data-act="clue" data-spoken="1">🗣 I said it out loud instead</button>';
-        if (me.canReroll) body += '<p class="center wl-reroll"><button class="link-btn" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
+        if (me.canReroll) body += '<p class="center wl-reroll"><button class="link-btn wl-link" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
       } else if (v.phase === 'guess') {
         body += clueBox(v) + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
           '<div class="wl-wait">Everyone is guessing<i class="wl-dots"></i> <b>' + locked(v) + '/' + v.guessers.length + '</b></div>';
       } else {
         body += '<div class="wl-pcard"><div class="big">+' + (v.psychicPts || 0) + ' for you</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
-          dialBox({ target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, {}) +
+          dialBox({ target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
           '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn</button>';
       }
     } else if (v.phase === 'clue') {
@@ -241,19 +242,20 @@
         (remote ? dialBox({ id: 'ph', shutter: 'closed', needle: 50 }) : '') + spec(v);
     } else if (v.phase === 'guess') {
       const has = me.guess !== null && me.guess !== undefined;
-      const val = has ? me.guess : 50;
+      if (has) lastPick = { turn: v.turn, value: me.guess }; // "Change my guess" starts from where you were
+      const val = has ? me.guess : lastPick && lastPick.turn === v.turn ? lastPick.value : 50;
       body += clueBox(v) + dialBox({ needle: val, pick: !has, cls: has ? 'set' : 'pick' }) + spec(v) +
         (has
           ? '<div class="wl-locked">Locked in ✓</div><button class="btn btn-ghost btn-block" data-act="unlock">Change my guess</button>'
-          : '<div data-form><input type="range" min="0" max="100" value="' + val + '" id="wl-range" data-keep class="wl-range" aria-label="Your guess"><input type="hidden" name="value" id="wl-val" value="' + val + '">' +
+          : '<div class="wl-hint">Drag the needle to where you think the target is.</div><div data-form><input type="range" min="0" max="100" value="' + val + '" id="wl-range" data-keep class="wl-range" aria-label="Your guess"><input type="hidden" name="value" id="wl-val" value="' + val + '">' +
             '<button class="btn btn-primary btn-big btn-block" data-act="guess">LOCK IN</button></div>') +
-        (remote && api.isHost ? '<p class="center"><button class="link-btn" data-act="next">Reveal now</button></p>' : '');
+        (remote && api.isHost ? '<p class="center"><button class="link-btn wl-link" data-act="next">Reveal now</button></p>' : '');
     } else if (v.phase === 'reveal') {
       const mine = (v.guesses || []).find((g) => api.me && g.id === api.me.id);
       const off = mine ? Math.abs(mine.value - v.target) : null;
       body += '<div class="wl-pcard"><div class="big">' + (mine ? (mine.pts === 4 ? '🎯 Bullseye! +4' : mine.pts ? '+' + mine.pts + ' points!' : 'Missed it') : 'Round over') + '</div><p>' +
         (mine ? 'You were ' + off + ' off' : 'You did not guess this time') + '</p></div>' +
-        dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && mine ? mine.value : null }, remote ? v.guesses : null, {}) + spec(v);
+        dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && mine ? mine.value : null }, remote ? v.guesses : null, { pts: true }) + spec(v);
     }
     api.render(el, '<div class="wl-ph">' + body + '</div>');
     // keep the needle and hidden value in step with a slider that survived a re-render

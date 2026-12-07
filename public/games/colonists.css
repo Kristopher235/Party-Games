@@ -115,6 +115,14 @@ line.co-under { stroke-width: 26; }
 /* TV-mode phone with a trade card open: slimmer build tiles so the tabs stay on screen */
 .co-ph.tvm.trading .co-btile { padding: 5px 2px 4px; }
 .co-ph.tvm.trading .co-btile small { display: none; }
+/* small phones (360 wide / 640 tall) */
+@media (max-width: 380px) {
+  .co-tt.act .co-tt-row { grid-template-columns: 54px 1fr 10px 1fr 60px; gap: 3px; padding: 3px 4px; }
+  .co-tt-who { gap: 3px; font-size: 12px; }
+  .co-tt:not(.tv) .co-tt-c .co-rc { padding: 1px 3px; font-size: 11.5px; }
+  .co-tt .btn-sm { padding: 0 4px; font-size: 12px; }
+}
+@media (max-height: 680px) { .co-ph.tvm.trading .co-bgrid { display: none; } }
 .co-tt-x { text-align: center; color: var(--sun); font-weight: 900; }
 .co-tt-st { grid-column: 2 / 5; font-weight: 800; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .co-tt-row.accept .co-tt-st { color: #7dffb5; }
@@ -465,7 +473,8 @@ line.co-under { stroke-width: 26; }
 .co-tabs button { white-space: nowrap; }
 
 /* full-screen board (TV mode phones) */
-.co-overlay { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #0b0920; animation: fadeIn .18s both; }
+.co-overlay { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #0b0920; }
+.co-overlay.enter { animation: fadeIn .18s both; }
 .co-ov-head { --pc: #fff; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--pc) 30%, #241c50), #1d1645); box-shadow: 0 2px 0 color-mix(in srgb, var(--pc) 60%, transparent); }
 .co-ov-txt { flex: 1; min-width: 0; }
 .co-ov-txt b { display: block; font-family: var(--font-display); font-size: 19px; line-height: 1.1; }
@@ -493,12 +502,30 @@ line.co-under { stroke-width: 26; }
 .co-tgt:hover .co-ring, .co-tgt:active .co-ring { stroke: #fff; }
 .co-ph.pm .co-ph-board .co-board { max-height: max(230px, calc(100dvh - 430px)); }
 /* An open trade needs the room more than the board: tall phones keep a smaller board, short ones hide it until the trade closes. */
-.co-ph.pm.trading .co-ph-board .co-board { max-height: calc(100dvh - 620px); }
+.co-ph.pm.trading .co-ph-board .co-board { max-height: calc(100dvh - 690px); }
 @media (max-height: 860px) { .co-ph.pm.trading .co-ph-board:not(.placing) { display: none; } }
 .co-ph.pm .co-ph-banner { padding: 8px 12px; }
 .co-ph.pm .co-ph-banner b { font-size: 17px; }
 .co-dock .co-roll, .co-dock .co-act .btn-big { min-height: 46px; font-size: 18px; }
 .co-dock .co-btile-ic { font-size: 18px; }
+
+/* phones-only banner: my color + my points (there is no "You are Red" line there) */
+.co-ph-score { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--sun); color: #1b1433; font-weight: 800; font-size: 13px; }
+.co-ph-score i { width: 14px; height: 14px; background: var(--pc); clip-path: polygon(50% 0, 100% 42%, 100% 100%, 0 100%, 0 42%); filter: drop-shadow(0 0 1px #000); }
+.co-ph-score b { font-family: var(--font-display); font-size: 17px; }
+:is(body.skin-clean, body.skin-themed) .co-ph-score { background: var(--co-ink); color: var(--co-surf-solid); }
+
+/* ---------- Confirm placements: picked spot preview + the big Confirm bar under the board ---------- */
+.co-ghost { pointer-events: none; }
+.co-ghost .co-bld, .co-ghost .co-road, .co-ghost .co-robber { opacity: .82; }
+.co-ghost-halo { fill: rgba(255, 216, 74, .35); stroke: #ffd84a; stroke-width: 8; animation: coRing 1.1s ease-in-out infinite; }
+line.co-ghost-halo { fill: none; stroke: rgba(255, 216, 74, .75); stroke-width: 36; stroke-linecap: round; }
+.co-ghost-hex { fill: rgba(255, 216, 74, .3); stroke: #ffd84a; stroke-width: 14; stroke-linejoin: round; animation: coRing 1.1s ease-in-out infinite; }
+.co-spotbar { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+.co-spotbar .btn { min-height: 56px; padding: 0 12px; }
+.co-spotbar .btn-ghost { flex: none; font-size: 14px; max-width: 34%; line-height: 1.15; }
+.co-spotbar .btn-big { font-size: 18px; }
+.co-spothint { text-align: center; font-weight: 800; color: var(--muted); padding: 2px 0 8px; font-size: 14px; }
 
 /* ---------- 3D board (TV, Settings toggle): the canvas host takes the board's place ---------- */
 .co-tv-board > .co3d-host { flex: 1 1 0; min-height: 0; height: auto; border-radius: calc(var(--u) * 1.6); }

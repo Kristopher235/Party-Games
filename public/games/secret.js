@@ -58,9 +58,18 @@
     clearTimeout(roleTimer);
     if (open) roleTimer = setTimeout(() => setRoleOpen(false), 9000);
   }
+  // Night: the Fascists' "Show my team" box (hides itself again after a few seconds).
+  let teamOpen = false, teamTimer = null;
+  function setTeamOpen(open) {
+    teamOpen = open;
+    document.querySelectorAll('.sd-nightteam').forEach((x) => x.classList.toggle('open', open));
+    clearTimeout(teamTimer);
+    if (open) teamTimer = setTimeout(() => setTeamOpen(false), 10000);
+  }
   document.addEventListener('click', (e) => {
     const r = e.target.closest('[data-sd-role]');
     if (r) { setRoleOpen(!roleOpen); return; }
+    if (e.target.closest('[data-sd-team]')) { setTeamOpen(!teamOpen); return; }
     const b = e.target.closest('[data-sd-pick]');
     if (!b || b.disabled) return;
     const group = b.closest('[data-sd-group]');
@@ -205,11 +214,26 @@
       '<div class="sd-gov-name">' + (s ? esc(s.name) : '&nbsp;') + '</div>' + placard(t, kind, cand ? 'cand' : '') + '</div>';
     return '<div class="sd-gov">' + big(p, 'pres') + '<div class="sd-gov-plus">+</div>' + big(c, 'chan', opts && opts.cand) + '</div>';
   }
-  function stageFor(v) {
+  function nightScript(t, knows) {
+    const who = esc(t.fascist.team) + (knows ? ' and ' + esc(t.leader) : '');
+    return ['Everyone, close your eyes and keep them closed.',
+      who + ', open your eyes and look at your phone to see your team.' + (knows ? '' : ' ' + esc(t.Leader) + ' keeps their eyes closed.'),
+      who + ', close your eyes. Put your phones face down.',
+      'Everyone, open your eyes.'];
+  }
+  function stageFor(v, api) {
     const t = v.theme;
     const P = nmE(v, v.president), C = v.chancellor ? nmE(v, v.chancellor) : '';
     const s = { kicker: '', head: '', sub: '', body: '', tone: '' };
     switch (v.phase) {
+      case 'night': {
+        s.kicker = 'NIGHT'; s.head = 'Close your eyes'; s.tone = 'night';
+        s.sub = 'One person reads this out loud, slowly:';
+        s.body = '<ol class="sd-script">' + nightScript(t, v.knowsRule).map((x) => '<li>' + x + '</li>').join('') + '</ol>' +
+          '<div class="sd-nightfoot">' + (v.timerEnds ? '<span class="sd-nightclock">Morning in <span class="sd-timer" data-ends="' + v.timerEnds + '"></span></span>' : '') +
+          (api && api.isController ? '<button class="btn btn-primary sd-wake" data-act="wake">Wake up everyone</button>' : '') + '</div>';
+        break;
+      }
       case 'roles':
         s.kicker = 'TOP SECRET'; s.head = 'Check your secret role';
         s.sub = 'Tap the card on your phone. Keep it hidden from everyone.';
@@ -328,10 +352,10 @@
       api.render(el, '<div class="sd-tv sd-skin-themed phase-over">' + overTv(v, api) + '</div>');
       return;
     }
-    const st = stageFor(v);
+    const st = stageFor(v, api);
     const isFresh = fresh(v, api);
     const last = v.log.length ? v.log[v.log.length - 1] : '';
-    const ctrl = api.isController
+    const ctrl = api.isController && v.phase !== 'night'
       ? '<div class="sd-ctrl">' + (v.phase === 'pause' ? '<button class="btn btn-ghost btn-sm" data-act="advance">Continue ›</button>'
         : '<button class="btn btn-ghost btn-sm" data-act="forceSkip" data-confirm="Skip this step? Someone may be stuck.">Skip step</button>') + '</div>' : '';
     api.render(el, '<div class="sd-tv sd-skin-themed phase-' + v.phase + '">' +
@@ -349,7 +373,8 @@
   function secretPanel(v, dock) {
     const t = v.theme, me = v.me;
     let knows = '';
-    if (me.role === 'liberal') knows = 'Find and stop the ' + esc(t.fascist.team) + '. Trust carefully.';
+    if (me.opensEyes && !me.knows.length && v.nightOn && v.phase === 'roles') knows = 'You will see your team during the night, when everyone else has their eyes closed. Win by ' + (me.role === 'fascist' ? 'helping ' + esc(t.leader) + ' stay hidden.' : 'getting elected ' + esc(t.chancellor) + ' after ' + v.zone + ' ' + esc(t.fascist.policies) + '.');
+    else if (me.role === 'liberal') knows = 'Find and stop the ' + esc(t.fascist.team) + '. Trust carefully.';
     else if (me.role === 'fascist') knows = 'Your team: ' + me.knows.map((k) => nmE(v, k.id) + (k.role === 'dictator' ? ' <em class="sd-k dictator">' + esc(t.leaderName) + '</em>' : ' <em class="sd-k fascist">' + esc(t.fascist.member) + '</em>')).join(', ') + '. Help ' + esc(t.leader) + ' stay hidden.';
     else if (me.knows.length) knows = 'Your ' + esc(t.fascist.team) + ': ' + me.knows.map((k) => nmE(v, k.id)).join(', ') + '. Get elected ' + esc(t.chancellor) + '.';
     else knows = 'You do not know who the ' + esc(t.fascist.team) + ' are, but they know you. Get elected ' + esc(t.chancellor) + '.';
@@ -422,6 +447,20 @@
         if (!me) return banner('TOP SECRET', 'Players are checking their roles') + wait(v.readyCount + ' of ' + v.voterCount + ' ready');
         return banner('TOP SECRET', 'Your secret role') + secretPanel(v, false) +
           (me.ready ? wait('Waiting for everyone (' + v.readyCount + '/' + v.voterCount + ')') : '<button class="btn btn-primary btn-big btn-block" data-act="ready">I\'ve seen my role</button>');
+      case 'night': {
+        // Everyone sees the same dark screen. Only a player who opens their eyes gets the team button.
+        const wake = api.isHost ? '<button class="btn btn-ghost btn-block sd-wakebtn" data-act="wake">Wake up everyone</button>' : '';
+        const clock = v.timerEnds ? '<div class="sd-night-clock">Morning in <span class="sd-timer" data-ends="' + v.timerEnds + '"></span></div>' : '';
+        const script = api.isHost && api.mode === 'phones' ? '<ol class="sd-script ph">' + nightScript(t, v.knowsRule).map((x) => '<li>' + x + '</li>').join('') + '</ol>' : '';
+        let team = '';
+        if (me && me.opensEyes && me.alive) {
+          const list = me.knows.map((k) => '<div class="sd-nt-row">' + PG.avatar(seatOf(v, k.id)) + '<span>' + esc(nm(v, k.id)) + '</span><em class="sd-k ' + k.role + '">' + svg(k.role) + esc(roleName(t, k.role)) + '</em></div>').join('');
+          team = '<div class="sd-nightteam' + (teamOpen ? ' open' : '') + '"><button class="btn btn-big btn-block sd-teambtn" data-sd-team>Show my team</button>' +
+            '<div class="sd-nt-body" data-sd-team>' + (list || '<div class="sd-nt-row">Nobody else</div>') + '<div class="sd-secret-hide">Tap to hide. Then close your eyes.</div></div></div>';
+        }
+        return '<div class="sd-night"><div class="sd-night-moon"></div><div class="sd-night-t">Eyes closed</div>' +
+          '<p class="sd-night-p">' + (team ? 'When you are told to open your eyes, tap Show my team.' : 'Wait for the signal. Keep your phone to yourself.') + '</p>' + clock + team + '</div>' + script + wake;
+      }
       case 'nominate':
         if (me && me.isPres) return banner('YOU ARE THE ' + esc(up(t.president)), 'Nominate a ' + esc(t.chancellor), 'gold') +
           playerPicker(v, v.eligible, v.seats.filter((s) => s.id !== me.id), key, 'nominate', 'target', 'Nominate');
@@ -508,7 +547,7 @@
     if (!me) html += '<div class="sd-watch">You are watching this game</div>';
     else if (!me.alive) html += '<div class="sd-watch dead">You are out of the game. Do not reveal your role.</div>';
     html += '<div class="sd-act' + (fresh(v, api) ? ' sd-in' : '') + '">' + phoneAction(v, api) + '</div>';
-    if (v.phase !== 'roles') {
+    if (v.phase !== 'roles' && v.phase !== 'night') {
       // TV mode: everyone sees the TV, so the phone keeps only a small score glance.
       // Phones only: there is no TV, so show the whole public table, history and log.
       if (phonesOnly) {
@@ -519,8 +558,8 @@
         html += miniTracks(v);
       }
     }
-    if (api.isHost && v.phase !== 'pause') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="Skip this step? Use this if someone is stuck or away.">Host: skip this step</button></p>';
-    if (me && v.phase !== 'roles') html += '<div class="sd-dock-space"></div>' + secretPanel(v, true);
+    if (api.isHost && v.phase !== 'pause' && v.phase !== 'night') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="Skip this step? Use this if someone is stuck or away.">Host: skip this step</button></p>';
+    if (me && v.phase !== 'roles' && v.phase !== 'night') html += '<div class="sd-dock-space"></div>' + secretPanel(v, true);
     api.render(el, '<div class="sd-ph' + (phonesOnly ? ' phones' : '') + '">' + html + '</div>');
   }
 

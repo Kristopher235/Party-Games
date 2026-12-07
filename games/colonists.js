@@ -69,6 +69,7 @@ const settings = [
   { key: 'timer', label: 'Turn timer', type: 'select', default: 0, options: [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
   ], help: 'When time runs out the turn ends by itself (it rolls first if needed).' },
+  { key: 'confirm', label: 'Confirm placements', type: 'toggle', default: true, help: 'Tap a spot, then confirm it.' },
   { key: 'randomSeats', label: 'Random seat order', type: 'toggle', default: true, help: 'Off: join order decides who goes first.' },
   { key: 'allow2', label: 'Allow 2 players', type: 'toggle', default: false }
 ];
@@ -261,6 +262,7 @@ function setup(ctx) {
     mapId: st.map in MAPS ? st.map : 'random', mapName: def.name, large,
     target: Number(st.vp) || 10, discardLimit: Number(st.discard) || 7, friendly: !!st.friendly,
     startBoth: st.start === 'both', devOn: st.dev !== false, timerSecs: Number(st.timer) || 0,
+    confirmPlace: st.confirm !== false,
     geo, res, num, robber, bankSize,
     bank: { wood: bankSize, brick: bankSize, sheep: bankSize, wheat: bankSize, ore: bankSize },
     deck: shuffle(deck), deckSize: deck.length,
@@ -1042,6 +1044,8 @@ function view(s, viewer, ctx) {
     phase: s.phase,
     map: { id: s.mapId, name: s.mapName, large: s.large },
     target: s.target, discardLimit: s.discardLimit, friendly: s.friendly, devOn: s.devOn,
+    confirm: s.confirmPlace !== false, // phones preview a tap and ask to confirm before placing
+
     board: {
       hexes: s.geo.hexes.map((h, i) => ({ x: h.x, y: h.y, land: h.land, res: s.res[i], num: s.num[i] })),
       vertices: s.geo.vertices.map((v) => ({ x: v.x, y: v.y })),
@@ -1246,3 +1250,5 @@ function bot(s, pid, ctx) {
 }
 
 module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+// Rule internals, for test/colonists.js only.
+module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, PIECES, DEV_DECK };

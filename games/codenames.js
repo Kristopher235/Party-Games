@@ -191,15 +191,30 @@ const actions = {
       if (w.length > 20) ctx.fail('That clue is too long.');
       if (state.board.some((c) => !c.revealed && (c.word === w || c.word.split(' ').includes(w)))) ctx.fail('Your clue can not be a word on the board.');
     }
-    const unlimited = number === 'inf' || number === '∞' || number === 0 || number === '0';
+    // Official rules: 0 ("none of ours relate") and unlimited both give unlimited guesses (at least one).
+    const inf = number === 'inf' || number === '∞';
+    const zero = number === 0 || number === '0';
+    const unlimited = inf || zero;
     const n = unlimited ? 0 : Math.max(1, Math.min(9, parseInt(number, 10) || 1));
     const limit = ctx.settings.guessLimit;
-    state.clue = { word: w || null, spoken: !w, number: unlimited ? '∞' : n, team: state.turn, by: actor.id };
+    state.clue = { word: w || null, spoken: !w, number: inf ? '∞' : n, team: state.turn, by: actor.id };
     state.guessesLeft = unlimited || limit === 'unlimited' ? null : (limit === 'exact' ? n : n + 1);
     state.guessesMade = 0;
     state.phase = 'guess';
     state.history.push({ team: state.turn, word: w || null, number: state.clue.number, guesses: [] });
     startTimer(state, ctx);
+  },
+
+  // Mis-tapped the number? The spymaster can take the clue back until the first card is revealed.
+  undoClue(state, actor, msg, ctx) {
+    const seat = state.seats[actor.id];
+    if (state.phase !== 'guess' || !seat || seat.role !== 'spymaster' || seat.team !== state.turn) return;
+    if (state.guessesMade > 0) ctx.fail('A card is already revealed. The clue stands.');
+    state.history.pop();
+    state.clue = null;
+    state.guessesLeft = null;
+    state.marks = {};
+    state.phase = 'clue';
   },
 
   // ---- operatives ----
@@ -314,7 +329,7 @@ function bot(state, pid, ctx) {
     const mine = state.marks[pid];
     if (mine !== undefined && state.board[mine] && !state.board[mine].revealed) return { type: 'reveal', index: mine };
     if (state.guessesMade >= 1) {
-      const target = typeof state.clue.number === 'number' ? state.clue.number : 3;
+      const target = typeof state.clue.number === 'number' && state.clue.number > 0 ? state.clue.number : 3;
       if ((state.guessesMade >= target && Math.random() < 0.75) || Math.random() < 0.08) return { type: 'pass' };
     }
     // Sometimes back up a teammate's pointer (shows two avatars on one card on the TV).
@@ -368,6 +383,7 @@ function view(state, viewer, ctx) {
     me: seat ? {
       team: seat.team, role: seat.role,
       canClue: state.phase === 'clue' && seat.team === state.turn && seat.role === 'spymaster',
+      canUndo: state.phase === 'guess' && state.guessesMade === 0 && seat.team === state.turn && seat.role === 'spymaster' && !!state.clue && state.clue.by === viewer.id,
       canGuess: state.phase === 'guess' && canGuess(state, viewer.id),
       mark: state.marks[viewer.id] !== undefined ? state.marks[viewer.id] : null
     } : null

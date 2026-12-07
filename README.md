@@ -19,6 +19,14 @@ The first phone to join is the host and presses Start. A phone that locks its sc
 
 Every game has a Settings sheet in the lobby (custom words and prompts, timers, rule tweaks) and three looks: Themed (default), Clean and Party. Music and sound play from the TV (credits in `public/audio/CREDITS.md`).
 
+## Sharing it with friends
+
+- Live site: https://party-games-107q.onrender.com/ . Open it on the laptop or TV, pick a game, and friends scan the QR code (or go to the site, tap "Joining a game?", and type the 4-letter code).
+- The free Render server sleeps after about 15 minutes with nobody on it. The first load after that takes up to a minute. Open the site a couple of minutes before game night.
+- While a room is open the page pings the server every 4 minutes, so it stays awake during play.
+- Every push to `main` redeploys the site and wipes all open rooms. Do not push during a game night.
+- A phone that locks its screen keeps its seat for 3 minutes. If it still drops, type the same name and room code to get back in.
+
 ## Tech
 
 Node.js + Express + Socket.IO. No database. Rooms live in memory on the server, so restarting the server clears all rooms. That is fine for a party game and keeps the free Render tier simple.

@@ -154,6 +154,12 @@ async function codenames({ tv, ps }) {
   act(spk, 'clue', { spoken: true, word: 'ignored', number: 2 }); await wait(150);
   check('spoken clue: number only starts guessing', view(tv).phase === 'guess' && view(tv).clue.word === null && view(tv).clue.spoken === true && view(tv).guessesLeft === 3);
   check('spoken clue in history has no word', view(tv).history.slice(-1)[0].word === null);
+  check('spymaster can take a clue back before any guess', view(spk).me.canUndo === true);
+  const histLen = view(tv).history.length;
+  act(spk, 'undoClue'); await wait(150);
+  check('take back: back to the clue, history entry removed', view(tv).phase === 'clue' && view(tv).clue === null && view(tv).history.length === histLen - 1);
+  act(spk, 'clue', { word: 'nothing', number: 0 }); await wait(150);
+  check('clue 0 shows 0 and gives unlimited guesses', view(tv).phase === 'guess' && view(tv).clue.number === 0 && view(tv).guessesLeft === null);
   tv.emit('room:lobby'); await wait(200);
 }
 

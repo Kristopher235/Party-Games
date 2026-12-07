@@ -25,11 +25,22 @@
     document.querySelectorAll('.ch-peek').forEach((n) => n.classList.toggle('open', peek));
   });
 
-  // Long words get a smaller size so they fit their square.
-  function sizeCls(word) {
-    const longest = Math.max(...String(word).split(/\s+/).map((w) => w.length));
-    return longest > 11 ? ' xl' : longest > 8 || word.length > 16 ? ' l' : '';
+  // After a render: shrink any word that does not fit its square (no mid-word breaks). Sizes are em, so they hold on any TV size.
+  function fitCells(el) {
+    el.querySelectorAll('.ch-cell > span').forEach((s) => {
+      const c = s.parentElement;
+      if (!c.clientWidth) return;
+      let r = 1;
+      s.style.fontSize = '';
+      const cs = getComputedStyle(c);
+      const w = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1;
+      const h = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + 1;
+      const tooBig = () => s.scrollWidth > w || s.offsetHeight > h;
+      for (let n = 0; n < 9 && tooBig(); n++) { r *= 0.9; s.style.fontSize = r.toFixed(3) + 'em'; }
+    });
   }
+  let fitT = 0;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitCells(document), 120); });
   function grid(v, opts = {}) {
     const words = v.topic.words;
     let html = '<div class="ch-card' + (opts.cls ? ' ' + opts.cls : '') + '" style="--head:' + headColor(v.topic.name) + '">' +
@@ -41,7 +52,7 @@
       for (let c = 0; c < 4; c++) {
         const i = r * 4 + c;
         if (i >= words.length) { html += '<span></span>'; continue; }
-        const cls = ['ch-cell' + sizeCls(words[i])];
+        const cls = ['ch-cell'];
         if (opts.secret !== null && opts.secret !== undefined && i === opts.secret) cls.push('secret');
         if (opts.guess !== null && opts.guess !== undefined && i === opts.guess) cls.push(opts.guess === opts.secret ? 'guess-right' : 'guess-wrong');
         if (opts.tap) cls.push('tap');
@@ -93,7 +104,7 @@
     const fresh = v.players.find((p) => p.clue && !((prev.players.find((x) => x.id === p.id) || {}).clue));
     if (!fresh || fresh.clue.skipped) return '';
     const word = fresh.clue.spoken ? '🗣️ said it out loud' : esc(fresh.clue.text);
-    return '<div class="ch-spot"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '">' + word + '</div></div></div>';
+    return '<div class="ch-spot"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '" style="--len:' + Math.max(8, fresh.clue.spoken ? 8 : fresh.clue.text.length) + '">' + word + '</div></div></div>';
   }
 
   // ---------------------------------------------------------------- TV sound
@@ -131,22 +142,24 @@
     const pp = prev && prev.round === v.round ? prev.players.find((x) => x.id === p.id) : null;
     let right = '';
     if (v.phase === 'reveal') right = p.ready ? '<span class="ch-tag ok">Ready</span>' : '<span class="ch-tag">Looking...</span>';
+    else if (v.phase === 'clues' && v.current === p.id) right = '<span class="ch-tag turn">Up now</span>';
+    else if (v.phase === 'clues' && nextUp(v) === p.id) right = '<span class="ch-tag">Next</span>';
     else if (v.phase === 'vote') right = p.voted ? '<span class="ch-tag ok">Voted</span>' : '<span class="ch-tag">...</span>';
     else if (v.tally) {
       const n = v.tally.counts[p.id] || 0;
-      right = '<span class="ch-votes">' + (n ? '<b>' + n + '</b> vote' + (n === 1 ? '' : 's') : '') + '</span>';
+      right = '<span class="ch-votes">' + (n ? '<b>' + n + '</b><i> vote' + (n === 1 ? '' : 's') + '</i>' : '') + '</span>';
     }
     let clue = '';
     const fresh = pp && !pp.clue ? ' fresh' : '';
-    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken' + fresh + '">🗣️ said out loud</span>'
+    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken' + fresh + '">🗣️ <i>said </i>out loud</span>'
       : p.clue.skipped ? '<span class="ch-bubble skip' + fresh + '">no clue</span>'
       : '<span class="ch-bubble' + fresh + '">' + esc(p.clue.text) + '</span>';
     else if (v.current === p.id) clue = '<span class="ch-bubble typing"><i></i><i></i><i></i></span>';
     const arrow = p.votedFor ? '<span class="ch-arrow">voted ' + esc(pname(v, p.votedFor)) + '</span>' : '';
     const pts = v.roundPoints && v.roundPoints[p.id] ? '<span class="ch-plus' + (prev && prev.phase !== v.phase ? ' fresh' : '') + '">+' + v.roundPoints[p.id] + '</span>' : '';
     return '<div class="' + cls.join(' ') + '">' + PG.avatar(p) + '<div class="ch-pl-mid"><div class="ch-pl-name"><span class="nm">' + esc(p.name) + '</span>' +
-      (isCh ? '<span class="ch-lizard">🦎</span>' : '') + pts + '<span class="ch-score">' + p.score + '</span></div>' +
-      (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div>' + right + '</div>';
+      (isCh ? '<span class="ch-lizard">🦎</span>' : '') + pts + '</div>' +
+      (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div><span class="ch-score" title="Points">' + p.score + '<i> pts</i></span>' + right + '</div>';
   }
   function sideHead(v) {
     const n = v.players.length;
@@ -195,6 +208,7 @@
       '<div class="ch-players" style="--rows:' + Math.ceil(byOrder.length / 2) + '">' + byOrder.map((p) => tvPlayer(v, p, prev)).join('') + '</div>' +
       '<div class="ch-ctl">' + tvControls(v, api) + '</div></div></div></div>';
     api.render(el, html);
+    fitCells(el);
   }
 
   // ---------------------------------------------------------------- phone
@@ -255,7 +269,7 @@
           if (turnsUntil > 0) body += '<div class="ch-upnext' + (turnsUntil === 1 ? ' soon' : '') + '">' + (turnsUntil === 1 ? '⏭ You are next. Think of your word!' : 'Your turn in <b>' + turnsUntil + '</b> players') + '</div>';
           else if (me && me.clue) body += '<div class="ch-upnext done">Your clue: <b>' + clueText(me.clue) + '</b></div>';
         }
-        if (api.isHost) body += '<p class="center"><button class="link-btn" data-act="advance">' + (remote ? 'Skip this player' : 'Next player') + '</button></p>';
+        if (api.isHost && !(me && me.myTurn)) body += '<p class="center"><button class="link-btn" data-act="advance" data-confirm="' + esc(pname(v, v.current)) + ' forgot to tap? Move on to the next player.">' + (remote ? 'Skip this player' : 'Next player') + '</button></p>';
         if (remote) body += clueList(v);
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
@@ -272,7 +286,7 @@
           body += '<div class="ch-vote">' + cands.map((p) => {
             const self = p.id === myId;
             const c = p.clue && !p.clue.spoken ? (p.clue.skipped ? 'no clue' : esc(p.clue.text)) : '';
-            return '<button class="ch-vote-btn' + (me.vote === p.id ? ' on' : '') + '"' + (self ? ' disabled' : ' data-act="vote" data-target="' + p.id + '"') + '>' + PG.avatar(p) +
+            return '<button class="ch-vote-btn' + (me.vote === p.id ? ' on' : '') + '"' + (self ? ' disabled' : me.vote === p.id ? '' : ' data-act="vote" data-target="' + p.id + '" data-confirm="Vote for ' + esc(p.name) + '?"') + '>' + PG.avatar(p) +
               '<span class="nc"><span class="n">' + esc(p.name) + (self ? ' (you)' : '') + '</span>' + (c ? '<span class="c">' + c + '</span>' : '') + '</span></button>';
           }).join('') + '</div>';
           if (me.vote) body += '<p class="help center">You can change your vote until everyone has voted.</p>';
@@ -298,6 +312,7 @@
         if (api.isHost) body += v.phase === 'result'
           ? '<button class="btn btn-primary btn-big btn-block" data-act="nextRound">NEXT ROUND</button>'
           : '<div class="row"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
+        else body += '<div class="wait-note">' + (v.phase === 'result' ? 'The next round starts from ' : 'Play again or pick a new game from ') + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
         body += '<div class="section-title"><span>Scores</span><span>first to ' + v.target + '</span></div><div class="ch-scores">' + v.scoreboard.map((s) =>
           '<div class="player-row' + (s.id === myId ? ' me' : '') + '">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +
           (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + '<span class="wins">' + s.score + '</span></div>').join('') + '</div>';
@@ -306,6 +321,7 @@
       }
     }
     api.render(el, '<div class="ch-ph phase-' + v.phase + '">' + body + '</div>');
+    fitCells(el);
   }
 
   PG.register('chameleon', { art, tv, phone, mood: 'quirky', quietPhases: true });

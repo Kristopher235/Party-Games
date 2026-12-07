@@ -40,9 +40,10 @@
       (tag === 'quiplash' ? '<div class="qp-stamp">QUIPLASH!</div>' : tag === 'jinx' ? '<div class="qp-stamp jinx">JINX!</div>' : tag === 'forfeit' ? '<div class="qp-stamp jinx">FORFEIT</div>' : '') +
       (!revealed ? '<div class="qp-foot">Vote on your phone · ' + m.votes + ' of ' + m.voters + ' voted</div>' : '') + '</div>';
   }
-  function tvScores(v, title) {
+  function tvScores(v, title, extra) {
     const max = Math.max(1, ...v.scores.map((s) => s.score));
-    return '<div class="qp-center"><div class="qp-kicker">' + title + '</div><div class="qp-board">' + v.scores.map((s, i) =>
+    const n = v.scores.length;
+    return '<div class="qp-center' + (extra || '') + '"><div class="qp-kicker">' + title + '</div><div class="qp-board' + (n > 8 ? ' cols2' : n > 6 ? ' tight' : '') + '">' + v.scores.map((s, i) =>
       '<div class="qp-row" style="animation-delay:' + (i * 0.08) + 's">' + PG.avatar(s) + '<span class="n">' + esc(s.name) + '</span>' +
       '<div class="qp-sbar"><span style="width:' + Math.max(3, pct(s.score, max)) + '%;background:' + s.color + '"></span></div><b>' + s.score + '</b>' +
       (s.gained ? '<em>+' + s.gained + '</em>' : '') + '</div>').join('') + '</div></div>';
@@ -52,16 +53,17 @@
     if (v.phase === 'lastAnswer') return tvProgress(v, 'LAST LASH', esc(L.prompt) + '<br><small>Everyone answers this one. Write it on your phone.</small>');
     const rev = v.phase === 'lastReveal' || v.phase === 'over';
     return '<div class="qp-match"><div class="qp-head"><span class="qp-kicker">LAST LASH</span>' + timer(v) + '</div><div class="qp-prompt">' + esc(L.prompt) + '</div>' +
-      '<div class="qp-lgrid">' + L.answers.map((a, i) => '<div class="qp-lcard' + (rev ? ' rev' : '') + '"><span class="num">' + (i + 1) + '</span><div class="qp-text">' + esc(a.text) + '</div>' +
+      '<div class="qp-lgrid ' + (L.answers.length > 6 ? 'd4' : L.answers.length > 4 ? 'd3' : '') + '">' + L.answers.map((a, i) => '<div class="qp-lcard' + (rev ? ' rev' : '') + (L.answers.length > 6 ? (a.text.length > 55 ? ' xs' : a.text.length > 30 ? ' sm' : '') : '') + '"><span class="num">' + (i + 1) + '</span><div class="qp-text">' + esc(a.text) + '</div>' +
         (rev ? '<div class="qp-author">' + (a.author ? PG.avatar(a.author) + '<span>' + esc(a.author.name) + '</span>' : '') + '<em>' + a.votes + ' vote' + (a.votes === 1 ? '' : 's') + ' · +' + a.pts + '</em></div>' : '') + '</div>').join('') + '</div>' +
       (!rev ? '<div class="qp-foot">Vote for your favorite on your phone · ' + L.voted + ' voted</div>' : '') + '</div>';
   }
   function tvOver(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
-    return '<div class="qp-center"><div class="qp-kicker">GAME OVER</div><div class="qp-crown">👑</div><h1 class="qp-big">' + w.map((x) => esc(x.name)).join(' & ') + '</h1><p class="qp-sub">' + (w[0] ? w[0].score + ' points' : '') + '</p>' +
-      tvScores(v, 'FINAL SCORES').replace('qp-center', 'qp-center small') +
-      (api.isController ? '<div class="row" style="justify-content:center;margin-top:2vh"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
+    return '<div class="qp-center qp-overbox"><div class="qp-winhead"><div class="qp-crown">👑</div><div><div class="qp-kicker">GAME OVER</div><h1 class="qp-big">' + w.map((x) => esc(x.name)).join(' & ') + '</h1><p class="qp-sub">' + (w[0] ? w[0].score + ' points' : '') + '</p></div></div>' +
+      tvScores(v, 'FINAL SCORES', ' small') +
+      (api.isController ? '<div class="row qp-overbtns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
+
   // TV sounds: compare with the last view.
   function sounds(v, p, api) {
     if (!p) return;
