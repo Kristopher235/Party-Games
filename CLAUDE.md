@@ -92,7 +92,7 @@ PG.register('<id>', {
 - **Codenames**: team pick, spymaster key on phone, clue typed or said out loud + number (any mode), pointing, guess limits, assassins, timer, word packs + custom words, 4x4.
 - **Chameleon**: 29 topic cards, secret card flip, typed or spoken clues with a big TV spotlight and "your turn in N" on phones, vote + revote, Chameleon guess, points (escape 2, caught+right 1, caught+wrong 1 each to others).
 - **Wavelength** (`wavelength`): psychic sees the target, types the clue or says it out loud, guessers drag the dial needle; 4/3/2 bands; custom spectrums.
-- **Secret Hitler** (`secret`): 5-10 players, full rules, "Name and words" setting (Secret Hitler, Secret Dictator, Secret Mob Boss, Secret Lizard King) from THEMES in games/secret.js.
+- **Secret Hitler** (`secret`): 5-10 players, full rules, "Name and words" setting (Secret Hitler, Secret Dictator, Secret Mob Boss, Secret Lizard King) from THEMES in games/secret.js. "Night phase" setting (Auto/On/Off, 15s default): everyone closes eyes, fascists see each other (Hitler sees them only in 5-6 players).
 - **Catan** (`colonists`, CSS prefix `co-`): full base rules, 6 maps incl. 5-6 player board, rule settings, trades with counter offers. Shown as "Catan" (renamed from Colonists, Dec 2026).
 
 ## Shell features
@@ -105,6 +105,7 @@ PG.register('<id>', {
 - Cut: Trivia, Draw & Guess, Blank Slate, Heads Up, Telestrations, Mafia, any drawing games.
 - Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
+- Catan has a "Confirm placements" setting (default on): preview, then big green confirm for setup, roads, settlements and robber. Chameleon confirms votes. Wavelength refuses clues with numbers or spectrum words.
 - Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.
 
 ## Parked: Luke's Big Boss (Dec 2026)
