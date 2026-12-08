@@ -77,7 +77,87 @@ Plain | Fancy
 Gross | Delicious
 Lame excuse | Great excuse
 Hard to pronounce | Easy to pronounce
-Small talk | Deep talk`;
+Small talk | Deep talk
+Early bird | Night owl
+Text back instantly | Leave on read
+Great at karaoke | Tone deaf
+Calm under pressure | Total panic
+Would win a fight | Would run away
+Best road trip snack | Worst road trip snack
+Clean freak | Total slob
+Amazing dancer | Two left feet
+Book smart | Street smart
+Optimist | Pessimist
+Loves dessert | Skips dessert
+Great cook | Burns water
+Always on time | Always late
+Loves the gym | Hates the gym
+Great liar | Terrible liar
+Brave | Cowardly
+Generous | Selfish
+Funny | Not funny
+Honest | Sneaky
+Patient | Impatient
+Lucky | Unlucky
+Creative | Unimaginative
+Shy | Outgoing
+Serious | Silly
+Organized | Chaotic mess
+Adventurous | Homebody
+Loves winter | Hates winter
+Beach vacation | Mountain vacation
+Coffee lover | Tea lover
+Great road trip | Terrible road trip
+Fun to watch | Boring to watch
+Best Halloween costume | Worst Halloween costume
+Good luck | Bad luck
+Would adopt a raccoon | Would run from a raccoon
+Great at trivia | Knows nothing
+Best board game | Worst board game
+Loves roller coasters | Hates roller coasters
+Best ice cream flavor | Worst ice cream flavor
+Fun at parties | Hides in the corner
+Great at sports | Picks last in gym
+Best job in the world | Worst job in the world
+Dream vacation | Nightmare vacation
+Great driver | Terrible driver
+Loves the rain | Hates the rain
+Best pet | Worst pet
+Great hair day | Bad hair day
+Great at math | Bad at math
+Loves to read | Never reads
+Best time of day | Worst time of day
+Great at keeping secrets | Tells everyone
+Loves surprises | Hates surprises
+Great at directions | Always lost
+Best movie snack | Worst movie snack
+Fun to argue with | Impossible to argue with
+Great at remembering | Forgets everything
+Loves the beach | Hates sand
+Best candy | Worst candy
+Great at hiding | Found in seconds
+Loves camping | Hates camping
+Great at video games | Button masher
+Best way to wake up | Worst way to wake up
+Loves to travel | Never leaves home
+Best seat on a plane | Worst seat on a plane
+Great at swimming | Sinks like a rock
+Best thing about Mondays | Worst thing about Mondays
+Great at art | Stick figures only
+Best thing on a rainy day | Worst thing on a rainy day
+Great at public speaking | Stage fright
+Best part of a birthday | Worst part of a birthday
+Great at fixing things | Breaks everything
+Loves the dark | Afraid of the dark
+Best thing about school | Worst thing about school
+Loves a thunderstorm | Hates a thunderstorm
+Best thing in a fridge | Worst thing in a fridge
+Great at telling stories | Bores everyone
+Best way to spend $100 | Worst way to spend $100
+Loves a good nap | Never naps
+Great at keeping plants alive | Plant killer
+Best thing about summer | Worst thing about summer
+Great at baking | Burns toast`;
 
 const SPICY = `Mild crush | Full obsession
 Acceptable to do drunk | Never acceptable
@@ -88,7 +168,56 @@ Worst pickup line | Best pickup line
 Fine at a funeral | Not fine at a funeral
 Wholesome | Unhinged
 Normal search history | Delete it now
-Fine to say to your boss | Get fired`;
+Fine to say to your boss | Get fired
+First date material | One night only
+Would marry | Would ghost
+Great in bed | Terrible in bed
+Flirty text | HR violation
+Romantic dinner | Walk of shame
+Secret crush | Restraining order
+Good kisser | Bad kisser
+Would date | Would never date
+Spicy text | Accidental group chat text
+Great first kiss | Worst first kiss
+Would survive a horror movie | First to die
+Dark humor | Too soon
+Great excuse for a hickey | Terrible excuse for a hickey
+Fun at a wedding | Banned from weddings
+Would streak at a game | Would never streak
+Great drunk story | Blackout regret
+Would try anything once | Prude
+Best hangover cure | Worst hangover cure
+Would hook up in a car | Needs a five star hotel
+Great at flirting | Flirts like a dad joke
+Would join a cult | Would start a cult
+Fun to be around drunk | Dangerous drunk
+Best place to get caught | Worst place to get caught
+Great at lying to a cop | Confesses immediately
+Dark secret | Open book
+Would survive prison | Would cry in prison
+Great at sexting | Sends a typo disaster
+Best revenge | Worst revenge
+Would rob a bank | Would report a robbery
+Great at keeping a secret | Tells the group chat
+Would try a haunted house | Would run screaming
+Best thing to do at 3 a.m. | Worst thing to do at 3 a.m.
+Would survive the apocalypse | Zombie food
+Darkest thought | Brightest thought
+Would date your ex | Would never date your ex
+Fun at a bachelor party | Arrested by midnight
+Would skinny dip | Would never skinny dip
+Great at hiding a body | Leaves fingerprints everywhere
+Would marry for money | Would marry for love
+Best lie to tell your parents | Worst lie to tell your parents
+Would drink the mystery punch | Would sniff it first
+Great at a strip club | Awkward at a strip club
+Would survive a zombie bite | Turns in five minutes
+Fun to wake up next to | Regret to wake up next to
+Best thing to whisper | Worst thing to whisper
+Would join a fight club | Would call security
+Great at being haunted | Ghost's worst nightmare
+Would sell your soul | Would sell your socks
+Would fake a laugh | Would fake an orgasm`;
 
 // The psychic can always type a clue OR tap "I said it out loud" (no clue setting).
 // tv: true = shown as a chip on the TV lobby. short = chip label.
