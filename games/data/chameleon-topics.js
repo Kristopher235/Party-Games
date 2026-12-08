@@ -31,5 +31,15 @@ module.exports = [
   T('Movies', 'pop', 'Titanic, Jaws, Frozen, Shrek, Avatar, Rocky, Grease, Toy Story, Star Wars, Jurassic Park, The Lion King, Home Alone, Ghostbusters, Finding Nemo, Harry Potter, Back to the Future'),
   T('Superheroes', 'pop', 'Superman, Batman, Spider-Man, Wonder Woman, Iron Man, Hulk, Thor, Black Panther, Captain America, The Flash, Aquaman, Wolverine, Deadpool, Black Widow, Green Lantern, Doctor Strange'),
   T('Video Games', 'pop', 'Mario, Minecraft, Fortnite, Pac-Man, Tetris, Zelda, Pokemon, Sonic, Call of Duty, Roblox, Among Us, Halo, Street Fighter, Animal Crossing, Grand Theft Auto, The Sims'),
-  T('TV Shows', 'pop', 'Friends, The Office, Stranger Things, The Simpsons, Game of Thrones, Breaking Bad, SpongeBob, Seinfeld, Squid Game, The Mandalorian, Grey\'s Anatomy, Family Guy, The Crown, Wednesday, Bluey, Survivor')
+  T('TV Shows', 'pop', 'Friends, The Office, Stranger Things, The Simpsons, Game of Thrones, Breaking Bad, SpongeBob, Seinfeld, Squid Game, The Mandalorian, Grey\'s Anatomy, Family Guy, The Crown, Wednesday, Bluey, Survivor'),
+  T('Horror Movies', 'pop', 'Freddy Krueger, Jason Voorhees, Michael Myers, Ghostface, Chucky, Pennywise, Hannibal Lecter, Jigsaw, Leatherface, Candyman, Pinhead, Samara, Annabelle, The Nun, The Babadook, It'),
+  T('Anime', 'pop', 'Goku, Naruto, Luffy, Pikachu, Totoro, Sailor Moon, Ash Ketchum, Vegeta, Sasuke, Sakura, Deku, Tanjiro, Nezuko, Eren Yeager, Levi Ackerman, Gojo Satoru'),
+  T('Disney', 'pop', 'Mickey Mouse, Minnie Mouse, Donald Duck, Goofy, Simba, Timon, Pumbaa, Nemo, Dory, Olaf, Moana, Maui, Mirabel, Lightning McQueen, Sulley, Mike Wazowski'),
+  T('Music Artists', 'pop', 'Taylor Swift, Beyonce, Drake, Eminem, Adele, Rihanna, Ed Sheeran, Billie Eilish, Ariana Grande, Justin Bieber, Lady Gaga, Elton John, Freddie Mercury, Elvis Presley, Michael Jackson, Madonna'),
+  T('Fast Food', 'pop', 'McDonald\'s, Burger King, Wendy\'s, Taco Bell, KFC, Sonic Drive-In, Domino\'s, Pizza Hut, Chick-fil-A, Arby\'s, Dunkin\', Starbucks, Five Guys, In-N-Out, Shake Shack, Chipotle'),
+  T('Sports Stars', 'pop', 'LeBron James, Lionel Messi, Cristiano Ronaldo, Serena Williams, Tom Brady, Michael Jordan, Kobe Bryant, Simone Biles, Usain Bolt, Tiger Woods, Roger Federer, Rafael Nadal, Patrick Mahomes, Shohei Ohtani, Caitlin Clark, Steph Curry'),
+  T('Reality TV', 'pop', 'Love Is Blind, Big Brother, The Bachelor, The Voice, American Idol, Love Island, RuPaul\'s Drag Race, Shark Tank, Hell\'s Kitchen, MasterChef, The Amazing Race, Dancing with the Stars, The Real Housewives, Below Deck, Vanderpump Rules, The Kardashians'),
+  T('Cartoons', 'pop', 'Tom and Jerry, Patrick Star, Homer Simpson, Bart Simpson, Bugs Bunny, Daffy Duck, Scooby-Doo, Shaggy, Fred Flintstone, Yogi Bear, Popeye, Garfield, Snoopy, Charlie Brown, Peppa Pig, Paw Patrol'),
+  T('Sci-Fi Movies', 'pop', 'Guardians of the Galaxy, Star Trek, Dune, Planet of the Apes, The Matrix, Blade Runner, Interstellar, Inception, Predator, Terminator, Robocop, Total Recall, Minority Report, The Fifth Element, E.T., Close Encounters'),
+  T('Comedy Movies', 'pop', 'Superbad, Anchorman, Step Brothers, The Hangover, Bridesmaids, Mean Girls, Ferris Bueller\'s Day Off, Dumb and Dumber, Austin Powers, Zoolander, Tropic Thunder, Borat, Wedding Crashers, Old School, Napoleon Dynamite, Talladega Nights'),
 ];
