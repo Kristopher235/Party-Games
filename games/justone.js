@@ -21,6 +21,14 @@ const meta = {
 };
 
 const settings = [
+  { key: 'mode', label: 'Mode', type: 'select', default: 'coop', options: [
+    { value: 'coop', label: 'Cooperative (one team)' },
+    { value: 'teams-same', label: 'Teams — same word' },
+    { value: 'teams-diff', label: 'Teams — different words' }
+  ], help: 'Teams: two teams take turns, each with its own guesser and clues. Same word means both teams guess the same word in a round.' },
+  { key: 'difficulty', label: 'Word difficulty', type: 'select', default: 'standard', options: [
+    { value: 'standard', label: 'Standard' }, { value: 'hard', label: 'Hard' }, { value: 'mixed', label: 'Mixed' }
+  ], help: 'Hard words are more specific, including specific people and places. In Teams mode, Standard uses Mixed words.' },
   { key: 'rounds', label: 'Rounds', type: 'select', default: 13, options: [
     { value: 7, label: '7 rounds' }, { value: 10, label: '10 rounds' }, { value: 13, label: '13 rounds (standard)' }
   ] },
@@ -34,15 +42,53 @@ const settings = [
 // Concrete, easy-to-clue single words. Animals, food, places, objects, famous things.
 const WORDS = `Pizza Guitar Piano Dog Cat Lion Tiger Elephant Penguin Shark Dolphin Monkey Banana Apple Orange Strawberry Chocolate Cake Cookie Icecream Sandwich Burger Taco Sushi Pasta Bread Cheese Coffee Tea Beer Wine Guitar Drum Trumpet Violin Bicycle Car Train Plane Boat Rocket Castle Beach Mountain Ocean River Forest Desert Island Volcano Rainbow Snowman Santa Pirate Ghost Vampire Zombie Witch Wizard Dragon Unicorn Mermaid Robot Alien Astronaut Doctor Teacher Chef Pilot Farmer Lawyer Artist Singer Dancer Actor Queen King Prince Princess Baby Grandma Teacher School Hospital Library Museum Cinema Theatre Circus Zoo Farm Garden Kitchen Bedroom Bathroom Sofa Table Chair Lamp Mirror Clock Phone Computer Television Camera Book Newspaper Magazine Key Lock Door Window Bridge Tower Statue Pyramid Eiffel Paris London Tokyo Rome Hawaii Egypt Australia Mexico Canada Brazil India China Japan France Spain Italy Greece Guitar Hero Football Soccer Basketball Tennis Golf Hockey Boxing Swimming Skiing Surfing Cycling Running Dancing Singing Cooking Fishing Hiking Camping Gardening Painting Reading Writing Drawing Chess Cards Dice Puzzle Balloon Candle Fireworks Thunder Lightning Tornado Hurricane Earthquake Volcano Glacier Waterfall Fountain Statue Fountain Bridge Tunnel Castle Palace Temple Church Mosque Pyramid Sphinx Colosseum Lighthouse Windmill Barn Tractor Cow Horse Pig Sheep Chicken Duck Goose Owl Eagle Hawk Snake Frog Turtle Rabbit Deer Bear Wolf Fox Squirrel Raccoon Skunk Beaver Otter Penguin Flamingo Peacock Parrot Toucan Dolphin Whale Octopus Crab Lobster Shrimp Jellyfish Starfish Seahorse Butterfly Bee Ant Spider Scorpion Lizard Crocodile Hippo Rhino Giraffe Zebra Kangaroo Koala Panda Sloth Hedgehog Porcupine Walrus Seal Narwhal Unicorn Phoenix Griffin Yeti Bigfoot Loch Ness Atlantis El Dorado Shangri-La Camelot Narnia Hogwarts Gotham Metropolis Springfield Bikini Bottom`;
 
+// Harder, more specific words: specific people, places, animals, foods, objects.
+// One word each, letters only. Checked against WORDS at load time in wordPool.
+const HARD_WORDS = `Shakespeare Beethoven Mozart Picasso Einstein Newton Darwin Curie Rembrandt Michelangelo Leonardo Aristotle Plato Socrates Homer Dante Dickens Austen Hemingway Orwell Tolstoy Chopin Bach Handel Vivaldi Monet Renoir Dali Warhol Kahlo Freud Jung Tesla Edison Kilimanjaro Everest Venice Florence Barcelona Sydney Melbourne Montreal Vancouver Edinburgh Dublin Lisbon Athens Kyoto Osaka Bangkok Marrakesh Reykjavik Oslo Helsinki Stockholm Zanzibar Tasmania Borneo Madagascar Axolotl Capybara Quokka Wombat Platypus Okapi Aardvark Mandrill Lemur Fennec Meerkat Anaconda Komodo Pangolin Armadillo Chameleon Wasabi Kimchi Tempeh Quinoa Durian Lychee Papaya Guava Persimmon Artichoke Asparagus Quasar Nebula Pulsar Kaleidoscope Periscope Stethoscope Obelisk Labyrinth Geyser Avalanche Monsoon Cyclone Typhoon Blizzard Drought`;
+const HARD_WORDS_LIST = HARD_WORDS.split(/\s+/).map((w) => w.trim()).filter(Boolean);
+
 const REVEAL_MS = 12000;
 
 function wordPool(s) {
   const custom = String(s.customWords || '').split(/[\n,;]+/).map((x) => x.trim()).filter((x) => x && x.length <= 24 && !/\s/.test(x));
   const base = WORDS.split(/\s+/).map((w) => w.trim()).filter(Boolean);
-  return [...new Set(base.concat(custom))];
+  const hard = HARD_WORDS_LIST.filter((w) => !base.some((b) => norm(b) === norm(w)));
+  const diff = String(s.difficulty || 'standard');
+  const teamsMode = String(s.mode || 'coop').indexOf('teams') === 0;
+  // Teams mode is meant to be harder: Standard falls back to Mixed there.
+  let pool;
+  if (diff === 'hard') pool = hard;
+  else if (diff === 'mixed' || (teamsMode && diff === 'standard')) pool = base.concat(hard);
+  else pool = base;
+  return [...new Set(pool.concat(custom))];
 }
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const cleanWord = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+
+// Levenshtein distance, for close-guess routing. Small helper, no dependencies.
+function lev(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function isClose(guess, word) {
+  const g = norm(guess), w = norm(word);
+  if (!g || !w || g === w) return false;
+  if (lev(g, w) <= 2) return true;
+  // Singular / plural: cooking vs cook is the prefix rule below, but cat/cats too.
+  if (g === w + 's' || w === g + 's' || g === w + 'es' || w === g + 'es') return true;
+  const shorter = g.length < w.length ? g : w, longer = g.length < w.length ? w : g;
+  return shorter.length >= 4 && longer.indexOf(shorter) === 0;
+}
 
 function timer(state, ctx, secs, fn) {
   ctx.clearTimer('j');
@@ -54,11 +100,23 @@ function timer(state, ctx, secs, fn) {
 function setup(ctx) {
   const s = ctx.settings;
   const rounds = Number(s.rounds) || 13;
+  const mode = String(s.mode || 'coop');
+  const teamsMode = mode.indexOf('teams') === 0;
   const ids = shuffle(ctx.players.map((p) => p.id));
   const order = [];
   for (let i = 0; order.length < rounds; i++) order.push(ids[i % ids.length]);
+  // Teams: split by shuffled join order, alternating, so teams are balanced.
+  let teams = null;
+  if (teamsMode) {
+    const a = [], b = [];
+    ids.forEach((id, i) => { (i % 2 === 0 ? a : b).push(id); });
+    teams = [
+      { name: 'Team A', ids: a, order: shuffle(a.slice()), nextIdx: 0, score: 0 },
+      { name: 'Team B', ids: b, order: shuffle(b.slice()), nextIdx: 0, score: 0 }
+    ];
+  }
   const state = {
-    phase: 'clue', round: 1, rounds, order,
+    phase: 'clue', round: 1, rounds, order, mode, teamsMode, teams, teamTurn: 0, roundWord: null,
     pool: wordPool(s), deck: [], used: [],
     names: {}, colors: {}, scores: {},
     guesser: null, clueGivers: [], word: null,
@@ -70,6 +128,9 @@ function setup(ctx) {
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
   startRound(state, ctx);
   return state;
+}
+function currentTeam(state) {
+  return state.teamsMode && state.teams ? state.teams[state.teamTurn] : null;
 }
 
 function drawWord(state) {
@@ -84,12 +145,35 @@ function connectedGivers(state, ctx) { return clueGivers(state, ctx).filter((pid
 function startRound(state, ctx) {
   ctx.clearTimer('j');
   state.timerEnds = null;
-  // Skip guessers who have left.
-  while (state.round <= state.rounds && !ctx.players.some((p) => p.id === state.order[state.round - 1])) state.round += 1;
   if (state.round > state.rounds) { finish(state, ctx); return; }
-  state.guesser = state.order[state.round - 1];
-  state.clueGivers = ctx.players.map((p) => p.id).filter((pid) => pid !== state.guesser);
-  state.word = drawWord(state);
+  if (state.teamsMode) {
+    const team = currentTeam(state);
+    if (!team || !team.ids.length) { nextRound(state, ctx); return; }
+    // Skip guessers who have left, rotating within this team.
+    state.guesser = null;
+    let guard = 0;
+    while (guard++ < team.order.length + 1) {
+      const cand = team.order[team.nextIdx % team.order.length];
+      team.nextIdx += 1;
+      if (ctx.players.some((p) => p.id === cand)) { state.guesser = cand; break; }
+    }
+    if (!state.guesser) { nextRound(state, ctx); return; }
+    state.clueGivers = team.ids.filter((pid) => pid !== state.guesser && ctx.players.some((p) => p.id === pid));
+    // Same word: both teams guess the round word. Different words: draw a fresh one per turn.
+    if (state.mode === 'teams-same') {
+      if (state.teamTurn === 0) state.roundWord = drawWord(state);
+      state.word = state.roundWord;
+    } else {
+      state.word = drawWord(state);
+    }
+  } else {
+    // Skip guessers who have left.
+    while (state.round <= state.rounds && !ctx.players.some((p) => p.id === state.order[state.round - 1])) state.round += 1;
+    if (state.round > state.rounds) { finish(state, ctx); return; }
+    state.guesser = state.order[state.round - 1];
+    state.clueGivers = ctx.players.map((p) => p.id).filter((pid) => pid !== state.guesser);
+    state.word = drawWord(state);
+  }
   state.clues = {};
   state.shown = [];
   state.cancelled = [];
@@ -98,6 +182,8 @@ function startRound(state, ctx) {
   state.correct = null;
   state.phase = 'clue';
   state.step += 1;
+  // A team of one has no clue-givers: skip straight to guessing with no clues.
+  if (state.teamsMode && state.clueGivers.length === 0) { finishClues(state, ctx); return; }
   timer(state, ctx, Number(ctx.settings.clueTime) || 0, (st, c) => finishClues(st, c));
 }
 
@@ -128,11 +214,15 @@ function finishGuess(state, ctx, correct, guessText) {
   state.timerEnds = null;
   state.guess = guessText;
   state.correct = !!correct;
-  if (state.correct) state.score += 1;
+  if (state.correct) {
+    state.score += 1;
+    if (state.teamsMode && currentTeam(state)) currentTeam(state).score += 1;
+  }
   state.history.push({
     round: state.round, guesser: state.guesser, word: state.word,
     shown: state.shown.slice(), cancelled: state.cancelled.slice(),
-    guess: state.guess, correct: state.correct
+    guess: state.guess, correct: state.correct,
+    team: state.teamsMode && currentTeam(state) ? currentTeam(state).name : null
   });
   state.phase = 'reveal';
   state.revealedAt = Date.now();
@@ -144,6 +234,11 @@ function nextRound(state, ctx) {
   if (state.phase !== 'reveal' && state.phase !== 'clue' && state.phase !== 'guess' && state.phase !== 'confirm') return;
   ctx.clearTimer('j');
   state.timerEnds = null;
+  if (state.teamsMode) {
+    // Each round is one turn per team: Team A, then Team B, then the next round.
+    if (state.teamTurn === 0) { state.teamTurn = 1; startRound(state, ctx); return; }
+    state.teamTurn = 0;
+  }
   if (state.round >= state.rounds) finish(state, ctx);
   else { state.round += 1; startRound(state, ctx); }
 }
@@ -163,6 +258,15 @@ function finish(state, ctx) {
   state.timerEnds = null;
   state.phase = 'over';
   state.step += 1;
+  if (state.teamsMode && state.teams) {
+    const [a, b] = state.teams;
+    state.rating = a.score === b.score ? 'It is a tie! ' + a.score + ' — ' + b.score
+      : (a.score > b.score ? a.name : b.name) + ' wins! ' + a.score + ' — ' + b.score;
+    const winTeam = a.score === b.score ? null : (a.score > b.score ? a : b);
+    state.winners = winTeam ? winTeam.ids.slice() : [];
+    if (winTeam) ctx.win(state.winners);
+    return;
+  }
   state.rating = rating(state.score, state.rounds);
   // Cooperative: a good team game counts as a session win for everyone.
   if (state.score >= Math.ceil(state.rounds / 2)) {
@@ -193,17 +297,28 @@ const actions = {
     }
     const t = cleanWord(text);
     if (!t) ctx.fail('Type your guess, or tap "I said it out loud".');
-    finishGuess(state, ctx, norm(t) === norm(state.word), t);
+    if (norm(t) === norm(state.word)) { finishGuess(state, ctx, true, t); return; }
+    // Close guess: do not auto-accept or auto-reject. Send it to the host to judge,
+    // same as a spoken guess. "cook" vs "cooking" lands here, not as a wrong answer.
+    if (isClose(t, state.word)) {
+      state.guess = t;
+      state.guessSpoken = false;
+      state.phase = 'confirm';
+      state.step += 1;
+      return;
+    }
+    finishGuess(state, ctx, false, t);
   },
   confirm(state, actor, { correct }, ctx) {
     if (state.phase !== 'confirm' || !actor.isController) return;
-    finishGuess(state, ctx, !!correct, '(said out loud)');
+    finishGuess(state, ctx, !!correct, state.guess || '(said out loud)');
   },
   // host/TV: move on now (skip waiting)
   next(state, actor, msg, ctx) {
     if (!actor.isController) return;
     if (state.phase === 'clue') finishClues(state, ctx);
     else if (state.phase === 'guess') finishGuess(state, ctx, false, '(gave up)');
+    else if (state.phase === 'confirm') finishGuess(state, ctx, false, state.guess || '(said out loud)');
     else if (state.phase === 'reveal') nextRound(state, ctx);
   }
 };
@@ -217,6 +332,11 @@ function bot(state, pid, ctx) {
   }
   if (state.phase === 'guess' && pid === state.guesser) {
     return Math.random() < 0.6 ? { type: 'guess', text: state.word } : { type: 'guess', text: 'Zebra' };
+  }
+  // Confirm phase: bots never judge. If this bot is the host, skip past it with
+  // Next (counts as wrong) so a bot-only game cannot stall in confirm.
+  if (state.phase === 'confirm' && ctx && ctx.actor && ctx.actor.isController && ctx.actor.id === pid) {
+    return { type: 'next' };
   }
   if (state.phase === 'reveal' && pid === state.guesser && Date.now() - (state.revealedAt || 0) > 2500) {
     return { type: 'next' };
@@ -248,9 +368,13 @@ function view(state, viewer, ctx) {
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid] }))
     .sort((a, b) => b.score - a.score);
+  const team = currentTeam(state);
   const v = {
     phase: state.phase, step: state.step,
     round: state.round, rounds: state.rounds,
+    mode: state.mode || 'coop', teamsMode: !!state.teamsMode,
+    teams: state.teams ? state.teams.map((t) => ({ name: t.name, score: t.score, ids: t.ids.slice() })) : null,
+    currentTeam: team ? team.name : null,
     guesser: state.guesser ? P(state.guesser) : null,
     givers,
     // The secret word is only ever sent to clue-givers, never to the TV or the guesser.
@@ -259,7 +383,7 @@ function view(state, viewer, ctx) {
       ? state.shown.map((e) => Object.assign({}, e, P(e.pid))) : null,
     cancelled: (state.phase === 'reveal' || state.phase === 'over')
       ? state.cancelled.map((e) => Object.assign({}, e, P(e.pid))) : null,
-    guess: (state.phase === 'reveal' || state.phase === 'over') ? state.guess : null,
+    guess: (state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') ? state.guess : null,
     guessSpoken: !!state.guessSpoken,
     correct: (state.phase === 'reveal' || state.phase === 'over') ? state.correct : null,
     revealWord: (state.phase === 'reveal' || state.phase === 'over') ? state.word : null,
@@ -271,12 +395,15 @@ function view(state, viewer, ctx) {
     timerEnds: state.timerEnds, now: Date.now()
   };
   if (!viewer.isScreen) {
+    const myTeam = state.teams ? state.teams.find((t) => t.ids.includes(viewer.id)) : null;
     v.me = {
       guesser: isGuesser,
       giver: isGiver,
       clue: state.clues[viewer.id] || null,
       word: v.word,
-      score: state.score
+      score: state.score,
+      team: myTeam ? myTeam.name : null,
+      myTeamScore: myTeam ? myTeam.score : null
     };
   }
   return v;
