@@ -13,9 +13,9 @@ const meta = {
   color: '#ff4f8b',
   howTo: [
     'Answer two prompts on your phone. Be funny, be fast.',
-    'Each prompt goes to two players. Their answers face off on the TV and everyone else votes.',
-    'Each matchup is worth 1000 points, split by vote share. Round 2 is worth double, round 3 triple. Win every vote for a +250 QUIPLASH bonus. Same answer? Jinx, nobody scores.',
-    'Last Lash: everyone answers the same prompt, 400 points per vote.'
+    'Each prompt goes to two players. Their answers face off on the TV.',
+    'Everyone else votes for the funnier one. Votes are points.',
+    'Win every vote for a QUIPLASH bonus. Same answer? Jinx, nobody scores.'
   ]
 };
 

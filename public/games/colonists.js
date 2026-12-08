@@ -587,7 +587,7 @@
   function phBanner(v, withScore) {
     const b = bannerInfo(v);
     const me = v.me;
-    const score = withScore && me ? '<span class="co-ph-score" style="--pc:' + me.color + '" title="Your points"><i></i><b>' + me.vp + '</b>/' + v.target + (me.vpHidden ? '<small>+' + me.vpHidden + ' hidden</small>' : '') + '</span>' : '';
+    const score = withScore && me ? '<span class="co-ph-score" style="--pc:' + me.color + '" title="Your points"><i></i><b>' + me.vp + '</b>/' + v.target + '</span>' : '';
     return '<div class="co-ph-banner' + (b.mine ? ' mine' : '') + '" style="--pc:' + b.color + '">' +
       '<div class="co-ph-banner-txt"><b>' + b.big + '</b><small>' + b.small + '</small></div>' + timerHtml(v) + score + '</div>';
   }
@@ -599,7 +599,7 @@
     const me = v.me;
     const p = P(v, me.id);
     return '<div class="co-me" style="--pc:' + me.color + '"><span class="co-me-piece"></span><span class="co-me-name">You are <b>' + esc(me.colorName) + '</b></span>' +
-      badgeRow(p) + '<span class="co-me-vp"><b>' + me.vp + '</b>/' + v.target + ' VP' + (me.vpHidden ? ' <small>+' + me.vpHidden + ' hidden</small>' : '') + '</span></div>';
+      badgeRow(p) + '<span class="co-me-vp"><b>' + me.vp + '</b>/' + v.target + ' VP' + '</span></div>';
   }
   function needsBoard(v) {
     const me = v.me;

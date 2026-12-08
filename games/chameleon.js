@@ -12,10 +12,10 @@ const meta = {
   max: 10,
   color: '#22b573',
   howTo: [
-    'Everyone sees the topic card with 16 words. Your phone shows the secret word, plus a coordinate like B3: the column and row of that word on the card.',
-    'The Chameleon only sees the topic, not the word.',
-    'Take turns giving one-word clues. Not too obvious, not too vague.',
-    'Vote for the Chameleon. Escapes: 2 points for the Chameleon. Caught and they miss the word: 1 point each for everyone else. Caught but they guess it: 1 point for the Chameleon.'
+    'Everyone sees the topic card with 16 words.',
+    'Your phone shows the secret word. The Chameleon only sees the topic.',
+    'Take turns giving one clue. Not too obvious, not too vague.',
+    'Vote for the Chameleon. If caught, they get one guess at the word.'
   ]
 };
 

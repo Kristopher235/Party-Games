@@ -42,7 +42,6 @@ const meta = {
     'Everyone places 2 settlements and 2 roads to start.',
     'Roll the dice each turn. Tiles with that number pay anyone next to them.',
     'Trade with the bank or with friends. Anyone can counter an offer. Spend cards to build.',
-    'Costs: Road 1 wood + 1 brick · Settlement 1 wood, 1 brick, 1 sheep, 1 wheat · City 2 wheat + 3 ore · Dev card 1 sheep, 1 wheat, 1 ore.',
     'A 7 moves the robber. First to the target score on their turn wins.'
   ]
 };
@@ -1086,7 +1085,7 @@ function view(s, viewer, ctx) {
   const me = {
     id: mine, color: p.color, colorName: p.colorName, left: p.left,
     hand: Object.assign({}, p.hand), cards: handCount(p),
-    vpCards: p.vpCards, vp: publicVP(s, mine), vpHidden: p.vpCards,
+    vpCards: p.vpCards, vp: totalVP(s, mine),
     rates: rates(s, mine),
     dev: p.dev.map((c) => ({
       type: c.type,

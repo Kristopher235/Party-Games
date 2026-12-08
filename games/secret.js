@@ -21,27 +21,6 @@ const THEMES = {
     execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
   }
 },
-  dictator: {
-  name: 'Secret Dictator',
-  emoji: '🗳️',
-  tagline: 'Pass laws. Trust no one. Find the Dictator.',
-  liberal: { team: 'Liberals', member: 'Liberal', party: 'Liberal party', policy: 'Liberal policy', policies: 'Liberal policies', color: '#2f63b8' },
-  fascist: { team: 'Fascists', member: 'Fascist', party: 'Fascist party', policy: 'Fascist policy', policies: 'Fascist policies', color: '#c8372d' },
-  leader: 'the Dictator',
-  Leader: 'The Dictator',
-  leaderName: 'Dictator',
-  president: 'President',
-  chancellor: 'Chancellor',
-  ja: 'Ja!',
-  nein: 'Nein!',
-  government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The President sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The President secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The President picks the next President.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
-  }
-},
   mob: {
   name: 'Secret Mob Boss', emoji: '🎩', tagline: 'Clean up the city. Or own it. Find the Godfather.',
   liberal: { team: 'Cops', member: 'Cop', party: 'the Police', policy: 'Crackdown', policies: 'Crackdowns', color: '#2f63b8' },
@@ -95,7 +74,7 @@ const THEMES = {
   }
 }
 };
-const THEME = THEMES.dictator; // names used in the lobby (game name, tagline); how-to and setting labels are generic so they fit every theme
+const THEME = THEMES.hitler; // names used in the lobby (how-to text, setting labels)
 const TT = (state) => THEMES[state && state.theme] || THEME;
 
 const meta = {
@@ -103,59 +82,58 @@ const meta = {
   name: THEME.name,
   emoji: THEME.emoji,
   tagline: THEME.tagline,
-  desc: 'A hidden-role game for 5 to 10 players. Two sides elect governments and pass policies. One player on the bad side is secretly the Leader.',
+  desc: 'A hidden-role game for 5 to 10 players. Liberals and Fascists elect governments and pass policies. One Fascist is secretly the Dictator.',
   min: 5,
   max: 10,
   color: '#c8372d',
   howTo: [
-    'Everyone gets a secret role. Most are on the good side. A few are on the bad side, and one of them is the Leader.',
-    'Each round the President picks a Chancellor. Everyone votes yes or no on their phone.',
-    'The President draws 3 policies and passes 2. The Chancellor enacts 1.',
-    'The good side wins with 5 good-side policies or by executing the Leader.',
-    'The bad side wins with 6 bad-side policies, or by electing the Leader Chancellor after 3.',
-    'As the bad side passes policies, the President unlocks powers: Investigate, Peek, Special election, Execution.'
+    'Everyone gets a secret role. Most are ' + THEME.liberal.team + '. A few are ' + THEME.fascist.team + ', and one of them is ' + THEME.leader + '.',
+    'Each round the ' + THEME.president + ' picks a ' + THEME.chancellor + '. Everyone votes ' + THEME.ja + ' or ' + THEME.nein + ' on their phone.',
+    'The ' + THEME.president + ' draws 3 policies and passes 2. The ' + THEME.chancellor + ' enacts 1.',
+    THEME.liberal.team + ' win with 5 ' + THEME.liberal.member + ' policies or by executing ' + THEME.leader + '.',
+    THEME.fascist.team + ' win with 6 ' + THEME.fascist.member + ' policies, or by electing ' + THEME.leader + ' ' + THEME.chancellor + ' after 3.'
   ]
 };
 
 // `tv: true` = always shown as a chip on the TV lobby. `short` = the chip label (the sheet keeps the long one).
 const settings = [
-  { key: 'theme', label: 'Name and words', short: 'Name', tv: true, type: 'select', default: 'dictator', options: [
-    { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' }, { value: 'dictator', label: 'Secret Dictator' },
+  { key: 'theme', label: 'Name and words', short: 'Name', tv: true, type: 'select', default: 'hitler', options: [
+    { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' },
     { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' },
     { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules, different names on every screen.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
-  { key: 'dictatorKnows', label: 'Leader knows the bad team', short: 'Leader knows team', type: 'select', default: 'auto', options: [
+  { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, short: THEME.leaderName + ' knows team', type: 'select', default: 'auto', options: [
     { value: 'auto', label: 'Auto (5-6 players only, standard)' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }
   ] },
   { key: 'powers', label: 'Executive powers', short: 'Powers', type: 'select', default: 'standard', options: [
     { value: 'standard', label: 'Standard (by player count)' }, { value: 'fewer', label: 'Fewer powers' },
     { value: 'more', label: 'More powers' }, { value: 'none', label: 'No powers (pure politics)' }
-  ], help: 'Powers unlock on the bad-side track.' },
-  { key: 'fascistCards', label: 'Bad-side policies in the deck', short: 'Bad-side cards', type: 'select', default: 11, options: [
-    { value: 11, label: '11 (standard)' }, { value: 9, label: '9 (easier for the good side)' },
-    { value: 10, label: '10' }, { value: 12, label: '12 (harder for the good side)' }
+  ], help: 'Powers unlock on the ' + THEME.fascist.member + ' track.' },
+  { key: 'fascistCards', label: THEME.fascist.member + ' policies in the deck', short: THEME.fascist.member + ' cards', type: 'select', default: 11, options: [
+    { value: 11, label: '11 (standard)' }, { value: 9, label: '9 (easier for ' + THEME.liberal.team + ')' },
+    { value: 10, label: '10' }, { value: 12, label: '12 (harder for ' + THEME.liberal.team + ')' }
   ] },
-  { key: 'liberalCards', label: 'Good-side policies in the deck', short: 'Good-side cards', type: 'select', default: 6, options: [
+  { key: 'liberalCards', label: THEME.liberal.member + ' policies in the deck', short: THEME.liberal.member + ' cards', type: 'select', default: 6, options: [
     { value: 6, label: '6 (standard)' }, { value: 5, label: '5' }, { value: 7, label: '7' }, { value: 8, label: '8' }
   ] },
-  { key: 'dictatorZone', label: 'Leader wins by election after', short: 'Leader zone', type: 'select', default: 3, options: [
-    { value: 3, label: '3 bad-side policies (standard)' }, { value: 2, label: '2 policies' },
+  { key: 'dictatorZone', label: THEME.Leader + ' wins as ' + THEME.chancellor + ' after', short: THEME.leaderName + ' zone', type: 'select', default: 3, options: [
+    { value: 3, label: '3 ' + THEME.fascist.member + ' policies (standard)' }, { value: 2, label: '2 policies' },
     { value: 4, label: '4 policies' }
   ] },
-  { key: 'veto', label: 'Veto power after 5 bad-side policies', short: 'Veto', type: 'toggle', default: true },
+  { key: 'veto', label: 'Veto power after 5 ' + THEME.fascist.member + ' policies', short: 'Veto', type: 'toggle', default: true },
   { key: 'night', label: 'Night phase', short: 'Night', type: 'select', default: 'auto', options: [
     { value: 'auto', label: 'Auto (on in TV mode, off with phones only)' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }
-  ], help: 'Like the board game: after the roles, everyone closes their eyes and the bad team opens theirs to see their team on their phone. Off: the bad team sees their team right away.' },
-  { key: 'nightTimer', label: 'Night phase length', short: 'Night timer', type: 'select', default: 15, options: [
-    { value: 15, label: '15 seconds (standard)' }, { value: 10, label: '10 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No timer (the host wakes everyone)' }
+  ], help: 'Like the board game: after the roles, everyone closes their eyes and the ' + THEME.fascist.team + ' open theirs to see their team on their phone. Off: the ' + THEME.fascist.team + ' see their team right away.' },
+  { key: 'nightTimer', label: 'Night phase length', short: 'Night timer', type: 'select', default: 30, options: [
+    { value: 15, label: '15 seconds' }, { value: 10, label: '10 seconds' }, { value: 30, label: '30 seconds (standard)' }, { value: 0, label: 'No timer (the host wakes everyone)' }
   ], help: 'The host or TV can always wake everyone early.' },
   { key: 'discussTimer', label: 'Discussion before each vote', short: 'Discussion', type: 'select', default: 0, options: [
     { value: 0, label: 'Off (vote right away)' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }
   ] },
   { key: 'revealDead', label: 'Reveal party when executed', short: 'Reveal executed', type: 'toggle', default: false,
-    help: 'Off is standard: the table only learns they were not the Leader.' }
+    help: 'Off is standard: the table only learns they were not ' + THEME.leader + '.' }
 ];
 
 // Roles by player count: [liberals, fascists] (+ 1 Dictator).
@@ -216,7 +194,7 @@ function setup(ctx) {
     discussSecs: Number(s.discussTimer) || 0,
     // Night phase: Fascists only see their team once everyone has "closed their eyes".
     nightOn: s.night === 'on' || s.night === true || ((s.night === 'auto' || s.night === undefined) && ctx.mode !== 'phones'),
-    nightSecs: s.nightTimer === undefined ? 15 : Math.max(0, Number(s.nightTimer) || 0),
+    nightSecs: s.nightTimer === undefined ? 30 : Math.max(0, Number(s.nightTimer) || 0),
     nightDone: false, nightAt: 0,
     presIdx: Math.floor(Math.random() * n), // seat index of the regular rotation
     president: null, chancellor: null,       // chancellor = nominee until elected

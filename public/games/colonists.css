@@ -277,7 +277,6 @@ line.co-under { stroke-width: 26; }
 .co-me-name { flex: 1; min-width: 0; }
 .co-me-name b { color: #fff; }
 .co-me-vp { background: var(--sun); color: #1b1433; border-radius: 999px; padding: 4px 12px; font-weight: 900; font-size: 14px; }
-.co-me-vp small, .co-ph-score small { font-size: 11px; font-weight: 700; opacity: .8; }
 .co-me-vp b { font-family: var(--font-display); font-size: 17px; }
 
 .co-ph-banner { --pc: #999; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--pc); }

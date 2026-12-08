@@ -13,8 +13,8 @@ const meta = {
   color: '#e8443a',
   howTo: [
     'Split into Red and Blue. Each team has one Spymaster.',
-    'The Spymaster gives a one-word clue plus a number: how many of your words it points to. You get that many guesses, plus one.',
-    'Guess a wrong word or a bystander and your turn ends. The team that goes first has 9 words to find, the other has 8.',
+    'Spymasters see which words belong to which team.',
+    'Say or type a one-word clue, then tap a number. Your team taps the words.',
     'Find all your agents first. Hit the assassin and you lose.'
   ]
 };
