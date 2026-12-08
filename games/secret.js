@@ -67,6 +67,32 @@ const THEMES = {
     special: { name: 'Special election', short: 'Special election', desc: 'The Captain picks the next Captain.' },
     execute: { name: 'Execution', short: 'Execute', desc: 'The Captain removes a player from the game.' }
   }
+},
+  alien: {
+  name: 'Secret Alien', emoji: '👽', tagline: 'Some of you are not human. One of you is their lord.',
+  liberal: { team: 'Humans', member: 'Human', party: 'Team Earth', policy: 'Earth law', policies: 'Earth laws', color: '#2f63b8' },
+  fascist: { team: 'Aliens', member: 'Alien', party: 'the Aliens', policy: 'Alien law', policies: 'Alien laws', color: '#c8372d' },
+  leader: 'the Alien Lord', Leader: 'The Alien Lord', leaderName: 'Alien Lord',
+  president: 'Commander', chancellor: 'First Officer', ja: 'Affirmative!', nein: 'Negative!', government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Commander sees one player's party card." },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Commander secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The Commander picks the next Commander.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The Commander removes a player from the game.' }
+  }
+},
+  vikings: {
+  name: 'Vikings vs Packers', emoji: '🏈', tagline: 'Skol! Find the Packers Captain before Green Bay takes over.',
+  liberal: { team: 'Vikings', member: 'Viking', party: 'the Vikings', policy: 'Vikings play', policies: 'Vikings plays', color: '#2f63b8' },
+  fascist: { team: 'Packers', member: 'Packer', party: 'the Packers', policy: 'Packers play', policies: 'Packers plays', color: '#c8372d' },
+  leader: 'the Packers Captain', Leader: 'The Packers Captain', leaderName: 'Packers Captain',
+  president: 'Head Coach', chancellor: 'Quarterback', ja: 'Skol!', nein: 'Nope!', government: 'government',
+  powers: {
+    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Head Coach sees one player's party card." },
+    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Head Coach secretly looks at the top 3 policies.' },
+    special: { name: 'Special election', short: 'Special election', desc: 'The Head Coach picks the next Head Coach.' },
+    execute: { name: 'Execution', short: 'Execute', desc: 'The Head Coach removes a player from the game.' }
+  }
 }
 };
 const THEME = THEMES.hitler; // names used in the lobby (how-to text, setting labels)
@@ -94,7 +120,8 @@ const meta = {
 const settings = [
   { key: 'theme', label: 'Name and words', short: 'Name', tv: true, type: 'select', default: 'hitler', options: [
     { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' }, { value: 'dictator', label: 'Secret Dictator' },
-    { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' }
+    { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' },
+    { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules, different names on every screen.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
