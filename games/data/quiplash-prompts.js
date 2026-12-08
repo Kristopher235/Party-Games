@@ -97,6 +97,94 @@ What's actually inside a hot dog
 The first thing you would do as president
 A terrible thing to hear from a surgeon mid-surgery
 A bad title for a self-help book
+A bad campaign slogan for a congressperson
+A bad first line for your presidential inauguration speech
+A bad thing to say to a cop as he writes you a speeding ticket
+A completely wrong way to spell "Jennifer Aniston"
+A fun thing to do with a bowl of pudding
+A good fake name to use when checking into a hotel
+A good place to hide boogers
+A good sign that your house is haunted
+A great name to have on a fake I.D.
+A great new invention that starts with "Automatic"
+A great opening line to start a conversation with a stranger at a party
+A not-very-scary name for a pirate
+A prank the Supreme Court Justices probably play on each other
+A rejected name for a ship in the U.S. Naval Fleet: the USS ______
+A terrible name for a 1930s gangster
+A terrifying fortune cookie fortune
+Fun thing to do if locked in the mall overnight
+Graffiti you might find in a kindergarten
+If God has a sense of humor, he welcomes people to heaven by saying, ______
+Name a new movie starring a talking goat who is president of the United States
+Name a TV drama about a vampire doctor
+Name the sequel to Titanic if there were one. Titanic 2: ______
+Name your new haircutting establishment
+One thing never to do on a first date
+Pants would be a whole lot better if they ______.
+The best thing about living in an igloo
+The best way to start your day
+The crime you would commit if you could get away with it
+The first commandment in the new religion you started
+The last person you'd consider inviting to your birthday party
+The most awesome Guinness World Record to break
+The name of a clothing store for overweight leprechauns
+The sound a tree actually makes when it falls and no one is around to hear it
+The world's most boring video game
+The worst breakfast cereal: ______ Flakes
+The worst Halloween costume for a young child
+The worst name for a funeral home
+The worst style pizza is ______-style pizza
+The worst words to say for the opening of a eulogy at a funeral
+There's Gryffindor, Ravenclaw, Slytherin, and Hufflepuff, but what's the Hogwarts house few have ever heard of?
+Thing you'd be most surprised to have a dentist find in your mouth
+What kittens would say if they could talk
+What to say to get out of jury duty
+What you'd guess is an unadvertised ingredient in most hot dogs
+Where do babies come from?
+A rejected title in the Magic School Bus series: The Magic School Bus Goes To ______
+A time you should absolutely not wear white
+A sign that your dog is an idiot
+A sign you may be in a cult
+A weird surgery that starts with "Laser"
+A weird thing for a baseball umpire to lean down and say to a catcher
+Bagels should change their name to ______
+The Eiffel Tower would be a lot cooler if it had ______
+The dumbest use of science would be to clone a ______
+The greatest part about having lots and lots of back hair
+The worst thing to hear from your spouse: "I'm leaving you for ______"
+What are mannequins always thinking?
+What keeps Adam Sandler making movies
+What's that blue liquid in Magic 8 balls?
+What should be dumped on the losing coach at the end of a football game
+An odd sequel to the children's book, The Giving Tree
+What a lazy cowboy names his horse
+The first thing Pinocchio did after becoming a real boy
+The nickname Van Gogh gave his remaining ear
+The only bad word that can follow "bacon"
+A good use for an abandoned mall
+A sign you got a bad nose job
+Elections would be a whole lot better if instead of debates, we made the candidates ______
+What would you call your ANTI-social network?
+An old-fashioned curse word that nobody uses anymore
+What's the worst thing to wear when running a marathon?
+The secret thing cats do when we're not looking
+What your mom thinks the word "yeet" means
+A surprising new use for kale
+What defeats rock, paper AND scissors?
+Along with tall, grande and venti, Starbucks should add a new coffee size: ______
+The nicest compliment you can give to a snake
+A rejected slogan for milk
+The absolute dumbest question to pose in Yahoo! Answers
+The worst breakup line: "It's not you, it's ______"
+A cool nickname for your bowel movements
+A sure sign you are trapped in a horrible nightmare
+A comment that has NEVER been made on the internet
+A terrible new name to get from the Witness Protection Program
+The name of Snow White's millennial eighth dwarf
+What Cookie Monster snacks on when nobody's looking
+A better name for the TV show Friends
+A fun nickname for the worst kid on a sports team
 `;
 
 const spicy = `
@@ -135,6 +223,71 @@ A terrible thing to yell at a kid's soccer game
 What your Uber driver heard last night
 A rejected beer slogan
 The weirdest thing someone has done in an IKEA bed
+A fun thing to think about during mediocre sex
+One place a finger shouldn't go
+An item on every pervert's grocery list
+A bumper sticker a nudist would have
+The best excuse for being a lousy lover
+The least convincing excuse for that hickey
+A good sign your significant other is cheating on you with a snowman
+You woke up covered in chocolate sauce, next to a live pig. Where were you last night?
+What Jupiter says about other planets when it gets drunk
+The most intriguing phrase to find in a dating profile
+If you want a bartender to hate you, just order ______
+A bar for corrupt politicians
+The #1 cause of divorce among citizens of LEGOLAND
+An unexpected benefit of peeing your pants
+The most embarrassing place to witness someone screaming, "I want to speak to your manager!"
+A late-night text you might get from one of the Mario Bros.
+A terrible name for a couples therapy retreat
+What your ex's new partner definitely does better than you
+A terrible pickup line that only works in a dive bar
+What the bartender writes about you in their diary
+A rejected name for a lingerie store in a mall
+The worst thing to whisper in someone's ear at a wedding
+A terrible name for a honeymoon resort for couples who hate each other
+What your one-night stand left behind
+A rejected flavor of edible underwear
+A terrible name for a pole dancing class for seniors
+What your parents think you do at festivals
+A rejected name for a sex education textbook
+A terrible thing to say to your in-laws after three drinks
+What the couple in the apartment next door is actually doing
+The worst place to get caught making out
+A terrible name for a cocktail that gets you in trouble
+What your wedding DJ knows about your marriage
+A rejected name for a bachelor party in Vegas
+The worst thing to say to your ex at a mutual friend's wedding
+What the Uber driver heard on the ride home from the club
+A rejected name for a strip club in a small town
+A terrible excuse for a hickey
+What your high school reunion really taught you about your ex
+The worst thing to yell during a quiet moment at a wedding
+A terrible name for a boudoir photo studio
+What the hotel maid found in your room
+A rejected name for a porn star who only does wholesome films
+The worst thing to say when you meet your partner's ex
+A terrible name for a love hotel
+What your friends think your safe word is
+A terrible pickup line for a librarian
+What the stripper's tip jar says about you
+A rejected name for a couples' massage parlor
+The worst thing to hear from your partner mid-argument about the dishes
+A terrible name for a dating app for people over 80
+What your mom found in your laundry
+A rejected name for a sexy Halloween costume for a priest
+The worst thing to say to a bouncer to get into a club
+A terrible name for a wine called "Regret"
+What the neighbors think when your bed squeaks
+A rejected name for a reality show about swingers
+The worst thing to bring to a romantic dinner
+A terrible name for a tattoo you got in Vegas
+What your ex's mom still tells people about you
+A rejected name for a dating app for introverts who never leave the house
+What the DJ played right after your breakup
+A rejected name for a honeymoon in a haunted house
+A terrible name for a dating app for people who ghost everyone
+The worst thing to say to your partner's parents after dessert
 `;
 
 const unhinged = `
@@ -204,6 +357,65 @@ What you'd do with a 10-minute head start from the cops
 The worst thing to hear from the next bathroom stall
 A safe word that would ruin the mood
 The worst possible thing to sext
+A tourist attraction in Hell
+Something you can only do in a Walmart if no one's looking
+Something you probably shouldn't bring on a trip to the Sahara desert
+Something you shouldn't wear to a job interview
+Something you'd be surprised to see a donkey do
+What is a sexy vampire's biggest turnoff?
+Ok, so you trapped a fart in a jar. Now what?
+The worst response to "send nudes"
+One thing that is a heck of a lot harder to do if you have diarrhea
+A gentler way to say "low sperm count"
+Something that would definitely NOT taste better pickled
+Besides cockroaches, the one thing that will survive the apocalypse
+Three words you don't want to hear someone use to describe your genitals
+The worst thing to find in a gas station bathroom
+A terrible name for a funeral home that also does birthday parties
+What the clown in the sewer actually wants
+A rejected name for a human centipede reboot
+The worst thing to say at a child's birthday party while holding a knife
+A terrible slogan for a morgue
+What your therapist writes down after you leave, probably
+A terrible name for a children's hospital for dolls
+What the voices in the walls are saying tonight
+A rejected flavor of baby food for adults
+The worst thing to yell at a funeral while wearing a clown suit
+A terrible name for a summer camp for cannibals
+What the mannequin in the attic saw last night
+A rejected name for a church for people who worship parking tickets
+A terrible excuse for having a body in your trunk
+What the doll in the horror movie whispers at 3 a.m.
+A rejected name for a support group for people who talk to pigeons
+The worst thing to do at a wedding while the bride is walking down the aisle
+A terrible name for a daycare run by clowns
+What your shadow does when you're asleep
+A rejected name for a reality show about a family of feral raccoons
+The worst thing to say to a cop while holding a severed head
+A terrible slogan for a taxidermy shop
+What the ghost in your basement wants for Christmas
+A rejected name for a dating app for ghosts who died horribly
+A terrible name for a children's book about tax evasion
+What the ventriloquist dummy does when no one's looking
+A rejected flavor of communion wafer
+The worst thing to scream in a library at midnight
+A terrible name for a nursing home for retired assassins
+What your dentist finds in your mouth that you can't explain
+A rejected name for a cult that meets at a Chuck E. Cheese
+The worst thing to put in a wedding cake
+A terrible excuse for digging a hole at 2 a.m.
+What the scarecrow is really guarding
+A rejected name for a spa that only does exorcisms
+The worst thing to hear from your Uber driver at 3 a.m.
+A terrible name for a children's toy that whispers your name
+What the clown car is full of, actually
+A rejected name for a support group for arsonists
+A terrible slogan for a divorce lawyer who moonlights as a clown
+What the man in the van is selling
+A rejected name for a church of the flying spaghetti monster's dark cousin
+The worst thing to do during a job interview at a morgue
+A terrible name for a summer camp where the counselors never came back
+What your Roomba found under the couch
 `;
 
 const toList = (b) => b.split('\n').map((s) => s.trim()).filter(Boolean);
