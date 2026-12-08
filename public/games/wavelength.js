@@ -231,7 +231,8 @@
         if (me.canReroll) body += '<p class="center wl-reroll"><button class="link-btn wl-link" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
       } else if (v.phase === 'guess') {
         body += clueBox(v) + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
-          '<div class="wl-wait">Everyone is guessing<i class="wl-dots"></i> <b>' + locked(v) + '/' + v.guessers.length + '</b></div>';
+          '<div class="wl-wait">Everyone is guessing<i class="wl-dots"></i> <b>' + locked(v) + '/' + v.guessers.length + '</b></div>' +
+          (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Reveal now ›</button>' : '');
       } else {
         body += '<div class="wl-pcard"><div class="big">+' + (v.psychicPts || 0) + ' for you</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
           dialBox({ target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
@@ -239,7 +240,8 @@
       }
     } else if (v.phase === 'clue') {
       body += '<div class="wl-pcard">' + PG.avatar(v.psychic) + '<div class="big">' + pname(v) + ' is the psychic</div><p>Wait for the clue, then turn the dial.</p></div>' +
-        (remote ? dialBox({ id: 'ph', shutter: 'closed', needle: 50 }) : '') + spec(v);
+        (remote ? dialBox({ id: 'ph', shutter: 'closed', needle: 50 }) : '') + spec(v) +
+        (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Clue given ›</button>' : '');
     } else if (v.phase === 'guess') {
       const has = me.guess !== null && me.guess !== undefined;
       if (has) lastPick = { turn: v.turn, value: me.guess }; // "Change my guess" starts from where you were
@@ -249,13 +251,14 @@
           ? '<div class="wl-locked">Locked in ✓</div><button class="btn btn-ghost btn-block" data-act="unlock">Change my guess</button>'
           : '<div class="wl-hint">Drag the needle to where you think the target is.</div><div data-form><input type="range" min="0" max="100" value="' + val + '" id="wl-range" data-keep class="wl-range" aria-label="Your guess"><input type="hidden" name="value" id="wl-val" value="' + val + '">' +
             '<button class="btn btn-primary btn-big btn-block" data-act="guess">LOCK IN</button></div>') +
-        (remote && api.isHost ? '<p class="center"><button class="link-btn wl-link" data-act="next">Reveal now</button></p>' : '');
+        (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Reveal now ›</button>' : '');
     } else if (v.phase === 'reveal') {
       const mine = (v.guesses || []).find((g) => api.me && g.id === api.me.id);
       const off = mine ? Math.abs(mine.value - v.target) : null;
       body += '<div class="wl-pcard"><div class="big">' + (mine ? (mine.pts === 4 ? '🎯 Bullseye! +4' : mine.pts ? '+' + mine.pts + ' points!' : 'Missed it') : 'Round over') + '</div><p>' +
         (mine ? 'You were ' + off + ' off' : 'You did not guess this time') + '</p></div>' +
-        dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && mine ? mine.value : null }, remote ? v.guesses : null, { pts: true }) + spec(v);
+        dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && mine ? mine.value : null }, remote ? v.guesses : null, { pts: true }) + spec(v) +
+        (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn ›</button>' : '');
     }
     api.render(el, '<div class="wl-ph">' + body + '</div>');
     // keep the needle and hidden value in step with a slider that survived a re-render

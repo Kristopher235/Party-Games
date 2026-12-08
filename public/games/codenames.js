@@ -90,6 +90,7 @@
     return '<span class="cn-pips">' + PG.plural(v.guessesLeft, 'guess', 'guesses') + ' left</span>';
   }
   function timer(v) { return v.timerEnds ? '<span class="cn-timer" data-ends="' + v.timerEnds + '"></span>' : ''; }
+  function logLine(v) { const l = v.log && v.log.length ? v.log[v.log.length - 1] : ''; return l ? '<div class="cn-logline">' + esc(l) + '</div>' : ''; }
   function spyName(v, team) { const s = v.roster[team].find((p) => p.role === 'spymaster'); return s ? s.name : 'Spymaster'; }
   function clueLen(w) { return w.length > 13 ? ' xlong' : w.length > 9 ? ' long' : ''; }
   function clueLabel(h) { return h.word ? esc(h.word) : '<i class="cn-spoke">🗣️ Said out loud</i>'; }
@@ -175,7 +176,7 @@
     if (v.phase === 'teams') { api.render(el, tvTeams(v)); return; }
     const flip = newlyRevealed(v, api.prev);
     api.render(el, '<div class="cn-tv turn-' + v.turn + ' phase-' + v.phase + '">' + tvSide(v, 'red') +
-      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + '</main>' + tvSide(v, 'blue') +
+      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + logLine(v) + '</main>' + tvSide(v, 'blue') +
       overlay(v) + '</div>');
   }
 
@@ -267,6 +268,7 @@
       body += phoneBanner(v);
     }
     body += board(v, { flip, tap, mark: v.me ? v.me.mark : null });
+    body += logLine(v);
     if (v.phase !== 'over' && !clueing) body += whatNow(v);
     body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
     if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';

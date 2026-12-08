@@ -117,7 +117,7 @@ function invariants(g, label) {
     const h = v.me.hand;
     check(label + ': hand never negative ' + p.name, RES.every((r) => h[r] >= 0), JSON.stringify(h));
     check(label + ': hand count matches public count ' + p.name, RES.reduce((a, r) => a + h[r], 0) === p.cards);
-    check(label + ': own VP includes hidden cards ' + p.name, v.me.vp === p.vp + v.me.vpCards);
+    check(label + ': own VP is public VP, hidden cards shown separately ' + p.name, v.me.vp === p.vp && v.me.vp + v.me.vpHidden === p.vp + v.me.vpCards);
     RES.forEach((r) => { totals[r] += h[r]; });
     handsSeen++;
   });
@@ -368,7 +368,7 @@ async function rulesChecks() {
   // VP card stays hidden
   await g.act(cur, '__test', { op: 'dev', card: 'vp' });
   const pub = g.tv.view.players.find((p) => p.id === cur.you.id);
-  check(label + ': VP card adds to own score only', cur.view.me.vp === pub.vp + cur.view.me.vpCards && cur.view.me.vpCards >= 1);
+  check(label + ': VP card adds to own score only', cur.view.me.vp === pub.vp && cur.view.me.vpHidden === cur.view.me.vpCards && cur.view.me.vpCards >= 1);
   // a player leaves: pieces stay, game goes on with 2
   const leaver = g.ps.find((p) => p !== cur);
   const piecesBefore = g.tv.view.buildings.length;

@@ -12,9 +12,9 @@ const meta = {
   color: '#2ec4b6',
   howTo: [
     'Each round one player is the psychic and sees a hidden target on a spectrum.',
-    'The psychic says a clue out loud (or types it) that sits at that spot. "Cold to Hot": coffee = pretty hot.',
-    'Everyone else turns the dial on their phone and locks in a guess.',
-    'Closer is more points. The psychic scores when the room reads their mind.'
+    'The psychic gives a clue that sits at that spot. No numbers, and no words from the card.',
+    'Everyone else turns the dial and locks in. Within 3 of the target is 4 points, within 9 is 3, within 15 is 2.',
+    'The psychic scores the room average, so give a clue everyone can read.'
   ]
 };
 

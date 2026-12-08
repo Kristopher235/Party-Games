@@ -394,7 +394,7 @@
     const list = all.map((s) => {
       const ok = ids.includes(s.id);
       let why = '';
-      if (!ok) why = !s.alive ? (s.left ? 'Left' : 'Executed') : s.president ? v.theme.president : s.termLimited ? 'Term limited' : s.investigated ? 'Already checked' : '';
+      if (!ok) why = !s.alive ? (s.left ? 'Left' : 'Executed') : s.president ? v.theme.president : s.termLimited ? 'Term limited' : 'Already checked';
       return '<button class="sd-pp' + (sel === s.id ? ' on' : '') + '"' + (ok ? ' data-sd-pick="' + s.id + '" data-sd-label="' + esc(label(s.name)) + '"' : ' disabled') + '>' +
         PG.avatar(s) + '<span class="sd-pp-name">' + esc(s.name) + '</span>' + (why ? '<small>' + esc(why) + '</small>' : '') + '</button>';
     }).join('');

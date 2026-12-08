@@ -59,8 +59,8 @@
 .qp-lcard .qp-text { font-size: calc(var(--u) * 2); }
 .qp-lcard .num { position: absolute; top: calc(var(--u) * -1); left: calc(var(--u) * -1); width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); border-radius: 50%; background: var(--sun); color: var(--qp-ink); display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * 1.6); }
 .qp-crown { font-size: calc(var(--u) * 7); animation: qpPop .6s both; }
-.qp-skip { position: absolute !important; right: calc(var(--u) * 1.4); bottom: calc(var(--u) * 1.4); opacity: .5; }
-.qp-skip:hover { opacity: 1; }
+.qp-skip { position: absolute !important; right: calc(var(--u) * 1.4); bottom: calc(var(--u) * 1.4); background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.6); }
+.qp-skip:hover { background: rgba(0,0,0,.8); }
 @keyframes qpPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes qpIn { from { transform: translateY(30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 

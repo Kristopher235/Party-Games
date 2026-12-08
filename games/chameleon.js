@@ -12,10 +12,10 @@ const meta = {
   max: 10,
   color: '#22b573',
   howTo: [
-    'Everyone sees the topic card with 16 words.',
-    'Your phone shows the secret word. The Chameleon only sees the topic.',
-    'Take turns giving one clue. Not too obvious, not too vague.',
-    'Vote for the Chameleon. If caught, they get one guess at the word.'
+    'Everyone sees the topic card with 16 words. Your phone shows the secret word, plus a coordinate like B3: the column and row of that word on the card.',
+    'The Chameleon only sees the topic, not the word.',
+    'Take turns giving one-word clues. Not too obvious, not too vague.',
+    'Vote for the Chameleon. Escapes: 2 points for the Chameleon. Caught and they miss the word: 1 point each for everyone else. Caught but they guess it: 1 point for the Chameleon.'
   ]
 };
 
@@ -159,6 +159,14 @@ function voters(state) { return state.participants; }
 function tally(state, ctx) {
   const counts = {};
   Object.values(state.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+  // Nobody voted at all: no accusation, the Chameleon slips away.
+  if (!Object.keys(state.votes).length) {
+    state.tally = { counts, votes: {}, top: [] };
+    state.phase = 'accuse';
+    state.accused = null;
+    setPhaseTimer(state, ctx, 5, (st, c) => finishRound(st, c, 'tie'));
+    return;
+  }
   const max = Math.max(...Object.values(counts));
   const top = Object.keys(counts).filter((k) => counts[k] === max);
   state.tally = { counts, votes: Object.assign({}, state.votes), top };
@@ -250,7 +258,10 @@ const actions = {
       if (pid && !state.clues[pid]) state.clues[pid] = { text: '', spoken: room, skipped: !room };
       nextClue(state, ctx);
     } else if (state.phase === 'discuss') startVote(state, ctx);
-    else if (state.phase === 'vote' && Object.keys(state.votes).length > 0) tally(state, ctx);
+    // Vote can be counted with zero votes in: nobody accused, the Chameleon slips away.
+    else if (state.phase === 'vote') tally(state, ctx);
+    // The Chameleon is stalling on their guess: caught, and they failed to guess the word.
+    else if (state.phase === 'guess') finishRound(state, ctx, 'failed');
   },
   vote(state, actor, { target }, ctx) {
     if (state.phase !== 'vote' || !voters(state).includes(actor.id)) return;

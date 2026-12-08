@@ -33,8 +33,8 @@
         <button id="mode-phones">📱 Phones only</button>
       </div>
       <p id="mode-note" class="mode-note"></p>
-      <div class="hub-look"><span>Home page</span><div class="seg seg-sm" id="hub-style"><button data-hubstyle="party">Party</button><button data-hubstyle="clean">Clean</button><button data-hubstyle="night">Game night</button></div></div>
-      <div class="hub-look"><span>New rooms</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="themed">Themed</button><button data-hubskin="clean">Clean</button><button data-hubskin="party">Party</button></div></div>
+      <div class="hub-look"><span>This page</span><div class="seg seg-sm" id="hub-style"><button data-hubstyle="party">Party</button><button data-hubstyle="clean">Clean</button><button data-hubstyle="night">Game night</button></div></div>
+      <div class="hub-look"><span>Inside games</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="themed">Themed</button><button data-hubskin="clean">Clean</button><button data-hubskin="party">Party</button></div></div>
       <div id="hub-name-wrap" class="hub-name hidden">
         <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
         <div id="hub-look" class="look-picker"></div>
@@ -44,7 +44,7 @@
     <div id="hub-tiles" class="tiles"></div>
     <div class="hub-foot">
       <a class="btn btn-ghost" href="/join">Joining a game? Enter a code</a>
-      <a class="link-btn" href="/test.html">🧪 Test mode: try any game solo with bots</a>
+      <a id="hub-test-link" class="link-btn hidden" href="/test.html">🧪 Test mode: try any game solo with bots</a>
     </div>
   </div>
 </section>
@@ -63,6 +63,7 @@
       <div id="join-look" class="look-picker"></div>
       <button id="btn-join" class="btn btn-primary btn-big btn-block">PLAY</button>
       <p id="join-error" class="error"></p>
+      <p id="join-warn" class="error hidden"></p>
       <p class="center"><a class="link-btn" href="/">Start a new game instead</a></p>
     </div>
   </div>
@@ -134,6 +135,7 @@
 <div id="sheet-root"></div>
 <div id="toast-root" class="toast-root"></div>
 <div id="offline" class="disconnected-bar hidden">Reconnecting...</div>
+<div id="tv-gone" class="disconnected-bar hidden">📺 TV disconnected — the game is still going. Re-open the TV to see the shared screen.</div>
 <button id="sound-btn" class="sound-btn hidden" title="Sound on/off">🔊</button>
 <a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
 

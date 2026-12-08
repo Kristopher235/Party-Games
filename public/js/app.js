@@ -9,7 +9,7 @@
   const S = {
     games: [], byId: {}, comingSoon: [],
     role: null, code: null, you: null, mode: null,
-    room: null, view: null, prevView: null, viewGame: null,
+    room: null, view: null, prevView: null, viewGame: null, screens: null,
     tvMode: true, joinHost: location.host,
     lastEvent: Date.now(), clockOffset: 0, wasInRoom: false
   };
@@ -78,7 +78,7 @@
       ? 'This screen is the TV. Cast or plug it into a big screen. Everyone plays on their phone.'
       : 'No TV needed. Everyone plays on their own phone. You are the host.';
   }
-  // Home page style (Party by default). Separate from the look new rooms start with (Themed by default).
+  // This page's style (Party by default). Separate from the look inside games start with (Themed by default).
   const HUB_STYLES = ['party', 'clean', 'night'];
   const hubStyle = () => { const h = store.get('pg:hub'); return HUB_STYLES.includes(h) ? h : 'party'; };
   function syncHubSkin() {
@@ -241,6 +241,21 @@
     socket.emit('room:join', { code, name, look: S.look, token: saved && saved.code === code ? saved.token : undefined });
   }
 
+  // Join screen: warn when the room is already playing, before they commit to joining.
+  let joinCheckTimer = null;
+  function checkJoinRoom() {
+    const code = $('join-code').value.trim().toUpperCase();
+    const warn = $('join-warn');
+    if (code.length !== 4) { warn.classList.add('hidden'); return; }
+    fetch('/api/room/' + code).then((r) => r.json()).then((d) => {
+      if ($('join-code').value.trim().toUpperCase() !== code) return; // they typed something else meanwhile
+      if (!d.found || d.phase !== 'playing') { warn.classList.add('hidden'); return; }
+      warn.textContent = '⚠️ ' + (d.game || 'A game') + ' is already in progress' + (d.players ? ' (' + d.players + ' playing)' : '') + ' — you\'ll join now and play from the next round.';
+      warn.classList.remove('hidden');
+    }).catch(() => {});
+  }
+  $('join-code').addEventListener('input', () => { clearTimeout(joinCheckTimer); joinCheckTimer = setTimeout(checkJoinRoom, 300); });
+
   // ---------------------------------------------------------------- socket: room
   socket.on('connect', () => {
     $('offline').classList.add('hidden');
@@ -275,6 +290,8 @@
       if (r.phase === 'lobby') SFX.mood('lobby');
     }
     S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
+    // TV gone: in a TV-mode room, phones get a banner while no screen is connected mid-game.
+    $('tv-gone').classList.toggle('hidden', !(S.role === 'player' && r.mode === 'tv' && r.phase === 'playing' && r.screens === 0));
     PG.setLooks(r.players);
     applySkin();
     if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
@@ -339,7 +356,7 @@
     $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
     $('snd-sfx').onchange = () => SFX.play('ding');
   };
-  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
+  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', playful: 'Just One', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
   function renderNowPlaying() {
     const el = $('snd-now');
     if (!el) return;
@@ -364,6 +381,7 @@
     SFX.mood(null);
     syncSoundBtn();
     closeSheet();
+    $('tv-gone').classList.add('hidden');
     if (wasScreen) { renderHub(); show('view-hub'); }
     else { $('join-code').value = ''; show('view-join'); }
   }
@@ -414,7 +432,7 @@
     const g = meta();
     PG.render($('tvl-game'), g
       ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>'
-      : '<div><h1>Pick a game</h1><p>Click Change game.</p></div>');
+      : '<div><h1>Pick a game</h1><p>Click Pick a game.</p></div>');
     $('tvl-how').classList.toggle('many', !!(g && g.howTo && g.howTo.length > 4));
     const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[1]).name;
     PG.render($('tvl-how'), g
@@ -437,6 +455,7 @@
     }
     const st = lobbyStatus();
     $('tvl-status').textContent = st.text;
+    $('tvl-change').textContent = g ? 'Change game' : 'Pick a game';
     $('tvl-start').disabled = !st.ok;
     $('tvl-start').textContent = 'START';
   }
@@ -465,7 +484,7 @@
     PG.render($('pl-host'), isHost()
       ? '<button class="btn btn-primary btn-big btn-block" id="pl-start"' + (st.ok ? '' : ' disabled') + '>' + (g ? 'START ' + esc(g.name.toUpperCase()) : 'PICK A GAME') + '</button>' +
         '<p class="center muted" style="margin:10px 0 4px;font-weight:700">' + esc(st.text) + '</p>' +
-        '<div class="row" style="margin-top:10px"><button class="btn btn-ghost grow" id="pl-settings">Settings</button><button class="btn btn-ghost grow" id="pl-change">Change game</button></div>'
+        '<div class="row" style="margin-top:10px"><button class="btn btn-ghost grow" id="pl-settings">Settings</button><button class="btn btn-ghost grow" id="pl-change">' + (g ? 'Change game' : 'Pick a game') + '</button></div>'
       : '');
     PG.render($('pl-qr'), S.room.mode === 'phones'
       ? '<div class="section-title"><span>Invite</span></div><div class="panel qr-panel"><div class="qr-box" style="width:190px;height:190px"><img src="/qr/' + S.room.code + '.svg" alt="QR code"></div><p class="muted" style="margin-top:10px;font-weight:600">Friends scan this, or go to <b>' + esc(S.joinHost) + '/join</b> and enter <b style="color:var(--sun);letter-spacing:.2em">' + S.room.code + '</b></p></div>'
@@ -526,12 +545,96 @@
     if (s.type === 'number') return '<label class="field"><span>' + esc(s.label) + '</span><input class="input" type="number" id="' + id + '" data-set="' + s.key + '" min="' + s.min + '" max="' + s.max + '" value="' + esc(v) + '"></label>';
     return '<label class="field"><span>' + esc(s.label) + '</span><textarea class="input" id="' + id + '" data-set="' + s.key + '" placeholder="' + esc(s.placeholder || 'One per line, or separated by commas') + '">' + esc(v || '') + '</textarea>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
   }
+  // Settings the host sees first; everything else hides under Advanced. Keyed by game id +
+  // setting key, so games/*.js stay untouched.
+  const PRIMARY_SETTINGS = {
+    quiplash: ['pack', 'rounds'],
+    codenames: ['pack', 'size'],
+    chameleon: ['pack', 'target'],
+    wavelength: ['pack', 'turns'],
+    secret: ['theme'],
+    colonists: ['vp', 'map'],
+    justone: ['mode', 'difficulty']
+  };
+  // The "Your ..." textarea for a game's "Only my ..." pack. It sits with its pack select: in the
+  // primary section while that pack is picked, under Advanced otherwise.
+  const CUSTOM_FIELD = { quiplash: 'customPrompts', codenames: 'customWords', chameleon: 'customTopics', wavelength: 'customSpectrums' };
+  // How many valid custom entries each game's "Only my ..." option needs before it stops mixing
+  // built-in content back in (mirrors the server-side parsing in games/*.js).
+  const CUSTOM_NEED = {
+    quiplash: { need: 12, unit: 'prompts', fill: 'Classic prompts' },
+    codenames: { need: null, unit: 'words', fill: 'Classic words' }, // need = board size (16 or 25)
+    chameleon: { need: 1, unit: 'topics', fill: 'all built-in topics' },
+    wavelength: { need: 2, unit: 'spectrums', fill: 'Classic spectrums' }
+  };
+  function countCustom(gid, text) {
+    const t = String(text || '');
+    if (gid === 'quiplash') return t.split('\n').map((x) => x.trim()).filter((x) => x && x.length <= 140).length;
+    if (gid === 'codenames') {
+      const seen = new Set();
+      let n = 0;
+      t.split(/[\n,;]+/).forEach((raw) => {
+        let w = raw.trim().replace(/\s+/g, ' ');
+        if (!w || w.length > 18) return;
+        w = w.toUpperCase();
+        if (seen.has(w)) return;
+        seen.add(w); n++;
+      });
+      return n;
+    }
+    if (gid === 'chameleon') {
+      let n = 0;
+      t.split('\n').forEach((line) => {
+        const m = line.match(/^\s*([^:]{1,30}):(.+)$/);
+        if (!m) return;
+        const words = [...new Set(m[2].split(',').map((w) => w.trim().replace(/\s+/g, ' ')).filter((w) => w && w.length <= 24))].slice(0, 16);
+        if (words.length >= 8) n++;
+      });
+      return n;
+    }
+    if (gid === 'wavelength') return t.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1] && p[0].length <= 30 && p[1].length <= 30).length;
+    return 0;
+  }
+  // Warn under the custom textarea when "Only my ..." is picked but the custom content is too
+  // short, so the game will silently mix built-in content back in.
+  function refreshCustomWarnings() {
+    const g = meta();
+    if (!g) return;
+    const customKey = CUSTOM_FIELD[g.id];
+    if (!customKey) return;
+    const form = $('settings-form');
+    if (!form) return;
+    const packEl = form.querySelector('[data-set="pack"]');
+    const txtEl = form.querySelector('[data-set="' + customKey + '"]');
+    const warnEl = $('warn-' + customKey);
+    if (!packEl || !txtEl || !warnEl) return;
+    if (packEl.value !== 'custom') { warnEl.classList.add('hidden'); return; }
+    const n = countCustom(g.id, txtEl.value);
+    const need = g.id === 'codenames'
+      ? (Number((form.querySelector('[data-set="size"]') || {}).value || S.room.settings.size || 25) === 16 ? 16 : 25)
+      : CUSTOM_NEED[g.id].need;
+    if (n >= need) { warnEl.classList.add('hidden'); return; }
+    const cfg = CUSTOM_NEED[g.id];
+    warnEl.textContent = n === 0
+      ? 'No ' + cfg.unit + ' yet — ' + cfg.fill + ' will be used instead.'
+      : 'Only ' + n + ' of ' + need + ' ' + cfg.unit + ' — ' + cfg.fill + ' will be mixed in.';
+    warnEl.classList.remove('hidden');
+  }
   function openSettings() {
     const g = meta();
     if (!g || !isController()) return;
+    const customKey = CUSTOM_FIELD[g.id];
+    const fieldHtml = (s) => settingField(s, S.room.settings[s.key]) +
+      (s.key === customKey ? '<div class="custom-warn hidden" id="warn-' + s.key + '" style="color:#ff8090;font-weight:700;font-size:14px;line-height:1.4;margin-top:6px"></div>' : '');
+    const packIsCustom = customKey && S.room.settings.pack === 'custom';
+    const primaryKeys = PRIMARY_SETTINGS[g.id] || [];
+    const isPrimary = (s) => primaryKeys.includes(s.key) || (s.key === customKey && packIsCustom);
+    const prim = g.settings.filter(isPrimary);
+    const adv = g.settings.filter((s) => !isPrimary(s));
     openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="field"><span>Look</span></div>' + lookPickerHtml() +
       '<div class="settings-form" id="settings-form" style="margin-top:18px">' +
-      g.settings.map((s) => settingField(s, S.room.settings[s.key])).join('') +
+      prim.map(fieldHtml).join('') +
+      (adv.length ? '<button type="button" class="btn btn-ghost btn-block" id="set-adv-btn" style="margin-top:14px">Advanced \u25b8</button><div id="settings-advanced" class="hidden">' + adv.map(fieldHtml).join('') + '</div>' : '') +
       '</div><div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
     const form = $('settings-form');
     let typing = null;
@@ -540,12 +643,42 @@
       const val = el.type === 'checkbox' ? el.checked : el.value;
       socket.emit('room:settings', { values: { [key]: val } });
     };
-    form.addEventListener('change', (e) => { if (e.target.dataset.set) send(e.target); });
+    // The custom textarea follows its pack select between the primary section and Advanced.
+    const moveCustom = () => {
+      if (!customKey) return;
+      const input = form.querySelector('[data-set="' + customKey + '"]');
+      const packEl = form.querySelector('[data-set="pack"]');
+      const advBox = $('settings-advanced');
+      if (!input || !packEl || !advBox) return;
+      const label = input.closest('label');
+      const warn = $('warn-' + customKey);
+      if (!label) return;
+      if (packEl.value === 'custom') {
+        const packLabel = packEl.closest('label');
+        if (packLabel && label.parentElement !== form) { packLabel.after(label); if (warn) label.after(warn); }
+      } else if (label.parentElement !== advBox) {
+        advBox.appendChild(label);
+        if (warn) advBox.appendChild(warn);
+      }
+    };
+    form.addEventListener('change', (e) => {
+      if (!e.target.dataset.set) return;
+      send(e.target);
+      if (e.target.dataset.set === 'pack') moveCustom();
+      refreshCustomWarnings();
+    });
     form.addEventListener('input', (e) => {
       if (e.target.tagName !== 'TEXTAREA') return;
       clearTimeout(typing);
       typing = setTimeout(() => send(e.target), 500);
+      refreshCustomWarnings();
     });
+    const advBtn = $('set-adv-btn');
+    if (advBtn) advBtn.onclick = () => {
+      const collapsed = $('settings-advanced').classList.toggle('hidden');
+      advBtn.textContent = collapsed ? 'Advanced \u25b8' : 'Advanced \u25be';
+    };
+    refreshCustomWarnings();
   }
 
   // ---------------------------------------------------------------- menus (⋯)
@@ -729,6 +862,7 @@
       return;
     }
     show(onJoin ? 'view-join' : 'view-hub');
+    if (onJoin && $('join-code').value.trim().length === 4) checkJoinRoom();
     if (onJoin && !$('join-code').value) $('join-code').focus();
     else if (onJoin) $('join-name').focus();
   }
@@ -738,7 +872,7 @@
   if (params.get('test') === '0') localStorage.removeItem('pgTest');
   const h = location.hostname;
   const local = h === 'localhost' || h === '127.0.0.1' || /^(192\.168|10\.|172\.)/.test(h);
-  if (!IN_FRAME && (local || localStorage.getItem('pgTest') === '1')) $('test-fab').classList.remove('hidden');
+  if (!IN_FRAME && (local || localStorage.getItem('pgTest') === '1')) { $('test-fab').classList.remove('hidden'); $('hub-test-link').classList.remove('hidden'); }
 
   window.__pg = S; // handy for debugging in the console
   window.__pgSocket = socket; // used by the Test page

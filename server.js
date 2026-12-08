@@ -38,7 +38,7 @@ fs.readdirSync(path.join(__dirname, 'games'))
       console.error('Game failed to load:', f, e.message);
     }
   });
-const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists'];
+const GAME_ORDER = ['quiplash', 'codenames', 'justone', 'chameleon', 'wavelength', 'secret', 'colonists'];
 const COMING_SOON = [];
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {
@@ -121,6 +121,13 @@ function listAudio() {
 app.get('/api/audio', (req, res) => res.json(listAudio()));
 app.get('/api/music', (req, res) => res.json({ tracks: listAudio().moods.lobby || [] }));
 app.get('/api/join-info', (req, res) => res.json({ host: joinBase(req).host }));
+// What a join screen needs before joining: is a game already in progress?
+app.get('/api/room/:code', (req, res) => {
+  const room = rooms.get(String(req.params.code || '').trim().toUpperCase());
+  if (!room) return res.json({ found: false });
+  const g = room.gameId && GAMES[room.gameId] ? GAMES[room.gameId].meta : null;
+  res.json({ found: true, phase: room.phase, game: g ? g.name : null, players: room.players.length });
+});
 
 // ---------------------------------------------------------------- rooms
 const rooms = new Map();

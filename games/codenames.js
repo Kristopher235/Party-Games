@@ -13,8 +13,8 @@ const meta = {
   color: '#e8443a',
   howTo: [
     'Split into Red and Blue. Each team has one Spymaster.',
-    'Spymasters see which words belong to which team.',
-    'Say or type a one-word clue, then tap a number. Your team taps the words.',
+    'The Spymaster gives a one-word clue plus a number: how many of your words it points to. You get that many guesses, plus one.',
+    'Guess a wrong word or a bystander and your turn ends. The team that goes first has 9 words to find, the other has 8.',
     'Find all your agents first. Hit the assassin and you lose.'
   ]
 };
@@ -31,7 +31,7 @@ const settings = [
     { value: 25, label: '5 x 5 (standard)' }, { value: 16, label: '4 x 4 (quick)' }
   ] },
   { key: 'assassins', label: 'Assassins', type: 'select', default: 1, options: [
-    { value: 0, label: 'None' }, { value: 1, label: '1 (standard)' }, { value: 2, label: '2' }, { value: 3, label: '3' }
+    { value: 1, label: '1 (standard)' }, { value: 2, label: '2' }, { value: 3, label: '3' }
   ] },
   { key: 'guessLimit', label: 'Guesses per clue', short: 'Guesses', type: 'select', default: 'plus1', options: [
     { value: 'plus1', label: 'Number + 1 (standard)' }, { value: 'exact', label: 'Exactly the number' }, { value: 'unlimited', label: 'Unlimited' }

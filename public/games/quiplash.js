@@ -46,7 +46,8 @@
     return '<div class="qp-center' + (extra || '') + '"><div class="qp-kicker">' + title + '</div><div class="qp-board' + (n > 8 ? ' cols2' : n > 6 ? ' tight' : '') + '">' + v.scores.map((s, i) =>
       '<div class="qp-row" style="animation-delay:' + (i * 0.08) + 's">' + PG.avatar(s) + '<span class="n">' + esc(s.name) + '</span>' +
       '<div class="qp-sbar"><span style="width:' + Math.max(3, pct(s.score, max)) + '%;background:' + s.color + '"></span></div><b>' + s.score + '</b>' +
-      (s.gained ? '<em>+' + s.gained + '</em>' : '') + '</div>').join('') + '</div></div>';
+      (s.gained ? '<em>+' + s.gained + '</em>' : '') + '</div>').join('') + '</div>' +
+      (v.timerEnds ? '<div class="qp-foot">Continuing in ' + timer(v) + '</div>' : '') + '</div>';
   }
   function tvLast(v) {
     const L = v.last;
@@ -141,7 +142,7 @@
       body += remote ? (v.last.answers || []).map((a) => '<div class="player-row">' + (a.author ? PG.avatar(a.author) : '') + '<span class="name">' + esc(a.text) + '</span><span class="wins">+' + a.pts + '</span></div>').join('')
         : '<div class="qp-wait"><div class="e">🎤</div><b>Results on the TV</b></div>';
     }
-    if (api.isHost && v.phase !== 'over') body += '<p class="center"><button class="link-btn" data-act="next">Skip ahead</button></p>';
+    if (api.isHost && v.phase !== 'over') body += '<p class="center"><button class="btn btn-ghost btn-block" data-act="next">Skip ahead ›</button></p>';
     api.render(el, '<div class="qp-ph">' + body + '</div>');
   }
 

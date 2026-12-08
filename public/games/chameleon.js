@@ -174,6 +174,7 @@
     if (v.phase === 'clues') return '<button class="btn btn-ghost" data-act="advance">' + (api.mode === 'tv' ? 'Next player' : 'Skip this clue') + '</button>';
     if (v.phase === 'discuss') return '<button class="btn btn-primary" data-act="advance">Vote now</button>';
     if (v.phase === 'vote') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Count the votes now?">Count votes now</button>';
+    if (v.phase === 'guess') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Skip the guess? The Chameleon is caught either way.">Skip guess</button>';
     if (v.phase === 'result') return '<button class="btn btn-primary btn-big" data-act="nextRound">Next round</button>';
     if (v.phase === 'over') return '<button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button>';
     return '';
@@ -185,7 +186,8 @@
         : '<div class="k">IT\'S A TIE</div><div class="t">' + (v.revote ? 'Second vote!' : 'Nobody is out') + '</div>') + '</div></div>';
     }
     if (v.phase === 'over') {
-      return '<div class="ch-overlay"><div class="ch-drum"><div class="k">GAME OVER</div><div class="t">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><div class="ch-winner">win' + (v.winners.length > 1 ? '' : 's') + ' with ' + v.target + ' points</div></div></div>';
+      const winScore = v.winners.length ? ((v.scoreboard.find((s) => s.id === v.winners[0]) || {}).score || 0) : 0;
+      return '<div class="ch-overlay"><div class="ch-drum"><div class="k">GAME OVER</div><div class="t">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><div class="ch-winner">win' + (v.winners.length > 1 ? '' : 's') + ' with ' + winScore + ' points</div></div></div>';
     }
     return '';
   }
@@ -302,6 +304,7 @@
       case 'guess':
         if (me && me.canGuess) body += '<div class="ch-turn"><div class="t">You got caught!</div><p>Guess the secret word to escape.</p></div>' + grid(v, { cls: 'ph', tap: true });
         else body += '<div class="ch-turn big"><div class="k">' + esc(pname(v, v.chameleon)).toUpperCase() + ' WAS THE CHAMELEON</div><div class="t">Guessing the word...</div></div>' + (showGrid ? grid(v, { cls: 'ph' }) : '');
+        if (api.isHost) body += '<p class="center"><button class="btn btn-ghost" data-act="advance" data-confirm="Skip the guess? The Chameleon is caught either way.">Skip guess</button></p>';
         break;
       case 'result':
       case 'over': {
