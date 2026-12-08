@@ -1,0 +1,126 @@
+// Just One screens. TV = the shared board (never shows the secret word while
+// anyone is still guessing). Phone = clue-givers see the word, the guesser
+// sees only the surviving clues and guesses.
+(function () {
+  const esc = PG.esc;
+  const timer = (v) => (v.timerEnds ? '<span class="jo-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+  const doneCount = (v) => (v.givers || []).filter((g) => g.done).length;
+
+  function art() {
+    return '<div class="jo-art"><span>1</span></div>';
+  }
+
+  function scoreRows(v) {
+    return v.scores.map((s) => '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
+  }
+  function clueChips(list, cls) {
+    if (!list || !list.length) return '<p class="jo-none">No clues survived.</p>';
+    return '<div class="jo-chips">' + list.map((c) => '<span class="jo-chip ' + (cls || '') + '">' + esc(c.text) + '</span>').join('') + '</div>';
+  }
+  function cancelledList(v) {
+    if (!v.cancelled || !v.cancelled.length) return '';
+    return '<div class="jo-cancel"><div class="jo-k">Cancelled clues</div>' + v.cancelled.map((c) =>
+      '<div class="jo-cx"><span class="jo-cx-word">' + esc(c.text) + '</span><span class="jo-cx-who">' + esc(c.name) + '</span><span class="jo-cx-why">' +
+      (c.reason === 'word' ? 'it was the word!' : 'someone else wrote it too') + '</span></div>').join('') + '</div>';
+  }
+  function ratingLine(v) {
+    return '<div class="jo-rating">' + esc(v.rating || '') + '</div>';
+  }
+
+  // ---------------------------------------------------------------- TV
+  function overHtml(v, api) {
+    return '<div class="jo-tv over"><div class="jo-over">' +
+      '<div class="jo-k">Game over</div>' +
+      '<h1>' + v.score + ' / ' + v.rounds + '</h1>' +
+      ratingLine(v) +
+      '<div class="jo-board">' + v.scores.map((s, i) =>
+        '<div class="jo-row"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') + '</div>' +
+      '<div class="jo-over-sub">Team score · everyone guessed, everyone clued</div>' +
+      (api.isController ? '<div class="jo-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      '</div></div>';
+  }
+
+  function tv(el, v, api) {
+    if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
+    const g = v.guesser || {};
+    let head = '', main = '', ctl = '';
+    if (v.phase === 'clue') {
+      head = '<div class="jo-k">Round ' + v.round + ' of ' + v.rounds + '</div>' +
+        '<div class="jo-said">' + PG.avatar(g) + '<span><b>' + esc(g.name) + '</b> is guessing</span></div>';
+      main = '<div class="jo-wait">Everyone else is writing a one-word clue on their phone.<br>Same clue twice? Both clues vanish.</div>' +
+        '<div class="jo-prog"><b>' + doneCount(v) + '</b> of ' + v.givers.length + ' clues in</div>' + timer(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show clues ›</button>' : '';
+    } else if (v.phase === 'guess') {
+      head = '<div class="jo-k">' + esc(g.name) + ' is guessing</div><div class="jo-sub">One guess. The clues below are all that survived.</div>';
+      main = clueChips(v.shown, 'big');
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Guesser gave up ›</button>' : '';
+    } else if (v.phase === 'confirm') {
+      head = '<div class="jo-k">' + esc(g.name) + ' said it out loud</div><div class="jo-sub">Did they get it right?</div>';
+      main = clueChips(v.shown, 'big');
+      ctl = api.isController
+        ? '<div class="jo-confirm"><button class="btn btn-primary btn-big" data-act="confirm" data-correct="1">✓ Correct</button><button class="btn btn-ghost btn-big" data-act="confirm" data-correct="0">✗ Wrong</button></div>' : '';
+    } else if (v.phase === 'reveal') {
+      head = '<div class="jo-k">The word was</div><div class="jo-word">' + esc(v.revealWord || '') + '</div>';
+      main = '<div class="jo-verdict ' + (v.correct ? 'yes' : 'no') + '">' + (v.correct ? '✓ ' + esc(g.name) + ' got it! +1 for the team' : '✗ ' + esc(g.name) + ' guessed “' + esc(v.guess || '') + '”') + '</div>' +
+        clueChips(v.shown, '') + cancelledList(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next round ›</button>' : '';
+    }
+    api.render(el, '<div class="jo-tv"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
+      '<aside class="jo-side"><div class="jo-side-h"><span class="jo-k">Round ' + v.round + ' / ' + v.rounds + '</span><span class="jo-k sc">Team ' + v.score + '</span></div>' +
+      '<div class="jo-rows">' + scoreRows(v) + '</div><div class="jo-ctl">' + ctl + '</div></aside></div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  function phone(el, v, api) {
+    const me = v.me || {};
+    let body = '<div class="jo-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span><span>Team <b>' + v.score + '</b></span>' + timer(v) + '</div>';
+    if (v.phase === 'over') {
+      const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
+      body += '<div class="jo-pcard"><div class="big">' + v.score + ' / ' + v.rounds + '</div>' + ratingLine(v) + '<p>You finished #' + rank + '</p></div>' +
+        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span></div>').join('') +
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+    } else if (v.phase === 'clue') {
+      if (me.guesser) {
+        body += '<div class="jo-pcard">' + PG.avatar(v.guesser) + '<div class="big">You are guessing</div><p>Look away from the other phones. Your clues are coming.</p></div>' +
+          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>';
+      } else if (me.clue) {
+        body += '<div class="jo-pcard"><div class="big">Clue sent: “' + esc(me.clue) + '”</div><p>Waiting for the rest of the room.</p></div>' +
+          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>';
+      } else {
+        body += '<div class="jo-role"><span>✏️ Write a clue</span></div>' +
+          '<div class="jo-wordcard"><small>The secret word</small><b>' + esc(me.word || '???') + '</b></div>' +
+          '<form data-act="clue" class="jo-form"><input class="input" id="jo-clue" name="text" data-keep maxlength="24" placeholder="One word only" autocomplete="off" enterkeyhint="send">' +
+          '<button class="btn btn-primary" type="submit">Send</button></form>' +
+          '<p class="jo-hint">If someone else writes the same word, both clues vanish. And never write the secret word itself.</p>';
+      }
+    } else if (v.phase === 'guess') {
+      if (me.guesser) {
+        body += '<div class="jo-role"><span>🤔 Your guess</span></div>' + clueChips(v.shown, '') +
+          '<form data-act="guess" class="jo-form"><input class="input" id="jo-guess" name="text" data-keep maxlength="24" placeholder="Your one guess" autocomplete="off" enterkeyhint="send">' +
+          '<button class="btn btn-primary" type="submit">Guess</button></form>' +
+          '<div class="jo-or"><span>or</span></div>' +
+          '<button class="btn btn-ghost btn-block" data-act="guess" data-spoken="1">🗣 I said it out loud instead</button>';
+      } else {
+        body += '<div class="jo-pcard">' + PG.avatar(v.guesser) + '<div class="big">' + esc(v.guesser.name) + ' is guessing</div><p>These are the clues that survived.</p></div>' +
+          clueChips(v.shown, '');
+      }
+    } else if (v.phase === 'confirm') {
+      if (me.guesser) {
+        body += '<div class="jo-pcard"><div class="big">You said it out loud</div><p>The room is judging your guess…</p></div>';
+      } else if (api.isController) {
+        body += '<div class="jo-pcard"><div class="big">Did ' + esc(v.guesser.name) + ' get it right?</div><p>You are the host, you decide.</p></div>' +
+          '<div class="jo-confirm"><button class="btn btn-primary btn-big" data-act="confirm" data-correct="1">✓ Correct</button><button class="btn btn-ghost btn-big" data-act="confirm" data-correct="0">✗ Wrong</button></div>';
+      } else {
+        body += '<div class="jo-pcard"><div class="big">' + esc(v.guesser.name) + ' said it out loud</div><p>The host is judging the guess…</p></div>' + clueChips(v.shown, '');
+      }
+    } else if (v.phase === 'reveal') {
+      body += '<div class="jo-pcard"><div class="big">' + (v.correct ? '✓ Got it!' : '✗ Missed it') + '</div><p>The word was <b>' + esc(v.revealWord || '') + '</b> · ' +
+        esc(v.guesser.name) + ' guessed “' + esc(v.guess || '') + '”</p></div>' +
+        clueChips(v.shown, '') + cancelledList(v) +
+        (api.isController ? '<button class="btn btn-primary btn-big btn-block jo-next" data-act="next">Next round</button>' : '');
+    }
+    api.render(el, '<div class="jo-ph">' + body + '</div>');
+  }
+
+  PG.register('justone', { art, tv, phone, mood: 'quirky' });
+})();
