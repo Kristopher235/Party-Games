@@ -157,7 +157,92 @@ Best way to spend $100 | Worst way to spend $100
 Loves a good nap | Never naps
 Great at keeping plants alive | Plant killer
 Best thing about summer | Worst thing about summer
-Great at baking | Burns toast`;
+Bad neighbor | Great neighbor
+Overcooked | Undercooked
+Not enough salt | Too much salt
+Loves the cold | Hates the cold
+Best first impression | Worst first impression
+Great at texting | Terrible at texting
+Loves mornings | Hates mornings
+Best way to relax | Worst way to relax
+Great at remembering names | Forgets names instantly
+Best pocket find | Worst pocket find
+Loves the spotlight | Hates attention
+Best thing about adulthood | Worst thing about adulthood
+Great at making friends | Struggles to make friends
+Loves the ocean | Afraid of the ocean
+Great at saving money | Spends it all
+Loves to cook | Hates to cook
+Best way to spend a Sunday | Worst way to spend a Sunday
+Great at parallel parking | Can't parallel park
+Great at telling jokes | Kills every joke
+Best winter activity | Worst winter activity
+Great at small talk | Awkward at small talk
+Best thing to do on a plane | Worst thing to do on a plane
+Great at wrapping presents | Wraps like a toddler
+Loves a good debate | Avoids conflict
+Great at following a recipe | Improvises everything
+Loves to dance | Refuses to dance
+Great at keeping in touch | Never replies
+Loves a theme park | Hates theme parks
+Great at packing light | Overpacks everything
+Best gym exercise | Worst gym exercise
+Loves horror movies | Hates horror movies
+Best thing about hometown | Worst thing about hometown
+Great at solving puzzles | Gives up immediately
+Best thing about fall | Worst thing about fall
+Great at remembering birthdays | Forgets every birthday
+Great at baking | Burns toast
+Boring job | Dream job
+Best shower song | Worst shower song
+Best thing to eat at a fair | Worst thing to eat at a fair
+Best way to end a bad day | Worst way to end a bad day
+Best way to celebrate | Worst way to celebrate
+Great at giving gifts | Terrible at giving gifts
+Best way to spend a snow day | Worst way to spend a snow day
+Great at languages | Terrible at languages
+Best garage sale find | Worst garage sale find
+Great at giving advice | Terrible at giving advice
+Best thing about a snowstorm | Worst thing about a snowstorm
+Fun to travel with | Nightmare to travel with
+Great at remembering faces | Terrible at remembering faces
+Best beach activity | Worst beach activity
+Great at making decisions | Terrible at making decisions
+Best hot day food | Worst hot day food
+Great at handling stress | Falls apart under stress
+Best way to start a weekend | Worst way to start a weekend
+Great at doing dishes | Never does dishes
+Best thing about childhood | Worst thing about childhood
+Great at learning new things | Hates learning new things
+Best way to cheer someone up | Worst way to cheer someone up
+Great at handling criticism | Can't take criticism
+Best diner order | Worst diner order
+Great small town | Terrible small town
+Best friend activity | Worst friend activity
+Great at staying in shape | Never exercises
+Best way to fall asleep | Worst way to fall asleep
+Great at multitasking | Can't do two things at once
+Best thing about a big city | Worst thing about a big city
+Best potluck dish | Worst potluck dish
+Great at reading a room | Totally clueless
+Best part of getting older | Worst part of getting older
+Best long drive activity | Worst long drive activity
+Great at keeping a promise | Breaks every promise
+Great to say to a stranger | Terrible to say to a stranger
+Best long weekend plan | Worst long weekend plan
+Great at giving compliments | Never compliments anyone
+Best way to learn | Worst way to learn
+Great at staying awake | Falls asleep anywhere
+Best farmers market find | Worst farmers market find
+Great at handling a crowd | Hates crowds
+Best thing about a new job | Worst thing about a new job
+Best flight movie | Worst flight movie
+Great at keeping a routine | No routine at all
+Best thing about a holiday | Worst thing about a holiday
+Great at dealing with kids | Afraid of kids
+Best way to stay warm | Worst way to stay warm
+Best thing to do before bed | Worst thing to do before bed
+Great at finding a bargain | Terrible at finding a bargain`;
 
 const SPICY = `Mild crush | Full obsession
 Acceptable to do drunk | Never acceptable
@@ -217,6 +302,21 @@ Best thing to whisper | Worst thing to whisper
 Would join a fight club | Would call security
 Great at being haunted | Ghost's worst nightmare
 Would sell your soul | Would sell your socks
+Would confess everything | Would deny everything
+Best first-kiss spot | Worst first-kiss spot
+Texts back after a hookup | Ghosts immediately
+Best bad-date exit excuse | Worst bad-date exit excuse
+Tells best friend everything | Keeps it all secret
+Best post-breakup move | Worst post-breakup move
+Great at handling a breakup | Texts their ex at 2 a.m.
+Best first-date line | Worst first-date line
+Would marry best friend | Would never date best friend
+Great at flirting | Too scared to say hi
+Would go on a blind date | Would never go on a blind date
+Best speeding-ticket excuse | Worst speeding-ticket excuse
+Would date a celebrity | Would never date a celebrity
+Would tell the truth | Would lie to save a friend
+Best way to propose | Worst way to propose
 Would fake a laugh | Would fake an orgasm`;
 
 // The psychic can always type a clue OR tap "I said it out loud" (no clue setting).

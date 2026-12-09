@@ -184,7 +184,57 @@ A terrible new name to get from the Witness Protection Program
 The name of Snow White's millennial eighth dwarf
 What Cookie Monster snacks on when nobody's looking
 A better name for the TV show Friends
+The worst thing to find in your glove compartment
+A terrible name for a brand of bottled water
+What the moon would say if it could talk
+The worst thing to hear from your GPS
+A rejected name for a children's vitamin
+The worst thing to bring to a potluck
+A terrible slogan for a dentist's office
+What your microwave is plotting
+The worst thing to find at the bottom of a swimming pool
+A rejected name for a new planet
+A terrible thing to say to a mime
+What the office printer is thinking
+The worst thing to yell in a library
+A rejected name for a theme park ride
+The worst thing to find in a hotel minibar
+A terrible name for a self-driving car
+What your plants are saying about you behind your back
+The worst thing to put in a piñata
+A rejected name for a reality show about accountants
+The worst thing to say to your smart speaker
 A fun nickname for the worst kid on a sports team
+The worst thing to find in a library book
+A rejected name for a pro wrestling move
+What the moon landing really found up there
+A terrible slogan for a mattress store
+The worst thing to say at a job interview for a babysitter
+A rejected name for a water slide
+What your neighbor's dog is plotting
+The worst thing to bring to a wedding as a plus-one gift
+A bad name for a haunted house attraction
+The worst thing to hear from your Uber Eats driver
+A rejected flavor of potato chip
+What the world's oldest person does for fun
+A rejected title for a children's cookbook
+The worst thing to put on a birthday cake for your boss
+A bad slogan for an airline
+What your GPS thinks of your driving
+A rejected name for a new emoji
+The worst thing to find in a hotel room safe
+A terrible thing to say while proposing
+What squirrels would say if they ran a bank
+A rejected name for a brand of deodorant
+The worst thing to say at a baby's first birthday
+A bad name for a summer camp
+What your fridge is judging you for
+A terrible name for a karaoke bar
+The worst thing to hear from a fortune teller
+A rejected name for a fitness class
+What the last person on Earth would do all day
+A terrible name for a tax preparation company
+The worst thing to find in your sock drawer
 `;
 
 const spicy = `
@@ -287,12 +337,51 @@ A rejected name for a dating app for introverts who never leave the house
 What the DJ played right after your breakup
 A rejected name for a honeymoon in a haunted house
 A terrible name for a dating app for people who ghost everyone
+The worst thing to find in your hookup's bathroom
+A terrible name for a nudist resort
+The worst thing to say during a striptease
+A rejected flavor of body paint
+A terrible name for a sex swing
+The worst thing to hear from a one-night stand the morning after
+A rejected name for a divorce party
+The worst place to lose your underwear
+A terrible name for a couples' cruise
+A rejected name for a bar for recently divorced people
+The worst thing to text your ex while drunk at a wedding
+A terrible pickup line for a bartender
+What your dating profile says between the lines
+A rejected name for a kissing booth at a church fair
+A terrible name for a lingerie brand for grandmas
+The worst thing to overhear through a hotel wall
+A terrible name for a honeymoon suite at a truck stop
+The worst thing to yell during a quiet moment in a hot tub
+A terrible name for a sex education puppet show
+The worst thing to find in your partner's car after a girls' night out
 The worst thing to say to your partner's parents after dessert
+The worst thing to find in your date's medicine cabinet
+A terrible name for a strip club for accountants
+What your partner's ex still has of yours
+A rejected name for a wine bar for the recently divorced
+The worst thing to say during a wedding toast after too many drinks
+A terrible name for a dating app for people who hate dating
+What the security camera caught at the hotel pool
+A rejected name for a cocktail named after your ex
+The worst thing to hear from a stripper mid-dance
+A terrible name for a honeymoon on a budget
+What your parents think a body pillow is for
+A rejected name for a speed dating event at a church
+The worst thing to text your situationship at 2 a.m.
+A terrible name for a romance novel about a plumber
+The worst thing to find in a hotel room after a bachelor party
+A rejected name for a bar that only serves shots
+What your ex's friends say about you behind your back
+What your wedding photographer captured that nobody wanted
+The worst thing to say to a bartender at last call
+A rejected name for a dating app for people who only text "hey"
 `;
 
 const unhinged = `
 The worst thing to scream during sex
-A terrible name for a strip club
 The grossest thing you could find in a hotel hot tub
 A porn parody of a famous movie
 The worst thing to find in your partner's search history
@@ -415,7 +504,48 @@ What the man in the van is selling
 A rejected name for a church of the flying spaghetti monster's dark cousin
 The worst thing to do during a job interview at a morgue
 A terrible name for a summer camp where the counselors never came back
+A terrible name for a cult that worships a traffic cone
+The worst thing to find in your grandma's browser history
+A rejected name for a funeral home for clowns
+What the mannequin at the mall is planning
+The worst thing to say to a cop while holding a clown nose
+A terrible slogan for a haunted porta-potty
+The worst thing to find in a clown's pocket
+A terrible name for a haunted escape room that never lets you out
+The worst thing to find in a haunted vending machine
+The worst thing to bring to a séance
+The worst thing to yell at a baby shower
+A terrible name for a zombie-themed wedding planner
+A rejected name for a haunted house run by a homeowners' association
+The worst thing to hear from a fortune teller who just met you
+The worst thing to say to a ghost who is clearly new at this
+The worst thing to find in a gas station hot dog
+What the scarecrow is really scared of
+A rejected name for a reality show about a family of sentient toasters
+The worst thing to scream during a silent retreat
+A terrible name for a food truck that only serves gas station sushi
 What your Roomba found under the couch
+A terrible name for a strip club
+The worst thing to find in a clown's basement
+A rejected name for a support group for serial killers in recovery
+What the man in the trench coat at the playground is selling
+A terrible slogan for a crematorium that also does catering
+The worst thing to yell at a funeral for a mime
+A rejected name for a daycare run by ex-cons
+What your grandma's diary says about grandpa
+A rejected name for a haunted doll museum
+The worst thing to find in a priest's browser history
+A terrible name for a summer camp for kids who talk to dead people
+What the voice in your head says when nobody's listening
+A rejected flavor of holy water
+The worst thing to do at a gender reveal with a Ouija board
+A terrible name for a funeral home that also sells fireworks
+What the dollhouse in the attic is hiding
+A rejected name for a support group for people who got ghosted by ghosts
+The worst thing to scream during a haunted house tour
+A terrible name for a taxidermy shop that only does pets
+What the ventriloquist dummy whispers to your kids
+A terrible name for a church that meets in an abandoned asylum
 `;
 
 const toList = (b) => b.split('\n').map((s) => s.trim()).filter(Boolean);
