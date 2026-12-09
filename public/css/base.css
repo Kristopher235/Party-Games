@@ -123,6 +123,12 @@ select.input option { background: var(--bg-2); color: var(--ink); }
 .input:focus { border-color: var(--violet); }
 .input.code { text-transform: uppercase; letter-spacing: 0.4em; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 28px; }
 .help { font-size: 13px; color: var(--dim); margin: 6px 4px 0; line-height: 1.4; }
+
+/* multi-select checkbox groups (settings sheet) */
+.multi { display: flex; flex-wrap: wrap; gap: 8px; }
+.multi-opt { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-weight: 700; font-size: 15px; cursor: pointer; }
+.multi-opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.multi-opt:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .error { color: #ff8090; font-weight: 700; min-height: 22px; text-align: center; font-size: 15px; }
 
 /* segmented control */

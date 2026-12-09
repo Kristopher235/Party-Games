@@ -59,6 +59,13 @@ function cleanSettings(gid, values, current) {
     if (!values || !(s.key in values)) return;
     const v = values[s.key];
     if (s.type === 'select') { if (s.options.some((o) => String(o.value) === String(v))) next[s.key] = s.options.find((o) => String(o.value) === String(v)).value; }
+    else if (s.type === 'multi') {
+      // Checkbox group: keep only valid option values. Nothing checked resets
+      // to the setting default, so a game never ends up with an empty pool.
+      const arr = Array.isArray(v) ? v.map(String) : (v == null || v === '' ? [] : [String(v)]);
+      const valid = [...new Set(arr.filter((x) => s.options.some((o) => String(o.value) === x)))];
+      next[s.key] = valid.length ? valid.map((x) => s.options.find((o) => String(o.value) === x).value) : s.default.slice();
+    }
     else if (s.type === 'toggle') next[s.key] = !!v;
     else if (s.type === 'number') { const n = Number(v); if (Number.isFinite(n)) next[s.key] = Math.min(s.max, Math.max(s.min, Math.round(n))); }
     else if (s.type === 'text' || s.type === 'words') next[s.key] = String(v || '').slice(0, s.maxLength || 4000);

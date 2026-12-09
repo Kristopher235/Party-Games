@@ -1,5 +1,5 @@
 // Chameleon: everyone knows the secret word except the Chameleon. Give a clue, find the faker.
-const { shuffle, pick } = require('./_util');
+const { shuffle, pick, selList } = require('./_util');
 const TOPICS = require('./data/chameleon-topics');
 
 const meta = {
@@ -21,10 +21,10 @@ const meta = {
 
 // Clues work both ways in every mode: on your turn you type the word, or tap "I said it out loud".
 const settings = [
-  { key: 'pack', label: 'Topics', type: 'select', default: 'all', tv: true, options: [
-    { value: 'all', label: 'Everything' }, { value: 'classic', label: 'Classic (no pop culture)' },
-    { value: 'pop', label: 'Pop culture only' }, { value: 'custom', label: 'Only my topics' }
-  ] },
+  { key: 'pack', label: 'Topics', type: 'multi', default: ['classic', 'pop'], tv: true, options: [
+    { value: 'classic', label: 'Classic' },
+    { value: 'pop', label: 'Pop culture' }, { value: 'custom', label: 'Only my topics' }
+  ], help: 'Tick any combination. Your topics are always mixed in, unless you tick Only my topics on its own.' },
   { key: 'customTopics', label: 'Your topics', type: 'words', default: '', maxLength: 4000,
     placeholder: 'Pizza Toppings: Pepperoni, Mushroom, Olives, Ham, Pineapple, Onion, Peppers, Sausage',
     help: 'One topic per line: Topic name, a colon, then 8 to 16 words separated by commas.' },
@@ -58,10 +58,14 @@ function parseCustom(text) {
   });
   return out;
 }
+const PACKS = ['classic', 'pop', 'custom'];
 function topicPool(s) {
   const custom = parseCustom(s.customTopics);
-  if (s.pack === 'custom' && custom.length) return custom;
-  const base = TOPICS.filter((t) => s.pack === 'all' || s.pack === 'custom' || t.pack === s.pack);
+  // Tick any combination. Your topics are always mixed in, unless Only my
+  // topics is ticked on its own — then the pool is custom only.
+  const sel = selList(s.pack, PACKS, ['classic', 'pop']);
+  if (sel.length === 1 && sel[0] === 'custom' && custom.length) return custom;
+  const base = TOPICS.filter((t) => sel.includes(t.pack));
   return base.concat(custom);
 }
 

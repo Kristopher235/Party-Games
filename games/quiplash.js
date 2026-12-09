@@ -1,5 +1,5 @@
 // Quiplash: answer funny prompts on your phone, then the room votes head to head on the TV.
-const { shuffle } = require('./_util');
+const { shuffle, selList } = require('./_util');
 const PROMPTS = require('./data/quiplash-prompts');
 
 const meta = {
@@ -20,11 +20,10 @@ const meta = {
 };
 
 const settings = [
-  { key: 'pack', label: 'Prompts', type: 'select', default: 'classic', tv: true, options: [
-    { value: 'classic', label: 'Classic' }, { value: 'mix', label: 'Classic + Spicy (adults)' },
-    { value: 'spicy', label: 'Spicy (adults)' }, { value: 'spicyplus', label: 'Spicy + Unhinged (very adult)' },
-    { value: 'unhinged', label: 'Unhinged only (no limits)' }, { value: 'custom', label: 'Only my prompts' }
-  ], help: 'Spicy is adult humor. Unhinged is the no-limits, Cards Against Humanity level stuff.' },
+  { key: 'pack', label: 'Prompts', type: 'multi', default: ['classic'], tv: true, options: [
+    { value: 'classic', label: 'Classic' }, { value: 'spicy', label: 'Spicy (adults)' },
+    { value: 'unhinged', label: 'Unhinged (very adult)' }, { value: 'custom', label: 'Only my prompts' }
+  ], help: 'Tick any combination. Spicy is adult humor. Unhinged is the no-limits, Cards Against Humanity level stuff. Your own prompts are always mixed in, unless you tick Only my prompts on its own.' },
   { key: 'customPrompts', label: 'Your prompts', type: 'words', default: '', maxLength: 6000,
     placeholder: 'The worst thing to say at Kris\'s birthday', help: 'One prompt per line. Mixed into the pack, or used alone with "Only my prompts".' },
   { key: 'rounds', label: 'Rounds', type: 'select', default: 2, options: [
@@ -86,16 +85,19 @@ const SAFETY = ['Nothing. Absolutely nothing.',
   'The raccoon mafia'];
 const REVEAL_MS = 6000;
 
+const PACKS = ['classic', 'spicy', 'unhinged', 'custom'];
 function promptPool(s) {
   const custom = String(s.customPrompts || '').split('\n').map((x) => x.trim()).filter((x) => x && x.length <= 140);
+  // Tick any combination. Custom prompts are always mixed in, unless Only my
+  // prompts is ticked on its own — then the pool is custom only.
+  const sel = selList(s.pack, PACKS, ['classic']);
+  if (sel.length === 1 && sel[0] === 'custom') return [...new Set(custom)];
   let pool = [];
-  if (s.pack === 'custom') pool = custom;
-  else if (s.pack === 'spicy') pool = PROMPTS.spicy.concat(custom);
-  else if (s.pack === 'spicyplus') pool = PROMPTS.spicy.concat(PROMPTS.unhinged, custom);
-  else if (s.pack === 'unhinged') pool = PROMPTS.unhinged.concat(custom);
-  else if (s.pack === 'mix') pool = PROMPTS.classic.concat(PROMPTS.spicy, custom);
-  else pool = PROMPTS.classic.concat(custom);
-  if (pool.length < 12) pool = pool.concat(s.pack === 'unhinged' || s.pack === 'spicyplus' ? PROMPTS.spicy : PROMPTS.classic);
+  if (sel.includes('classic')) pool = pool.concat(PROMPTS.classic);
+  if (sel.includes('spicy')) pool = pool.concat(PROMPTS.spicy);
+  if (sel.includes('unhinged')) pool = pool.concat(PROMPTS.unhinged);
+  pool = pool.concat(custom);
+  if (pool.length < 12) pool = pool.concat(sel.includes('spicy') || sel.includes('unhinged') ? PROMPTS.spicy : PROMPTS.classic);
   return [...new Set(pool)];
 }
 function draw(state, n) {

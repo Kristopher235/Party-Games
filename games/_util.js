@@ -33,4 +33,17 @@ class GameError extends Error {
   constructor(message) { super(message); this.isGameError = true; }
 }
 
-module.exports = { shuffle, pick, randInt, id, parseWords, GameError };
+// Normalize a multi-select setting value to the list of chosen option values.
+// Accepts an array, a single legacy string value, or 'all'. Anything with no
+// valid choice (empty array, unknown value) falls back to `fallback` (or all
+// options when no fallback is given), so a game never ends up with no pool.
+function selList(v, all, fallback) {
+  const fb = (fallback || all).slice();
+  if (v == null || v === '') return fb;
+  const list = Array.isArray(v) ? v.map(String) : [String(v)];
+  if (list.includes('all')) return all.slice();
+  const out = [...new Set(list.filter((x) => all.includes(x)))];
+  return out.length ? out : fb;
+}
+
+module.exports = { shuffle, pick, randInt, id, parseWords, GameError, selList };

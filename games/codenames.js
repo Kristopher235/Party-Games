@@ -1,5 +1,5 @@
 // Codenames: two teams, a grid of words, spymasters give one-word clues.
-const { shuffle, parseWords } = require('./_util');
+const { shuffle, parseWords, selList } = require('./_util');
 const WORDS = require('./data/codenames-words');
 
 const meta = {
@@ -21,10 +21,10 @@ const meta = {
 
 // Clues: the spymaster can always type the word OR say it out loud and tap "I said it out loud". No setting.
 const settings = [
-  { key: 'pack', label: 'Word pack', short: 'Words', tv: true, type: 'select', default: 'classic', options: [
+  { key: 'pack', label: 'Word pack', short: 'Words', tv: true, type: 'multi', default: ['classic'], options: [
     { value: 'classic', label: 'Classic' }, { value: 'easy', label: 'Easy (family)' },
-    { value: 'pop', label: 'Pop culture + Classic' }, { value: 'custom', label: 'Only my words' }
-  ] },
+    { value: 'pop', label: 'Pop culture' }, { value: 'custom', label: 'Only my words' }
+  ], help: 'Tick any combination. Your words are weighted so they actually show up.' },
   { key: 'customWords', label: 'Your words', short: 'My words', type: 'words', default: '', maxLength: 4000,
     help: 'Comma or new line between words. Mixed into the pack, or used alone with "Only my words".' },
   { key: 'size', label: 'Board', type: 'select', default: 25, options: [
@@ -46,17 +46,32 @@ const TEAMS = ['red', 'blue'];
 const other = (t) => (t === 'red' ? 'blue' : 'red');
 const TEAM_NAME = { red: 'Red', blue: 'Blue' };
 
+const PACKS = ['classic', 'easy', 'pop', 'custom'];
 function buildBoard(s) {
   const custom = parseWords(s.customWords, { maxLen: 18 });
-  let pool;
-  if (s.pack === 'custom') pool = custom;
-  else if (s.pack === 'pop') pool = WORDS.pop.concat(WORDS.classic, custom);
-  else pool = (WORDS[s.pack] || WORDS.classic).concat(custom);
-  pool = [...new Set(pool)];
+  // Tick any combination. Your words are weighted 3x so they actually show
+  // up instead of being drowned out by a big pack.
+  const sel = selList(s.pack, PACKS, ['classic']);
+  const customOnly = sel.length === 1 && sel[0] === 'custom';
   const size = Number(s.size) === 16 ? 16 : 25;
+  let weighted = [];
+  if (!customOnly) {
+    if (sel.includes('classic')) weighted = weighted.concat(WORDS.classic);
+    if (sel.includes('easy')) weighted = weighted.concat(WORDS.easy);
+    if (sel.includes('pop')) weighted = weighted.concat(WORDS.pop);
+  }
+  if (custom.length) weighted = weighted.concat(custom, custom, custom);
+  // Sample unique words in weighted order, so custom words come up often.
+  const seen = new Set();
+  let pool = [];
+  for (const w of shuffle(weighted)) {
+    if (seen.has(w)) continue;
+    seen.add(w); pool.push(w);
+    if (pool.length >= size) break;
+  }
   if (pool.length < size) {
-    // Not enough custom words: top up from Classic so the game can still start.
-    pool = [...new Set(pool.concat(shuffle(WORDS.classic)))];
+    // Not enough words: top up from Classic so the game can still start.
+    pool = [...new Set(pool.concat(shuffle(WORDS.classic)))].slice(0, size);
   }
   const startTeam = Math.random() < 0.5 ? 'red' : 'blue';
   const first = size === 25 ? 9 : 6;

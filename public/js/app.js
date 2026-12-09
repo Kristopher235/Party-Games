@@ -412,6 +412,12 @@
   function settingLabel(s, v) {
     if (s.type === 'toggle') return v ? 'On' : 'Off';
     if (s.type === 'select') { const o = s.options.find((x) => String(x.value) === String(v)); return o ? o.label : String(v); }
+    if (s.type === 'multi') {
+      const sel = Array.isArray(v) ? v.map(String) : (v == null || v === '' ? [] : [String(v)]);
+      if (!sel.length) return 'None';
+      if (sel.length >= s.options.length) return 'All';
+      return s.options.filter((o) => sel.includes(String(o.value))).map((o) => o.label).join(', ');
+    }
     if (s.type === 'words') { const n = String(v || '').split(/[\n,;]+/).filter((w) => w.trim()).length; return n ? n + ' added' : 'none'; }
     return String(v);
   }
@@ -422,7 +428,11 @@
     const v = S.room.settings;
     const pick = g.settings.filter((s) => {
       if (s.type === 'words') return !!String(v[s.key] || '').trim();
-      return s.tv || String(v[s.key]) !== String(s.default);
+      const cur = v[s.key];
+      const changed = Array.isArray(cur)
+        ? JSON.stringify(cur.map(String)) !== JSON.stringify((s.default || []).map(String))
+        : String(cur) !== String(s.default);
+      return s.tv || changed;
     }).slice(0, max || 4);
     return pick.map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.short || s.label) + ': <b>' + esc(settingLabel(s, v[s.key])) + '</b></span>').join('');
   }
@@ -542,6 +552,13 @@
     if (s.type === 'toggle') return '<label class="switch"><span><b>' + esc(s.label) + '</b>' + (s.help ? '<div class="help" style="margin:2px 0 0">' + esc(s.help) + '</div>' : '') + '</span><input type="checkbox" id="' + id + '" data-set="' + s.key + '"' + (v ? ' checked' : '') + '></label>';
     if (s.type === 'select') return '<label class="field"><span>' + esc(s.label) + '</span><select class="input" id="' + id + '" data-set="' + s.key + '">' +
       s.options.map((o) => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(v) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
+    if (s.type === 'multi') {
+      const sel = Array.isArray(v) ? v.map(String) : (v == null || v === '' ? [] : [String(v)]);
+      return '<div class="field"><span>' + esc(s.label) + '</span><div class="multi" id="' + id + '">' +
+        s.options.map((o) => '<label class="multi-opt"><input type="checkbox" data-set="' + s.key + '" data-value="' + esc(o.value) + '"' + (sel.includes(String(o.value)) ? ' checked' : '') + '><span>' + esc(o.label) + '</span></label>').join('') +
+        '</div><div class="row" style="margin-top:6px"><button type="button" class="btn btn-ghost btn-sm grow" data-multi-all="' + s.key + '">All</button><button type="button" class="btn btn-ghost btn-sm grow" data-multi-none="' + s.key + '">None</button></div>' +
+        (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</div>';
+    }
     if (s.type === 'number') return '<label class="field"><span>' + esc(s.label) + '</span><input class="input" type="number" id="' + id + '" data-set="' + s.key + '" min="' + s.min + '" max="' + s.max + '" value="' + esc(v) + '"></label>';
     return '<label class="field"><span>' + esc(s.label) + '</span><textarea class="input" id="' + id + '" data-set="' + s.key + '" placeholder="' + esc(s.placeholder || 'One per line, or separated by commas') + '">' + esc(v || '') + '</textarea>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
   }
@@ -552,6 +569,7 @@
     codenames: ['pack', 'size'],
     chameleon: ['pack', 'target'],
     wavelength: ['pack', 'turns'],
+    quiznight: ['rounds', 'difficulty', 'category'],
     secret: ['theme'],
     colonists: ['vp', 'map'],
     justone: ['mode', 'difficulty']
@@ -604,11 +622,16 @@
     if (!customKey) return;
     const form = $('settings-form');
     if (!form) return;
-    const packEl = form.querySelector('[data-set="pack"]');
+    const packBoxes = [...form.querySelectorAll('[data-set="pack"]')];
     const txtEl = form.querySelector('[data-set="' + customKey + '"]');
     const warnEl = $('warn-' + customKey);
-    if (!packEl || !txtEl || !warnEl) return;
-    if (packEl.value !== 'custom') { warnEl.classList.add('hidden'); return; }
+    if (!packBoxes.length || !txtEl || !warnEl) return;
+    // "Only my ..." is on when the custom box is ticked on its own.
+    const packVals = packBoxes[0].type === 'checkbox'
+      ? packBoxes.filter((b) => b.checked).map((b) => b.dataset.value || b.value)
+      : [packBoxes[0].value];
+    const customOnly = packVals.length === 1 && packVals[0] === 'custom';
+    if (!customOnly) { warnEl.classList.add('hidden'); return; }
     const n = countCustom(g.id, txtEl.value);
     const need = g.id === 'codenames'
       ? (Number((form.querySelector('[data-set="size"]') || {}).value || S.room.settings.size || 25) === 16 ? 16 : 25)
@@ -626,7 +649,8 @@
     const customKey = CUSTOM_FIELD[g.id];
     const fieldHtml = (s) => settingField(s, S.room.settings[s.key]) +
       (s.key === customKey ? '<div class="custom-warn hidden" id="warn-' + s.key + '" style="color:#ff8090;font-weight:700;font-size:14px;line-height:1.4;margin-top:6px"></div>' : '');
-    const packIsCustom = customKey && S.room.settings.pack === 'custom';
+    const packVal = S.room.settings.pack;
+    const packIsCustom = customKey && Array.isArray(packVal) && packVal.length === 1 && packVal[0] === 'custom';
     const primaryKeys = PRIMARY_SETTINGS[g.id] || [];
     const isPrimary = (s) => primaryKeys.includes(s.key) || (s.key === customKey && packIsCustom);
     const prim = g.settings.filter(isPrimary);
@@ -640,9 +664,26 @@
     let typing = null;
     const send = (el) => {
       const key = el.dataset.set;
-      const val = el.type === 'checkbox' ? el.checked : el.value;
+      let val;
+      if (el.type === 'checkbox' && el.dataset.value !== undefined) {
+        // Multi-select group: send every checked box in the group as an array.
+        val = [...form.querySelectorAll('[data-set="' + key + '"]')].filter((b) => b.checked).map((b) => b.dataset.value);
+      } else if (el.type === 'checkbox') val = el.checked;
+      else val = el.value;
       socket.emit('room:settings', { values: { [key]: val } });
     };
+    // All / None quick toggles on a multi-select group.
+    form.addEventListener('click', (e) => {
+      const allBtn = e.target.closest('[data-multi-all]');
+      const noneBtn = e.target.closest('[data-multi-none]');
+      if (!allBtn && !noneBtn) return;
+      const key = (allBtn || noneBtn).dataset.multiAll || (allBtn || noneBtn).dataset.multiNone;
+      const boxes = [...form.querySelectorAll('[data-set="' + key + '"]')].filter((b) => b.type === 'checkbox');
+      boxes.forEach((b) => { b.checked = !!allBtn; });
+      socket.emit('room:settings', { values: { [key]: boxes.filter((b) => b.checked).map((b) => b.dataset.value) } });
+      if (key === 'pack') moveCustom();
+      refreshCustomWarnings();
+    });
     // The custom textarea follows its pack select between the primary section and Advanced.
     const moveCustom = () => {
       if (!customKey) return;
@@ -653,8 +694,12 @@
       const label = input.closest('label');
       const warn = $('warn-' + customKey);
       if (!label) return;
-      if (packEl.value === 'custom') {
-        const packLabel = packEl.closest('label');
+      const packVals = packEl.type === 'checkbox'
+        ? [...form.querySelectorAll('[data-set="pack"]')].filter((b) => b.checked).map((b) => b.dataset.value)
+        : [packEl.value];
+      const customOnly = packVals.length === 1 && packVals[0] === 'custom';
+      if (customOnly) {
+        const packLabel = packEl.closest('.field');
         if (packLabel && label.parentElement !== form) { packLabel.after(label); if (warn) label.after(warn); }
       } else if (label.parentElement !== advBox) {
         advBox.appendChild(label);

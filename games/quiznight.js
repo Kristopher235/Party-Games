@@ -2,7 +2,7 @@
 // answers on their phone at the same time. Correct answers score 100 points
 // plus up to 100 for speed (fastest correct gets 200). The last round is a
 // blind bet: stake a share of your score before seeing the question.
-const { shuffle } = require('./_util');
+const { shuffle, selList } = require('./_util');
 const QUESTIONS = require('./data/quiz-questions');
 
 const meta = {
@@ -26,14 +26,12 @@ const settings = [
   { key: 'rounds', label: 'Rounds', tv: true, type: 'select', default: 10, options: [
     { value: 7, label: '7 rounds' }, { value: 10, label: '10 rounds' }, { value: 15, label: '15 rounds' }
   ] },
-  { key: 'difficulty', label: 'Difficulty', tv: true, type: 'select', default: 'all', options: [
-    { value: 'all', label: 'All difficulties' },
+  { key: 'difficulty', label: 'Difficulty', tv: true, type: 'multi', default: ['easy', 'original', 'hard'], options: [
     { value: 'easy', label: 'Easy' },
     { value: 'original', label: 'Original' },
     { value: 'hard', label: 'Hard' }
-  ], help: 'Original is the medium tier.' },
-  { key: 'category', label: 'Category', tv: true, type: 'select', default: 'all', options: [
-    { value: 'all', label: 'All categories' },
+  ], help: 'Original is the medium tier. Tick any combination.' },
+  { key: 'category', label: 'Category', tv: true, type: 'multi', default: ['sports', 'entertainment', 'videogames', 'history', 'science', 'geography', 'music', 'general'], options: [
     { value: 'sports', label: 'Sports' },
     { value: 'entertainment', label: 'Entertainment' },
     { value: 'videogames', label: 'Video Games' },
@@ -42,7 +40,7 @@ const settings = [
     { value: 'geography', label: 'Geography' },
     { value: 'music', label: 'Music' },
     { value: 'general', label: 'General' }
-  ] },
+  ], help: 'Tick any combination.' },
   { key: 'questionTime', label: 'Time per question', type: 'select', default: 20, options: [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }
   ] }
@@ -52,11 +50,13 @@ const REVEAL_MS = 10000;
 const BET_MS = 30000;
 const BET_OPTIONS = [0, 0.25, 0.5, 1];
 
+const DIFFS = ['easy', 'original', 'hard'];
+const CATS = ['sports', 'entertainment', 'videogames', 'history', 'science', 'geography', 'music', 'general'];
+
 function questionPool(s) {
-  const cat = String(s.category || 'all');
-  const diff = String(s.difficulty || 'all');
-  const list = QUESTIONS.filter((q) =>
-    (cat === 'all' || q.category === cat) && (diff === 'all' || q.difficulty === diff));
+  const cats = selList(s.category, CATS);
+  const diffs = selList(s.difficulty, DIFFS);
+  const list = QUESTIONS.filter((q) => cats.includes(q.category) && diffs.includes(q.difficulty));
   return list.length ? list : QUESTIONS;
 }
 
@@ -71,8 +71,8 @@ function setup(ctx) {
   const s = ctx.settings;
   const state = {
     phase: 'question', round: 1, rounds: Number(s.rounds) || 10,
-    category: String(s.category || 'all'),
-    difficulty: String(s.difficulty || 'all'),
+    category: selList(s.category, CATS),
+    difficulty: selList(s.difficulty, DIFFS),
     questionTime: Number(s.questionTime) || 20,
     pool: questionPool(s), deck: [], used: [], skipped: [],
     names: {}, colors: {}, scores: {},
@@ -175,7 +175,7 @@ function reveal(state, ctx) {
   state.timerEnds = null;
   scoreRound(state);
   state.history.push({
-    round: state.round, q: state.q.question, category: state.q.category, correct: state.q.answer,
+    round: state.round, q: state.q.question, options: state.q.options.slice(), category: state.q.category, correct: state.q.answer,
     answers: Object.keys(state.answers).map((pid) => ({
       pid, choice: state.answers[pid].choice, correct: state.answers[pid].correct, pts: state.answers[pid].pts
     }))
@@ -298,7 +298,7 @@ function view(state, viewer, ctx) {
     betDone: Object.keys(state.bets),
     scores: board,
     winners: state.winners || null,
-    history: state.history.map((h) => ({ round: h.round, q: h.q, correct: h.correct })),
+    history: state.history.map((h) => ({ round: h.round, q: h.q, options: h.options ? h.options.slice() : null, correct: h.correct, answers: (h.answers || []).map((a) => ({ pid: a.pid, name: state.names[a.pid], correct: a.correct, pts: a.pts })) })),
     timerEnds: state.timerEnds, now: Date.now()
   };
   if (!viewer.isScreen) {

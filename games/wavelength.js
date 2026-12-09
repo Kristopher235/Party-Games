@@ -1,5 +1,5 @@
 // Wavelength: one psychic sees a hidden spot on a spectrum and gives a clue. Everyone guesses where it is.
-const { shuffle } = require('./_util');
+const { shuffle, selList } = require('./_util');
 
 const meta = {
   id: 'wavelength',
@@ -222,9 +222,9 @@ Would fake a laugh | Would fake an orgasm`;
 // The psychic can always type a clue OR tap "I said it out loud" (no clue setting).
 // tv: true = shown as a chip on the TV lobby. short = chip label.
 const settings = [
-  { key: 'pack', label: 'Spectrums', short: 'Spectrums', tv: true, type: 'select', default: 'classic', options: [
-    { value: 'classic', label: 'Classic' }, { value: 'mix', label: 'Classic + Spicy (adults)' }, { value: 'custom', label: 'Only my spectrums' }
-  ] },
+  { key: 'pack', label: 'Spectrums', short: 'Spectrums', tv: true, type: 'multi', default: ['classic'], options: [
+    { value: 'classic', label: 'Classic' }, { value: 'spicy', label: 'Spicy (adults)' }, { value: 'custom', label: 'Only my spectrums' }
+  ], help: 'Tick any combination. Your spectrums are always mixed in, unless you tick Only my spectrums on its own.' },
   { key: 'customSpectrums', label: 'Your spectrums', short: 'Custom', type: 'words', default: '', maxLength: 4000, placeholder: 'Worst | Best\nLuke\'s idea | Kris\'s idea',
     help: 'One per line, left and right ends split with a | bar.' },
   { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
@@ -242,11 +242,16 @@ const pointsFor = (d) => { const b = BANDS.find((x) => d <= x.within); return b 
 function parse(text) {
   return String(text || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1] && p[0].length <= 30 && p[1].length <= 30);
 }
+const PACKS = ['classic', 'spicy', 'custom'];
 function pool(s) {
   const custom = parse(s.customSpectrums);
-  if (s.pack === 'custom' && custom.length >= 2) return custom;
-  let p = parse(SPECTRUMS);
-  if (s.pack === 'mix') p = p.concat(parse(SPICY));
+  // Tick any combination. Your spectrums are always mixed in, unless Only my
+  // spectrums is ticked on its own — then the pool is custom only.
+  const sel = selList(s.pack, PACKS, ['classic']);
+  if (sel.length === 1 && sel[0] === 'custom') return custom.length >= 2 ? custom : parse(SPECTRUMS).concat(custom);
+  let p = [];
+  if (sel.includes('classic')) p = p.concat(parse(SPECTRUMS));
+  if (sel.includes('spicy')) p = p.concat(parse(SPICY));
   return p.concat(custom);
 }
 
