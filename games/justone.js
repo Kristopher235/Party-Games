@@ -1,7 +1,7 @@
 // Just One: cooperative word guessing. One player guesses, everyone else writes
 // a one-word clue. Identical clues (and clues that ARE the word) are cancelled
 // before the guesser sees them. One guess, one point if right, out of 13 rounds.
-const { shuffle } = require('./_util');
+const { shuffle, maxBy } = require('./_util');
 
 const meta = {
   id: 'justone',
@@ -92,7 +92,7 @@ function timer(state, ctx, secs, fn) {
   ctx.setTimer('j', secs * 1000, (st, c) => { st.timerEnds = null; fn(st, c); });
 }
 
-function setup(ctx) {
+function setup(ctx, prev) {
   const s = ctx.settings;
   const rounds = Number(s.rounds) || 13;
   const mode = String(s.mode || 'coop');
@@ -101,14 +101,10 @@ function setup(ctx) {
   const order = [];
   for (let i = 0; order.length < rounds; i++) order.push(ids[i % ids.length]);
   // Teams: split by shuffled join order, alternating, so teams are balanced.
+  // Rematch keeps the finished game's teams instead.
   let teams = null;
   if (teamsMode) {
-    const a = [], b = [];
-    ids.forEach((id, i) => { (i % 2 === 0 ? a : b).push(id); });
-    teams = [
-      { name: 'Team A', ids: a, order: shuffle(a.slice()), nextIdx: 0, score: 0 },
-      { name: 'Team B', ids: b, order: shuffle(b.slice()), nextIdx: 0, score: 0 }
-    ];
+    teams = keepTeams(prev, ctx.players.map((p) => p.id)) || freshTeams(ids);
   }
   const state = {
     phase: 'clue', round: 1, rounds, order, mode, teamsMode, teams, teamTurn: 0, roundWord: null,
@@ -123,6 +119,28 @@ function setup(ctx) {
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
   startRound(state, ctx);
   return state;
+}
+// Teams split: shuffled ids, alternating, so teams are balanced.
+function freshTeams(ids) {
+  const a = [], b = [];
+  ids.forEach((id, i) => { (i % 2 === 0 ? a : b).push(id); });
+  return [
+    { name: 'Team A', ids: a, order: shuffle(a.slice()), nextIdx: 0, score: 0 },
+    { name: 'Team B', ids: b, order: shuffle(b.slice()), nextIdx: 0, score: 0 }
+  ];
+}
+
+// Rematch teams: the previous game's split, for players still in the room.
+// Newcomers join the smaller team. Null when a team would end up empty.
+function keepTeams(prev, ids) {
+  if (!prev || !Array.isArray(prev.teams) || prev.teams.length !== 2) return null;
+  const teams = prev.teams.map((t) => ({ name: t.name, ids: (t.ids || []).filter((id) => ids.includes(id)), order: [], nextIdx: 0, score: 0 }));
+  ids.forEach((id) => {
+    if (!teams.some((t) => t.ids.includes(id))) (teams[0].ids.length <= teams[1].ids.length ? teams[0] : teams[1]).ids.push(id);
+  });
+  if (!teams[0].ids.length || !teams[1].ids.length) return null;
+  teams.forEach((t) => { t.order = shuffle(t.ids.slice()); });
+  return teams;
 }
 function currentTeam(state) {
   return state.teamsMode && state.teams ? state.teams[state.teamTurn] : null;
@@ -248,6 +266,37 @@ function rating(score, rounds) {
   return 'Total disaster. But funny, probably.';
 }
 
+// Game-over stats, computed only from the round history the game already
+// keeps: each round's guesser, word, shown and cancelled clues, guess and
+// whether it was right.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const stats = [];
+  let bestMoment = null;
+  const correct = state.history.filter((h) => h.correct).length;
+  if (state.history.length) stats.push({ label: 'Words guessed', value: correct + ' of ' + state.history.length });
+  const guesserWins = {};
+  state.history.forEach((h) => { if (h.correct) guesserWins[h.guesser] = (guesserWins[h.guesser] || 0) + 1; });
+  const topGuesser = maxBy(Object.keys(guesserWins), (pid) => guesserWins[pid]);
+  if (topGuesser && guesserWins[topGuesser] > 1) stats.push({ label: 'Best guesser', value: name(topGuesser) + ' · ' + guesserWins[topGuesser] + ' right' });
+  // Best clue: a shown clue from a correct round — the round with the
+  // fewest shown clues is the sharpest hint of the night.
+  let bestClue = null;
+  state.history.forEach((h) => {
+    if (!h.correct || !h.shown.length) return;
+    if (!bestClue || h.shown.length < bestClue.h.shown.length) bestClue = { h, clue: h.shown[0] };
+  });
+  if (bestClue) {
+    stats.push({ label: 'Best clue', value: '“' + bestClue.clue.text + '” → ' + bestClue.h.word });
+    bestMoment = '“' + bestClue.clue.text + '” led ' + name(bestClue.h.guesser) + ' straight to ' + bestClue.h.word + '.';
+  }
+  const cancelled = {};
+  state.history.forEach((h) => { (h.cancelled || []).forEach((c) => { cancelled[c.pid] = (cancelled[c.pid] || 0) + 1; }); });
+  const cxTop = maxBy(Object.keys(cancelled), (pid) => cancelled[pid]);
+  if (cxTop && cancelled[cxTop] >= 2) stats.push({ label: 'Most clues cancelled', value: name(cxTop) + ' · ' + cancelled[cxTop] });
+  return { stats, bestMoment };
+}
+
 function finish(state, ctx) {
   ctx.clearTimer('j');
   state.timerEnds = null;
@@ -348,7 +397,10 @@ function playerLeft(state, pid, ctx) {
   if (pid === state.guesser) { nextRound(state, ctx); return; }
   if (state.phase === 'clue' && state.clueGivers.includes(pid)) {
     delete state.clues[pid];
-    if (connectedGivers(state, ctx).every((x) => state.clues[x] !== undefined)) finishClues(state, ctx);
+    // The server calls this before removing the leaver from ctx.players,
+    // so exclude them here — do not wait on someone who is already gone.
+    const rest = connectedGivers(state, ctx).filter((x) => x !== pid);
+    if (rest.every((x) => state.clues[x] !== undefined)) finishClues(state, ctx);
   }
 }
 
@@ -403,6 +455,10 @@ function view(state, viewer, ctx) {
       team: myTeam ? myTeam.name : null,
       myTeamScore: myTeam ? myTeam.score : null
     };
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

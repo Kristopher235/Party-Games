@@ -40,13 +40,22 @@
       (tag === 'quiplash' ? '<div class="qp-stamp">QUIPLASH!</div>' : tag === 'jinx' ? '<div class="qp-stamp jinx">JINX!</div>' : tag === 'forfeit' ? '<div class="qp-stamp jinx">FORFEIT</div>' : '') +
       (!revealed ? '<div class="qp-foot">Vote on your phone · ' + m.votes + ' of ' + m.voters + ' voted</div>' : '') + '</div>';
   }
+  // Rank movement vs the standings at the start of this round: green up,
+  // red down, grey dash for no change. Null move (round 1) shows nothing.
+  function moveChip(s, big) {
+    if (s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
   function tvScores(v, title, extra) {
     const max = Math.max(1, ...v.scores.map((s) => s.score));
     const n = v.scores.length;
     return '<div class="qp-center' + (extra || '') + '"><div class="qp-kicker">' + title + '</div><div class="qp-board' + (n > 8 ? ' cols2' : n > 6 ? ' tight' : '') + '">' + v.scores.map((s, i) =>
-      '<div class="qp-row" style="animation-delay:' + (i * 0.08) + 's">' + PG.avatar(s) + '<span class="n">' + esc(s.name) + '</span>' +
+      '<div class="qp-row" style="animation-delay:' + (i * 0.08) + 's"><span style="font-family:var(--font-display);font-weight:800;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="n">' + esc(s.name) + '</span>' +
       '<div class="qp-sbar"><span style="width:' + Math.max(3, pct(s.score, max)) + '%;background:' + s.color + '"></span></div><b>' + s.score + '</b>' +
-      (s.gained ? '<em>+' + s.gained + '</em>' : '') + '</div>').join('') + '</div>' +
+      (s.gained ? '<em>+' + s.gained + '</em>' : '') + moveChip(s, true) + '</div>').join('') + '</div>' +
       (v.timerEnds ? '<div class="qp-foot">Continuing in ' + timer(v) + '</div>' : '') + '</div>';
   }
   function tvLast(v) {
@@ -61,8 +70,24 @@
   function tvOver(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
     return '<div class="qp-center qp-overbox"><div class="qp-winhead"><div class="qp-crown">👑</div><div><div class="qp-kicker">GAME OVER</div><h1 class="qp-big">' + w.map((x) => esc(x.name)).join(' & ') + '</h1><p class="qp-sub">' + (w[0] ? w[0].score + ' points' : '') + '</p></div></div>' +
-      tvScores(v, 'FINAL SCORES', ' small') +
-      (api.isController ? '<div class="row qp-overbtns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
+      tvScores(v, 'FINAL SCORES', ' small') + topAnswersHtml(v) + statsHtml(v) +
+      (api.isController ? '<div class="row qp-overbtns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
+  }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
+  // Top-voted answers of the night (top 3, with author and votes).
+  function topAnswersHtml(v) {
+    const top = v.topAnswers || [];
+    if (!top.length) return '';
+    return '<div class="qp-top"><div class="qp-kicker">TOP ANSWERS OF THE NIGHT</div>' + top.map((a, i) =>
+      '<div class="qp-top-row"><span class="qp-top-rank">' + (i + 1) + '</span>' +
+      '<span class="qp-top-text">\u201c' + esc(a.text) + '\u201d</span>' +
+      '<span class="qp-top-who">' + (a.author ? PG.avatar(a.author) + '<span>' + esc(a.author.name) + '</span>' : '') + '</span>' +
+      '<b>' + a.votes + ' vote' + (a.votes === 1 ? '' : 's') + '</b></div>').join('') + '</div>';
   }
 
   // TV sounds: compare with the last view.
@@ -125,10 +150,14 @@
         if (r.tag === 'jinx') body += '<div class="qp-ph-stamp">JINX!</div>';
       }
     } else if (v.phase === 'scores' || v.phase === 'over') {
-      const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
-      body += '<div class="qp-wait"><div class="e">' + (rank === 1 ? '🏆' : '📊') + '</div><b>' + (v.phase === 'over' ? (rank === 1 ? 'You win!' : 'You finished #' + rank) : 'You are #' + rank) + '</b><p>' + (me.score || 0) + ' points</p></div>';
-      if (remote || v.phase === 'over') body += v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wins">' + s.score + '</span></div>').join('');
-      if (v.phase === 'over' && api.isHost) body += '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
+      const mine = v.scores.find((s) => api.me && s.id === api.me.id) || {};
+      const rank = mine.rank || (v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1);
+      const moveTxt = mine.move === null || mine.move === undefined ? '' : (mine.move > 0 ? ' \u00b7 \u25b2' + mine.move : mine.move < 0 ? ' \u00b7 \u25bc' + (-mine.move) : ' \u00b7 no change');
+      const gainTxt = mine.gained ? ' \u00b7 +' + mine.gained + ' this round' : '';
+      body += '<div class="qp-wait"><div class="e">' + (rank === 1 ? '🏆' : '📊') + '</div><b>' + (v.phase === 'over' ? (rank === 1 ? 'You win!' : 'You finished #' + rank) : 'You are #' + rank) + '</b><p>' + (me.score || 0) + ' points' + gainTxt + moveTxt + '</p></div>';
+      body += v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>').join('');
+      if (v.phase === 'over') body += topAnswersHtml(v) + statsHtml(v);
+      if (v.phase === 'over' && api.isHost) body += '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
     } else if (v.phase === 'lastAnswer') {
       body += me.lastAnswered ? '<div class="qp-wait"><div class="e">✅</div><b>Locked in!</b><p>Waiting for the others.</p></div>'
         : '<form class="qp-answer" data-act="lastAnswer"><div class="qp-count">LAST LASH · everyone answers</div><div class="qp-pcard">' + esc(v.last.prompt) + '</div>' +

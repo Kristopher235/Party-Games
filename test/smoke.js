@@ -142,6 +142,21 @@ async function codenames({ tv, ps }) {
   check('key shown to everyone at game over', v.board.every((c) => c.color));
   await wait(100);
   check('session win recorded', tv.last['room:state'].players.some((p) => p.wins === 1));
+  // Rematch: same room, same players, same settings, same teams, straight in.
+  const codeBefore = tv.last['room:state'].code;
+  const idsBefore = tv.last['room:state'].players.map((p) => p.id).join(',');
+  ps[2].emit('room:rematch'); await wait(250);
+  check('non-host can not rematch', view(tv).phase === 'over');
+  ps[1].emit('room:rematch'); await wait(300);
+  const st2 = tv.last['room:state'];
+  check('rematch keeps the same room code', st2.code === codeBefore, st2.code);
+  check('rematch keeps the same players', st2.players.map((p) => p.id).join(',') === idsBefore);
+  check('rematch keeps the lobby settings', st2.settings.size === 25);
+  v = view(tv);
+  check('rematch skips team-picking, straight into the first clue', v.phase === 'clue', v.phase);
+  check('rematch keeps the teams (Ann+Ben red, Cat+Dan blue)', view(ps[0]).me.team === 'red' && view(ps[1]).me.team === 'red' && view(ps[2]).me.team === 'blue' && view(ps[3]).me.team === 'blue');
+  check('rematch keeps the spymasters', view(ps[0]).me.role === 'spymaster' && view(ps[2]).me.role === 'spymaster');
+  check('rematch deals a fresh board', v.board.length === 25 && v.board.every((c) => !c.revealed));
   tv.emit('room:lobby'); await wait(200);
   check('back to lobby', tv.last['room:state'].phase === 'lobby');
   // Clues both ways, any mode: typed word above, now "I said it out loud" + number

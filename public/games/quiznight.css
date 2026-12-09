@@ -137,3 +137,8 @@ body.skin-themed .qn-side { background: #eaf6ff; color: #071120; box-shadow: 0 0
 body.skin-themed .qn-side .qn-k { color: #0c4a6e; }
 body.skin-themed .qn-row b { color: #071120; }
 body.skin-themed .qn-board .qn-row { background: #eaf6ff; color: #071120; box-shadow: 0 calc(var(--u) * .3) 0 #0c4a6e; }
+
+/* Fastest correct answer, on the reveal screen. */
+.qn-fast { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.6); color: #fbbf24; margin-top: calc(var(--u) * .8); }
+.qn-fast b { color: #fff; }
+.qn-ph .qn-fast { font-size: 15px; margin-top: 10px; }

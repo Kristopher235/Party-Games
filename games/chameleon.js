@@ -1,5 +1,5 @@
 // Chameleon: everyone knows the secret word except the Chameleon. Give a clue, find the faker.
-const { shuffle, pick, selList } = require('./_util');
+const { shuffle, pick, selList, maxBy } = require('./_util');
 const TOPICS = require('./data/chameleon-topics');
 
 const meta = {
@@ -304,6 +304,7 @@ function playerLeft(state, pid, ctx) {
   const wasTurn = state.phase === 'clues' && state.order[state.turn] === pid;
   state.participants = state.participants.filter((x) => x !== pid);
   delete state.votes[pid];
+  delete state.ready[pid];
   Object.keys(state.votes).forEach((v) => { if (state.votes[v] === pid) delete state.votes[v]; });
   if (pid === state.chameleon) { finishRound(state, ctx, 'left'); return; }
   if (state.participants.length < 3) {
@@ -314,8 +315,43 @@ function playerLeft(state, pid, ctx) {
     state.timerEnds = null;
     return;
   }
+  // Everyone left has seen their card: clues start by themselves instead of
+  // waiting on someone who is gone.
+  if (state.phase === 'reveal' && state.participants.every((x) => state.ready[x])) { startClues(state, ctx); return; }
   if (wasTurn) { state.turn -= 1; nextClue(state, ctx); }
   if (state.phase === 'vote' && voters(state).every((v) => state.votes[v])) tally(state, ctx);
+}
+
+// Game-over stats, computed only from the round history the game already
+// keeps: who was the Chameleon each round and how the round ended.
+// (Who voted for whom is not kept in history, so there is no per-player
+// "accusations correct" stat — only room-level caught/escaped counts.)
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const rounds = state.history.length;
+  const caught = state.history.filter((h) => h.outcome === 'caught' || h.outcome === 'guessed' || h.outcome === 'left').length;
+  const escaped = state.history.filter((h) => h.outcome === 'escaped' || h.outcome === 'tie').length;
+  const stats = [];
+  let bestMoment = null;
+  if (rounds) stats.push({ label: 'Chameleon caught', value: caught + ' of ' + rounds + ' rounds' });
+  const chamCount = {}, escCount = {};
+  state.history.forEach((h) => {
+    chamCount[h.chameleon] = (chamCount[h.chameleon] || 0) + 1;
+    if (h.outcome === 'escaped' || h.outcome === 'tie') escCount[h.chameleon] = (escCount[h.chameleon] || 0) + 1;
+  });
+  const mostCham = maxBy(Object.keys(chamCount), (pid) => chamCount[pid]);
+  if (mostCham && chamCount[mostCham] > 1) stats.push({ label: 'Most often Chameleon', value: name(mostCham) + ' · ' + chamCount[mostCham] + ' times' });
+  const escTop = maxBy(Object.keys(escCount), (pid) => escCount[pid]);
+  if (escTop) {
+    stats.push({ label: 'Best escape artist', value: name(escTop) + ' · ' + escCount[escTop] + ' escape' + (escCount[escTop] === 1 ? '' : 's') });
+    if (escCount[escTop] >= 2) bestMoment = name(escTop) + ' slipped away as the Chameleon ' + escCount[escTop] + ' times.';
+  }
+  if (!bestMoment && rounds) {
+    bestMoment = caught >= escaped
+      ? 'The room caught the Chameleon in ' + caught + ' of ' + rounds + ' rounds.'
+      : 'The Chameleon escaped ' + escaped + ' of ' + rounds + ' rounds.';
+  }
+  return { stats, bestMoment };
 }
 
 function view(state, viewer, ctx) {
@@ -339,7 +375,7 @@ function view(state, viewer, ctx) {
   const scoreboard = Object.keys(state.scores).map((pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid], score: state.scores[pid] }))
     .filter((r) => ctx.players.some((p) => p.id === r.id))
     .sort((a, b) => b.score - a.score);
-  return {
+  const v = {
     phase: state.phase,
     round: state.round,
     target: state.target,
@@ -373,6 +409,11 @@ function view(state, viewer, ctx) {
       canGuess: state.phase === 'guess' && amCh
     } : null
   };
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
+  }
+  return v;
 }
 
 // Test bots (Test page only). One move per call. Bots may read the whole state.

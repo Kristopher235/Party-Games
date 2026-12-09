@@ -29,6 +29,12 @@
       '<span class="nm">' + esc(h.giverName || (h.giver ? h.giver.name : '')) + '</span>' +
       '<span class="st">✓ ' + h.got + ' · pass ' + h.passed + ' · 🚨 ' + h.buzzed + '</span></div>').join('') + '</div>';
   }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
   function buzzNote(v) {
     if (!v.lastBuzz) return '';
     const w = v.lastBuzz.word ? ' — they said “' + esc(v.lastBuzz.word) + '”' : '';
@@ -47,8 +53,9 @@
       '<h1>' + (winName ? esc(winName) + ' wins!' : 'It is a tie!') + '</h1>' +
       (me ? '<div class="tb-over-sub">Your team finished with ' + me.score + ' points</div>' : '') +
       '<div class="tb-scoreboard">' + scoreRows(v) + '</div>' +
+      statsHtml(v) +
       recapHtml(v) +
-      (api.isController ? '<div class="tb-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      (api.isController ? '<div class="tb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
 
@@ -95,8 +102,8 @@
       const rank = (v.teams || []).slice().sort((a, b) => b.score - a.score).findIndex((t) => t.id === me.team) + 1;
       body += '<div class="tb-pcard"><div class="big">' + (winTeams.length > 1 ? '🤝 Tie game!' : iWon ? '🏆 Your team won!' : 'Game over') + '</div>' +
         '<p>' + (v.teams || []).map((t) => esc(t.name) + ' ' + t.score).join(' — ') + (rank ? ' · you finished #' + rank : '') + '</p></div>' +
-        recapHtml(v) +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        statsHtml(v) + recapHtml(v) +
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (me.isGiver) {
       body += '<div class="tb-role"><span>🗣️ You are giving clues</span></div>' +
         cardHtml(v, false) +

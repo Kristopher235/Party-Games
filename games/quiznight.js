@@ -2,7 +2,7 @@
 // answers on their phone at the same time. Correct answers score 100 points
 // plus up to 100 for speed (fastest correct gets 200). The last round is a
 // blind bet: stake a share of your score before seeing the question.
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/quiz-questions');
 
 const meta = {
@@ -177,7 +177,10 @@ function reveal(state, ctx) {
   state.history.push({
     round: state.round, q: state.q.question, options: state.q.options.slice(), category: state.q.category, correct: state.q.answer,
     answers: Object.keys(state.answers).map((pid) => ({
-      pid, choice: state.answers[pid].choice, correct: state.answers[pid].correct, pts: state.answers[pid].pts
+      pid, choice: state.answers[pid].choice, correct: state.answers[pid].correct, pts: state.answers[pid].pts,
+      // Seconds from the question appearing to this player's tap. The game
+      // tracks it at answer time; the game-over stats read it back.
+      secs: Math.round(((state.answers[pid].at - state.qStartedAt) / 1000) * 10) / 10
     }))
   });
   state.phase = 'reveal';
@@ -205,6 +208,41 @@ function finish(state, ctx) {
   const top = board.length ? state.scores[board[0]] : 0;
   state.winners = board.filter((pid) => state.scores[pid] === top);
   if (state.winners.length) ctx.win(state.winners);
+}
+
+// Game-over stats, computed only from the round history: each round's
+// answers (correct, points, seconds to tap) and the final-round bet swing.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const finalRound = state.rounds;
+  const stats = [];
+  let bestMoment = null;
+  const correctCount = {};
+  let fastest = null;
+  state.history.forEach((h) => {
+    (h.answers || []).forEach((a) => {
+      if (!a.correct) return;
+      correctCount[a.pid] = (correctCount[a.pid] || 0) + 1;
+      if (h.round !== finalRound && a.secs !== undefined && (!fastest || a.secs < fastest.secs)) fastest = { pid: a.pid, secs: a.secs, pts: a.pts };
+    });
+  });
+  const topCorrect = maxBy(Object.keys(correctCount), (pid) => correctCount[pid]);
+  if (topCorrect) stats.push({ label: 'Most correct', value: name(topCorrect) + ' · ' + correctCount[topCorrect] });
+  if (fastest) {
+    stats.push({ label: 'Fastest correct answer', value: name(fastest.pid) + ' · ' + fastest.secs + 's' });
+    bestMoment = name(fastest.pid) + ' was fastest on the buzzer — right in ' + fastest.secs + ' seconds.';
+  }
+  const fin = state.history.find((h) => h.round === finalRound);
+  if (fin) {
+    let swing = null;
+    (fin.answers || []).forEach((a) => {
+      if (!swing || Math.abs(a.pts) > Math.abs(swing.pts)) swing = a;
+    });
+    if (swing && swing.pts !== 0) {
+      stats.push({ label: swing.pts > 0 ? 'Biggest final bet win' : 'Biggest final bet loss', value: name(swing.pid) + ' · ' + (swing.pts > 0 ? '+' : '') + swing.pts });
+    }
+  }
+  return { stats, bestMoment };
 }
 
 const actions = {
@@ -270,11 +308,14 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  if (state.phase === 'bet' && state.bets[pid] === undefined) {
-    state.bets[pid] = 0;
-    if (connectedIds(ctx).every((x) => state.bets[x] !== undefined)) startQuestion(state, ctx);
-  }
-  if (state.phase === 'question' && allAnswered(state, ctx)) reveal(state, ctx);
+  // Their answer and bet never count: discard them, then see if the round
+  // is done without them. (The server calls this before removing the leaver
+  // from ctx.players, so exclude them here.)
+  delete state.answers[pid];
+  delete state.bets[pid];
+  const rest = connectedIds(ctx).filter((x) => x !== pid);
+  if (state.phase === 'bet' && rest.every((x) => state.bets[x] !== undefined)) startQuestion(state, ctx);
+  else if (state.phase === 'question' && rest.every((x) => state.answers[x] !== undefined)) reveal(state, ctx);
 }
 
 function view(state, viewer, ctx) {
@@ -282,11 +323,24 @@ function view(state, viewer, ctx) {
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid] }))
     .sort((a, b) => b.score - a.score);
+  const revealed = state.phase === 'reveal' || state.phase === 'over';
   const answered = Object.keys(state.answers).map((pid) => Object.assign(P(pid), {
     choice: state.answers[pid].choice,
-    correct: (state.phase === 'reveal' || state.phase === 'over') ? state.answers[pid].correct : null,
-    pts: (state.phase === 'reveal' || state.phase === 'over') ? state.answers[pid].pts : null
+    correct: revealed ? state.answers[pid].correct : null,
+    pts: revealed ? state.answers[pid].pts : null,
+    // Seconds from the question appearing to this player's tap. Only
+    // meaningful once revealed; used for the fastest-correct award.
+    secs: revealed ? Math.round(((state.answers[pid].at - state.qStartedAt) / 1000) * 10) / 10 : null
   }));
+  // Fastest correct answer this round (ties: the higher points win).
+  let fastest = null;
+  if (revealed) {
+    const right = answered.filter((a) => a.correct && a.secs !== null && a.secs !== undefined);
+    if (right.length) {
+      const best = right.slice().sort((a, b) => (a.secs - b.secs) || ((b.pts || 0) - (a.pts || 0)))[0];
+      fastest = { id: best.id, name: best.name, color: best.color, secs: best.secs, pts: best.pts };
+    }
+  }
   const v = {
     phase: state.phase, step: state.step,
     round: state.round, rounds: state.rounds, isFinal: isFinal(state),
@@ -294,6 +348,7 @@ function view(state, viewer, ctx) {
     q: state.q ? { text: state.q.question, category: state.q.category, options: state.q.options.slice() } : null,
     correct: (state.phase === 'reveal' || state.phase === 'over') && state.q ? state.q.answer : null,
     answered, answeredCount: Object.keys(state.answers).length,
+    fastest,
     totalPlayers: connectedIds(ctx).length,
     betDone: Object.keys(state.bets),
     scores: board,
@@ -311,6 +366,10 @@ function view(state, viewer, ctx) {
       bet: state.bets[viewer.id] !== undefined ? state.bets[viewer.id] : null,
       score: state.scores[viewer.id] || 0
     };
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

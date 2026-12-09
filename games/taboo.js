@@ -12,7 +12,7 @@
 // making one person type. The clue-giver is the judge of "got it", the
 // other team is the judge of banned words — both are honest-player
 // mechanics, like the real game.
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 const CARDS = require('./data/taboo-cards');
 
 const meta = {
@@ -71,12 +71,11 @@ function timer(state, ctx, secs, fn) {
   ctx.setTimer('tb', secs * 1000, (st, c) => { st.timerEnds = null; fn(st, c); });
 }
 
-function setup(ctx) {
+function setup(ctx, prev) {
   const s = ctx.settings;
-  // Split into two teams: shuffled, then alternate, so teams are as even as they can be.
-  const order = shuffle(ctx.players.map((p) => p.id));
-  const members = { A: [], B: [] };
-  order.forEach((pid, i) => members[i % 2 === 0 ? 'A' : 'B'].push(pid));
+  // Rematch keeps the finished game's teams; otherwise shuffle fresh.
+  const ids = ctx.players.map((p) => p.id);
+  const members = keepTeams(prev, ids) || freshTeams(ids);
   const state = {
     phase: 'play', turn: 1,
     turnsPerTeam: Number(s.turnsPerTeam) || 3,
@@ -98,6 +97,27 @@ function setup(ctx) {
   });
   startTurn(state, ctx);
   return state;
+}
+
+// Split into two teams: shuffled, then alternate, so teams are as even as they can be.
+function freshTeams(ids) {
+  const order = shuffle(ids.slice());
+  const members = { A: [], B: [] };
+  order.forEach((pid, i) => members[i % 2 === 0 ? 'A' : 'B'].push(pid));
+  return members;
+}
+
+// Rematch teams: the previous game's split, for players still in the room.
+// Newcomers join the smaller team. Null when a team would end up empty.
+function keepTeams(prev, ids) {
+  if (!prev || !prev.members) return null;
+  const members = { A: [], B: [] };
+  ['A', 'B'].forEach((t) => (prev.members[t] || []).forEach((pid) => { if (ids.includes(pid)) members[t].push(pid); }));
+  ids.forEach((pid) => {
+    if (!members.A.includes(pid) && !members.B.includes(pid)) (members.A.length <= members.B.length ? members.A : members.B).push(pid);
+  });
+  if (!members.A.length || !members.B.length) return null;
+  return members;
 }
 
 function drawCard(state) {
@@ -181,6 +201,30 @@ function finish(state, ctx, winners) {
   if (state.winners && state.winners.length) ctx.win(state.winners);
 }
 
+// Game-over stats, computed only from the turn history the game already
+// keeps: each turn's clue-giver, words got, passes and buzzes.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const stats = [];
+  let bestMoment = null;
+  let bestTurn = null;
+  const gotBy = {};
+  let buzzedTotal = 0;
+  state.history.forEach((h) => {
+    gotBy[h.giver] = (gotBy[h.giver] || 0) + h.got;
+    buzzedTotal += h.buzzed;
+    if (!bestTurn || h.got > bestTurn.got) bestTurn = h;
+  });
+  const topGiver = maxBy(Object.keys(gotBy), (pid) => gotBy[pid]);
+  if (bestTurn && bestTurn.got > 0) {
+    stats.push({ label: 'Most words in a turn', value: name(bestTurn.giver) + ' · ' + bestTurn.got });
+    bestMoment = name(bestTurn.giver) + ' got ' + bestTurn.got + ' words in a single turn.';
+  }
+  if (topGiver) stats.push({ label: 'Best clue-giver', value: name(topGiver) + ' · ' + gotBy[topGiver] + ' words' });
+  if (buzzedTotal) stats.push({ label: 'Banned words buzzed', value: String(buzzedTotal) });
+  return { stats, bestMoment };
+}
+
 const actions = {
   // Clue-giver: the team shouted the word. +1, new card.
   got(state, actor, msg, ctx) {
@@ -258,9 +302,12 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  const alive = aliveTeam(state, ctx);
+  // Judge the teams without the leaver: the server calls this before
+  // removing them from ctx.players, so exclude them here.
+  const without = { players: ctx.players.filter((p) => p.id !== pid) };
+  const alive = aliveTeam(state, without);
   if (alive === null) { finish(state, ctx, []); return; }
-  if (alive !== 'both') { finish(state, ctx, state.members[alive].slice()); return; }
+  if (alive !== 'both') { finish(state, ctx, state.members[alive].filter((x) => x !== pid)); return; }
   // The clue-giver left mid-turn: end the turn so play moves on.
   if (pid === state.giver) endTurn(state, ctx);
 }
@@ -301,6 +348,10 @@ function view(state, viewer, ctx) {
       myScore: myTeam ? state.scores[myTeam] : 0,
       score: myTeam ? state.scores[myTeam] : 0
     };
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

@@ -1,7 +1,7 @@
 // Catan (internal id 'colonists', files colonists.*). Settle, trade, build, and race to the target VP.
 // Board math: pointy-top hexes in axial coords (q, r). A hex corner sits at axial
 // (q + A/3, r + B/3), so the integer pair (3q + A, 3r + B) names a vertex exactly.
-const { shuffle } = require('./_util');
+const { shuffle, maxBy } = require('./_util');
 const MAPS = require('./data/colonists-maps');
 
 const TEST = process.env.COLONISTS_TEST === '1';
@@ -1017,6 +1017,29 @@ function playerLeft(s, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- views
+// Game-over stats, computed only from the end state the game already
+// tracks: each player's pieces (settlements, cities, roads), knights,
+// longest road and largest army. Colonists keeps no round history, so
+// there are no per-round stats — only the final board.
+function gameOverStats(s) {
+  const name = (pid) => (s.ps[pid] ? s.ps[pid].name : 'Someone');
+  const players = s.order.filter((pid) => s.ps[pid] && !s.ps[pid].left);
+  const byRoad = maxBy(players, (pid) => s.ps[pid].roadLen);
+  const byArmy = maxBy(players, (pid) => s.ps[pid].knights);
+  const byCity = maxBy(players, (pid) => countPieces(s, pid).city);
+  const bySettle = maxBy(players, (pid) => countPieces(s, pid).settlement);
+  const stats = [];
+  let bestMoment = null;
+  if (byRoad && s.ps[byRoad].roadLen >= 2) stats.push({ label: 'Longest road', value: name(byRoad) + ' · ' + s.ps[byRoad].roadLen });
+  if (byArmy && s.ps[byArmy].knights >= 1) stats.push({ label: 'Largest army', value: name(byArmy) + ' · ' + s.ps[byArmy].knights + ' knight' + (s.ps[byArmy].knights === 1 ? '' : 's') });
+  if (byCity && countPieces(s, byCity).city >= 1) stats.push({ label: 'Most cities', value: name(byCity) + ' · ' + countPieces(s, byCity).city });
+  if (bySettle) stats.push({ label: 'Most settlements', value: name(bySettle) + ' · ' + countPieces(s, bySettle).settlement });
+  if (byRoad && s.ps[byRoad].roadLen >= 4) bestMoment = name(byRoad) + ' built the longest road (' + s.ps[byRoad].roadLen + ').';
+  else if (byArmy && s.ps[byArmy].knights >= 3) bestMoment = name(byArmy) + ' raised the largest army (' + s.ps[byArmy].knights + ' knights).';
+  else if (byCity && countPieces(s, byCity).city >= 1) bestMoment = name(byCity) + ' built the most cities (' + countPieces(s, byCity).city + ').';
+  return { stats, bestMoment };
+}
+
 function publicPlayer(s, pid, ctx, over) {
   const p = s.ps[pid];
   const cp = ctx.players.find((x) => x.id === pid);
@@ -1078,6 +1101,10 @@ function view(s, viewer, ctx) {
     me: null
   };
   const p = s.ps[viewer.id];
+  if (over) {
+    const go = gameOverStats(s);
+    out.stats = go.stats; out.bestMoment = go.bestMoment;
+  }
   if (!p || viewer.isScreen) return out;
 
   const mine = viewer.id;

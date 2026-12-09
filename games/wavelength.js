@@ -1,5 +1,5 @@
 // Wavelength: one psychic sees a hidden spot on a spectrum and gives a clue. Everyone guesses where it is.
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 
 const meta = {
   id: 'wavelength',
@@ -407,7 +407,15 @@ function reveal(state, ctx) {
   pts[state.psychic] = Math.round(avg);
   Object.keys(pts).forEach((pid) => { state.scores[pid] = (state.scores[pid] || 0) + pts[pid]; });
   state.result = { pts, avg };
-  state.history.push({ spectrum: state.spectrum, target: state.target, clue: state.clue, psychic: state.psychic });
+  // Keep the whole turn for the TV guess history: where the target was,
+  // where each guess landed, and the room's average guess.
+  const guessVals = Object.keys(state.guesses).map((pid) => state.guesses[pid]);
+  const avgGuess = guessVals.length ? Math.round((guessVals.reduce((a, b) => a + b, 0) / guessVals.length) * 10) / 10 : null;
+  state.history.push({
+    spectrum: state.spectrum, target: state.target, clue: state.clue, psychic: state.psychic,
+    guesses: Object.keys(state.guesses).map((pid) => ({ pid, value: state.guesses[pid] })),
+    avgGuess
+  });
   state.phase = 'reveal';
   state.revealedAt = Date.now();
 }
@@ -416,6 +424,32 @@ function finish(state, ctx) {
   const best = Math.max(...Object.values(state.scores));
   state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
   ctx.win(state.winners);
+}
+
+// Game-over stats, computed only from the round history: each round's
+// spectrum, target, clue, psychic and the guesses made that round.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  let closest = null, closestD = Infinity;
+  const bulls = {};
+  state.history.forEach((h) => {
+    (h.guesses || []).forEach((g) => {
+      const d = Math.abs(g.value - h.target);
+      if (d <= 3) bulls[g.pid] = (bulls[g.pid] || 0) + 1;
+      if (d < closestD) { closestD = d; closest = { pid: g.pid, d, clue: h.clue, spectrum: h.spectrum }; }
+    });
+  });
+  const stats = [];
+  let bestMoment = null;
+  if (closest) {
+    const spec = closest.spectrum ? closest.spectrum.join(' — ') : '';
+    const clue = closest.clue ? '“' + closest.clue + '”' : 'a spoken clue';
+    stats.push({ label: 'Closest guess', value: name(closest.pid) + ' · ' + closest.d + ' off' });
+    bestMoment = name(closest.pid) + ' landed ' + closest.d + ' off the target on ' + spec + ' with ' + clue + '.';
+  }
+  const bullTop = maxBy(Object.keys(bulls), (pid) => bulls[pid]);
+  if (bullTop) stats.push({ label: 'Bullseyes', value: name(bullTop) + ' · ' + bulls[bullTop] });
+  return { stats, bestMoment };
 }
 
 const actions = {
@@ -482,7 +516,13 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   delete state.guesses[pid];
-  if (pid === state.psychic && state.phase !== 'over') nextTurn(state, ctx);
+  if (pid === state.psychic && state.phase !== 'over') { nextTurn(state, ctx); return; }
+  // Their guess never counts: if everyone left has locked in, reveal now
+  // instead of waiting on someone who is gone.
+  if (state.phase === 'guess') {
+    const need = guessers(state, ctx).filter((x) => x !== pid && ctx.players.some((p) => p.id === x && p.connected));
+    if (need.every((x) => state.guesses[x] !== undefined)) reveal(state, ctx);
+  }
 }
 
 function view(state, viewer, ctx) {
@@ -493,7 +533,7 @@ function view(state, viewer, ctx) {
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.result ? state.result.pts[pid] || 0 : 0 }))
     .sort((a, b) => b.score - a.score);
   const gs = guessers(state, ctx);
-  return {
+  const v = {
     phase: state.phase,
     turn: state.turn + 1, turns: state.order.length,
     psychic: state.psychic ? P(state.psychic) : null,
@@ -506,6 +546,14 @@ function view(state, viewer, ctx) {
     guessers: gs.map((pid) => Object.assign(P(pid), { locked: state.guesses[pid] !== undefined })),
     guesses: state.phase === 'reveal' ? Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid], pts: state.result.pts[pid] })) : null,
     psychicPts: state.result ? state.result.pts[state.psychic] : null,
+    // Past turns, for the TV guess history: spectrum, target, average
+    // guess and each player's dial position. Latest turn last.
+    history: state.history.map((h, i) => ({
+      turn: i + 1,
+      spectrum: h.spectrum, target: h.target, clue: h.clue, psychic: P(h.psychic),
+      avgGuess: h.avgGuess !== undefined ? h.avgGuess : null,
+      guesses: (h.guesses || []).map((g) => Object.assign(P(g.pid), { value: g.value }))
+    })),
     scores: board,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now(),
@@ -517,6 +565,11 @@ function view(state, viewer, ctx) {
       score: state.scores[viewer.id] || 0
     }
   };
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
+  }
+  return v;
 }
 
 module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

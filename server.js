@@ -266,13 +266,14 @@ function syncGame(room) {
   room.players.forEach((p) => sendView(room, p));
   room.screens.forEach((s) => sendView(room, s));
 }
-function startGame(room, actor) {
+function startGame(room, actor, prev) {
   const mod = GAMES[room.gameId];
   if (!mod) throw new GameError('Pick a game first.');
   const n = room.players.length;
   if (n < mod.meta.min) throw new GameError(mod.meta.name + ' needs at least ' + mod.meta.min + ' players.');
   clearTimers(room);
-  room.state = mod.setup(makeCtx(room, actor));
+  // prev is the finished game (rematch only): team games keep their teams.
+  room.state = mod.setup(makeCtx(room, actor), prev);
   room.phase = 'playing';
   room.players.forEach((p) => { clearTimeout(p.holdTimer); p.holdTimer = null; });
   broadcastRoom(room);
@@ -318,6 +319,17 @@ function removePlayer(room, pid, reason) {
     }
   }
   if (!roomAlive(room)) { deleteRoom(room); return; }
+  // Too few players left to keep playing: end the game cleanly instead of
+  // leaving the room stuck on a turn nobody can take. (A game that already
+  // reached its own ending keeps its results screen.)
+  if (room.phase === 'playing' && room.state && room.state.phase !== 'over') {
+    const mod = GAMES[room.gameId];
+    if (mod && room.players.length < mod.meta.min) {
+      backToLobby(room);
+      io.to(room.code).emit('room:notice', { message: 'Not enough players left for ' + mod.meta.name + ' — back to the lobby.' });
+      return;
+    }
+  }
   broadcastRoom(room);
   syncGame(room);
 }
@@ -565,6 +577,14 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'playing') return;
     startGame(room, actor);
+  }));
+
+  // Rematch: same room, same players, same lobby settings, straight into a
+  // new game. Team games keep their teams (setup gets the finished game).
+  socket.on('room:rematch', guard(() => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController || room.phase !== 'playing') return;
+    startGame(room, actor, room.state);
   }));
 
   socket.on('room:lobby', guard(() => {

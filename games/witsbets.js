@@ -14,7 +14,7 @@
 // the bank. Unlike the box game there is no 3-chip bonus for writing the
 // winning guess, so every chip in play comes from the odds (or leaves
 // play as a lost stake) and chip totals can be audited exactly.
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/wits-bets-questions');
 
 const meta = {
@@ -238,6 +238,46 @@ function finish(state, ctx) {
   if (state.winners.length) ctx.win(state.winners);
 }
 
+// Game-over stats, computed only from the round history: each round's
+// board (guesses and their authors), the true answer, the winning slot
+// and every bet's payout.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const stats = [];
+  let bestMoment = null;
+  let biggest = null;
+  const exactCount = {};
+  let closestWin = null;
+  state.history.forEach((h) => {
+    (h.bets || []).forEach((b) => {
+      if (b.delta > 0 && (!biggest || b.delta > biggest.delta)) biggest = { pid: b.pid, delta: b.delta, round: h.round };
+    });
+    (h.board || []).forEach((slot) => {
+      if (!slot.tooHigh && slot.value === h.answer) {
+        (slot.pids || []).forEach((pid) => { exactCount[pid] = (exactCount[pid] || 0) + 1; });
+      }
+    });
+    if (h.winningValue !== null && h.winningValue !== undefined) {
+      const gap = h.answer - h.winningValue;
+      if (gap >= 0 && (!closestWin || gap < closestWin.gap)) {
+        closestWin = { gap, value: h.winningValue, answer: h.answer, pids: ((h.board || [])[h.winnerSlot] || {}).pids || [], round: h.round };
+      }
+    }
+  });
+  if (biggest) stats.push({ label: 'Biggest payout', value: name(biggest.pid) + ' · +' + biggest.delta + ' chips' });
+  const exactTop = maxBy(Object.keys(exactCount), (pid) => exactCount[pid]);
+  if (exactTop) {
+    stats.push({ label: 'Exact guesses', value: name(exactTop) + ' · ' + exactCount[exactTop] });
+    bestMoment = name(exactTop) + ' guessed the answer exactly' + (exactCount[exactTop] > 1 ? ' — ' + exactCount[exactTop] + ' times' : '') + '.';
+  } else if (closestWin) {
+    const who = closestWin.pids.map((pid) => name(pid)).join(' & ');
+    stats.push({ label: 'Closest winning guess', value: who + ' · ' + closestWin.value + ' (answer ' + closestWin.answer + ')' });
+    bestMoment = who + ' had the closest winning guess of the night: ' + closestWin.value + ' against a true answer of ' + closestWin.answer + '.';
+  }
+  if (!bestMoment && biggest) bestMoment = name(biggest.pid) + ' took the biggest payout of the night (+' + biggest.delta + ' chips).';
+  return { stats, bestMoment };
+}
+
 const actions = {
   guess(state, actor, { value }, ctx) {
     if (state.phase !== 'guess') return;
@@ -331,8 +371,14 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  if (state.phase === 'guess' && allGuessed(state, ctx)) finishGuesses(state, ctx);
-  if (state.phase === 'bet' && allBet(state, ctx)) reveal(state, ctx);
+  // Their guess and bet never count: discard them, then see if the round
+  // is done without them. (The server calls this before removing the leaver
+  // from ctx.players, so exclude them here.)
+  delete state.guesses[pid];
+  delete state.bets[pid];
+  const rest = connectedIds(ctx).filter((x) => x !== pid);
+  if (state.phase === 'guess' && rest.every((x) => state.guesses[x] !== undefined)) finishGuesses(state, ctx);
+  else if (state.phase === 'bet' && rest.every((x) => state.bets[x] !== undefined)) reveal(state, ctx);
 }
 
 function view(state, viewer, ctx) {
@@ -380,6 +426,10 @@ function view(state, viewer, ctx) {
       delta: showAnswer ? (state.lastDelta[viewer.id] || 0) : null,
       score: state.chips[viewer.id] || 0
     };
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

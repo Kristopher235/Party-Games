@@ -50,6 +50,18 @@ async function playGame(gameId, seconds, settings, label) {
   const v = tv.last.view;
   check(tag + ': game ran with bots (' + tv.phases.size + ' phases seen)', tv.views > 5 && tv.phases.size >= 2, [...tv.phases].join(','));
   console.log('     ' + tag + (v && v.phase === 'over' ? ' reached game over' : ' still going after ' + seconds + 's (ok)'));
+  // Rematch: when a game did finish, one tap from the TV starts a new game
+  // in the same room, with the same players.
+  if (v && v.phase === 'over') {
+    const codeBefore = tv.last['room:joined'] && tv.last['room:joined'].code;
+    const idsBefore = tv.last['room:state'].players.map((p) => p.id).join(',');
+    tv.emit('room:rematch');
+    await wait(600);
+    const st = tv.last['room:state'];
+    const v2 = tv.last.view;
+    check(tag + ': rematch starts a new game in the same room', st && st.code === codeBefore && st.players.map((p) => p.id).join(',') === idsBefore && v2 && v2.phase !== 'over', 'phase=' + (v2 && v2.phase));
+    if (gameId === 'codenames') check(tag + ': rematch skips team-picking', v2 && v2.phase !== 'teams' && v2.phase !== 'over', 'phase=' + (v2 && v2.phase));
+  }
   // Fibbage: when a game finished, its history must show the rounds used
   // exactly the modes that were checked.
   if (gameId === 'fibbage' && v && v.phase === 'over' && v.history && v.history.length) {

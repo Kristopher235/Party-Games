@@ -408,12 +408,18 @@
       (p.longest ? '<em>🛣️+2</em>' : '') + (p.army ? '<em>⚔️+2</em>' : '') + (p.vpCards ? '<em>🏛️+' + p.vpCards + '</em>' : '') + '</span>' +
       '<b class="co-final-vp">' + (p.total || 0) + '</b></div>').join('');
     const buttons = api.isController
-      ? '<div class="co-over-btns"><button class="btn btn-primary ' + (phone ? 'grow' : 'btn-big') + '" data-core="restart">Play again</button><button class="btn btn-ghost ' + (phone ? 'grow' : 'btn-big') + '" data-core="lobby">Back to lobby</button></div>'
+      ? '<div class="co-over-btns"><button class="btn btn-primary ' + (phone ? 'grow' : 'btn-big') + '" data-core="rematch">Play again</button><button class="btn btn-ghost ' + (phone ? 'grow' : 'btn-big') + '" data-core="lobby">Back to lobby</button></div>'
       : '<p class="co-over-wait">The host can start a new game.</p>';
     return '<div class="co-over' + (phone ? ' ph' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
       '<div class="co-over-kicker">' + (w ? '🏆 WINNER' : 'GAME OVER') + '</div>' +
       (w ? '<div class="co-over-title">' + chip(w, 'xl') + '<span>' + esc(w.name) + ' wins!</span></div>' : '') +
-      '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + buttons + '</div></div>';
+      '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + statsHtml(v) + buttons + '</div></div>';
+  }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   // ---------------------------------------------------------------- TV sounds
   // The server keeps a short public list of sound cues (view.fx = { g: game key, list: [{ id, sfx }] }).

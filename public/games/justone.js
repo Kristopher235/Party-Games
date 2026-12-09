@@ -50,6 +50,12 @@
   function ratingLine(v) {
     return '<div class="jo-rating">' + esc(v.rating || '') + '</div>';
   }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
 
   // ---------------------------------------------------------------- TV
   function overHtml(v, api) {
@@ -63,9 +69,9 @@
       ratingLine(v) +
       (v.teams ? teamBoard : '<div class="jo-board">' + v.scores.map((s) =>
         '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span></div>').join('') + '</div>') +
-      recapHtml(v) +
+      recapHtml(v) + statsHtml(v) +
       '<div class="jo-over-sub">' + (v.teams ? 'Each team guessed and clued in turn' : 'Team score · everyone guessed, everyone clued') + '</div>' +
-      (api.isController ? '<div class="jo-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      (api.isController ? '<div class="jo-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
   function teamTag(v) {
@@ -121,10 +127,10 @@
     if (v.phase === 'over') {
       const overBig = v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
       body += '<div class="jo-pcard"><div class="jo-mark sm">1</div><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
-        recapHtml(v) +
+        recapHtml(v) + statsHtml(v) +
         (v.teams ? v.teams.map((t) => '<div class="player-row"><span class="name">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('')
           : v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span></div>').join('')) +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'clue') {
       if (me.guesser) {
         body += '<div class="jo-pcard">' + PG.avatar(v.guesser) + '<div class="big">You are guessing</div><p>Look away from the other phones. Your clues are coming.</p></div>' +

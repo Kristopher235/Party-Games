@@ -570,3 +570,13 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 .cn-pickcol-list.many { gap: calc(var(--u) * .5) calc(var(--u) * 1.2); }
 .cn-pickcol-list.many .cn-member.big { font-size: calc(var(--u) * 1.5); }
 .cn-pickcol-list.many .cn-member.big .avatar { width: calc(var(--u) * 3) !important; height: calc(var(--u) * 3) !important; font-size: calc(var(--u) * 1.2) !important; }
+
+/* Last-clue recap strip on the TV (between turns and at game over). */
+.cn-lastclue { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(var(--u) * .8) calc(var(--u) * 1.2); margin-top: calc(var(--u) * .8); padding: calc(var(--u) * .6) calc(var(--u) * 1.2); border-radius: calc(var(--u) * .9); background: rgba(0,0,0,.28); font-size: calc(var(--u) * 1.4); font-weight: 800; }
+.cn-lastclue.red { border: 2px solid rgba(232,68,58,.5); }
+.cn-lastclue.blue { border: 2px solid rgba(47,125,225,.5); }
+.cn-lc-k { font-size: calc(var(--u) * 1.05); font-weight: 900; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+.cn-lc-clue { display: flex; align-items: baseline; gap: calc(var(--u) * .5); font-family: 'Barlow Condensed', sans-serif; font-size: calc(var(--u) * 1.9); }
+.cn-lc-clue .n { color: var(--sun); }
+.cn-lc-g { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .3); }
+.cn-lc-g .g { font-size: calc(var(--u) * .95); font-weight: 800; padding: .15em .45em; border-radius: 4px; color: #fff; }

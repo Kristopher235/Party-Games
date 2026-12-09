@@ -310,6 +310,12 @@
   }
 
   // ---------------------------------------------------------------- TV
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
   function overTv(v, api) {
     const t = v.theme;
     const team = teamOf(t, v.winner);
@@ -320,7 +326,8 @@
       '<div class="sd-over-title">' + svg(v.winner) + '<span>' + esc(up(team.team)) + ' WIN</span></div>' +
       '<p class="sd-over-why">' + esc(v.winReason) + '</p>' +
       '<div class="sd-end-seats">' + seats + '</div>' +
-      (api.isController ? '<div class="sd-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      statsHtml(v) +
+      (api.isController ? '<div class="sd-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
   // TV sound: compare the last view with this one. Never on the first render, at most two per update.
@@ -534,8 +541,8 @@
     const team = teamOf(t, v.winner);
     const won = me && me.party === v.winner;
     return '<div class="sd-ph-over ' + v.winner + '"><div class="sd-ph-over-art">' + svg(v.winner) + '</div><div class="sd-ph-over-t">' + esc(up(team.team)) + ' WIN</div>' +
-      '<p>' + esc(v.winReason) + '</p>' + (me ? '<div class="sd-you ' + (won ? 'won' : 'lost') + '">' + (won ? 'Your team won!' : 'Your team lost') + '</div>' : '') + '</div>' +
-      (api.isHost ? '<div class="row" style="margin:14px 0"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
+      '<p>' + esc(v.winReason) + '</p>' + (me ? '<div class="sd-you ' + (won ? 'won' : 'lost') + '">' + (won ? 'Your team won!' : 'Your team lost') + '</div>' : '') + '</div>' + statsHtml(v) +
+      (api.isHost ? '<div class="row" style="margin:14px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
       '<div class="sd-section">Everyone\'s roles</div><div class="sd-endlist">' + v.seats.map((s) => '<div class="sd-endrow ' + s.role + '">' + PG.avatar(s) + '<span>' + esc(s.name) + (me && s.id === me.id ? ' (you)' : '') + '</span>' +
         '<em class="sd-k ' + s.role + '">' + svg(s.role) + esc(roleName(t, s.role)) + '</em></div>').join('') + '</div>';
   }

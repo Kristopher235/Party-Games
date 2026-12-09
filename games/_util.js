@@ -10,6 +10,13 @@ function shuffle(arr) {
   return a;
 }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+// First entry with the highest fn() value (null when the list is empty).
+// Used by game-over stats: "best" is always the first on a tie.
+function maxBy(arr, fn) {
+  let best = null, bestVal = -Infinity;
+  arr.forEach((x) => { const v = fn(x); if (v > bestVal) { bestVal = v; best = x; } });
+  return best;
+}
 function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
 function id(len = 10) { return crypto.randomBytes(16).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, len); }
 
@@ -46,4 +53,4 @@ function selList(v, all, fallback) {
   return out.length ? out : fb;
 }
 
-module.exports = { shuffle, pick, randInt, id, parseWords, GameError, selList };
+module.exports = { shuffle, pick, randInt, id, parseWords, GameError, selList, maxBy };

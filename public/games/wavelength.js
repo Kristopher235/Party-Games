@@ -105,7 +105,7 @@
   // ---------------------------------------------------------------- TV
   // A fixed frame; each part re-draws only when its own HTML changes (so the reveal plays once).
   const FRAME = '<div class="wl-tv"><main class="wl-main"><div class="wl-head" id="wl-head"></div><div class="wl-dev" id="wl-dev"></div><div class="wl-status" id="wl-status"></div></main>' +
-    '<aside class="wl-side"><div class="wl-side-h" id="wl-side-h"></div><div class="wl-rows" id="wl-rows"></div><div class="wl-ctl" id="wl-ctl"></div></aside></div>';
+    '<aside class="wl-side"><div class="wl-side-h" id="wl-side-h"></div><div class="wl-rows" id="wl-rows"></div><div class="wl-hist" id="wl-hist"></div><div class="wl-ctl" id="wl-ctl"></div></aside></div>';
 
   function headHtml(v) {
     const p = v.psychic || {};
@@ -135,6 +135,25 @@
         (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + '<b>' + s.score + '</b></div>';
     }).join('');
   }
+  // Past turns on the TV: spectrum, target vs the room's average guess,
+  // and who was psychic. Newest last. limit caps how many rows show.
+  function historyHtml(v, limit) {
+    const items = (v.history || []).slice(-(limit || 99));
+    if (!items.length) return '';
+    return '<div class="wl-hist-k">Past turns</div>' + items.map((h) => {
+      const sp = h.spectrum || [];
+      const off = h.avgGuess === null || h.avgGuess === undefined ? '' : ' · room avg ' + h.avgGuess;
+      return '<div class="wl-hist-row"><span class="rk">T' + h.turn + '</span><span class="sp">' + esc(sp[0] || '') + ' | ' + esc(sp[1] || '') + '</span>' +
+        '<span class="tg">target ' + h.target + off + '</span>' +
+        (h.psychic ? '<span class="psy">' + esc(h.psychic.name) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
   function overHtml(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
     const two = v.scores.length > 6;
@@ -149,7 +168,9 @@
       '<h1>' + w.map((x) => esc(x.name)).join(' & ') + (w.length > 1 ? ' tie!' : ' wins!') + '</h1>' +
       '<div class="wl-over-sub">' + (w[0] ? w[0].score : 0) + ' points · best mind reader in the room</div>' +
       '<div class="wl-board' + (two ? ' two' : '') + (v.scores.length > 8 ? ' three' : '') + '"' + (two ? ' style="grid-template-rows:repeat(' + Math.ceil(v.scores.length / (v.scores.length > 8 ? 3 : 2)) + ',auto)"' : '') + '>' + rows + '</div>' +
-      (api.isController ? '<div class="wl-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      statsHtml(v) +
+      '<div class="wl-hist over">' + historyHtml(v) + '</div>' +
+      (api.isController ? '<div class="wl-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
   function tv(el, v, api) {
@@ -165,6 +186,7 @@
     api.render(q('wl-status'), statusHtml(v));
     api.render(q('wl-side-h'), '<span class="wl-k">Turn ' + v.turn + ' of ' + v.turns + '</span><span class="wl-k sc">Score</span>');
     api.render(q('wl-rows'), rowsHtml(v));
+    api.render(q('wl-hist'), historyHtml(v, 5));
     q('wl-rows').classList.toggle('many', v.scores.length > 8);
     api.render(q('wl-ctl'), api.isController
       ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (rev ? 'Next turn ›' : v.phase === 'guess' ? 'Reveal now ›' : 'Clue given ›') + '</button>' : '');
@@ -216,9 +238,9 @@
     if (v.phase === 'over') {
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const won = api.me && (v.winners || []).includes(api.me.id);
-      body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' +
+      body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' + statsHtml(v) +
         v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wl-pts">' + s.score + '</span></div>').join('') +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (me.psychic) {
       body += '<div class="wl-role"><span>🔮 You are the psychic</span></div>';
       if (v.phase === 'clue') {

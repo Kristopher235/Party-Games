@@ -110,6 +110,26 @@
     }).join('') + '</div>';
   }
 
+  // Game-over stats (server-computed in v.stats). The best-moment line is
+  // the "Best lie of the night" award above, so none is added here.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
+  // One award for the whole night (computed server-side from the per-round
+  // best lies). Shown on the game-over screen only; the round-by-round
+  // recap below is untouched.
+  function bestLieHtml(v) {
+    const b = v.bestLie;
+    if (!b) return '';
+    return '<div class="fb-bestlie"><div class="fb-k">🏆 Best lie of the night</div>' +
+      '<div class="fb-bestlie-text">“' + esc(b.text) + '”</div>' +
+      '<div class="fb-bestlie-meta">' + esc(b.author ? b.author.name : '') +
+      ' · fooled the room in round ' + b.round + ' · ' + b.votes + ' vote' + (b.votes === 1 ? '' : 's') +
+      (b.pts ? ' · +' + b.pts : '') + '</div></div>';
+  }
+
   // The round's prompt, per mode, for the TV.
   function promptHtml(v, small) {
     const cls = small ? 'fb-prompt small' : 'fb-prompt';
@@ -152,8 +172,8 @@
       api.render(el, '<div class="fb-tv over"><div class="fb-over">' +
         '<div class="fb-mark">🔍</div><div class="fb-k">Game over</div>' +
         '<h1>' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' with ' + winScore + ' point' + (winScore === 1 ? '' : 's') : 'No points scored') + '</h1>' +
-        '<div class="fb-board">' + scoreRows(v) + '</div>' + recapHtml(v) +
-        (api.isController ? '<div class="fb-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+        '<div class="fb-board">' + scoreRows(v) + '</div>' + bestLieHtml(v) + statsHtml(v) + recapHtml(v) +
+        (api.isController ? '<div class="fb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
         '</div></div>');
       return;
     }
@@ -236,9 +256,9 @@
       const wins = (v.winners || []);
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
       body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
-        '<p>Lies told, truths found. Probably.</p></div>' + recapHtml(v) +
+        '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) + recapHtml(v) +
         v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'write') {
       if (me.star) {
         // About You star: sit this one out, the room is writing about you.

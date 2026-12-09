@@ -25,8 +25,37 @@
 .tile.soon { cursor: default; opacity: 0.55; }
 .tile.soon:hover { transform: none; }
 .tile.soon .art { background: linear-gradient(135deg, #2a2350, #1a1538); font-size: 72px; }
+.tile .desc { color: var(--muted); font-size: 14px; line-height: 1.4; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Favorite star: gold when on, dim outline when off. On hub tiles it sits
+   top-left of the art (PLAY pill is top-right); on game cards and the TV
+   lobby header it sits at the right end of the row. */
+.fav-star { cursor: pointer; user-select: none; -webkit-user-select: none; flex: none; color: rgba(255,255,255,0.75); text-shadow: 0 2px 8px rgba(0,0,0,0.45); font-size: 28px; line-height: 1; padding: 4px; }
+.fav-star.on { color: #ffc531; }
+.tile .fav-star { position: absolute; left: 10px; top: 8px; z-index: 2; font-size: 30px; }
+.game-card .fav-star { margin-left: auto; color: var(--dim); text-shadow: none; }
+.game-card .fav-star.on { color: #f5a623; }
+.game-card .gc-sub { display: block; }
+.game-card .gc-players { font-weight: 700; color: var(--ink); }
+.tvl-game .fav-star { margin-left: auto; font-size: calc(var(--u) * 3.2); color: var(--dim); text-shadow: none; }
+.tvl-game .fav-star.on { color: #ffc531; }
+.tvl-meta { display: flex; gap: calc(var(--u) * 0.6); margin-top: calc(var(--u) * 0.9); }
 .tile .play-pill { position: absolute; right: 14px; top: 14px; background: rgba(0,0,0,0.45); color: #fff; font-weight: 900; font-size: 12px; letter-spacing: 0.1em; padding: 6px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
 .hub-foot { text-align: center; margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* ---------- more games: newer games, still being polished ---------- */
+/* Collapsed by default; the toggle is a plain button (not <details>) so the
+   hub can keep its open state across re-renders (fav toggles re-render the
+   tiles) and the game picker can rebuild the sheet on toggle. */
+.more-games { margin-top: 26px; }
+.more-toggle { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; cursor: pointer; color: var(--ink); font: inherit; }
+.more-toggle:hover { border-color: var(--accent); }
+.more-toggle > span:first-child { font-family: var(--font-display); font-weight: 800; font-size: 22px; flex: none; }
+.more-toggle .more-sub { color: var(--muted); font-size: 14px; font-weight: 600; min-width: 0; }
+.more-toggle .more-chev { margin-left: auto; font-size: 20px; color: var(--dim); transition: transform 0.18s; flex: none; }
+.more-toggle.open .more-chev { transform: rotate(90deg); }
+#hub-more-tiles { margin-top: 18px; }
+/* .game-pick sets display:grid, which would beat the UA [hidden] rule. */
+.game-pick[hidden], #hub-more-tiles[hidden] { display: none; }
+.pick-more-toggle { margin: 12px 0; }
 .rejoin-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 2px solid var(--accent); max-width: 560px; width: 100%; margin: 0 auto 22px; }
 .rejoin-card .grow b { display: block; font-size: 17px; }
 .rejoin-card .grow span { color: var(--muted); font-size: 14px; }
@@ -154,6 +183,7 @@ body.hub-night .tile .art { border-radius: 8px; box-shadow: inset 0 0 0 2px rgba
 body.hub-night .tile .info { padding: 14px 8px 14px; }
 body.hub-night .tile .name { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; color: #2a1c05; letter-spacing: -0.01em; }
 body.hub-night .tile .tag { color: #5c4a26; }
+body.hub-night .tile .desc { color: #5c4a26; }
 body.hub-night .tile .chip { background: #e8d9ae; color: #5c4a26; border: 0; box-shadow: none; }
 body.hub-night .tile .chip b { color: #2a1c05; }
 body.hub-night .tile .play-pill { background: #2a1c05; color: #f6ecd0; }

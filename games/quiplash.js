@@ -1,5 +1,5 @@
 // Quiplash: answer funny prompts on your phone, then the room votes head to head on the TV.
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 const PROMPTS = require('./data/quiplash-prompts');
 
 const meta = {
@@ -118,7 +118,7 @@ function setup(ctx) {
   const state = {
     phase: 'answer', round: 1, rounds: Number(s.rounds) || 2, lastLash: s.lastLash !== false,
     pool: promptPool(s), deck: [], used: [],
-    names: {}, colors: {}, scores: {}, roundPts: {},
+    names: {}, colors: {}, scores: {}, roundPts: {}, prevBoard: null,
     players: [], matchups: [], current: 0, last: null,
     timerEnds: null, step: 1
   };
@@ -133,6 +133,10 @@ function startRound(state, ctx) {
   const ids = shuffle(activeIds(ctx)).slice(0, meta.max);
   state.players = ids;
   state.roundPts = {};
+  // Snapshot the standings before this round starts, so the scoreboard
+  // after the round can show rank movement vs the previous round. Round 1
+  // has no previous standings, so prevBoard stays null until round 2.
+  if (state.round > 1) state.prevBoard = standings(state);
   const prompts = draw(state, ids.length);
   // each prompt goes to two players; everyone gets two prompts
   state.matchups = ids.map((pid, i) => ({ prompt: prompts[i], authors: [pid, ids[(i + 1) % ids.length]], answers: {}, votes: {}, result: null }));
@@ -143,6 +147,7 @@ function startRound(state, ctx) {
 }
 function startLastLash(state, ctx) {
   state.players = activeIds(ctx).slice(0, meta.max);
+  state.prevBoard = standings(state); // movement on the final board is vs here
   state.last = { prompt: draw(state, 1)[0], answers: {}, votes: {}, result: null };
   state.phase = 'lastAnswer';
   state.step += 1;
@@ -181,6 +186,19 @@ function startVote(state, ctx) {
   timer(state, ctx, Number(ctx.settings.voteTime) || 0, (st, c) => { score(st, c, st.matchups[st.current]); st.phase = 'reveal'; st.step += 1; timer(st, c, REVEAL_MS / 1000, (s2, c2) => nextMatchup(s2, c2)); });
 }
 function mult(state) { return state.round; }
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// round (or Last Lash) so the next scoreboard can show rank movement vs
+// the previous round. Competition ranking: tied scores share a rank
+// (1 + number of players strictly ahead).
+function standings(state) {
+  return Object.keys(state.scores).map((pid) => ({ id: pid, score: state.scores[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
 function score(state, ctx, m) {
   const [a, b] = m.authors;
   const ansA = (m.answers[a] || '').trim(), ansB = (m.answers[b] || '').trim();
@@ -234,6 +252,10 @@ function scoreLast(state, ctx) {
     pts[pid] = (counts[pid] || 0) * 400;
     state.scores[pid] = (state.scores[pid] || 0) + pts[pid];
   });
+  // The final board's "+gained" is the Last Lash points, not the last
+  // regular round's, and its movement is vs the pre-Last-Lash snapshot.
+  state.roundPts = {};
+  Object.keys(pts).forEach((pid) => { state.roundPts[pid] = pts[pid]; });
   L.result = { counts, pts };
   state.phase = 'lastReveal';
   state.step += 1;
@@ -247,6 +269,28 @@ function finishGame(state, ctx) {
   const best = Math.max(...Object.values(state.scores));
   state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best && best > 0);
   ctx.win(state.winners);
+}
+
+// Game-over stats, computed only from what the game already kept: every
+// matchup's result tag. (Top-voted answers are already shown separately
+// via topAnswers, so they are not repeated here.)
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const stats = [];
+  let bestMoment = null;
+  const qCount = {};
+  state.matchups.forEach((m) => { if (m.result && m.result.tag === 'quiplash' && m.winner) qCount[m.winner] = (qCount[m.winner] || 0) + 1; });
+  const qTop = maxBy(Object.keys(qCount), (pid) => qCount[pid]);
+  if (qTop) {
+    stats.push({ label: 'Quiplashes', value: name(qTop) + ' · ' + qCount[qTop] });
+    bestMoment = name(qTop) + ' swept every vote ' + qCount[qTop] + (qCount[qTop] === 1 ? ' time' : ' times') + ' — ' + qCount[qTop] + (qCount[qTop] === 1 ? ' Quiplash!' : ' Quiplashes!');
+  }
+  const jinxes = state.matchups.filter((m) => m.result && m.result.tag === 'jinx').length;
+  if (jinxes) {
+    stats.push({ label: 'Jinxes', value: String(jinxes) });
+    if (!bestMoment) bestMoment = 'The room jinxed ' + jinxes + (jinxes === 1 ? ' time' : ' times') + ' — same answer, nobody scores.';
+  }
+  return { stats, bestMoment };
 }
 
 const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -338,9 +382,31 @@ function playerJoined(state, p) {
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
 }
 function playerLeft(state, pid, ctx) {
+  // Their votes never count: discard them, then see if the round is done without them.
+  // (The server calls this before removing the leaver from ctx.players,
+  // so every check below excludes pid by hand.)
+  state.matchups.forEach((m) => { delete m.votes[pid]; });
+  if (state.last) delete state.last.votes[pid];
   if (state.phase === 'answer') {
     state.matchups.forEach((m) => { if (m.authors.includes(pid) && m.answers[pid] === undefined) m.answers[pid] = ''; });
     if (allAnswered(state)) finishAnswers(state, ctx);
+  } else if (state.phase === 'vote') {
+    const m = state.matchups[state.current];
+    if (m) {
+      const rest = voters(state, ctx, m.authors).filter((x) => x !== pid);
+      if (rest.every((x) => m.votes[x] !== undefined || !ctx.players.find((p) => p.id === x && p.connected))) {
+        score(state, ctx, m);
+        state.phase = 'reveal';
+        state.step += 1;
+        timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c));
+      }
+    }
+  } else if (state.phase === 'lastAnswer') {
+    delete state.last.answers[pid];
+    if (ctx.players.filter((p) => p.connected && p.id !== pid).every((p) => state.last.answers[p.id] !== undefined)) finishLastAnswers(state, ctx);
+  } else if (state.phase === 'lastVote') {
+    const need = ctx.players.filter((p) => p.connected && p.id !== pid).map((p) => p.id);
+    if (need.every((x) => state.last.votes[x] || Object.keys(state.last.answers).filter((y) => y !== x && y !== pid).length === 0)) scoreLast(state, ctx);
   }
 }
 
@@ -352,11 +418,46 @@ function view(state, viewer, ctx) {
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.roundPts[pid] || 0 }))
     .sort((a, b) => b.score - a.score);
+  // Per-round leaderboard: rank now, rank at the start of this round
+  // (null on round 1 / for newcomers), and movement (positive = moved up).
+  const rankList = board.map((e) => ({ id: e.id, score: e.score }));
+  board.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
+  // Top answers of the night: every scored answer (head-to-head matchups
+  // plus Last Lash), ranked by votes then points. Computed from data the
+  // game already keeps; only shown once the game is over.
+  let topAnswers = null;
+  if (state.phase === 'over') {
+    const all = [];
+    state.matchups.forEach((m) => {
+      if (!m.result) return;
+      m.authors.forEach((pid) => {
+        const text = (m.answers[pid] || '').trim();
+        if (!text) return;
+        all.push({ text, author: P(pid), votes: m.result.counts[pid] || 0, pts: m.result.pts[pid] || 0, prompt: m.prompt, tag: m.result.tag || null });
+      });
+    });
+    if (state.last && state.last.result) {
+      Object.keys(state.last.answers).forEach((pid) => {
+        const text = (state.last.answers[pid] || '').trim();
+        if (!text) return;
+        all.push({ text, author: P(pid), votes: state.last.result.counts[pid] || 0, pts: state.last.result.pts[pid] || 0, prompt: state.last.prompt, tag: 'lastlash' });
+      });
+    }
+    topAnswers = all.filter((a) => a.votes > 0).sort((a, b) => (b.votes - a.votes) || (b.pts - a.pts)).slice(0, 3);
+  }
   const v = {
     phase: state.phase, step: state.step, round: state.round, rounds: state.rounds, lastLash: state.lastLash,
-    timerEnds: state.timerEnds, now: Date.now(), scores: board, winners: state.winners || null,
+    timerEnds: state.timerEnds, now: Date.now(), scores: board, winners: state.winners || null, topAnswers,
     progress: { done: 0, total: 0, who: [] }
   };
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
+  }
   if (state.phase === 'answer') {
     const who = state.players.map((pid) => Object.assign(P(pid), { done: myMatchups(state, pid).every((x) => x.m.answers[pid] !== undefined) }));
     v.progress = { done: who.filter((w) => w.done).length, total: who.length, who };

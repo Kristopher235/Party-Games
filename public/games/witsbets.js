@@ -58,6 +58,12 @@
     return '<div class="wb-res">' + rows + '</div>';
   }
 
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+  }
   function recapHtml(v) {
     if (!v.history || !v.history.length) return '';
     return '<div class="wb-recap"><div class="wb-k">Round by round</div>' + v.history.map((h) => {
@@ -77,8 +83,9 @@
       '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
       (me ? '<div class="wb-over-sub">You finished with ' + me.chips + ' chips</div>' : '') +
       '<div class="wb-scoreboard">' + scoreRows(v) + '</div>' +
+      statsHtml(v) +
       recapHtml(v) +
-      (api.isController ? '<div class="wb-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      (api.isController ? '<div class="wb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
 
@@ -136,10 +143,10 @@
     if (v.phase === 'over') {
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
-      body += '<div class="wb-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.chips || 0) + ' chips</p></div>' +
+      body += '<div class="wb-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.chips || 0) + ' chips</p></div>' + statsHtml(v) +
         v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.chips + ' 🪙</b></div>').join('') +
         (v.history && v.history.length ? '<details class="wb-recap-det"><summary>Round by round</summary>' + recapHtml(v) + '</details>' : '') +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'guess') {
       body += '<div class="wb-role"><span>' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</span></div>' +
         '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';

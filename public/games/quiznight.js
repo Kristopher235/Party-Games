@@ -44,6 +44,14 @@
     }).join('') + '</div>';
   }
 
+  // Fastest correct answer this round, on the reveal screen.
+  function fastestHtml(v) {
+    const f = v.fastest;
+    if (!f) return '';
+    return '<div class="qn-fast">⚡ Fastest correct: <b>' + esc(f.name) + '</b> · ' + f.secs + 's' +
+      (f.pts ? ' · +' + f.pts : '') + '</div>';
+  }
+
   function resultRows(v) {
     if (!v.answered || !v.answered.length) return '<p class="qn-none">Nobody answered.</p>';
     return '<div class="qn-res">' + v.answered.map((a) => {
@@ -51,6 +59,13 @@
       return '<div class="qn-rrow ' + (a.correct ? 'yes' : 'no') + '">' + PG.avatar(a) + '<span class="nm">' + esc(a.name) + '</span>' +
         '<span class="qn-pick">' + LETTERS[a.choice] + '</span><b>' + pts + '</b></div>';
     }).join('') + '</div>';
+  }
+
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
 
   // ---------------------------------------------------------------- TV
@@ -62,8 +77,9 @@
       '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
       (me ? '<div class="qn-over-sub">You scored ' + me.score + ' points</div>' : '') +
       '<div class="qn-board">' + scoreRows(v) + '</div>' +
+      statsHtml(v) +
       recapHtml(v) +
-      (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
 
@@ -89,7 +105,7 @@
     } else if (v.phase === 'reveal') {
       head = '<div class="qn-k">' + (v.isFinal ? 'Final question · ' : '') + 'Round ' + v.round + ' of ' + v.rounds + '</div>' +
         '<div class="qn-q small">' + esc(v.q ? v.q.text : '') + '</div>';
-      main = optionGrid(v, true) + resultRows(v);
+      main = optionGrid(v, true) + fastestHtml(v) + resultRows(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next question ›</button>' : '';
     }
     api.render(el, '<div class="qn-tv"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
@@ -125,10 +141,10 @@
     if (v.phase === 'over') {
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
-      body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.score || 0) + ' points</p></div>' +
+      body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.score || 0) + ' points</p></div>' + statsHtml(v) +
         v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
         (v.history && v.history.length ? '<details class="qn-recap-det"><summary>Round by round</summary>' + recapHtml(v) + '</details>' : '') +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'bet') {
       body += '<div class="qn-role"><span>🎰 Final question — place your bet</span></div>' + betButtons(v) +
         '<div class="qn-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone);
@@ -139,9 +155,11 @@
         (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-block" data-act="skip">Skip question</button><button class="btn btn-ghost btn-block" data-act="next">Reveal now</button></div>' : '');
     } else if (v.phase === 'reveal') {
       const correct = me.correct === true;
+      const isFastest = v.fastest && api.me && v.fastest.id === api.me.id;
       body += '<div class="qn-pcard"><div class="big">' + (me.correct === null || me.correct === undefined ? 'You did not answer' : correct ? '✓ Right!' : '✗ Wrong') + '</div>' +
         '<p>The answer was <b>' + esc(v.q ? v.q.options[v.correct] : '') + '</b>' +
-        (me.pts !== null && me.pts !== undefined ? ' · ' + (me.pts > 0 ? '+' + me.pts : me.pts < 0 ? me.pts : '+0') + ' points' : '') + '</p></div>' +
+        (me.pts !== null && me.pts !== undefined ? ' · ' + (me.pts > 0 ? '+' + me.pts : me.pts < 0 ? me.pts : '+0') + ' points' : '') + '</p>' +
+        (isFastest ? '<p>⚡ You were the fastest correct answer (' + v.fastest.secs + 's)!</p>' : '') + '</div>' +
         optionGrid(v, true) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block qn-next" data-act="next">Next question</button>' : '');
     }

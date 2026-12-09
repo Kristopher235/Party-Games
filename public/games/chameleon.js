@@ -176,8 +176,14 @@
     if (v.phase === 'vote') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Count the votes now?">Count votes now</button>';
     if (v.phase === 'guess') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Skip the guess? The Chameleon is caught either way.">Skip guess</button>';
     if (v.phase === 'result') return '<button class="btn btn-primary btn-big" data-act="nextRound">Next round</button>';
-    if (v.phase === 'over') return '<button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button>';
+    if (v.phase === 'over') return '<button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button>';
     return '';
+  }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   function tvOverlay(v) {
     if (v.phase === 'accuse') {
@@ -208,6 +214,7 @@
       (v.phase === 'accuse' || v.phase === 'over' ? tvOverlay(v) : '') + spotlight(v, prev) + '</div>' +
       '<div class="ch-right"><div class="ch-side"><span>' + side[0] + '</span><b>' + side[1] + '</b></div>' +
       '<div class="ch-players" style="--rows:' + Math.ceil(byOrder.length / 2) + '">' + byOrder.map((p) => tvPlayer(v, p, prev)).join('') + '</div>' +
+      (v.phase === 'over' ? statsHtml(v) : '') +
       '<div class="ch-ctl">' + tvControls(v, api) + '</div></div></div></div>';
     api.render(el, html);
     fitCells(el);
@@ -318,10 +325,10 @@
           : v.outcome === 'left' ? 'The Chameleon ran off!'
           : 'You slipped away!';
         body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + (ptsWhy ? ' \u2014 ' + ptsWhy : '') + '</div>' : '') + '</div>';
-        if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>';
+        if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>' + statsHtml(v);
         if (api.isHost) body += v.phase === 'result'
           ? '<button class="btn btn-primary btn-big btn-block" data-act="nextRound">NEXT ROUND</button>'
-          : '<div class="row"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
+          : '<div class="row"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
         else body += '<div class="wait-note">' + (v.phase === 'result' ? 'The next round starts from ' : 'Play again or pick a new game from ') + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
         body += '<div class="section-title"><span>Scores</span><span>first to ' + v.target + '</span></div><div class="ch-scores">' + v.scoreboard.map((s) =>
           '<div class="player-row' + (s.id === myId ? ' me' : '') + '">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +

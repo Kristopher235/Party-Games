@@ -22,7 +22,7 @@
 // reveal, when each entry's author is shown. Items never repeat within a
 // game, and the host can skip a bad item live (skipped items never come
 // back this game).
-const { shuffle, selList } = require('./_util');
+const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/fibbage-questions');
 const PROMPTS = require('./data/about-you-prompts');
 const WORDS = require('./data/bluff-it-words');
@@ -136,7 +136,7 @@ function setup(ctx) {
     names: {}, colors: {}, scores: {},
     q: null, prompt: null, promptObj: null, star: null, word: null, starPick: null,
     lies: {}, shown: [], votes: {},
-    result: null, lastPts: {}, history: [], winners: null,
+    result: null, lastPts: {}, history: [], winners: null, bestLie: null,
     timerEnds: null, step: 1, revealedAt: 0
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
@@ -378,6 +378,51 @@ function finish(state, ctx) {
   const best = Math.max(0, ...Object.values(state.scores));
   state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best && best > 0);
   if (state.winners.length) ctx.win(state.winners);
+  // Best lie of the night: the single highest-voted lie/answer across all
+  // rounds, picked from each round's best (most votes, then most points).
+  // Trivia/Definitions rounds use the best non-truth lie; About You rounds
+  // use the funniest answer (there is no truth there).
+  let night = null;
+  state.history.forEach((h) => {
+    const pool = h.mode === 'aboutyou' ? (h.choices || []) : (h.choices || []).filter((c) => !c.truth);
+    const bestOfRound = pool.slice().sort((a, b) => (b.votes || 0) - (a.votes || 0) || (b.pts || 0) - (a.pts || 0))[0];
+    if (!bestOfRound || !(bestOfRound.votes || 0)) return;
+    if (!night || (bestOfRound.votes || 0) > night.votes || ((bestOfRound.votes || 0) === night.votes && (bestOfRound.pts || 0) > night.pts)) {
+      night = {
+        text: bestOfRound.text, author: bestOfRound.pid, round: h.round, mode: h.mode,
+        votes: bestOfRound.votes || 0, pts: bestOfRound.pts || 0,
+        q: h.q ? h.q.question : null
+      };
+    }
+  });
+  state.bestLie = night;
+}
+
+// Game-over stats, computed only from the round history the game already
+// keeps: each round's choices (votes, truth) and the star's favorite.
+// (The best lie / funniest answer is already shown as the "Best lie of
+// the night" award, so it is not repeated here as a stat.)
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const stats = [];
+  const truthsFound = {};
+  const starFavs = {};
+  state.history.forEach((h) => {
+    if (h.truthKey) {
+      Object.entries(h.votes || {}).forEach(([pid, key]) => {
+        if (key === h.truthKey) truthsFound[pid] = (truthsFound[pid] || 0) + 1;
+      });
+    }
+    if (h.mode === 'aboutyou' && h.starPick) {
+      const pick = (h.choices || []).find((c) => c.key === h.starPick);
+      if (pick && pick.pid) starFavs[pick.pid] = (starFavs[pick.pid] || 0) + 1;
+    }
+  });
+  const truthTop = maxBy(Object.keys(truthsFound), (pid) => truthsFound[pid]);
+  if (truthTop) stats.push({ label: 'Most truths found', value: name(truthTop) + ' · ' + truthsFound[truthTop] });
+  const favTop = maxBy(Object.keys(starFavs), (pid) => starFavs[pid]);
+  if (favTop) stats.push({ label: 'Star favorites', value: name(favTop) + ' · ' + starFavs[favTop] });
+  return { stats, bestMoment: null };
 }
 
 const actions = {
@@ -541,17 +586,23 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
+  // Their vote never counts: discard it. (The server calls this before
+  // removing the leaver from ctx.players, so every check below excludes
+  // pid by hand.)
+  delete state.votes[pid];
   if (state.phase === 'write') {
     // The star left mid-round: skip to the next round (new star, new mode).
     if (state.mode === 'aboutyou' && pid === state.star) { state.round += 1; startRound(state, ctx); return; }
     delete state.lies[pid];
-    if (writersOf(state, ctx).every((x) => state.lies[x] !== undefined)) finishWrite(state, ctx);
+    const rest = writersOf(state, ctx).filter((x) => x !== pid);
+    if (rest.every((x) => state.lies[x] !== undefined)) finishWrite(state, ctx);
     return;
   }
   if (state.phase === 'vote') {
     // The star left mid-vote: score without the favorite bonus.
     if (state.mode === 'aboutyou' && pid === state.star) { state.starPick = null; scoreRound(state, ctx); return; }
-    if (allVoted(state, ctx)) scoreRound(state, ctx);
+    const rest = votersOf(state, ctx).filter((x) => x !== pid);
+    if (rest.every((x) => state.votes[x] !== undefined)) scoreRound(state, ctx);
   }
 }
 
@@ -593,6 +644,9 @@ function view(state, viewer, ctx) {
       truthKey: h.truthKey
     })),
     winners: state.winners ? state.winners.map(P) : null,
+    // One award for the whole night, picked in finish() from the per-round
+    // best lies. Null until the game is over.
+    bestLie: state.bestLie ? Object.assign({}, state.bestLie, { author: state.bestLie.author ? P(state.bestLie.author) : null }) : null,
     scores: board,
     timerEnds: state.timerEnds, now: Date.now()
   };
@@ -613,6 +667,10 @@ function view(state, viewer, ctx) {
       score: state.scores[viewer.id] || 0,
       lastPts: revealed ? (state.lastPts[viewer.id] || 0) : 0
     };
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

@@ -1,5 +1,5 @@
 // Codenames: two teams, a grid of words, spymasters give one-word clues.
-const { shuffle, parseWords, selList } = require('./_util');
+const { shuffle, parseWords, selList, maxBy } = require('./_util');
 const WORDS = require('./data/codenames-words');
 
 const meta = {
@@ -86,7 +86,7 @@ function buildBoard(s) {
   return { startTeam, board: words.map((word, i) => ({ word, color: colors[i], revealed: false, by: null })) };
 }
 
-function setup(ctx) {
+function setup(ctx, prev) {
   const { startTeam, board } = buildBoard(ctx.settings);
   const state = {
     phase: 'teams',           // teams -> clue -> guess -> ... -> over
@@ -102,8 +102,46 @@ function setup(ctx) {
     teamsSince: Date.now()    // test bots wait a moment before the host bot starts
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; });
-  randomizeTeams(state, ctx.players.map((p) => p.id));
+  // Rematch: keep the finished game's teams and skip team-picking, straight
+  // into the first clue. Falls back to fresh teams when the old ones no
+  // longer work (a team lost too many players).
+  if (keepSeats(state, prev, ctx.players.map((p) => p.id))) {
+    state.phase = 'clue';
+    state.turn = state.startTeam;
+    state.log.push(TEAM_NAME[state.startTeam] + ' goes first.');
+    startTimer(state, ctx);
+  } else {
+    randomizeTeams(state, ctx.players.map((p) => p.id));
+  }
   return state;
+}
+
+// Copy the previous game's seats for players still in the room. Returns
+// false when either team would be unplayable (under 2, or no spymaster
+// after promoting the first member). Newcomers join the smaller team.
+function keepSeats(state, prev, ids) {
+  if (!prev || !prev.seats) return false;
+  const seats = {};
+  const seenSpy = {};
+  ids.forEach((pid) => {
+    const s = prev.seats[pid];
+    if (!s || !TEAMS.includes(s.team)) return;
+    const role = s.role === 'spymaster' && !seenSpy[s.team] ? 'spymaster' : 'operative';
+    if (role === 'spymaster') seenSpy[s.team] = true;
+    seats[pid] = { team: s.team, role };
+  });
+  ids.forEach((pid) => {
+    if (seats[pid]) return;
+    const red = members({ seats }, 'red').length, blue = members({ seats }, 'blue').length;
+    seats[pid] = { team: red <= blue ? 'red' : 'blue', role: 'operative' };
+  });
+  for (const t of TEAMS) {
+    const mem = Object.keys(seats).filter((pid) => seats[pid].team === t);
+    if (mem.length < 2) return false;
+    if (!mem.some((pid) => seats[pid].role === 'spymaster')) seats[mem[0]].role = 'spymaster';
+  }
+  state.seats = seats;
+  return true;
 }
 
 function randomizeTeams(state, ids) {
@@ -361,6 +399,37 @@ function bot(state, pid, ctx) {
   return null;
 }
 
+// Game-over stats, computed only from the clue history the game already
+// keeps: each clue's team, word, number and the guesses it produced.
+// (History does not record which spymaster gave a clue, so the best clue
+// is named by its word, not its author.)
+function gameOverStats(state) {
+  const stats = [];
+  let bestMoment = null;
+  const byTeam = { red: 0, blue: 0 };
+  state.history.forEach((h) => { byTeam[h.team] = (byTeam[h.team] || 0) + 1; });
+  if (state.winner) {
+    const n = byTeam[state.winner] || 0;
+    stats.push({ label: 'Clues to win', value: TEAM_NAME[state.winner] + ' · ' + n + ' clue' + (n === 1 ? '' : 's') });
+  }
+  let best = null, bestFound = 0;
+  state.history.forEach((h) => {
+    const found = (h.guesses || []).filter((g) => g.color === h.team).length;
+    if (found > bestFound) { bestFound = found; best = h; }
+  });
+  if (best && bestFound > 0) {
+    const word = best.word ? best.word : 'said out loud';
+    stats.push({ label: 'Best clue', value: '“' + word + ' ' + best.number + '” — found ' + bestFound });
+    bestMoment = '“' + word + ' ' + best.number + '” found ' + bestFound + ' agent' + (bestFound === 1 ? '' : 's') + ' in a single turn.';
+  }
+  const assassin = state.history.find((h) => (h.guesses || []).some((g) => g.color === 'assassin'));
+  if (assassin) {
+    stats.push({ label: 'Assassin', value: TEAM_NAME[assassin.team] + ' found the assassin' });
+    if (!bestMoment) bestMoment = TEAM_NAME[assassin.team] + ' hit the assassin — and handed the game away.';
+  }
+  return { stats, bestMoment };
+}
+
 function view(state, viewer, ctx) {
   const seat = state.seats[viewer.id] || null;
   const isSpy = !!seat && seat.role === 'spymaster' && state.phase !== 'teams';
@@ -372,7 +441,7 @@ function view(state, viewer, ctx) {
       return { id: pid, name: state.names[pid], color: state.colors[pid], role: state.seats[pid].role, connected: p ? p.connected : false };
     }).sort((a, b) => (a.role === 'spymaster' ? -1 : 0) - (b.role === 'spymaster' ? -1 : 0));
   });
-  return {
+  const v = {
     phase: state.phase,
     size: state.size,
     board: state.board.map((c, i) => ({
@@ -403,6 +472,11 @@ function view(state, viewer, ctx) {
       mark: state.marks[viewer.id] !== undefined ? state.marks[viewer.id] : null
     } : null
   };
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
+  }
+  return v;
 }
 
 module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };

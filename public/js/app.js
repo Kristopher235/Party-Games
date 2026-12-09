@@ -47,6 +47,8 @@
   }
   function closeSheet() { $('sheet-root').innerHTML = ''; sheetHandler = null; }
   $('sheet-root').addEventListener('click', (e) => {
+    const fav = e.target.closest('.fav-star');
+    if (fav) { toggleFav(fav.dataset.game); return; }
     if (e.target.id === 'backdrop') { closeSheet(); return; }
     const b = e.target.closest('[data-sheet]');
     if (!b) return;
@@ -102,23 +104,92 @@
   $('mode-tv').onclick = () => setTvMode(true);
   $('mode-phones').onclick = () => setTvMode(false);
 
+  // ---------------------------------------------------------------- favorites
+  // Per-device only (localStorage): a device preference, not game state.
+  // Favorited games sort first in the hub and the game picker, keeping
+  // GAME_ORDER among favorites and among the rest.
+  const FAV_KEY = 'pg:favs';
+  const favIds = () => { const v = store.get(FAV_KEY); return Array.isArray(v) ? v.filter((id) => typeof id === 'string') : []; };
+  const isFav = (id) => favIds().includes(id);
+  const sortByFav = (list) => { const f = favIds(); return list.slice().sort((a, b) => (f.includes(a.id) ? 0 : 1) - (f.includes(b.id) ? 0 : 1)); };
+  // Hub sections: the original six are the polished set up top; everything
+  // else is newer and still being polished, so it lives in a collapsed
+  // "More games" section below. Order inside each section still follows
+  // GAME_ORDER (S.games order). A favorited newer game sorts first *within*
+  // its own section - it never rises into the main list, so the split stays
+  // stable and players always know where to find a game.
+  const POLISHED_IDS = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists'];
+  const polishedGames = () => sortByFav(S.games.filter((g) => POLISHED_IDS.includes(g.id)));
+  const newerGames = () => sortByFav(S.games.filter((g) => !POLISHED_IDS.includes(g.id)));
+  // Collapsed by default, in the hub and in the game picker. Kept in plain
+  // variables (not localStorage) so a fresh visit always starts collapsed;
+  // renderHub() re-renders on every fav toggle, so the state has to live
+  // outside the DOM or expanding would be undone by starring a game.
+  let moreOpen = false, pickerMoreOpen = false;
+  const favStarHtml = (g) => '<span class="fav-star' + (isFav(g.id) ? ' on' : '') + '" data-game="' + g.id + '" role="button" tabindex="0" aria-pressed="' + isFav(g.id) + '" aria-label="' + (isFav(g.id) ? 'Unfavorite ' : 'Favorite ') + esc(g.name) + '" title="' + (isFav(g.id) ? 'Remove from favorites' : 'Add to favorites') + '">' + (isFav(g.id) ? '★' : '☆') + '</span>';
+  function toggleFav(id) {
+    let favs = favIds();
+    favs = favs.includes(id) ? favs.filter((x) => x !== id) : favs.concat(id);
+    store.set(FAV_KEY, favs);
+    // Update every star on screen (hub tiles + open game picker + lobby cards)
+    // without closing any sheet, then re-sort the hub.
+    document.querySelectorAll('.fav-star[data-game]').forEach((el) => {
+      const on = favs.includes(el.dataset.game);
+      el.classList.toggle('on', on);
+      el.textContent = on ? '★' : '☆';
+      el.setAttribute('aria-pressed', String(on));
+    });
+    renderHub();
+  }
+  // Keyboard: Enter/Space on a focused star toggles it (the star is a span, so
+  // this is the only way it activates from the keyboard).
+  document.addEventListener('keydown', (e) => {
+    const fav = e.target.closest && e.target.closest('.fav-star');
+    if (!fav || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); e.stopPropagation();
+    toggleFav(fav.dataset.game);
+  });
+
+  function tileHtml(g) {
+    return '<button class="tile" data-game="' + g.id + '" style="--g:' + g.color + '">' +
+      '<div class="art">' + artOf(g.id) + favStarHtml(g) + '<span class="play-pill">PLAY</span></div>' +
+      '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
+      '<div class="desc">' + esc(g.desc || '') + '</div>' +
+      '<div class="meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' +
+    '</button>';
+  }
+  function soonHtml(g) {
+    return '<div class="tile soon"><div class="art">' + esc(g.emoji) + '</div><div class="info"><div class="name">' + esc(g.name) +
+      '</div><div class="tag">' + esc(g.tagline) + '</div><div class="meta"><span class="chip">Coming soon</span></div></div></div>';
+  }
   function renderHub() {
-    $('hub-tiles').innerHTML = S.games.map((g) =>
-      '<button class="tile" data-game="' + g.id + '" style="--g:' + g.color + '">' +
-        '<div class="art">' + artOf(g.id) + '<span class="play-pill">PLAY</span></div>' +
-        '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
-        '<div class="meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' +
-      '</button>').join('') +
-      S.comingSoon.map((g) =>
-        '<div class="tile soon"><div class="art">' + esc(g.emoji) + '</div><div class="info"><div class="name">' + esc(g.name) +
-        '</div><div class="tag">' + esc(g.tagline) + '</div><div class="meta"><span class="chip">Coming soon</span></div></div></div>').join('');
+    $('hub-tiles').innerHTML = polishedGames().map(tileHtml).join('');
+    // Newer games live in the collapsed section below; coming-soon tiles sit
+    // with them (not polished yet, by definition) and stay hidden with them.
+    const moreTiles = $('hub-more-tiles');
+    if (moreTiles) {
+      moreTiles.innerHTML = newerGames().map(tileHtml).join('') + S.comingSoon.map(soonHtml).join('');
+      moreTiles.hidden = !moreOpen;
+    }
+    const tog = $('hub-more-toggle');
+    if (tog) {
+      tog.setAttribute('aria-expanded', String(moreOpen));
+      tog.classList.toggle('open', moreOpen);
+      const sub = $('hub-more-sub');
+      if (sub) sub.textContent = newerGames().length + ' newer games - still being polished';
+    }
     renderRejoinCards();
   }
-  $('hub-tiles').addEventListener('click', (e) => {
+  function onTilesClick(e) {
+    const fav = e.target.closest('.fav-star');
+    if (fav) { toggleFav(fav.dataset.game); return; }
     const t = e.target.closest('.tile[data-game]');
     if (!t) return;
     startRoom(t.dataset.game);
-  });
+  }
+  $('hub-tiles').addEventListener('click', onTilesClick);
+  $('hub-more-tiles').addEventListener('click', onTilesClick);
+  $('hub-more-toggle').addEventListener('click', () => { moreOpen = !moreOpen; renderHub(); });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
     const skin = store.get('pg:look2') || 'themed';
@@ -320,7 +391,8 @@
     else toast(message, true);
   });
   socket.on('game:error', ({ message }) => toast(message, true));
-  socket.on('room:kicked', ({ message }) => { leftRoom(); toast(message, true); });
+  socket.on('room:kicked', ({ message }) => { leftRoom(message); toast(message, true); });
+  socket.on('room:notice', ({ message }) => { if (message) toast(message); });
   socket.on('room:left', () => leftRoom());
   socket.on('room:resumeFailed', ({ role }) => {
     store.del(role === 'screen' ? 'pg:screen' : 'pg:player');
@@ -373,7 +445,7 @@
         '<label class="snd-song"><input type="checkbox" data-song="' + esc(u) + '"' + (SFX.isBanned(u) ? '' : ' checked') + '><span>' + esc(SFX.titleOf(u)) + '</span></label>').join('')).join('') +
       '<p class="help">Unticked songs never play on this TV.</p></details>';
   }
-  function leftRoom() {
+  function leftRoom(msg) {
     const wasScreen = S.role === 'screen';
     store.del(wasScreen ? 'pg:screen' : 'pg:player');
     S.role = null; S.code = null; S.you = null; S.room = null; S.view = null; S.prevView = null;
@@ -384,7 +456,7 @@
     closeSheet();
     $('tv-gone').classList.add('hidden');
     if (wasScreen) { renderHub(); show('view-hub'); }
-    else { $('join-code').value = ''; show('view-join'); }
+    else { $('join-code').value = ''; $('join-error').textContent = msg || ''; show('view-join'); }
   }
   function closeSheetIfStale() { if ($('sheet-root').innerHTML) closeSheet(); }
 
@@ -442,7 +514,7 @@
   function renderTvLobby() {
     const g = meta();
     PG.render($('tvl-game'), g
-      ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>'
+      ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p><p>' + esc(g.desc || '') + '</p><div class="tvl-meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' + favStarHtml(g)
       : '<div><h1>Pick a game</h1><p>Click Pick a game.</p></div>');
     $('tvl-how').classList.toggle('many', !!(g && g.howTo && g.howTo.length > 4));
     const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[1]).name;
@@ -470,6 +542,7 @@
     $('tvl-start').disabled = !st.ok;
     $('tvl-start').textContent = 'START';
   }
+  $('tvl-game').addEventListener('click', (e) => { const fav = e.target.closest('.fav-star'); if (fav) toggleFav(fav.dataset.game); });
   $('tvl-start').onclick = () => socket.emit('room:start');
   $('tvl-change').onclick = () => openGamePicker();
   $('tvl-settings').onclick = () => openSettings();
@@ -487,7 +560,7 @@
       ? '<button class="pl-me" id="pl-me" title="Change your look">' + PG.avatar(me, { crown: me.isHost }) + '<span class="pl-edit">✏️</span></button>' + '<h2>' + esc(me.name) + '</h2><div class="muted" style="font-weight:700">' + (isHost() ? 'You are the host' : 'You\'re in!') + '</div>'
       : '');
     PG.render($('pl-game'), g
-      ? '<div class="game-card"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><b>' + esc(g.name) + '</b><span>' + esc(g.tagline) + '</span></div></div>' +
+      ? '<div class="game-card"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><b>' + esc(g.name) + '</b><span class="gc-sub">' + esc(g.tagline) + '</span><span class="gc-sub">' + esc(g.desc || '') + '</span><span class="gc-sub gc-players">👥 ' + g.min + (g.max > g.min ? '-' + g.max : '') + ' players</span></div>' + favStarHtml(g) + '</div>' +
         '<div class="settings-chips">' + settingsChips() + '</div>' +
         (g.howTo && g.howTo.length ? '<details class="howto"><summary>How to play</summary><ol>' + g.howTo.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol></details>' : '')
       : '<div class="game-card"><div><b>No game picked</b><span>The host picks one.</span></div></div>');
@@ -515,6 +588,7 @@
       ? '<div class="wait-note">' + (g ? 'Waiting for ' + esc(hostName() || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div>'
       : '');
   }
+  $('pl-game').addEventListener('click', (e) => { const fav = e.target.closest('.fav-star'); if (fav) toggleFav(fav.dataset.game); });
   $('pl-hero').addEventListener('click', (e) => { if (e.target.closest('#pl-me') && S.room && S.room.phase === 'lobby') openLookSheet(); });
   $('pl-host').addEventListener('click', (e) => {
     if (e.target.id === 'pl-start') socket.emit('room:start');
@@ -539,14 +613,39 @@
       if (v === 'kick') confirmSheet('Remove ' + p.name + '?', S.room.phase === 'playing' ? 'They will lose their spot in this game.' : '', 'Remove', 'btn-red', () => socket.emit('room:kick', { playerId: pid }));
     });
   }
+  // In-game (and lobby) host tool: pick a player to remove. The sheet lists
+  // everyone but you; tapping one asks to confirm, then emits room:kick.
+  function openRemovePlayer() {
+    if (!isController() || !S.room) return;
+    const others = S.room.players.filter((p) => !S.you || p.id !== S.you.id);
+    if (!others.length) { toast('Nobody else is in the room.'); return; }
+    openSheet('<h3>Remove a player</h3><p class="muted" style="margin-bottom:14px">' + (S.room.phase === 'playing' ? 'They lose their spot in this game. The game carries on without them.' : 'They leave the room.') + '</p>' +
+      others.map((p) => '<button class="btn btn-ghost btn-block" data-sheet="rm:' + p.id + '" style="text-align:left">' + PG.avatar(p) + '<span style="margin-left:8px">' + esc(p.name) + '</span>' + (p.connected ? '' : ' <span class="badge away">away</span>') + '</button>').join('') +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => {
+      if (!v || v.indexOf('rm:') !== 0) return;
+      const p = S.room && S.room.players.find((x) => x.id === v.slice(3));
+      if (!p) return;
+      confirmSheet('Remove ' + p.name + '?', S.room.phase === 'playing' ? 'They will lose their spot in this game.' : '', 'Remove', 'btn-red', () => socket.emit('room:kick', { playerId: p.id }));
+    });
+  }
+  function pickCardHtml(g) {
+    return '<div class="game-card' + (S.room.gameId === g.id ? ' on' : '') + '" data-sheet="' + g.id + '"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) +
+      '</div><div><b>' + esc(g.name) + '</b><span class="gc-sub">' + g.min + '-' + g.max + ' players</span><span class="gc-sub">' + esc(g.desc || '') + '</span></div>' + favStarHtml(g) + '</div>';
+  }
   function openGamePicker() {
     if (!isController()) return;
-    openSheet('<h3>Pick a game</h3><div class="game-pick">' + S.games.map((g) =>
-      '<div class="game-card' + (S.room.gameId === g.id ? ' on' : '') + '" data-sheet="' + g.id + '"><div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) +
-      '</div><div><b>' + esc(g.name) + '</b><span>' + g.min + '-' + g.max + ' players</span></div></div>').join('') +
-      '</div><button class="btn btn-ghost btn-block" style="margin-top:14px" data-sheet="no">Close</button>', (v) => {
+    // Same split as the hub: polished games first, newer games behind a
+    // collapsed "More games" expander. The toggle has no data-sheet, so the
+    // sheet click handler ignores it; its own onclick flips the state and
+    // rebuilds the sheet. Favorites sort first within each section here too.
+    openSheet('<h3>Pick a game</h3><div class="game-pick">' + polishedGames().map(pickCardHtml).join('') + '</div>' +
+      '<button type="button" class="more-toggle pick-more-toggle" id="pick-more-toggle" aria-expanded="' + pickerMoreOpen + '" aria-controls="pick-more-list"><span>More games</span><span class="more-sub">' + newerGames().length + ' newer games - still being polished</span><span class="more-chev" aria-hidden="true">▸</span></button>' +
+      '<div class="game-pick" id="pick-more-list"' + (pickerMoreOpen ? '' : ' hidden') + '>' + newerGames().map(pickCardHtml).join('') + '</div>' +
+      '<button class="btn btn-ghost btn-block" style="margin-top:14px" data-sheet="no">Close</button>', (v) => {
       if (S.byId[v]) socket.emit('room:choose', { gameId: v });
     });
+    const tog = $('pick-more-toggle');
+    if (tog) tog.onclick = () => { pickerMoreOpen = !pickerMoreOpen; openGamePicker(); };
   }
   function settingField(s, v) {
     const id = 'set-' + s.key;
@@ -736,6 +835,7 @@
     if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) {
       items.push('<button class="btn btn-ghost btn-block" data-sheet="lobby">Back to lobby</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
+      items.push('<button class="btn btn-ghost btn-block" data-sheet="players">\u{1f465} Remove a player\u2026</button>');
     }
     if (kind === 'tv' || kind === 'tv-game' || ((kind === 'phone' || kind === 'phone-game') && isHost())) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
@@ -744,6 +844,7 @@
     items.push('<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>');
     openSheet('<h3>Room ' + esc(S.code || '') + '</h3>' + items.join(''), (v) => {
       if (v === 'lobby') socket.emit('room:lobby');
+      if (v === 'players') openRemovePlayer();
       if (v === 'look') openSheet('<h3>Look</h3>' + lookPickerHtml() + '<button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
       if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
       if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }

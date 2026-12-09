@@ -1,7 +1,7 @@
 // Secret Dictator: a hidden-role game of elections, policies and betrayal (Secret Hitler style).
 // Liberals try to pass 5 Liberal policies or execute the Dictator. Fascists try to pass 6 Fascist
 // policies or get the Dictator elected Chancellor once 3 Fascist policies are down.
-const { shuffle } = require('./_util');
+const { shuffle, maxBy } = require('./_util');
 
 // Every player-facing name lives here. Rename the game by editing this object only.
 // The client never hardcodes these: they are sent in every view as `theme`.
@@ -782,7 +782,9 @@ function playerLeft(state, pid, ctx) {
       setPhase(state, 'nominate');
       return;
     }
-    if (ph === 'legChan' || ph === 'veto') {
+    if (ph === 'legPres' || ph === 'legChan' || ph === 'veto') {
+      // The Chancellor is gone before (or during) their turn with the laws:
+      // the round is void instead of waiting on a dead player.
       returnHands(state);
       nextRound(state, ctx);
       return;
@@ -793,6 +795,36 @@ function playerLeft(state, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- views
+// Game-over stats, computed only from what the game already keeps: the
+// policy tracks, the government history (president, chancellor, passed,
+// veto, chaos) and how the game was won.
+function gameOverStats(state) {
+  const name = (pid) => state.names[pid] || 'Someone';
+  const t = TT(state);
+  const govs = state.history.filter((h) => !h.chaos);
+  const elected = govs.filter((h) => h.passed).length;
+  const failed = govs.filter((h) => !h.passed).length;
+  const chaos = state.history.filter((h) => h.chaos).length;
+  const vetoes = govs.filter((h) => h.veto).length;
+  const presCount = {};
+  govs.forEach((h) => { if (h.president) presCount[h.president] = (presCount[h.president] || 0) + 1; });
+  const mostPres = maxBy(Object.keys(presCount), (pid) => presCount[pid]);
+  const stats = [];
+  stats.push({ label: 'Policies passed', value: state.lib + ' ' + t.liberal.policies + ' · ' + state.fas + ' ' + t.fascist.policies });
+  if (elected) stats.push({ label: 'Governments elected', value: String(elected) });
+  if (failed) stats.push({ label: 'Failed elections', value: String(failed) });
+  if (chaos) stats.push({ label: 'Chaos policies', value: String(chaos) });
+  if (vetoes) stats.push({ label: 'Vetoes', value: String(vetoes) });
+  if (mostPres && presCount[mostPres] > 1) stats.push({ label: 'Most presidencies', value: name(mostPres) + ' · ' + presCount[mostPres] });
+  const dictator = state.seats.find((pid) => state.roles[pid] === 'dictator');
+  let bestMoment = null;
+  if (state.winHow === 'elected') bestMoment = name(dictator) + ' was elected Chancellor — and was the ' + t.Leader + ' all along.';
+  else if (state.winHow === 'executed') bestMoment = 'The room executed the ' + t.Leader + ' (' + name(dictator) + ').';
+  else if (mostPres && presCount[mostPres] > 1) bestMoment = name(mostPres) + ' ran the table as President ' + presCount[mostPres] + ' times.';
+  else if (elected) bestMoment = elected + ' government' + (elected === 1 ? '' : 's') + ' formed, ' + failed + ' rejected.';
+  return { stats, bestMoment };
+}
+
 function view(state, viewer, ctx) {
   const over = state.phase === 'over';
   const seated = isSeated(state, viewer.id);
@@ -908,6 +940,10 @@ function view(state, viewer, ctx) {
       if (state.power.type === 'investigate' && state.power.target) me.result = { target: state.power.target, party: state.power.result };
     }
     v.me = me;
+  }
+  if (state.phase === 'over') {
+    const go = gameOverStats(state);
+    v.stats = go.stats; v.bestMoment = go.bestMoment;
   }
   return v;
 }

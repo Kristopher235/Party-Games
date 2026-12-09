@@ -91,6 +91,18 @@
   }
   function timer(v) { return v.timerEnds ? '<span class="cn-timer" data-ends="' + v.timerEnds + '"></span>' : ''; }
   function logLine(v) { const l = v.log && v.log.length ? v.log[v.log.length - 1] : ''; return l ? '<div class="cn-logline">' + esc(l) + '</div>' : ''; }
+  // Last-clue recap on the TV, so late joiners can catch up: the most
+  // recent clue (word + number, and which team gave it), plus what it
+  // found. Shown between turns and at game over — during a guess the
+  // banner above the board already shows the live clue.
+  function lastClueHtml(v) {
+    if (!v.history || !v.history.length) return '';
+    if (v.phase !== 'clue' && v.phase !== 'over') return '';
+    const h = v.history[v.history.length - 1];
+    return '<div class="cn-lastclue ' + h.team + '"><span class="cn-lc-k">Last clue · ' + TEAM[h.team].toUpperCase() + '</span>' +
+      '<span class="cn-lc-clue"><b class="' + (h.word ? clueLen(h.word) : '') + '">' + clueLabel(h) + '</b><span class="n">' + esc(h.number) + '</span></span>' +
+      (h.guesses.length ? '<span class="cn-lc-g">' + h.guesses.map((g) => '<span class="g ' + g.color + '">' + esc(g.word) + '</span>').join('') + '</span>' : '') + '</div>';
+  }
   function spyName(v, team) { const s = v.roster[team].find((p) => p.role === 'spymaster'); return s ? s.name : 'Spymaster'; }
   function clueLen(w) { return w.length > 13 ? ' xlong' : w.length > 9 ? ' long' : ''; }
   function clueLabel(h) { return h.word ? esc(h.word) : '<i class="cn-spoke">🗣️ Said out loud</i>'; }
@@ -154,7 +166,13 @@
     const why = v.winReason.replace(/\s*\w+ wins!?$/i, '');
     return '<div class="cn-banner ' + v.winner + ' over-banner"><div class="cn-ob-text"><div class="cn-banner-small">' + esc(why.toUpperCase()) + '</div>' +
       '<div class="cn-banner-big">' + TEAM[v.winner] + ' team wins!</div></div>' +
-      (isController ? '<div class="cn-ob-btns"><button class="btn btn-primary" data-core="restart">Play again</button><button class="btn btn-ghost" data-core="lobby">Lobby</button></div>' : '') + '</div>';
+      (isController ? '<div class="cn-ob-btns"><button class="btn btn-primary" data-core="rematch">Play again</button><button class="btn btn-ghost" data-core="lobby">Lobby</button></div>' : '') + '</div>';
+  }
+  // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  function statsHtml(v) {
+    if (!v.stats || !v.stats.length) return '';
+    return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
+      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   function tvTeams(v) {
     const col = (team) => '<div class="cn-pickcol ' + team + (v.ready[team] ? ' ready' : '') + '"><h2>' + TEAM[team].toUpperCase() + ' TEAM</h2>' +
@@ -176,7 +194,7 @@
     if (v.phase === 'teams') { api.render(el, tvTeams(v)); return; }
     const flip = newlyRevealed(v, api.prev);
     api.render(el, '<div class="cn-tv turn-' + v.turn + ' phase-' + v.phase + '">' + tvSide(v, 'red') +
-      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + logLine(v) + '</main>' + tvSide(v, 'blue') +
+      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + (v.phase === 'over' ? statsHtml(v) : '') + logLine(v) + lastClueHtml(v) + '</main>' + tvSide(v, 'blue') +
       overlay(v) + '</div>');
   }
 
@@ -259,8 +277,8 @@
     let body = scoreStrip(v) + myTeam(v);
     if (v.phase === 'over') {
       body += '<div class="cn-ph-over ' + v.winner + '"><div class="t">' + TEAM[v.winner].toUpperCase() + ' WINS</div><p>' + esc(v.winReason) + '</p>' +
-        (v.me && v.me.team === v.winner ? '<div class="cn-you-won">🎉 Your team won!</div>' : '') + '</div>' +
-        (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (v.me && v.me.team === v.winner ? '<div class="cn-you-won">🎉 Your team won!</div>' : '') + '</div>' + statsHtml(v) +
+        (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (clueing) {
       body += clueForm(v);
     } else {

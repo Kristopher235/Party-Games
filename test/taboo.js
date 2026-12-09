@@ -104,6 +104,13 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   check('tie: both teams win', state.winners.length === 6 && wins.length === 6, 'winners=' + state.winners.length);
   check('history records all 4 turns', state.history.length === 4 && state.history.every((h) => h.got === 2 && h.passed === 1 && h.buzzed === 1));
   check('clue-giver rotates within a team', state.history[0].giver !== state.history[2].giver, state.history[0].giverName + ' vs ' + state.history[2].giverName);
+
+  // Rematch: same teams, fresh scores, straight back into play.
+  const before = { A: state.members.A.slice(), B: state.members.B.slice() };
+  const again = mod.setup(fakeCtx(PLAYERS, { turnsPerTeam: 2, turnTime: 60, category: 'all' }).ctx, state);
+  check('rematch keeps the teams', JSON.stringify(again.members.A.slice().sort()) === JSON.stringify(before.A.slice().sort()) && JSON.stringify(again.members.B.slice().sort()) === JSON.stringify(before.B.slice().sort()), JSON.stringify(again.members));
+  check('rematch resets the scores and starts playing', again.phase === 'play' && again.scores.A === 0 && again.scores.B === 0 && again.turn === 1);
+  check('rematch deals a new card', !!again.card && again.used.length === 1);
 })();
 
 // ---------------------------------------------------------------- giver leaves mid-turn
