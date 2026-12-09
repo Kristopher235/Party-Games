@@ -30,7 +30,7 @@ const meta = {
     'The TV asks a question with a number for an answer.',
     'Type your guess on your phone. Any number goes, decimals too.',
     'Guesses go up on the TV smallest to largest, with odds: middle pays 2-to-1, edges pay more.',
-    'Bet chips on any guess, even someone else\u2019s. Closest without going over wins the round.',
+    'Bet chips on any guess, even someone else\u2019s. Tap a guess, then drag the slider to size your bet, 0 to all-in. Closest without going over wins the round.',
     'Most chips after the last round wins.'
   ]
 };
@@ -99,7 +99,7 @@ function setup(ctx) {
     q: null, guesses: {}, board: [],
     bets: {}, lastDelta: {}, lastPayouts: [],
     winnerSlot: null, winningValue: null,
-    history: [], winners: null,
+    history: [], winners: null, prevBoard: null,
     timerEnds: null, step: 1, revealedAt: 0
   };
   ctx.players.forEach((p) => {
@@ -123,10 +123,29 @@ function drawQuestion(state) {
 
 function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
 
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// round so the next scoreboard can show rank movement vs the previous
+// round. Competition ranking: tied chip counts share a rank (1 + number
+// of players strictly ahead).
+function standings(state) {
+  return Object.keys(state.chips).map((pid) => ({ id: pid, score: state.chips[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
+
 function startRound(state, ctx) {
   ctx.clearTimer('wb');
   state.timerEnds = null;
   if (state.round > state.rounds) { finish(state, ctx); return; }
+  // Snapshot the chip standings before this round starts, so the
+  // scoreboard after the round can show rank movement vs the previous
+  // round. Round 1 has no previous standings, so prevBoard stays null
+  // until round 2.
+  if (state.round > 1) state.prevBoard = standings(state);
   state.q = drawQuestion(state);
   state.guesses = {};
   state.board = [];
@@ -328,8 +347,9 @@ const actions = {
 
 // Test bots: guess near the answer half the time and wildly off the rest,
 // then bet on the winning slot more often than not (they can see the
-// answer; they are test helpers). Amounts stay small so a bot-only game
-// does not end with one bot holding everything.
+// answer; they are test helpers). Bets use slider-style amounts: a preset
+// fraction of the stack (0, 1/4, 1/2, 3/4, all-in) or any free value in
+// between, so bot games exercise the same amounts a player can pick.
 const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
 function botGuess(answer) {
   if (!Number.isFinite(answer)) return 0;
@@ -356,7 +376,11 @@ function bot(state, pid, ctx) {
     if (have <= 0 || Math.random() < 0.1) return { type: 'bet', slot: null, amount: 0 };
     const winIdx = winningSlotIndex(state);
     const slot = Math.random() < 0.6 ? winIdx : Math.floor(Math.random() * state.board.length);
-    const amount = Math.min(have, anyOf([1, 1, 2, 2, 5, 10]));
+    // Slider-style amount: a preset fraction of the stack, or any free
+    // value from 0 to all-in.
+    let amount;
+    if (Math.random() < 0.4) amount = Math.floor(Math.random() * (have + 1));
+    else amount = Math.round(have * anyOf([0, 0.25, 0.5, 0.5, 0.75, 1, 1]));
     return { type: 'bet', slot, amount };
   }
   if (state.phase === 'reveal' && Date.now() - (state.revealedAt || 0) > 2500) {
@@ -384,8 +408,16 @@ function playerLeft(state, pid, ctx) {
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const board = Object.keys(state.chips).filter((pid) => ctx.players.some((p) => p.id === pid))
-    .map((pid) => Object.assign(P(pid), { score: state.chips[pid], chips: state.chips[pid] }))
+    .map((pid) => Object.assign(P(pid), { score: state.chips[pid], chips: state.chips[pid], gained: state.lastDelta[pid] || 0 }))
     .sort((a, b) => b.chips - a.chips);
+  // Per-round leaderboard: rank now, rank at the start of this round
+  // (null on round 1 / for newcomers), and movement (positive = moved up).
+  const rankList = board.map((e) => ({ id: e.id, score: e.score }));
+  board.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
   const showBoard = state.phase === 'bet' || state.phase === 'reveal' || state.phase === 'over';
   const showAnswer = state.phase === 'reveal' || state.phase === 'over';
   const v = {

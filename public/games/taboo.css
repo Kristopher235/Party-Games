@@ -29,6 +29,11 @@ button.tb-ban:active { background: #ff3b4d; color: #fff; }
 .tb-turnscore { display: flex; justify-content: center; gap: 18px; font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 12px; }
 .tb-turnscore b { color: var(--ink); }
 .tb-buzz-note { text-align: center; font-weight: 800; font-size: 14px; color: #ff6b6b; margin-top: 10px; }
+.tb-recap-list { margin-top: 14px; }
+.tb-recap-k { font-weight: 800; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.tb-recap-word { display: inline-block; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin: 3px; font-weight: 700; font-size: 15px; }
+.tb-recap-list.buzzed .tb-recap-word { border-color: #ff6b6b; }
+.tb-recap-word i { font-weight: 600; color: var(--muted); }
 
 .tb-pcard { text-align: center; padding: 16px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 10px; }
 .tb-pcard .avatar { width: 52px; height: 52px; font-size: 21px; }

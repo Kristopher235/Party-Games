@@ -58,6 +58,8 @@ const settings = [
   ], help: 'Tick any combination.' }
 ];
 
+const RECAP_MS = 8000;
+
 function cardPool(s) {
   const cats = selList(s.category, CATS);
   const list = CARDS.filter((c) => cats.includes(c.category));
@@ -88,6 +90,9 @@ function setup(ctx, prev) {
     scores: { A: 0, B: 0 },
     giver: null, card: null,
     turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null,
+    // The cards this turn, for the end-of-turn recap: words guessed,
+    // words passed, and words buzzed (with the banned word named, if any).
+    turnCards: { got: [], passed: [], buzzed: [] },
     history: [], winners: null,
     timerEnds: null, step: 1
   };
@@ -155,6 +160,7 @@ function aliveTeam(state, ctx) {
 function startTurn(state, ctx) {
   ctx.clearTimer('tb');
   state.timerEnds = null;
+  state.phase = 'play';
   if (state.turn > state.totalTurns) { finish(state, ctx); return; }
   const alive = aliveTeam(state, ctx);
   if (alive === null) { finish(state, ctx, []); return; }
@@ -168,6 +174,7 @@ function startTurn(state, ctx) {
   state.turnPassed = 0;
   state.turnBuzzed = 0;
   state.lastBuzz = null;
+  state.turnCards = { got: [], passed: [], buzzed: [] };
   state.step += 1;
   timer(state, ctx, state.turnTime, (st, c) => endTurn(st, c));
 }
@@ -180,10 +187,16 @@ function endTurn(state, ctx) {
   state.history.push({
     turn: state.turn, team: teamId, teamName: teamDef(teamId).name,
     giver: state.giver, giverName: state.names[state.giver] || '',
-    got: state.turnGot, passed: state.turnPassed, buzzed: state.turnBuzzed
+    got: state.turnGot, passed: state.turnPassed, buzzed: state.turnBuzzed,
+    cards: state.turnCards
   });
   state.turn += 1;
-  startTurn(state, ctx);
+  if (state.turn > state.totalTurns) { finish(state, ctx); return; }
+  // End-of-turn recap: show the cards guessed, passed and buzzed this
+  // turn before the next team starts. The host (or the timer) moves on.
+  state.phase = 'recap';
+  state.step += 1;
+  timer(state, ctx, RECAP_MS / 1000, (st, c) => startTurn(st, c));
 }
 
 function finish(state, ctx, winners) {
@@ -233,6 +246,7 @@ const actions = {
     const teamId = teamIdForTurn(state.turn);
     state.scores[teamId] += 1;
     state.turnGot += 1;
+    state.turnCards.got.push(state.card.word);
     state.card = drawCard(state);
     state.step += 1;
   },
@@ -241,6 +255,7 @@ const actions = {
     if (state.phase !== 'play') return;
     if (actor.id !== state.giver) { ctx.fail('Only the clue-giver can pass.'); return; }
     state.turnPassed += 1;
+    state.turnCards.passed.push(state.card.word);
     state.card = drawCard(state);
     state.step += 1;
   },
@@ -261,13 +276,15 @@ const actions = {
     state.scores[teamId] -= 1;
     state.turnBuzzed += 1;
     state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named };
+    state.turnCards.buzzed.push({ word: state.card.word, banned: named });
     state.card = drawCard(state);
     state.step += 1;
   },
-  // Host/TV: end this turn early.
+  // Host/TV: end this turn early, or move on from the end-of-turn recap.
   next(state, actor, msg, ctx) {
     if (!actor.isController) return;
     if (state.phase === 'play') endTurn(state, ctx);
+    else if (state.phase === 'recap') startTurn(state, ctx);
   }
 };
 
@@ -317,6 +334,12 @@ function view(state, viewer, ctx) {
   const teamId = state.phase === 'play' ? teamIdForTurn(state.turn) : null;
   const canSeeCard = state.phase === 'play' && state.card && !viewer.isScreen &&
     (viewer.id === state.giver || state.teamOf[viewer.id] !== teamId);
+  const mapTurn = (h) => ({
+    turn: h.turn, team: h.team, teamName: h.teamName,
+    giver: h.giver ? P(h.giver) : null, giverName: h.giverName,
+    got: h.got, passed: h.passed, buzzed: h.buzzed,
+    cards: h.cards || null
+  });
   const v = {
     phase: state.phase, step: state.step,
     turn: state.turn, totalTurns: state.totalTurns, turnsPerTeam: state.turnsPerTeam,
@@ -331,11 +354,10 @@ function view(state, viewer, ctx) {
       members: state.members[t.id].filter((pid) => ctx.players.some((p) => p.id === pid)).map((pid) => P(pid)),
       giver: teamId === t.id && state.giver ? P(state.giver) : null
     })),
-    history: state.history.map((h) => ({
-      turn: h.turn, team: h.team, teamName: h.teamName,
-      giver: h.giver ? P(h.giver) : null, giverName: h.giverName,
-      got: h.got, passed: h.passed, buzzed: h.buzzed
-    })),
+    history: state.history.map(mapTurn),
+    // The turn that just ended, shown on the end-of-turn recap screen
+    // before the next team starts. Null in every other phase.
+    recap: state.phase === 'recap' && state.history.length ? mapTurn(state.history[state.history.length - 1]) : null,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now()
   };

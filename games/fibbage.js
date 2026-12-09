@@ -112,10 +112,21 @@ function selectedModes(s) {
   return selList(s.modes, MODE_VALUES).sort((a, b) => MODE_VALUES.indexOf(a) - MODE_VALUES.indexOf(b));
 }
 
+// Test rooms run phases fast so bot-only games finish quickly — but only
+// when no real human is playing. A human trying the game solo with bots
+// (the /test.html flow) needs the real configured times: with the 5s cap
+// the write phase ended while they were still typing, even though the
+// settings said 90s. Direct-test harnesses pass players without a bot
+// flag, so they count as human and get full times (their timers are
+// fired by hand anyway, so nothing slows down).
+function hasHuman(ctx) {
+  return (ctx.players || []).some((p) => p.connected && !p.bot);
+}
+
 function timer(state, ctx, secs, fn) {
   ctx.clearTimer('fb');
   if (!secs) { state.timerEnds = null; return; }
-  const ms = ctx.test ? Math.min(secs * 1000, TEST_PHASE_MS) : secs * 1000;
+  const ms = ctx.test && !hasHuman(ctx) ? Math.min(secs * 1000, TEST_PHASE_MS) : secs * 1000;
   state.timerEnds = Date.now() + ms;
   ctx.setTimer('fb', ms, (st, c) => { st.timerEnds = null; fn(st, c); });
 }
@@ -136,7 +147,7 @@ function setup(ctx) {
     names: {}, colors: {}, scores: {},
     q: null, prompt: null, promptObj: null, star: null, word: null, starPick: null,
     lies: {}, shown: [], votes: {},
-    result: null, lastPts: {}, history: [], winners: null, bestLie: null,
+    result: null, lastPts: {}, history: [], winners: null, bestLie: null, prevBoard: null,
     timerEnds: null, step: 1, revealedAt: 0
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
@@ -179,6 +190,20 @@ function drawWord(state) {
 
 function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
 
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// round so the next scoreboard can show rank movement vs the previous
+// round. Competition ranking: tied scores share a rank (1 + number of
+// players strictly ahead).
+function standings(state) {
+  return Object.keys(state.scores).map((pid) => ({ id: pid, score: state.scores[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
+
 // Who is expected to write this round: everyone in Trivia/Definitions,
 // everyone except the star in About You.
 function writersOf(state, ctx) {
@@ -196,6 +221,10 @@ function startRound(state, ctx) {
   ctx.clearTimer('fb');
   state.timerEnds = null;
   if (state.round > state.rounds) { finish(state, ctx); return; }
+  // Snapshot the standings before this round starts, so the scoreboard
+  // after the round can show rank movement vs the previous round. Round 1
+  // has no previous standings, so prevBoard stays null until round 2.
+  if (state.round > 1) state.prevBoard = standings(state);
   // Rounds cycle through the checked modes in order.
   state.mode = state.modes[(state.round - 1) % state.modes.length];
   state.q = null; state.prompt = null; state.promptObj = null; state.star = null; state.word = null;
@@ -357,7 +386,7 @@ function reveal(state, ctx, result) {
   state.phase = 'reveal';
   state.revealedAt = Date.now();
   state.step += 1;
-  const ms = ctx.test ? TEST_REVEAL_MS : REVEAL_MS;
+  const ms = ctx.test && !hasHuman(ctx) ? TEST_REVEAL_MS : REVEAL_MS;
   state.timerEnds = Date.now() + ms;
   ctx.setTimer('fb', ms, (st, c) => nextRound(st, c));
 }
@@ -611,8 +640,16 @@ function view(state, viewer, ctx) {
   const revealed = state.phase === 'reveal' || state.phase === 'over';
   const showChoices = state.phase === 'vote' || revealed;
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
-    .map((pid) => Object.assign(P(pid), { score: state.scores[pid] }))
+    .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.lastPts[pid] || 0 }))
     .sort((a, b) => b.score - a.score);
+  // Per-round leaderboard: rank now, rank at the start of this round
+  // (null on round 1 / for newcomers), and movement (positive = moved up).
+  const rankList = board.map((e) => ({ id: e.id, score: e.score }));
+  board.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
   const v = {
     phase: state.phase, step: state.step,
     round: state.round, rounds: state.rounds,

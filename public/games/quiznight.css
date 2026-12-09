@@ -8,22 +8,10 @@
 .qn-prog-p .avatar { width: calc(var(--u) * 4); height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.6); }
 .qn-prog-p.done { opacity: 1; transform: translateY(calc(var(--u) * -.5)); }
 .qn-prog-p.done .avatar::after { content: '✓'; position: absolute; right: -8%; bottom: -8%; width: 40%; height: 40%; border-radius: 50%; background: #2fd27a; color: #fff; display: grid; place-items: center; font-size: .6em; }
-/* Round recap on the game-over screen. */
-.qn-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
-.qn-recap .qn-k { text-align: center; }
-.qn-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
-.qn-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
-.qn-recap-row .qq { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qn-recap-row .aa { font-weight: 800; color: #2fd27a; flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qn-recap-row .ct { color: var(--muted); flex: none; }
 .qn-ph .qn-prog { text-align: center; font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 10px; }
 .qn-ph .qn-prog-row { gap: 10px; margin-top: 10px; }
 .qn-ph .qn-prog-p { font-size: 12px; }
 .qn-ph .qn-prog-p .avatar { width: 34px; height: 34px; font-size: 14px; }
-.qn-ph .qn-recap { width: 100%; gap: 6px; margin-top: 6px; }
-.qn-ph .qn-recap-row { font-size: 14px; gap: 8px; }
-.qn-recap-det { margin-top: 12px; }
-.qn-recap-det summary { font-weight: 800; text-align: center; cursor: pointer; color: var(--muted); }
 .qn-timer.urgent { background: #ff3b4d; color: #fff; }
 .qn-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #38bdf8; line-height: 1.2; }
 .qn-none { color: var(--muted); font-weight: 700; text-align: center; }

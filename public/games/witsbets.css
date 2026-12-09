@@ -108,9 +108,14 @@
 .wb-bethead .wb-val { font-family: var(--font-display); font-weight: 800; font-size: 20px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .wb-bethead .wb-odds { font-family: var(--font-display); font-weight: 800; color: #15803d; background: rgba(21, 128, 61, .12); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .wb-betrow .wb-who { color: var(--muted); font-weight: 700; font-size: 13px; margin-top: 2px; }
-.wb-amounts { display: flex; gap: 6px; margin-top: 8px; }
-.wb-amt { flex: 1; min-height: 44px; padding: 0 4px; font-size: 15px; }
-.wb-allin { margin-top: 6px; min-height: 44px; }
+.wb-betrow { cursor: pointer; }
+.wb-betrow.sel { border-color: #4ade80; box-shadow: 0 0 0 2px rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .12); }
+.wb-betpanel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.wb-betlabel { text-align: center; font-weight: 800; font-size: 15px; }
+.wb-range { width: 100%; accent-color: #4ade80; height: 32px; }
+.wb-amt-out { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.1; }
+.wb-presets { display: flex; gap: 6px; }
+.wb-presets .wb-preset { flex: 1; min-height: 44px; }
 .wb-pass { margin-top: 10px; }
 .wb-host { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .wb-next { margin-top: 12px; }

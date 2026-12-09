@@ -83,6 +83,15 @@
   }
   const timer = (v) => (v.timerEnds ? '<span class="wl-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const pname = (v) => esc((v.psychic && v.psychic.name) || 'The psychic');
+  // Rank movement vs the standings at the start of this turn: green up,
+  // red down, grey dash for no change. Null move (turn 1) shows nothing.
+  function moveChip(s, big) {
+    if (!s || s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
 
   // ---------------------------------------------------------------- sound (TV only)
   // Compare the previous view: clue given -> pop, a guess locked -> vote, reveal -> needle, then cheer (room avg 3+) or ding (2).
@@ -132,7 +141,7 @@
       if (psy) mark = '<i class="psy">🔮</i>';
       else if (v.phase === 'guess' && g) mark = g.locked ? '<i class="ok">✓</i>' : '<i class="wait">…</i>';
       return '<div class="wl-row' + (psy ? ' psy' : '') + '">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + mark +
-        (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + '<b>' + s.score + '</b></div>';
+        (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + (rev ? moveChip(s, true) : '') + '<b>' + s.score + '</b></div>';
     }).join('');
   }
   // Past turns on the TV: spectrum, target vs the room's average guess,
@@ -157,10 +166,8 @@
   function overHtml(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
     const two = v.scores.length > 6;
-    let rank = 0, last = null;
-    const rows = v.scores.map((s, i) => {
-      if (s.score !== last) { rank = i + 1; last = s.score; }
-      return '<div class="wl-row' + ((v.winners || []).includes(s.id) ? ' win' : '') + '"><span class="rk">' + rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>';
+    const rows = v.scores.map((s) => {
+      return '<div class="wl-row' + ((v.winners || []).includes(s.id) ? ' win' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (s.gained ? '<em>+' + s.gained + '</em>' : '') + moveChip(s, true) + '<b>' + s.score + '</b></div>';
     }).join('');
     return '<div class="wl-tv over"><div class="wl-over">' +
       '<div class="wl-k">Game over</div>' +
@@ -239,7 +246,7 @@
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const won = api.me && (v.winners || []).includes(api.me.id);
       body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wl-pts">' + s.score + '</span></div>').join('') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<span class="wl-pts">' + s.score + '</span></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (me.psychic) {
       body += '<div class="wl-role"><span>🔮 You are the psychic</span></div>';

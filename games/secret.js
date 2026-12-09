@@ -896,7 +896,9 @@ function view(state, viewer, ctx) {
     showVotes: state.showVotes,
     knowsRule: state.knows,
     nightOn: state.nightOn, nightSecs: state.nightSecs,
-    history: state.history.slice(-8),
+    // At game over the whole government history is replayed on the
+    // game-over screen; during play only the last few are shown.
+    history: state.phase === 'over' ? state.history : state.history.slice(-8),
     log: state.log.slice(-6),
     winner: state.winner, winReason: state.winReason, winHow: state.winHow,
     timerEnds: state.timerEnds,

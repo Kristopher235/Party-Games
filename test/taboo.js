@@ -97,12 +97,21 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
     check('turn ' + turn + ': buzz names the word and costs a point',
       state.lastBuzz.word === banned && state.scores[mod.teamIdForTurn(turn)] === before + 1, 'score=' + state.scores[mod.teamIdForTurn(turn)]);
     act(state, ctx, 'p0', 'next');
+    if (turn < 4) {
+      // End-of-turn recap: the cards guessed, passed and buzzed this turn,
+      // shown before the next team starts.
+      check('turn ' + turn + ': recap shows the turn\'s cards',
+        state.phase === 'recap' && (() => { const v = viewAs(state, 'tv', ctx, true); return v.recap && v.recap.turn === turn && v.recap.cards.got.length === 2 && v.recap.cards.passed.length === 1 && v.recap.cards.buzzed.length === 1 && v.recap.cards.buzzed[0].banned === banned; })(), state.phase);
+      check('turn ' + turn + ': TV never sees the word, even on the recap', viewAs(state, 'tv', ctx, true).card === null);
+      act(state, ctx, 'p0', 'next');
+      check('turn ' + turn + ': recap moves on to the next turn', state.phase === 'play' && state.turn === turn + 1, 'phase=' + state.phase + ' turn=' + state.turn);
+    }
   }
   check('4 turns reach game over', state.phase === 'over', state.phase);
   check('no card repeats in the game', new Set(state.used).size === state.used.length && state.used.length === 20, 'used=' + state.used.length);
   check('points add up: each team +1 per turn, 2 turns each', state.scores.A === 2 && state.scores.B === 2, JSON.stringify(state.scores));
   check('tie: both teams win', state.winners.length === 6 && wins.length === 6, 'winners=' + state.winners.length);
-  check('history records all 4 turns', state.history.length === 4 && state.history.every((h) => h.got === 2 && h.passed === 1 && h.buzzed === 1));
+  check('history records all 4 turns with their cards', state.history.length === 4 && state.history.every((h) => h.got === 2 && h.passed === 1 && h.buzzed === 1 && h.cards.got.length === 2 && h.cards.passed.length === 1 && h.cards.buzzed.length === 1 && h.cards.buzzed[0].banned));
   check('clue-giver rotates within a team', state.history[0].giver !== state.history[2].giver, state.history[0].giverName + ' vs ' + state.history[2].giverName);
 
   // Rematch: same teams, fresh scores, straight back into play.
@@ -120,7 +129,9 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   const giver = state.giver;
   const ctx2 = fakeCtx(PLAYERS.map((p) => (p.id === giver ? Object.assign({}, p, { connected: false }) : p)), { turnsPerTeam: 3, turnTime: 60, category: 'all' }).ctx;
   mod.playerLeft(state, giver, ctx2);
-  check('clue-giver leaving ends the turn and moves on', state.turn === 2 && state.giver !== giver, 'turn=' + state.turn);
+  check('clue-giver leaving ends the turn into the recap', state.phase === 'recap' && state.turn === 2, 'phase=' + state.phase + ' turn=' + state.turn);
+  act(state, ctx2, 'p0', 'next');
+  check('recap moves on with a new clue-giver', state.phase === 'play' && state.turn === 2 && state.giver !== giver, 'turn=' + state.turn + ' giver=' + state.giver);
 })();
 
 // ---------------------------------------------------------------- bots alone

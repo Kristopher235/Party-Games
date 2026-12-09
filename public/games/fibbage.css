@@ -38,6 +38,7 @@
 .fb-row { display: flex; align-items: center; gap: calc(var(--u) * .7); font-weight: 700; font-size: calc(var(--u) * 1.5); }
 .fb-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-row b { font-family: var(--font-display); font-weight: 800; color: #f59e0b; }
+.fb-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); min-width: 1.2em; }
 .fb-ctl { margin-top: auto; display: flex; flex-direction: column; gap: calc(var(--u) * .5); }
 .fb-answers { display: flex; flex-direction: column; gap: calc(var(--u) * .9); width: 100%; }
 .fb-ans { display: flex; align-items: center; gap: calc(var(--u) * 1); background: #fff; color: #1b1433; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * .9) calc(var(--u) * 1.4); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }

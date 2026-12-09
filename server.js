@@ -218,7 +218,10 @@ function makeCtx(room, actor) {
     mode: room.mode,
     test: !!room.test,
     settings: room.settings[room.gameId] || defaultSettings(room.gameId),
-    players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected })),
+    // bot is exposed so a game can tell a bot-only test room (fast timers
+    // are fine there) from a test room with a real human in it (play at
+    // real speed, so the game is actually tryable).
+    players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected, bot: !!p.bot })),
     actor: actor || null,
     meta: mod ? mod.meta : null,
     fail(message) { throw new GameError(message); },

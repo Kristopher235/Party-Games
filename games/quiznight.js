@@ -26,7 +26,7 @@ const settings = [
   { key: 'rounds', label: 'Rounds', tv: true, type: 'select', default: 10, options: [
     { value: 7, label: '7 rounds' }, { value: 10, label: '10 rounds' }, { value: 15, label: '15 rounds' }
   ] },
-  { key: 'difficulty', label: 'Difficulty', tv: true, type: 'multi', default: ['easy', 'original', 'hard'], options: [
+  { key: 'difficulty', label: 'Difficulty', tv: true, type: 'multi', default: ['easy', 'original'], options: [
     { value: 'easy', label: 'Easy' },
     { value: 'original', label: 'Original' },
     { value: 'hard', label: 'Hard' }
@@ -77,7 +77,7 @@ function setup(ctx) {
     pool: questionPool(s), deck: [], used: [], skipped: [],
     names: {}, colors: {}, scores: {},
     q: null, qStartedAt: 0, answers: {}, bets: {}, betBase: {},
-    lastPts: {}, history: [], winners: null,
+    lastPts: {}, history: [], winners: null, prevBoard: null,
     timerEnds: null, step: 1, revealedAt: 0
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
@@ -99,10 +99,28 @@ function drawQuestion(state) {
 function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
 function isFinal(state) { return state.round >= state.rounds; }
 
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// round so the next scoreboard can show rank movement vs the previous
+// round. Competition ranking: tied scores share a rank (1 + number of
+// players strictly ahead).
+function standings(state) {
+  return Object.keys(state.scores).map((pid) => ({ id: pid, score: state.scores[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
+
 function startRound(state, ctx) {
   ctx.clearTimer('qn');
   state.timerEnds = null;
   if (state.round > state.rounds) { finish(state, ctx); return; }
+  // Snapshot the standings before this round starts, so the scoreboard
+  // after the round can show rank movement vs the previous round. Round 1
+  // has no previous standings, so prevBoard stays null until round 2.
+  if (state.round > 1) state.prevBoard = standings(state);
   state.q = drawQuestion(state);
   state.answers = {};
   state.bets = {};
@@ -321,8 +339,16 @@ function playerLeft(state, pid, ctx) {
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
-    .map((pid) => Object.assign(P(pid), { score: state.scores[pid] }))
+    .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.lastPts[pid] || 0 }))
     .sort((a, b) => b.score - a.score);
+  // Per-round leaderboard: rank now, rank at the start of this round
+  // (null on round 1 / for newcomers), and movement (positive = moved up).
+  const rankList = board.map((e) => ({ id: e.id, score: e.score }));
+  board.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
   const revealed = state.phase === 'reveal' || state.phase === 'over';
   const answered = Object.keys(state.answers).map((pid) => Object.assign(P(pid), {
     choice: state.answers[pid].choice,
@@ -353,7 +379,6 @@ function view(state, viewer, ctx) {
     betDone: Object.keys(state.bets),
     scores: board,
     winners: state.winners || null,
-    history: state.history.map((h) => ({ round: h.round, q: h.q, options: h.options ? h.options.slice() : null, correct: h.correct, answers: (h.answers || []).map((a) => ({ pid: a.pid, name: state.names[a.pid], correct: a.correct, pts: a.pts })) })),
     timerEnds: state.timerEnds, now: Date.now()
   };
   if (!viewer.isScreen) {

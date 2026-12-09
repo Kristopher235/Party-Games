@@ -4,6 +4,20 @@
   const esc = PG.esc;
   const timer = (v) => (v.timerEnds ? '<span class="wb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const CAT = { general: 'General', sports: 'Sports', entertainment: 'Entertainment', videogames: 'Video Games', music: 'Music', geography: 'Geography', science: 'Science', history: 'History', food: 'Food', all: 'All' };
+  // Rank movement vs the standings at the start of this round: green up,
+  // red down, grey dash for no change. Null move (round 1) shows nothing.
+  function moveChip(s, big) {
+    if (!s || s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
+  // Chips gained or lost this round, signed.
+  function gainedHtml(s) {
+    if (!s.gained) return '';
+    return '<em style="color:' + (s.gained > 0 ? '#2fd27a' : '#ff5b6e') + ';font-weight:800">' + (s.gained > 0 ? '+' : '') + s.gained + ' 🪙</em>';
+  }
 
   function art() {
     return '<div class="wb-art"><span>🎲</span></div>';
@@ -28,7 +42,8 @@
   }
 
   function scoreRows(v) {
-    return v.scores.map((s, i) => '<div class="wb-row"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.chips + ' 🪙</b></div>').join('');
+    const showMove = v.phase === 'reveal' || v.phase === 'over';
+    return v.scores.map((s) => '<div class="wb-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.chips + ' 🪙</b></div>').join('');
   }
 
   // The sorted guess board. winnerIdx highlights the winning slot at reveal.
@@ -124,27 +139,58 @@
   }
 
   // ---------------------------------------------------------------- phone
-  function betButtons(v, slot) {
-    const me = v.me || {};
-    const chips = me.chips || 0;
-    if (chips <= 0) return '<p class="wb-hint">You are out of chips, so you can only watch this round.</p>';
-    const amounts = [1, 2, 5, 10].filter((a) => a <= chips);
-    let html = '<div class="wb-amounts">' + amounts.map((a) =>
-      '<button class="btn btn-primary wb-amt" data-act="bet" data-slot="' + slot + '" data-amount="' + a + '">' + a + ' 🪙</button>').join('') + '</div>';
-    if (amounts.indexOf(chips) === -1) {
-      html += '<button class="btn btn-ghost btn-big btn-block wb-allin" data-act="bet" data-slot="' + slot + '" data-amount="' + chips + '">All in (' + chips + ' 🪙)</button>';
-    }
-    return html;
+  // ---------------------------------------------------------------- betting (phone)
+  // Tap a guess to select it, then size the bet with the slider (0 to
+  // all-in) or a preset. The slider is the [data-form] input
+  // name="amount", so Place bet sends { type:'bet', slot, amount }.
+  // Selection lives in module state keyed by round; the slider value
+  // survives re-renders through PG.render's data-keep, and is reset to 0
+  // when a new round starts.
+  let selSlot = null, selRound = null;
+  function wbChips() {
+    const r = document.getElementById('wb-range');
+    return r ? Number(r.max) || 0 : 0;
   }
+  function wbSyncAmount(val) {
+    const chips = wbChips();
+    val = Math.max(0, Math.min(chips, Math.round(Number(val) || 0)));
+    const r = document.getElementById('wb-range');
+    if (r) r.value = val;
+    const out = document.getElementById('wb-amt-out');
+    if (out) out.textContent = val + ' 🪙';
+    const place = document.getElementById('wb-place');
+    if (place) place.textContent = val === 0 ? 'Pass — bet nothing' : 'Place bet: ' + val + ' 🪙';
+  }
+  function wbSelect(slot) {
+    selSlot = slot;
+    document.querySelectorAll('.wb-betrow[data-slot]').forEach((row) => {
+      row.classList.toggle('sel', Number(row.dataset.slot) === slot);
+    });
+    const row = document.querySelector('.wb-betrow[data-slot="' + slot + '"]');
+    const label = document.getElementById('wb-betlabel');
+    if (label && row) {
+      label.innerHTML = 'Betting on <b>' + esc(row.dataset.value) + '</b> @ ' + row.dataset.odds + ':1';
+    }
+    const place = document.getElementById('wb-place');
+    if (place) { place.dataset.slot = slot; place.disabled = false; }
+  }
+  document.addEventListener('input', (e) => { if (e.target.id === 'wb-range') wbSyncAmount(e.target.value); });
+  document.addEventListener('click', (e) => {
+    const preset = e.target.closest && e.target.closest('.wb-preset');
+    if (preset) { wbSyncAmount(Math.round(wbChips() * Number(preset.dataset.frac))); return; }
+    const row = e.target.closest && e.target.closest('.wb-betrow[data-slot]');
+    if (row) wbSelect(Number(row.dataset.slot));
+  });
 
   function phone(el, v, api) {
     const me = v.me || {};
+    let wbRoundChanged = false;
     let body = '<div class="wb-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span><span>Chips <b>' + (me.chips || 0) + ' 🪙</b></span>' + timer(v) + '</div>';
     if (v.phase === 'over') {
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
       body += '<div class="wb-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.chips || 0) + ' chips</p></div>' + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.chips + ' 🪙</b></div>').join('') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s, false) + '<b>' + s.chips + ' 🪙</b></div>').join('') +
         (v.history && v.history.length ? '<details class="wb-recap-det"><summary>Round by round</summary>' + recapHtml(v) + '</details>' : '') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'guess') {
@@ -169,15 +215,37 @@
           : 'You bet <b>' + me.bet.amount + ' 🪙</b> on <b>' + (slot ? (slot.tooHigh ? 'all guesses too high' : fmtNum(slot.value)) + ' @ ' + slot.odds + ':1' : '') + '</b>.';
         body += '<div class="wb-pcard"><div class="big">Bet locked in</div><p>' + what + '</p></div>';
       } else {
-        body += '<p class="wb-hint">Tap a chip amount under the guess you think wins. Closest without going over takes it.</p>' +
-          '<div class="wb-betlist">' + v.board.map((s, i) => {
-            const names = s.tooHigh ? '' : s.players.map((p) => esc(p.name)).join(', ');
-            return '<div class="wb-betrow"><div class="wb-bethead"><span class="wb-val">' + (s.tooHigh ? 'All guesses too high' : fmtNum(s.value)) + '</span>' +
-              '<span class="wb-odds">' + s.odds + ':1</span></div>' +
-              (names ? '<div class="wb-who">' + names + '</div>' : '') +
-              betButtons(v, i) + '</div>';
-          }).join('') + '</div>' +
-          '<button class="btn btn-ghost btn-big btn-block wb-pass" data-act="bet" data-amount="0">Pass — bet nothing</button>';
+        const chips = me.chips || 0;
+        if (selRound !== v.round) { selRound = v.round; selSlot = null; wbRoundChanged = true; }
+        if (chips <= 0) {
+          body += '<p class="wb-hint">You are out of chips, so you can only watch this round.</p>';
+        } else {
+          const sel = selSlot !== null && selSlot !== undefined ? v.board[selSlot] : null;
+          body += '<p class="wb-hint">Tap a guess to bet on it, then drag the slider to size your bet. Closest without going over takes it.</p>' +
+            '<div class="wb-betlist">' + v.board.map((s, i) => {
+              const names = s.tooHigh ? '' : s.players.map((p) => esc(p.name)).join(', ');
+              const val = s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
+              return '<div class="wb-betrow' + (i === selSlot ? ' sel' : '') + '" data-slot="' + i + '" data-value="' + esc(val) + '" data-odds="' + s.odds + '"><div class="wb-bethead"><span class="wb-val">' + val + '</span>' +
+                '<span class="wb-odds">' + s.odds + ':1</span></div>' +
+                (names ? '<div class="wb-who">' + names + '</div>' : '') + '</div>';
+            }).join('') + '</div>' +
+            '<div class="wb-betpanel" data-form>' +
+            '<div class="wb-betlabel" id="wb-betlabel">' + (sel ? 'Betting on <b>' + esc(sel.tooHigh ? 'All guesses too high' : fmtNum(sel.value)) + '</b> @ ' + sel.odds + ':1' : 'Tap a guess above to bet on it') + '</div>' +
+            '<input type="range" min="0" max="' + chips + '" step="1" value="0" id="wb-range" name="amount" data-keep class="wb-range" aria-label="Bet amount">' +
+            '<div class="wb-amt-out" id="wb-amt-out">0 🪙</div>' +
+            '<div class="wb-presets">' +
+            '<button type="button" class="btn btn-ghost wb-preset" data-frac="0">0</button>' +
+            '<button type="button" class="btn btn-ghost wb-preset" data-frac="0.25">¼</button>' +
+            '<button type="button" class="btn btn-ghost wb-preset" data-frac="0.5">½</button>' +
+            '<button type="button" class="btn btn-ghost wb-preset" data-frac="1">All in</button>' +
+            '</div>' +
+            '<button class="btn btn-primary btn-big btn-block" id="wb-place" data-act="bet" data-slot="' + (selSlot === null || selSlot === undefined ? 0 : selSlot) + '"' + (selSlot === null || selSlot === undefined ? ' disabled' : '') + '>Place bet: 0 🪙</button>' +
+            '</div>' +
+            '<button class="btn btn-ghost btn-big btn-block wb-pass" data-act="bet" data-amount="0">Pass — bet nothing</button>';
+        }
+        // The slider survives re-renders (data-keep); a new round resets
+        // it to 0, and the readout follows whatever value it holds (see
+        // the post-render sync at the end of phone()).
       }
       body += '<div class="wb-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone) +
         (api.isController ? '<div class="wb-host"><button class="btn btn-ghost btn-block" data-act="next">Reveal the answer</button></div>' : '');
@@ -192,6 +260,13 @@
         (api.isController ? '<button class="btn btn-primary btn-big btn-block wb-next" data-act="next">' + (v.round >= v.rounds ? 'See the final scores' : 'Next question') + '</button>' : '');
     }
     api.render(el, '<div class="wb-ph">' + body + '</div>');
+    // keep the amount readout and Place button in step with a slider that
+    // survived a re-render; a new round resets the slider to 0
+    const r = el.querySelector('#wb-range');
+    if (r) {
+      if (wbRoundChanged) r.value = 0;
+      wbSyncAmount(r.value);
+    }
   }
 
   PG.register('witsbets', { art, tv, phone, mood: 'quirky' });

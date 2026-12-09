@@ -64,6 +64,15 @@
   }
   const timer = (v) => (v.timerEnds ? '<span class="ch-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const pname = (v, id) => { const p = v.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
+  // Rank movement vs the standings at the start of this round: green up,
+  // red down, grey dash for no change. Null move (round 1) shows nothing.
+  function moveChip(s, big) {
+    if (!s || s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
   const caughtOutcome = (v) => v.outcome === 'caught' || v.outcome === 'left';
   function outcomeText(v) {
     const ch = pname(v, v.chameleon);
@@ -157,9 +166,12 @@
     else if (v.current === p.id) clue = '<span class="ch-bubble typing"><i></i><i></i><i></i></span>';
     const arrow = p.votedFor ? '<span class="ch-arrow">voted ' + esc(pname(v, p.votedFor)) + '</span>' : '';
     const pts = v.roundPoints && v.roundPoints[p.id] ? '<span class="ch-plus' + (prev && prev.phase !== v.phase ? ' fresh' : '') + '">+' + v.roundPoints[p.id] + '</span>' : '';
+    const done = v.phase === 'result' || v.phase === 'over';
+    const boardRow = done ? (v.scoreboard || []).find((x) => x.id === p.id) : null;
+    const move = done ? moveChip(boardRow, true) : '';
     return '<div class="' + cls.join(' ') + '">' + PG.avatar(p) + '<div class="ch-pl-mid"><div class="ch-pl-name"><span class="nm">' + esc(p.name) + '</span>' +
       (isCh ? '<span class="ch-lizard">🦎</span>' : '') + pts + '</div>' +
-      (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div><span class="ch-score" title="Points">' + p.score + '<i> pts</i></span>' + right + '</div>';
+      (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div><span class="ch-score" title="Points">' + p.score + '<i> pts</i></span>' + move + right + '</div>';
   }
   function sideHead(v) {
     const n = v.players.length;
@@ -331,8 +343,8 @@
           : '<div class="row"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
         else body += '<div class="wait-note">' + (v.phase === 'result' ? 'The next round starts from ' : 'Play again or pick a new game from ') + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
         body += '<div class="section-title"><span>Scores</span><span>first to ' + v.target + '</span></div><div class="ch-scores">' + v.scoreboard.map((s) =>
-          '<div class="player-row' + (s.id === myId ? ' me' : '') + '">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +
-          (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + '<span class="wins">' + s.score + '</span></div>').join('') + '</div>';
+          '<div class="player-row' + (s.id === myId ? ' me' : '') + '"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +
+          (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>').join('') + '</div>';
         if (remote) body += grid(v, { cls: 'ph', secret: v.secret, guess: v.guess });
         break;
       }

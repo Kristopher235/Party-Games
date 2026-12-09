@@ -6,6 +6,20 @@
   const timer = (v) => (v.timerEnds ? '<span class="qn-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const LETTERS = ['A', 'B', 'C', 'D'];
   const CAT = { general: 'General', sports: 'Sports', entertainment: 'Entertainment', videogames: 'Video Games', music: 'Music', geography: 'Geography', science: 'Science', history: 'History', all: 'All' };
+  // Rank movement vs the standings at the start of this round: green up,
+  // red down, grey dash for no change. Null move (round 1) shows nothing.
+  function moveChip(s, big) {
+    if (!s || s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
+  // Points gained this round, signed (the final-round bet can lose points).
+  function gainedHtml(s) {
+    if (!s.gained) return '';
+    return '<em style="color:' + (s.gained > 0 ? '#2fd27a' : '#ff5b6e') + ';font-weight:800">' + (s.gained > 0 ? '+' : '') + s.gained + '</em>';
+  }
 
   function art() {
     return '<div class="qn-art"><span>?</span></div>';
@@ -19,21 +33,9 @@
     return '<div class="qn-prog-row">' + v.scores.map((s) =>
       '<div class="qn-prog-p' + (done.has(s.id) ? ' done' : '') + '">' + PG.avatar(s) + '<span>' + esc(s.name) + '</span></div>').join('') + '</div>';
   }
-  // Round recap: question, correct answer, how many got it right. Data already
-  // in v.history (answers added to the view in games/quiznight.js).
-  function recapHtml(v) {
-    if (!v.history || !v.history.length) return '';
-    return '<div class="qn-recap"><div class="qn-k">Round by round</div>' + v.history.map((h) => {
-      const right = (h.answers || []).filter((a) => a.correct).length;
-      const total = (h.answers || []).length;
-      const ans = h.options && h.correct != null ? h.options[h.correct] : '';
-      return '<div class="qn-recap-row"><span class="rk">R' + h.round + '</span><span class="qq">' + esc(h.q || '') + '</span>' +
-        '<span class="aa">' + esc(ans) + '</span><span class="ct">' + right + '/' + total + ' right</span></div>';
-    }).join('') + '</div>';
-  }
-
   function scoreRows(v) {
-    return v.scores.map((s, i) => '<div class="qn-row"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
+    const showMove = v.phase === 'reveal' || v.phase === 'over';
+    return v.scores.map((s) => '<div class="qn-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
   }
 
   function optionGrid(v, revealed) {
@@ -78,7 +80,6 @@
       (me ? '<div class="qn-over-sub">You scored ' + me.score + ' points</div>' : '') +
       '<div class="qn-board">' + scoreRows(v) + '</div>' +
       statsHtml(v) +
-      recapHtml(v) +
       (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -142,8 +143,7 @@
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
       body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.score || 0) + ' points</p></div>' + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
-        (v.history && v.history.length ? '<details class="qn-recap-det"><summary>Round by round</summary>' + recapHtml(v) + '</details>' : '') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s, false) + '<b>' + s.score + '</b></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'bet') {
       body += '<div class="qn-role"><span>🎰 Final question — place your bet</span></div>' + betButtons(v) +

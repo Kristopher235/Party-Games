@@ -327,6 +327,7 @@
       '<p class="sd-over-why">' + esc(v.winReason) + '</p>' +
       '<div class="sd-end-seats">' + seats + '</div>' +
       statsHtml(v) +
+      '<div class="sd-over-hist"><div class="sd-over-hist-k">GOVERNMENT HISTORY</div><div class="sd-hists over" style="flex-wrap:wrap;justify-content:center;overflow:visible;max-width:960px">' + historyHtml(v, 99) + '</div></div>' +
       (api.isController ? '<div class="sd-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -542,6 +543,7 @@
     const won = me && me.party === v.winner;
     return '<div class="sd-ph-over ' + v.winner + '"><div class="sd-ph-over-art">' + svg(v.winner) + '</div><div class="sd-ph-over-t">' + esc(up(team.team)) + ' WIN</div>' +
       '<p>' + esc(v.winReason) + '</p>' + (me ? '<div class="sd-you ' + (won ? 'won' : 'lost') + '">' + (won ? 'Your team won!' : 'Your team lost') + '</div>' : '') + '</div>' + statsHtml(v) +
+      '<div class="sd-section">Government history</div><div class="sd-hists ph">' + historyHtml(v, 99) + '</div>' +
       (api.isHost ? '<div class="row" style="margin:14px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
       '<div class="sd-section">Everyone\'s roles</div><div class="sd-endlist">' + v.seats.map((s) => '<div class="sd-endrow ' + s.role + '">' + PG.avatar(s) + '<span>' + esc(s.name) + (me && s.id === me.id ? ' (you)' : '') + '</span>' +
         '<em class="sd-k ' + s.role + '">' + svg(s.role) + esc(roleName(t, s.role)) + '</em></div>').join('') + '</div>';

@@ -10,6 +10,15 @@
   const MODE_LABEL = { trivia: 'Trivia', aboutyou: 'About You', definitions: 'Definitions' };
   const modeLabel = (v) => MODE_LABEL[v.mode] || 'Trivia';
   const roundKicker = (v) => 'Round ' + v.round + ' of ' + v.rounds + ' · ' + modeLabel(v);
+  // Rank movement vs the standings at the start of this round: green up,
+  // red down, grey dash for no change. Null move (round 1) shows nothing.
+  function moveChip(s, big) {
+    if (!s || s.move === null || s.move === undefined) return '';
+    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+  }
 
   // Stock lines for the "Random" button (same pools the test bots use).
   const STOCK = {
@@ -73,7 +82,8 @@
       '<div class="fb-prog-p' + (w.done ? ' done' : '') + '">' + PG.avatar(w) + '<span>' + esc(w.name) + '</span></div>').join('') + '</div>';
   }
   function scoreRows(v) {
-    return v.scores.map((s) => '<div class="fb-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
+    const showMove = v.phase === 'reveal' || v.phase === 'over';
+    return v.scores.map((s) => '<div class="fb-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
   }
   function answerCards(v) {
     if (!v.choices || !v.choices.length) return '<p class="fb-none">No answers yet.</p>';
@@ -257,7 +267,7 @@
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
       body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
         '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) + recapHtml(v) +
-        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<b>' + s.score + '</b></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'write') {
       if (me.star) {

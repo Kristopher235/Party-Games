@@ -76,7 +76,7 @@ function setup(ctx) {
   const state = {
     round: 0, phase: 'reveal', scores: {}, names: {}, colors: {},
     usedTopics: [], target: Number(ctx.settings.target) || 5,
-    winners: null, history: []
+    winners: null, history: [], prevBoard: null
   };
   ctx.players.forEach((p) => { state.scores[p.id] = 0; state.names[p.id] = p.name; state.colors[p.id] = p.color; });
   newRound(state, ctx);
@@ -94,6 +94,10 @@ function newRound(state, ctx) {
   const people = participants.length >= meta.min ? participants : ctx.players.slice(0, meta.max).map((p) => p.id);
   people.forEach((pid) => { if (state.scores[pid] === undefined) state.scores[pid] = 0; });
   state.round += 1;
+  // Snapshot the standings before this round starts, so the scoreboard
+  // after the round can show rank movement vs the previous round. Round 1
+  // has no previous standings, so prevBoard stays null until round 2.
+  if (state.round > 1) state.prevBoard = standings(state);
   state.topic = { name: topic.name, words: topic.words.slice() };
   state.secret = Math.floor(Math.random() * topic.words.length);
   state.participants = people;
@@ -162,6 +166,20 @@ function startVote(state, ctx, candidates) {
   state.timerEnds = null;
 }
 function voters(state) { return state.participants; }
+
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// round so the next scoreboard can show rank movement vs the previous
+// round. Competition ranking: tied scores share a rank (1 + number of
+// players strictly ahead).
+function standings(state) {
+  return Object.keys(state.scores).map((pid) => ({ id: pid, score: state.scores[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
 
 function tally(state, ctx) {
   const counts = {};
@@ -372,9 +390,17 @@ function view(state, viewer, ctx) {
       isChameleon: done ? pid === state.chameleon : undefined
     };
   });
-  const scoreboard = Object.keys(state.scores).map((pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid], score: state.scores[pid] }))
+  const scoreboard = Object.keys(state.scores).map((pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid], score: state.scores[pid], gained: (state.roundPoints || {})[pid] || 0 }))
     .filter((r) => ctx.players.some((p) => p.id === r.id))
     .sort((a, b) => b.score - a.score);
+  // Per-round leaderboard: rank now, rank at the start of this round
+  // (null on round 1 / for newcomers), and movement (positive = moved up).
+  const rankList = scoreboard.map((e) => ({ id: e.id, score: e.score }));
+  scoreboard.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
   const v = {
     phase: state.phase,
     round: state.round,

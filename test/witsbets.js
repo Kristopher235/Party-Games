@@ -37,12 +37,19 @@ function viewAs(state, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- bank
-check('bank has 243 questions', QUESTIONS.length === 243, String(QUESTIONS.length));
+check('bank has 243+ questions', QUESTIONS.length >= 243, String(QUESTIONS.length));
 const cats = {};
 QUESTIONS.forEach((q) => { cats[q.category] = (cats[q.category] || 0) + 1; });
 check('bank covers 7 categories, none thin', Object.keys(cats).length === 7 && Object.values(cats).every((n) => n >= 20), JSON.stringify(cats));
 check('every answer is a finite number', QUESTIONS.every((q) => typeof q.answer === 'number' && Number.isFinite(q.answer)));
 check('no duplicate question ids', new Set(QUESTIONS.map((q) => q.id)).size === QUESTIONS.length);
+check('no duplicate question text', new Set(QUESTIONS.map((q) => q.question.toLowerCase())).size === QUESTIONS.length);
+check('no question contains its own answer', QUESTIONS.every((q) => !q.question.includes(String(q.answer))));
+// Dec 9, 2026 difficulty audit: these know-for-sure questions were cut
+// (definitions, unit conversions, simple arithmetic, universal facts,
+// famous dates/counts). If one comes back, the audit regressed.
+const REMOVED_TRIVIAL = ('w3 w8 w21 w22 w28 w29 w41 w47 w50 w51 w53 w55 w56 w57 w58 w59 w60 w61 w62 w64 w65 w67 w68 w69 w70 w71 w72 w73 w75 w76 w77 w78 w79 w80 w81 w82 w83 w84 w85 w86 w87 w94 w95 w98 w99 w101 w103 w104 w105 w106 w107 w108 w109 w114 w115 w116 w117 w118 w119 w120 w121 w122 w124 w125 w126 w127 w128 w129 w130 w134 w142 w144 w145 w146 w147 w148 w149 w150 w151 w152 w153 w154 w155 w157 w159 w160 w161 w162 w163 w165 w166 w167 w168 w169 w170 w171 w172 w173 w174 w175 w176 w177 w180 w181 w182 w183 w184 w185 w186 w187 w188 w189 w190 w192 w194 w196 w204 w206 w208 w209 w210 w214 w217 w218 w222 w223 w224 w225 w226 w227 w228 w229 w230 w231 w232 w233 w237 w238 w240 w242 w243').split(' ');
+check('removed trivial questions are gone (' + REMOVED_TRIVIAL.length + ')', REMOVED_TRIVIAL.every((id) => !QUESTIONS.some((q) => q.id === id)));
 check('every question has text and a category', QUESTIONS.every((q) => q.question && q.category));
 
 // ---------------------------------------------------------------- odds table
@@ -117,14 +124,16 @@ check('odds cap at 6 for wide boards', mod.oddsFor(0, 12) === 6 && mod.oddsFor(0
     });
     check('sim: round ' + round + ' moved to bet phase', state.phase === 'bet');
     // Bets: spread across slots, some pass, one all-in on the winning slot.
+    // Amounts are slider-style: preset fractions of the stack (1/4, 1/2,
+    // all-in) and a fixed stake.
     const winIdx = mod.winningSlotIndex(state);
     const before = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
     let staked = 0, expectedProfit = 0;
     PLAYERS.forEach((p, i) => {
       const have = state.chips[p.id] || 0;
       let slot, amount;
-      if (i === 0) { slot = winIdx; amount = Math.min(have, 5); }
-      else if (i === 1) { slot = 0; amount = Math.min(have, 2); }
+      if (i === 0) { slot = winIdx; amount = Math.floor(have / 4); } // 1/4 preset
+      else if (i === 1) { slot = 0; amount = Math.floor(have / 2); } // 1/2 preset
       else if (i === 2) { slot = null; amount = 0; }
       else if (i === 3) { slot = state.board.length - 1; amount = Math.min(have, 3); }
       else { slot = winIdx; amount = have; } // all-in on the winner
@@ -179,6 +188,16 @@ check('odds cap at 6 for wide boards', mod.oddsFor(0, 12) === 6 && mod.oddsFor(0
   }
   check('bots: a bot-only game reaches game over', state.phase === 'over');
   check('bots: no bot move threw a non-game error', ok);
+  if (state.phase === 'over') {
+    // Chip totals reconcile in the bot game too: every chip gained or
+    // lost is accounted for by the per-round bet deltas in the history.
+    const START = 20;
+    const finalTotal = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
+    const deltaSum = state.history.reduce((s, h) => s + (h.bets || []).reduce((a, b) => a + (b.delta || 0), 0), 0);
+    check('bots: chip totals reconcile with history deltas', finalTotal === PLAYERS.length * START + deltaSum,
+      'final=' + finalTotal + ' start=' + (PLAYERS.length * START) + ' deltas=' + deltaSum);
+    check('bots: no bot ends with negative chips', PLAYERS.every((p) => (state.chips[p.id] || 0) >= 0));
+  }
 })();
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');

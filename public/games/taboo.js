@@ -40,6 +40,24 @@
     const w = v.lastBuzz.word ? ' — they said “' + esc(v.lastBuzz.word) + '”' : '';
     return '<div class="tb-buzz-note">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
   }
+  // End-of-turn recap: the cards guessed, passed and buzzed this turn.
+  // Buzzed cards also name the banned word, when one was named.
+  function recapLists(r) {
+    const cards = r.cards || { got: [], passed: [], buzzed: [] };
+    const words = (label, items, cls, fmt) => (items && items.length
+      ? '<div class="tb-recap-list ' + cls + '"><div class="tb-recap-k">' + label + ' (' + items.length + ')</div>' +
+        items.map((w) => '<span class="tb-recap-word">' + fmt(w) + '</span>').join('') + '</div>' : '');
+    return words('✓ Got', cards.got, 'got', (w) => esc(w)) +
+      words('Pass', cards.passed, 'passed', (w) => esc(w)) +
+      words('🚨 Buzzed', cards.buzzed, 'buzzed', (w) => esc(w.word) + (w.banned ? ' <i>— said “' + esc(w.banned) + '”</i>' : ''));
+  }
+  function recapHead(r) {
+    return '<div class="tb-k">Turn ' + r.turn + ' recap · ' + esc(r.teamName) + '</div>' +
+      '<div class="tb-said">' + PG.avatar(r.giver) + '<span><b>' + esc(r.giverName || (r.giver ? r.giver.name : '')) + '</b> gave the clues</span></div>';
+  }
+  function recapTally(r) {
+    return '<div class="tb-turnscore"><span>✓ <b>' + r.got + '</b> got</span><span>Pass <b>' + r.passed + '</b></span><span>🚨 <b>' + r.buzzed + '</b> buzzed</span></div>';
+  }
 
   // ---------------------------------------------------------------- TV
   function overHtml(v, api) {
@@ -61,6 +79,15 @@
 
   function tv(el, v, api) {
     if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
+    if (v.phase === 'recap' && v.recap) {
+      const r = v.recap;
+      const ctl = api.isController ? '<button class="btn btn-primary btn-sm btn-block" data-act="next">Next team ›</button>' : '';
+      api.render(el, '<div class="tb-tv"><main class="tb-main"><div class="tb-head">' + recapHead(r) + '</div><div class="tb-dev">' +
+        recapLists(r) + recapTally(r) + timer(v) + '</div></main>' +
+        '<aside class="tb-side"><div class="tb-side-h"><span class="tb-k">Turn ' + r.turn + ' / ' + v.totalTurns + '</span></div>' +
+        '<div class="tb-rows">' + scoreRows(v) + '</div><div class="tb-ctl">' + ctl + '</div></aside></div>');
+      return;
+    }
     if (api.prev && api.prev.phase !== v.phase && v.phase === 'play') api.sfx('reveal');
     const team = teamOf(v, v.turnTeam);
     const giver = v.giver || {};
@@ -104,6 +131,13 @@
         '<p>' + (v.teams || []).map((t) => esc(t.name) + ' ' + t.score).join(' — ') + (rank ? ' · you finished #' + rank : '') + '</p></div>' +
         statsHtml(v) + recapHtml(v) +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+    } else if (v.phase === 'recap' && v.recap) {
+      const r = v.recap;
+      body = '<div class="tb-strip"><span>Turn <b>' + r.turn + '</b> recap</span>' +
+        '<span>' + (v.teams || []).map((t) => esc(t.name) + ' <b>' + t.score + '</b>').join(' · ') + '</span>' + timer(v) + '</div>' +
+        '<div class="tb-pcard"><div class="big">Turn ' + r.turn + ' recap</div><p>' + esc(r.teamName) + ' · ' + esc(r.giverName || (r.giver ? r.giver.name : '')) + ' gave the clues</p></div>' +
+        recapLists(r) + recapTally(r) +
+        (api.isController ? '<button class="btn btn-primary btn-big btn-block tb-next" data-act="next">Next team ›</button>' : '<p class="tb-hint">Next team starts in a moment…</p>');
     } else if (me.isGiver) {
       body += '<div class="tb-role"><span>🗣️ You are giving clues</span></div>' +
         cardHtml(v, false) +

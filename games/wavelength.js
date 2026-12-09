@@ -361,7 +361,7 @@ function setup(ctx) {
   let order = [];
   for (let t = 0; t < turns; t++) order = order.concat(ids);
   const state = {
-    deck: shuffle(pool(ctx.settings)), order, turn: -1, names: {}, colors: {}, scores: {},
+    deck: shuffle(pool(ctx.settings)), order, turn: -1, names: {}, colors: {}, scores: {}, prevBoard: null,
     phase: 'clue', spectrum: null, target: 50, clue: null, spoken: false, guesses: {}, rerolls: 0, result: null, timerEnds: null, revealedAt: 0, history: []
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
@@ -377,6 +377,10 @@ function nextTurn(state, ctx) {
   state.timerEnds = null;
   do { state.turn += 1; } while (state.turn < state.order.length && !ctx.players.some((p) => p.id === state.order[state.turn]));
   if (state.turn >= state.order.length) { finish(state, ctx); return; }
+  // Snapshot the standings before this turn starts, so the scoreboard
+  // after the turn can show rank movement vs the previous turn. Turn 1
+  // has no previous standings, so prevBoard stays null until turn 2.
+  if (state.turn > 0) state.prevBoard = standings(state);
   state.psychic = state.order[state.turn];
   state.spectrum = drawSpectrum(state);
   state.target = 4 + Math.floor(Math.random() * 93); // keep the bullseye on the dial
@@ -388,6 +392,20 @@ function nextTurn(state, ctx) {
   state.phase = 'clue';
 }
 function guessers(state, ctx) { return ctx.players.map((p) => p.id).filter((pid) => pid !== state.psychic); }
+
+// Standings snapshot [{ id, score }] best first, taken at the start of a
+// turn so the next scoreboard can show rank movement vs the previous
+// turn. Competition ranking: tied scores share a rank (1 + number of
+// players strictly ahead).
+function standings(state) {
+  return Object.keys(state.scores).map((pid) => ({ id: pid, score: state.scores[pid] || 0 }))
+    .sort((a, b) => b.score - a.score);
+}
+function rankOf(list, pid) {
+  const me = list.find((e) => e.id === pid);
+  if (!me) return null;
+  return 1 + list.filter((e) => e.score > me.score).length;
+}
 function startGuess(state, ctx) {
   state.phase = 'guess';
   const secs = Number(ctx.settings.guessTime) || 0;
@@ -532,6 +550,14 @@ function view(state, viewer, ctx) {
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.result ? state.result.pts[pid] || 0 : 0 }))
     .sort((a, b) => b.score - a.score);
+  // Per-turn leaderboard: rank now, rank at the start of this turn
+  // (null on turn 1 / for newcomers), and movement (positive = moved up).
+  const rankList = board.map((e) => ({ id: e.id, score: e.score }));
+  board.forEach((e) => {
+    e.rank = rankOf(rankList, e.id);
+    e.prevRank = state.prevBoard ? rankOf(state.prevBoard, e.id) : null;
+    e.move = e.prevRank === null ? null : e.prevRank - e.rank;
+  });
   const gs = guessers(state, ctx);
   const v = {
     phase: state.phase,
