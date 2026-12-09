@@ -38,7 +38,7 @@ fs.readdirSync(path.join(__dirname, 'games'))
       console.error('Game failed to load:', f, e.message);
     }
   });
-const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone'];
+const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight'];
 const COMING_SOON = [];
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {

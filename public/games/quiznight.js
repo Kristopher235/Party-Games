@@ -1,0 +1,126 @@
+// Quiz Night screens. TV = the question and four answers. Phone = tap your
+// answer (or your bet on the final question). The correct answer is only
+// shown on TV/phones at reveal time, never while answering.
+(function () {
+  const esc = PG.esc;
+  const timer = (v) => (v.timerEnds ? '<span class="qn-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+  const LETTERS = ['A', 'B', 'C', 'D'];
+  const CAT = { general: 'General', sports: 'Sports', entertainment: 'Entertainment', videogames: 'Video Games', music: 'Music', geography: 'Geography', science: 'Science', history: 'History', all: 'All' };
+
+  function art() {
+    return '<div class="qn-art"><span>?</span></div>';
+  }
+
+  function scoreRows(v) {
+    return v.scores.map((s, i) => '<div class="qn-row"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
+  }
+
+  function optionGrid(v, revealed) {
+    if (!v.q) return '';
+    return '<div class="qn-opts">' + v.q.options.map((o, i) => {
+      const cls = 'qn-opt' + (revealed && v.correct === i ? ' right' : '') + (revealed && v.correct !== i ? ' dim' : '');
+      return '<div class="' + cls + '"><span class="qn-letter">' + LETTERS[i] + '</span><span class="qn-text">' + esc(o) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function resultRows(v) {
+    if (!v.answered || !v.answered.length) return '<p class="qn-none">Nobody answered.</p>';
+    return '<div class="qn-res">' + v.answered.map((a) => {
+      const pts = a.pts === null || a.pts === undefined ? '' : (a.pts > 0 ? ' +' + a.pts : a.pts < 0 ? ' ' + a.pts : ' +0');
+      return '<div class="qn-rrow ' + (a.correct ? 'yes' : 'no') + '">' + PG.avatar(a) + '<span class="nm">' + esc(a.name) + '</span>' +
+        '<span class="qn-pick">' + LETTERS[a.choice] + '</span><b>' + pts + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  // ---------------------------------------------------------------- TV
+  function overHtml(v, api) {
+    const win = v.winners && v.winners.length === 1 ? v.scores.find((s) => s.id === v.winners[0]) : null;
+    const me = api.me && v.scores.find((s) => s.id === api.me.id);
+    return '<div class="qn-tv over"><div class="qn-over">' +
+      '<div class="qn-k">Game over</div>' +
+      '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
+      (me ? '<div class="qn-over-sub">You scored ' + me.score + ' points</div>' : '') +
+      '<div class="qn-board">' + scoreRows(v) + '</div>' +
+      (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      '</div></div>';
+  }
+
+  function tv(el, v, api) {
+    if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
+    let head = '', main = '', ctl = '';
+    if (v.phase === 'bet') {
+      head = '<div class="qn-k">Final question · Round ' + v.round + ' of ' + v.rounds + '</div>' +
+        '<div class="qn-big">Place your bets</div>' +
+        '<div class="qn-sub">Stake a share of your score before you see the question. Right doubles your stake, wrong loses it.</div>';
+      const done = (v.betDone || []).length;
+      main = '<div class="qn-wait">' + done + ' of ' + v.totalPlayers + ' bets in</div>' + timer(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show the question ›</button>' : '';
+    } else if (v.phase === 'question') {
+      head = '<div class="qn-k">' + (v.isFinal ? 'Final question · ' : '') + 'Round ' + v.round + ' of ' + v.rounds + ' · ' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</div>' +
+        '<div class="qn-q">' + esc(v.q ? v.q.text : '') + '</div>';
+      main = optionGrid(v, false) +
+        '<div class="qn-prog"><b>' + v.answeredCount + '</b> of ' + v.totalPlayers + ' answered</div>' + timer(v);
+      ctl = api.isController
+        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal now ›</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">Skip question ›</button>' : '';
+    } else if (v.phase === 'reveal') {
+      head = '<div class="qn-k">' + (v.isFinal ? 'Final question · ' : '') + 'Round ' + v.round + ' of ' + v.rounds + '</div>' +
+        '<div class="qn-q small">' + esc(v.q ? v.q.text : '') + '</div>';
+      main = optionGrid(v, true) + resultRows(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next question ›</button>' : '';
+    }
+    api.render(el, '<div class="qn-tv"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
+      '<aside class="qn-side"><div class="qn-side-h"><span class="qn-k">Round ' + v.round + ' / ' + v.rounds + '</span></div>' +
+      '<div class="qn-rows">' + scoreRows(v) + '</div><div class="qn-ctl">' + ctl + '</div></aside></div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  function betButtons(v) {
+    const me = v.me || {};
+    if (me.bet !== null && me.bet !== undefined) {
+      const label = me.bet === 0 ? 'nothing' : (me.bet * 100) + '% of your score';
+      return '<div class="qn-pcard"><div class="big">Bet locked in</div><p>You staked ' + label + '.</p></div>';
+    }
+    return '<div class="qn-bets">' + [[0, 'Bet nothing'], [0.25, 'Bet 25%'], [0.5, 'Bet 50%'], [1, 'Bet it all']].map(([f, label]) =>
+      '<button class="btn btn-primary btn-big qn-bet" data-act="bet" data-frac="' + f + '">' + label + '</button>').join('') + '</div>' +
+      '<p class="qn-hint">Your score: <b>' + (me.score || 0) + '</b>. Right doubles your stake, wrong loses it.</p>';
+  }
+
+  function answerButtons(v) {
+    const me = v.me || {};
+    if (me.answered) {
+      return '<div class="qn-pcard"><div class="big">Locked in: ' + LETTERS[me.choice] + '</div><p>' + esc(v.q.options[me.choice]) + '</p><p>Waiting for everyone else…</p></div>';
+    }
+    return '<div class="qn-ans">' + v.q.options.map((o, i) =>
+      '<button class="btn btn-primary btn-big qn-answer" data-act="answer" data-choice="' + i + '"><span class="qn-letter">' + LETTERS[i] + '</span> ' + esc(o) + '</button>').join('') + '</div>' +
+      '<p class="qn-hint">First tap locks in. Faster right answers score more.</p>';
+  }
+
+  function phone(el, v, api) {
+    const me = v.me || {};
+    let body = '<div class="qn-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span><span>Score <b>' + (me.score || 0) + '</b></span>' + timer(v) + '</div>';
+    if (v.phase === 'over') {
+      const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
+      const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
+      body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.score || 0) + ' points</p></div>' +
+        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+    } else if (v.phase === 'bet') {
+      body += '<div class="qn-role"><span>🎰 Final question — place your bet</span></div>' + betButtons(v);
+    } else if (v.phase === 'question') {
+      body += '<div class="qn-role"><span>' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</span></div>' +
+        '<div class="qn-qcard">' + esc(v.q ? v.q.text : '') + '</div>' + answerButtons(v) +
+        (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-block" data-act="skip">Skip question</button><button class="btn btn-ghost btn-block" data-act="next">Reveal now</button></div>' : '');
+    } else if (v.phase === 'reveal') {
+      const correct = me.correct === true;
+      body += '<div class="qn-pcard"><div class="big">' + (me.correct === null || me.correct === undefined ? 'You did not answer' : correct ? '✓ Right!' : '✗ Wrong') + '</div>' +
+        '<p>The answer was <b>' + esc(v.q ? v.q.options[v.correct] : '') + '</b>' +
+        (me.pts !== null && me.pts !== undefined ? ' · ' + (me.pts > 0 ? '+' + me.pts : me.pts < 0 ? me.pts : '+0') + ' points' : '') + '</p></div>' +
+        optionGrid(v, true) +
+        (api.isController ? '<button class="btn btn-primary btn-big btn-block qn-next" data-act="next">Next question</button>' : '');
+    }
+    api.render(el, '<div class="qn-ph">' + body + '</div>');
+  }
+
+  PG.register('quiznight', { art, tv, phone, mood: 'chill' });
+})();
