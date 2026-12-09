@@ -148,6 +148,7 @@
     if (gid) b.classList.add('g-' + gid);
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
+    b.classList.toggle('in-lobby', !!(S.room && S.room.phase === 'lobby'));
     const tc = getComputedStyle(b).getPropertyValue('--bg').trim();
     // Light background (Clean, or a light Themed palette) -> shared light-surface tweaks in base.css.
     b.classList.toggle('is-light', isLightColor(tc));

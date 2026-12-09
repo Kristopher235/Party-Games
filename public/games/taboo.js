@@ -1,0 +1,126 @@
+// Taboo screens. TV = whose turn, the giver, the scoreboard, and the
+// turn tally — never the word. Phone = the clue-giver sees the card with
+// Got it / Pass; their team shouts guesses out loud; the other team sees
+// the card and taps a banned word to buzz.
+(function () {
+  const esc = PG.esc;
+  const timer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+
+  function art() {
+    return '<div class="tb-art"><span>🤐</span></div>';
+  }
+
+  function teamOf(v, id) {
+    return (v.teams || []).find((t) => t.id === id) || null;
+  }
+  function scoreRows(v) {
+    return (v.teams || []).map((t) =>
+      '<div class="tb-row' + (v.turnTeam === t.id && v.phase === 'play' ? ' live' : '') + '">' +
+      '<span class="tb-dot" style="background:' + esc(t.color) + '"></span>' +
+      '<span class="nm">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('');
+  }
+  function memberChips(t) {
+    return (t.members || []).map((m) => '<span class="tb-mem">' + PG.avatar(m) + esc(m.name) + '</span>').join('');
+  }
+  function recapHtml(v) {
+    if (!v.history || !v.history.length) return '';
+    return '<div class="tb-recap"><div class="tb-k">Turn by turn</div>' + v.history.map((h) =>
+      '<div class="tb-recap-row"><span class="rk">T' + h.turn + '</span><span class="tm">' + esc(h.teamName) + '</span>' +
+      '<span class="nm">' + esc(h.giverName || (h.giver ? h.giver.name : '')) + '</span>' +
+      '<span class="st">✓ ' + h.got + ' · pass ' + h.passed + ' · 🚨 ' + h.buzzed + '</span></div>').join('') + '</div>';
+  }
+  function buzzNote(v) {
+    if (!v.lastBuzz) return '';
+    const w = v.lastBuzz.word ? ' — they said “' + esc(v.lastBuzz.word) + '”' : '';
+    return '<div class="tb-buzz-note">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
+  }
+
+  // ---------------------------------------------------------------- TV
+  function overHtml(v, api) {
+    const winTeams = (v.winners || []).length && v.teams
+      ? v.teams.filter((t) => (v.winners || []).some((w) => t.members.some((m) => m.id === w)))
+      : [];
+    const winName = winTeams.length === 1 ? winTeams[0].name : (winTeams.length > 1 ? 'It is a tie!' : '');
+    const me = api.me && v.teams ? v.teams.find((t) => t.members.some((m) => m.id === api.me.id)) : null;
+    return '<div class="tb-tv over"><div class="tb-over">' +
+      '<div class="tb-k">Game over</div>' +
+      '<h1>' + (winName ? esc(winName) + ' wins!' : 'It is a tie!') + '</h1>' +
+      (me ? '<div class="tb-over-sub">Your team finished with ' + me.score + ' points</div>' : '') +
+      '<div class="tb-scoreboard">' + scoreRows(v) + '</div>' +
+      recapHtml(v) +
+      (api.isController ? '<div class="tb-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      '</div></div>';
+  }
+
+  function tv(el, v, api) {
+    if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
+    if (api.prev && api.prev.phase !== v.phase && v.phase === 'play') api.sfx('reveal');
+    const team = teamOf(v, v.turnTeam);
+    const giver = v.giver || {};
+    const head = '<div class="tb-k">Turn ' + v.turn + ' of ' + v.totalTurns + ' · ' + esc(team ? team.name : '') + '</div>' +
+      '<div class="tb-said">' + PG.avatar(giver) + '<span><b>' + esc(giver.name || '') + '</b> is giving clues</span></div>';
+    const main = '<div class="tb-mark">🤐</div>' +
+      '<div class="tb-wait">Their team is shouting guesses out loud.<br>The other team is watching for banned words.</div>' +
+      '<div class="tb-turnscore"><span>✓ <b>' + v.turnGot + '</b> got</span><span>Pass <b>' + v.turnPassed + '</b></span><span>🚨 <b>' + v.turnBuzzed + '</b> buzzed</span></div>' +
+      buzzNote(v) + timer(v);
+    const ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">End turn ›</button>' : '';
+    api.render(el, '<div class="tb-tv"><main class="tb-main"><div class="tb-head">' + head + '</div><div class="tb-dev">' + main + '</div></main>' +
+      '<aside class="tb-side"><div class="tb-side-h"><span class="tb-k">Turn ' + v.turn + ' / ' + v.totalTurns + '</span></div>' +
+      '<div class="tb-rows">' + scoreRows(v) + '</div>' +
+      (team ? '<div class="tb-team-mems">' + memberChips(team) + '</div>' : '') +
+      '<div class="tb-ctl">' + ctl + '</div></aside></div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  function cardHtml(v, buzzable) {
+    if (!v.card) return '';
+    const banned = buzzable
+      ? '<div class="tb-banned">' + v.card.banned.map((b) =>
+        '<button class="btn btn-ghost tb-ban" data-act="buzz" data-word="' + esc(b) + '">' + esc(b) + '</button>').join('') + '</div>'
+      : '<div class="tb-banned">' + v.card.banned.map((b) => '<span class="tb-ban-static">' + esc(b) + '</span>').join('') + '</div>';
+    return '<div class="tb-card"><small>The word</small><b>' + esc(v.card.word) + '</b>' +
+      '<small class="tb-ban-label">Banned words — never say these</small>' + banned + '</div>';
+  }
+
+  function phone(el, v, api) {
+    const me = v.me || {};
+    const team = teamOf(v, me.team);
+    let body = '<div class="tb-strip"><span>Turn <b>' + v.turn + '</b> / ' + v.totalTurns + '</span>' +
+      '<span>' + esc(team ? team.name : 'Your team') + ' <b>' + (me.myScore == null ? 0 : me.myScore) + '</b></span>' + timer(v) + '</div>';
+    if (v.phase === 'over') {
+      const winTeams = (v.winners || []).length && v.teams
+        ? v.teams.filter((t) => (v.winners || []).some((w) => t.members.some((m) => m.id === w)))
+        : [];
+      const iWon = winTeams.length === 1 && me.team === winTeams[0].id;
+      const rank = (v.teams || []).slice().sort((a, b) => b.score - a.score).findIndex((t) => t.id === me.team) + 1;
+      body += '<div class="tb-pcard"><div class="big">' + (winTeams.length > 1 ? '🤝 Tie game!' : iWon ? '🏆 Your team won!' : 'Game over') + '</div>' +
+        '<p>' + (v.teams || []).map((t) => esc(t.name) + ' ' + t.score).join(' — ') + (rank ? ' · you finished #' + rank : '') + '</p></div>' +
+        recapHtml(v) +
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+    } else if (me.isGiver) {
+      body += '<div class="tb-role"><span>🗣️ You are giving clues</span></div>' +
+        cardHtml(v, false) +
+        '<div class="tb-actions"><button class="btn btn-primary btn-big tb-got" data-act="got">✓ Got it!</button>' +
+        '<button class="btn btn-ghost btn-big" data-act="pass">Pass ›</button></div>' +
+        '<p class="tb-hint">Describe the word without saying it or any banned word. Tap <b>Got it!</b> the moment your team shouts the right answer.</p>' +
+        '<div class="tb-turnscore"><span>✓ <b>' + v.turnGot + '</b> got</span><span>Pass <b>' + v.turnPassed + '</b></span><span>🚨 <b>' + v.turnBuzzed + '</b> buzzed</span></div>' +
+        buzzNote(v) +
+        (api.isController ? '<button class="btn btn-ghost btn-block tb-next" data-act="next">End turn ›</button>' : '');
+    } else if (me.isBuzzer) {
+      body += '<div class="tb-role"><span>🚨 You are the buzzer</span></div>' +
+        '<p class="tb-hint">' + esc(v.giver ? v.giver.name : '') + ' is giving clues to ' + esc(teamOf(v, v.turnTeam) ? teamOf(v, v.turnTeam).name : 'the other team') + '. Listen for a banned word — tap it to buzz. A buzz costs them a point and skips the card.</p>' +
+        cardHtml(v, true) +
+        '<button class="btn btn-red btn-big btn-block tb-buzz" data-act="buzz">🚨 Buzz!</button>' +
+        buzzNote(v);
+    } else {
+      // Guessing teammate: never sees the word.
+      body += '<div class="tb-pcard">' + PG.avatar(v.giver || {}) + '<div class="big">' + esc(v.giver ? v.giver.name : '') + ' is giving clues</div>' +
+        '<p>Shout your guesses out loud! They tap <b>Got it!</b> when you shout the right word.</p></div>' +
+        '<div class="tb-turnscore"><span>✓ <b>' + v.turnGot + '</b> got</span><span>Pass <b>' + v.turnPassed + '</b></span><span>🚨 <b>' + v.turnBuzzed + '</b> buzzed</span></div>' +
+        buzzNote(v);
+    }
+    api.render(el, '<div class="tb-ph">' + body + '</div>');
+  }
+
+  PG.register('taboo', { art, tv, phone, mood: 'playful' });
+})();

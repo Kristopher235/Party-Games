@@ -310,7 +310,14 @@
       case 'over': {
         const o = outcomeText(v);
         const mine = myId && v.roundPoints ? v.roundPoints[myId] : 0;
-        body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + ' for you!</div>' : '') + '</div>';
+        // Say why the points landed, not just "+N for you!": the reason
+        // follows from the outcome (escaped/guessed pay the Chameleon,
+        // caught/left pay everyone else).
+        const ptsWhy = !mine ? '' : v.outcome === 'guessed' ? 'You guessed the word!'
+          : v.outcome === 'caught' ? 'You caught the Chameleon!'
+          : v.outcome === 'left' ? 'The Chameleon ran off!'
+          : 'You slipped away!';
+        body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + (ptsWhy ? ' \u2014 ' + ptsWhy : '') + '</div>' : '') + '</div>';
         if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>';
         if (api.isHost) body += v.phase === 'result'
           ? '<button class="btn btn-primary btn-big btn-block" data-act="nextRound">NEXT ROUND</button>'

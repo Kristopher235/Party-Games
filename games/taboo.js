@@ -1,0 +1,308 @@
+// Taboo: two teams, one clue-giver per turn. The clue-giver sees a word
+// card on their phone — the target word plus five banned words — and
+// describes it while their team shouts guesses OUT LOUD. The clue-giver
+// taps "Got it!" when the team shouts the right word (+1, new card) or
+// "Pass" to skip a card (no point, new card). The other team also sees
+// the card on their phones and can buzz a slip: tapping a banned word
+// they heard costs the giving team 1 point and skips the card. Most
+// points after each team has had its set number of turns wins.
+//
+// Guessing is out loud, not typed: the whole team guesses at once, which
+// is how the box game works and fits a room full of people better than
+// making one person type. The clue-giver is the judge of "got it", the
+// other team is the judge of banned words — both are honest-player
+// mechanics, like the real game.
+const { shuffle, selList } = require('./_util');
+const CARDS = require('./data/taboo-cards');
+
+const meta = {
+  id: 'taboo',
+  name: 'Taboo',
+  emoji: '🤐',
+  tagline: 'Describe it — without saying the obvious.',
+  desc: 'One player describes the word on their card while their team shouts guesses out loud. Say a banned word and the other team buzzes you for a point.',
+  min: 4,
+  max: 12,
+  color: '#a78bfa',
+  howTo: [
+    'Players split into two teams. One player per team gives clues, rotating each turn.',
+    'The clue-giver sees the word and its five banned words on their phone.',
+    'Their team shouts guesses out loud. Tap "Got it!" when they shout the right word: +1 point, new card.',
+    'Stuck? Tap "Pass" to skip the card — no point, new card.',
+    'The other team sees the card too. Tap a banned word you heard them say to buzz: −1 point for the giving team, card skipped.',
+    'Most points after every team has had its turns wins.'
+  ]
+};
+
+const CATS = ['everyday', 'food', 'places', 'people', 'animals', 'objects', 'activities'];
+const TEAM_DEFS = [
+  { id: 'A', name: 'Team A', color: '#f87171' },
+  { id: 'B', name: 'Team B', color: '#60a5fa' }
+];
+
+const settings = [
+  { key: 'turnsPerTeam', label: 'Turns per team', tv: true, type: 'select', default: 3, options: [
+    { value: 2, label: '2 turns each' }, { value: 3, label: '3 turns each' }, { value: 4, label: '4 turns each' }
+  ] },
+  { key: 'turnTime', label: 'Time per turn', type: 'select', default: 60, options: [
+    { value: 45, label: '45 seconds' }, { value: 60, label: '60 seconds' }, { value: 90, label: '90 seconds' }
+  ] },
+  { key: 'category', label: 'Categories', tv: true, type: 'multi', default: CATS.slice(), options: [
+    { value: 'everyday', label: 'Everyday' },
+    { value: 'food', label: 'Food' },
+    { value: 'places', label: 'Places' },
+    { value: 'people', label: 'People' },
+    { value: 'animals', label: 'Animals' },
+    { value: 'objects', label: 'Objects' },
+    { value: 'activities', label: 'Activities' }
+  ], help: 'Tick any combination.' }
+];
+
+function cardPool(s) {
+  const cats = selList(s.category, CATS);
+  const list = CARDS.filter((c) => cats.includes(c.category));
+  return list.length ? list : CARDS;
+}
+
+function timer(state, ctx, secs, fn) {
+  ctx.clearTimer('tb');
+  if (!secs) { state.timerEnds = null; return; }
+  state.timerEnds = Date.now() + secs * 1000;
+  ctx.setTimer('tb', secs * 1000, (st, c) => { st.timerEnds = null; fn(st, c); });
+}
+
+function setup(ctx) {
+  const s = ctx.settings;
+  // Split into two teams: shuffled, then alternate, so teams are as even as they can be.
+  const order = shuffle(ctx.players.map((p) => p.id));
+  const members = { A: [], B: [] };
+  order.forEach((pid, i) => members[i % 2 === 0 ? 'A' : 'B'].push(pid));
+  const state = {
+    phase: 'play', turn: 1,
+    turnsPerTeam: Number(s.turnsPerTeam) || 3,
+    totalTurns: (Number(s.turnsPerTeam) || 3) * 2,
+    turnTime: Number(s.turnTime) || 60,
+    category: selList(s.category, CATS),
+    pool: cardPool(s), deck: [], used: [],
+    names: {}, colors: {}, teamOf: {},
+    members, giverIdx: { A: -1, B: -1 },
+    scores: { A: 0, B: 0 },
+    giver: null, card: null,
+    turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null,
+    history: [], winners: null,
+    timerEnds: null, step: 1
+  };
+  ctx.players.forEach((p) => {
+    state.names[p.id] = p.name; state.colors[p.id] = p.color;
+    state.teamOf[p.id] = members.A.includes(p.id) ? 'A' : 'B';
+  });
+  startTurn(state, ctx);
+  return state;
+}
+
+function drawCard(state) {
+  if (!state.deck.length) {
+    const remaining = state.pool.filter((c) => !state.used.includes(c.id));
+    state.deck = shuffle(remaining.length ? remaining : state.pool);
+    if (!state.deck.length) state.deck = shuffle(state.pool); // pool exhausted: start over
+  }
+  const card = state.deck.pop();
+  state.used.push(card.id);
+  return card;
+}
+
+function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
+function teamIdForTurn(turn) { return turn % 2 === 1 ? 'A' : 'B'; }
+function teamDef(id) { return TEAM_DEFS.find((t) => t.id === id); }
+
+// Next clue-giver for a team: round-robin through its connected members.
+function nextGiver(state, ctx, teamId) {
+  const connected = new Set(connectedIds(ctx));
+  const list = state.members[teamId].filter((pid) => connected.has(pid));
+  if (!list.length) return null;
+  state.giverIdx[teamId] = (state.giverIdx[teamId] + 1) % list.length;
+  return list[state.giverIdx[teamId]];
+}
+
+// A team with nobody connected cannot play. Returns the team id that is
+// still alive, or null when the game cannot go on.
+function aliveTeam(state, ctx) {
+  const connected = new Set(connectedIds(ctx));
+  const alive = TEAM_DEFS.filter((t) => state.members[t.id].some((pid) => connected.has(pid)));
+  return alive.length === 1 ? alive[0].id : (alive.length === 0 ? null : 'both');
+}
+
+function startTurn(state, ctx) {
+  ctx.clearTimer('tb');
+  state.timerEnds = null;
+  if (state.turn > state.totalTurns) { finish(state, ctx); return; }
+  const alive = aliveTeam(state, ctx);
+  if (alive === null) { finish(state, ctx, []); return; }
+  if (alive !== 'both') { finish(state, ctx, state.members[alive].slice()); return; }
+  const teamId = teamIdForTurn(state.turn);
+  const giver = nextGiver(state, ctx, teamId);
+  if (!giver) { finish(state, ctx, state.members[teamId === 'A' ? 'B' : 'A'].slice()); return; }
+  state.giver = giver;
+  state.card = drawCard(state);
+  state.turnGot = 0;
+  state.turnPassed = 0;
+  state.turnBuzzed = 0;
+  state.lastBuzz = null;
+  state.step += 1;
+  timer(state, ctx, state.turnTime, (st, c) => endTurn(st, c));
+}
+
+function endTurn(state, ctx) {
+  if (state.phase !== 'play') return;
+  ctx.clearTimer('tb');
+  state.timerEnds = null;
+  const teamId = teamIdForTurn(state.turn);
+  state.history.push({
+    turn: state.turn, team: teamId, teamName: teamDef(teamId).name,
+    giver: state.giver, giverName: state.names[state.giver] || '',
+    got: state.turnGot, passed: state.turnPassed, buzzed: state.turnBuzzed
+  });
+  state.turn += 1;
+  startTurn(state, ctx);
+}
+
+function finish(state, ctx, winners) {
+  ctx.clearTimer('tb');
+  state.timerEnds = null;
+  state.phase = 'over';
+  state.step += 1;
+  if (winners !== undefined) {
+    state.winners = winners;
+  } else {
+    const top = Math.max(state.scores.A, state.scores.B);
+    const winTeams = TEAM_DEFS.filter((t) => state.scores[t.id] === top).map((t) => t.id);
+    state.winners = winTeams.flatMap((tid) => state.members[tid].slice());
+  }
+  if (state.winners && state.winners.length) ctx.win(state.winners);
+}
+
+const actions = {
+  // Clue-giver: the team shouted the word. +1, new card.
+  got(state, actor, msg, ctx) {
+    if (state.phase !== 'play') return;
+    if (actor.id !== state.giver) { ctx.fail('Only the clue-giver taps Got it.'); return; }
+    const teamId = teamIdForTurn(state.turn);
+    state.scores[teamId] += 1;
+    state.turnGot += 1;
+    state.card = drawCard(state);
+    state.step += 1;
+  },
+  // Clue-giver: skip this card, no point, new card.
+  pass(state, actor, msg, ctx) {
+    if (state.phase !== 'play') return;
+    if (actor.id !== state.giver) { ctx.fail('Only the clue-giver can pass.'); return; }
+    state.turnPassed += 1;
+    state.card = drawCard(state);
+    state.step += 1;
+  },
+  // Opposing team: the clue-giver said a banned word. −1 for the giving
+  // team and the card is skipped. Tap a banned word to name it, or buzz
+  // without one. Scores can go below zero, so a buzz always stings.
+  buzz(state, actor, { word }, ctx) {
+    if (state.phase !== 'play') return;
+    const teamId = teamIdForTurn(state.turn);
+    if (state.teamOf[actor.id] === teamId) { ctx.fail('Only the other team can buzz.'); return; }
+    if (actor.id === state.giver) { ctx.fail('Only the other team can buzz.'); return; }
+    let named = null;
+    if (word !== undefined && word !== null && String(word) !== '') {
+      const hit = state.card.banned.find((b) => b.toLowerCase() === String(word).toLowerCase());
+      if (!hit) { ctx.fail('Tap one of the banned words.'); return; }
+      named = hit;
+    }
+    state.scores[teamId] -= 1;
+    state.turnBuzzed += 1;
+    state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named };
+    state.card = drawCard(state);
+    state.step += 1;
+  },
+  // Host/TV: end this turn early.
+  next(state, actor, msg, ctx) {
+    if (!actor.isController) return;
+    if (state.phase === 'play') endTurn(state, ctx);
+  }
+};
+
+// Test bots: the clue-giver scores most cards and passes some; the other
+// team buzzes a banned word now and then. Out-loud guessing cannot be
+// simulated, so the giver auto-scores after a beat instead.
+function bot(state, pid, ctx) {
+  if (state.phase !== 'play') return null;
+  if (pid === state.giver) {
+    const r = Math.random();
+    if (r < 0.65) return { type: 'got' };
+    if (r < 0.85) return { type: 'pass' };
+    return null;
+  }
+  const teamId = teamIdForTurn(state.turn);
+  if (state.teamOf[pid] && state.teamOf[pid] !== teamId && state.card) {
+    if (Math.random() < 0.06) {
+      return { type: 'buzz', word: state.card.banned[Math.floor(Math.random() * state.card.banned.length)] };
+    }
+  }
+  return null;
+}
+
+function playerJoined(state, p) {
+  state.names[p.id] = p.name; state.colors[p.id] = p.color;
+  if (!state.teamOf[p.id]) {
+    // Join the smaller team.
+    const teamId = state.members.A.length <= state.members.B.length ? 'A' : 'B';
+    state.teamOf[p.id] = teamId;
+    state.members[teamId].push(p.id);
+  }
+}
+function playerLeft(state, pid, ctx) {
+  if (state.phase === 'over') return;
+  const alive = aliveTeam(state, ctx);
+  if (alive === null) { finish(state, ctx, []); return; }
+  if (alive !== 'both') { finish(state, ctx, state.members[alive].slice()); return; }
+  // The clue-giver left mid-turn: end the turn so play moves on.
+  if (pid === state.giver) endTurn(state, ctx);
+}
+
+function view(state, viewer, ctx) {
+  const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
+  const teamId = state.phase === 'play' ? teamIdForTurn(state.turn) : null;
+  const canSeeCard = state.phase === 'play' && state.card && !viewer.isScreen &&
+    (viewer.id === state.giver || state.teamOf[viewer.id] !== teamId);
+  const v = {
+    phase: state.phase, step: state.step,
+    turn: state.turn, totalTurns: state.totalTurns, turnsPerTeam: state.turnsPerTeam,
+    turnTeam: teamId,
+    giver: state.giver ? P(state.giver) : null,
+    // The TV never sees the word; the guessing team does not either.
+    card: canSeeCard ? { word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
+    turnGot: state.turnGot, turnPassed: state.turnPassed, turnBuzzed: state.turnBuzzed,
+    lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word } : null,
+    teams: TEAM_DEFS.map((t) => ({
+      id: t.id, name: t.name, color: t.color, score: state.scores[t.id],
+      members: state.members[t.id].filter((pid) => ctx.players.some((p) => p.id === pid)).map((pid) => P(pid)),
+      giver: teamId === t.id && state.giver ? P(state.giver) : null
+    })),
+    history: state.history.map((h) => ({
+      turn: h.turn, team: h.team, teamName: h.teamName,
+      giver: h.giver ? P(h.giver) : null, giverName: h.giverName,
+      got: h.got, passed: h.passed, buzzed: h.buzzed
+    })),
+    winners: state.winners || null,
+    timerEnds: state.timerEnds, now: Date.now()
+  };
+  if (!viewer.isScreen) {
+    const myTeam = state.teamOf[viewer.id] || null;
+    v.me = {
+      team: myTeam,
+      isGiver: viewer.id === state.giver,
+      isBuzzer: state.phase === 'play' && myTeam !== null && myTeam !== teamId,
+      myScore: myTeam ? state.scores[myTeam] : 0,
+      score: myTeam ? state.scores[myTeam] : 0
+    };
+  }
+  return v;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, teamIdForTurn };

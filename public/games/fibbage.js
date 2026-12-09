@@ -1,0 +1,303 @@
+// Fibbage screens, three modes: Trivia, About You, Definitions. Rounds cycle
+// through the checked modes in order.
+// TV = the shared board (entries stay anonymous and the truth unmarked until
+// the reveal). Phone = write something, then vote (or, as the About You star,
+// pick a favorite).
+(function () {
+  const esc = PG.esc;
+  const timer = (v) => (v.timerEnds ? '<span class="fb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const MODE_LABEL = { trivia: 'Trivia', aboutyou: 'About You', definitions: 'Definitions' };
+  const modeLabel = (v) => MODE_LABEL[v.mode] || 'Trivia';
+  const roundKicker = (v) => 'Round ' + v.round + ' of ' + v.rounds + ' · ' + modeLabel(v);
+
+  // Stock lines for the "Random" button (same pools the test bots use).
+  const STOCK = {
+    trivia: [
+      'Definitely the moon', 'A haunted toaster', 'Three raccoons in a trench coat', 'The void, probably',
+      "Grandma's secret recipe", 'Free pizza', 'A goose with a knife', 'Exactly three bees',
+      'Not again, Kevin', 'A suspicious amount of glitter', 'Probably taxes', 'The last slice of pizza',
+      'A cursed sock puppet', 'My therapist knows why', 'The Wi-Fi password', 'A raccoon with a knife',
+      'A haunted Roomba', 'The floor is lava', 'Vibes', 'A cursed USB cable',
+      'The ghost in the walls', 'A haunted vending machine', 'The raccoon mafia', 'A very cursed burrito',
+      'A clown in the vents', 'A sad clown', "Mom's meatloaf", 'Crocs with socks',
+      'A strongly worded letter', 'The divorce lawyer\'s business card', 'Whatever the raccoons want',
+      'Their secret third fridge', 'A collection of 47 traffic cones', 'Definitely not my fault'
+    ],
+    aboutyou: [
+      'Their secret third fridge', 'A collection of 47 traffic cones', 'Definitely the couch cushions',
+      'Three raccoons in a trench coat', 'A haunted air fryer', 'Whatever the raccoons want',
+      'Their browser history, but worse', 'A cursed sock puppet', 'The void, probably',
+      'Grandma\'s secret recipe', 'Free pizza', 'A goose with a knife', 'Exactly three bees',
+      'Not again, Kevin', 'A suspicious amount of glitter', 'Their ex\'s new boyfriend',
+      'A very disappointed grandma', 'The last slice of pizza', 'A forbidden snack',
+      'My therapist knows why', 'A divorce lawyer\'s business card', 'The Wi-Fi password',
+      'A raccoon with a knife', 'A haunted Roomba', 'The floor is lava', 'Vibes',
+      'A cursed USB cable', 'The ghost in the walls', 'A suspiciously specific dream',
+      'A haunted vending machine', 'The raccoon mafia', 'A very cursed burrito',
+      'My own reflection, judging me', 'A clown in the vents', 'The last person you\'d expect',
+      'A sad clown', 'Probably taxes', 'Mom\'s meatloaf', 'A strongly worded letter',
+      'Crocs with socks', 'A haunted toaster', 'Definitely not my fault'
+    ],
+    definitions: [
+      'The sound a kettle makes just before it boils.',
+      'A folk dance from the north of England.',
+      'A small coin once used to pay ferrymen.',
+      'The first course of a medieval banquet.',
+      'A knot used by sailors to tie two ropes together.',
+      'A unit of measurement for the weight of spices.',
+      'A game played with stones on a beach at low tide.',
+      'The smell of rain on hot pavement in summer.',
+      'A tool for mending fishing nets.',
+      'A dance performed at weddings in the north.',
+      'A breed of dog from the Scottish Highlands.',
+      'A traditional dish served with butter at harvest festivals.',
+      'A unit equal to roughly three handspans.',
+      'A charm worn by sailors for good luck.',
+      'A measure for the depth of wells.',
+      'A young animal, before it grows its adult coat.'
+    ]
+  };
+  function randomLine(mode) {
+    const list = STOCK[mode] || STOCK.trivia;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function art() {
+    return '<div class="fb-art"><span>🔍</span></div>';
+  }
+
+  function writerProgress(v) {
+    if (!v.writers || !v.writers.length) return '';
+    return '<div class="fb-prog-row">' + v.writers.map((w) =>
+      '<div class="fb-prog-p' + (w.done ? ' done' : '') + '">' + PG.avatar(w) + '<span>' + esc(w.name) + '</span></div>').join('') + '</div>';
+  }
+  function scoreRows(v) {
+    return v.scores.map((s) => '<div class="fb-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
+  }
+  function answerCards(v) {
+    if (!v.choices || !v.choices.length) return '<p class="fb-none">No answers yet.</p>';
+    return '<div class="fb-answers">' + v.choices.map((a, i) =>
+      '<div class="fb-ans' + (a.truth ? ' truth' : '') + (a.starPick ? ' star-pick' : '') + '">' +
+      '<span class="fb-letter">' + (letters[i] || '?') + '</span>' +
+      '<span class="fb-text">“' + esc(a.text) + '”</span>' +
+      (v.phase === 'reveal' || v.phase === 'over'
+        ? '<span class="fb-meta">' + (a.truth ? '✓ THE TRUTH' : (a.author ? esc(a.author.name) : '')) +
+          (a.starPick ? ' · ★ STAR PICK' : '') +
+          ' · ' + (a.votes || 0) + ' vote' + ((a.votes || 0) === 1 ? '' : 's') +
+          (a.pts ? ' · +' + a.pts : '') + '</span>'
+        : '') +
+      '</div>').join('') + '</div>';
+  }
+  function recapHtml(v) {
+    if (!v.history || !v.history.length) return '';
+    return '<div class="fb-recap"><div class="fb-k">Round by round</div>' + v.history.map((h) => {
+      let line = '';
+      if (h.mode === 'aboutyou') {
+        const best = (h.choices || []).slice().sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
+        line = '“' + esc(h.q ? h.q.question : '') + '”' +
+          (best && (best.votes || 0) > 0 ? ' — funniest: “' + esc(best.text) + '” ' + esc(best.author ? best.author.name : '') + ' (+' + (best.pts || 0) + ')' : '');
+      } else if (h.mode === 'definitions') {
+        const truth = (h.choices || []).find((c) => c.truth);
+        line = esc(h.q ? h.q.question : '') + ': “' + esc(truth ? truth.text : '') + '”';
+      } else {
+        const truth = (h.choices || []).find((c) => c.truth);
+        const bestLie = (h.choices || []).filter((c) => !c.truth).slice().sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
+        line = '“' + esc(truth ? truth.text : '') + '”' +
+          (bestLie && (bestLie.votes || 0) > 0 ? ' — best lie: “' + esc(bestLie.text) + '” ' + esc(bestLie.author ? bestLie.author.name : '') + ' (+' + (bestLie.pts || 0) + ')' : '');
+      }
+      return '<div class="fb-recap-row"><span class="rk">R' + h.round + '</span><span class="wd">' + line + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  // The round's prompt, per mode, for the TV.
+  function promptHtml(v, small) {
+    const cls = small ? 'fb-prompt small' : 'fb-prompt';
+    if (v.mode === 'aboutyou') {
+      return '<div class="' + cls + '">' + esc(v.prompt || '') + '</div>';
+    }
+    if (v.mode === 'definitions') {
+      return '<div class="' + cls + '">' + esc(v.word ? v.word.word : '') + '</div>';
+    }
+    const q = v.q || {};
+    return '<div class="' + cls + '">' + esc(q.text || '') + '</div>';
+  }
+  function promptKicker(v) {
+    if (v.mode === 'aboutyou') return '<div class="fb-hint">About ' + esc(v.star ? v.star.name : '') + '</div>';
+    if (v.mode === 'definitions') return '<div class="fb-hint">A real word. Probably one nobody knows.</div>';
+    const q = v.q || {};
+    return '<div class="fb-hint">Hint: ' + esc(q.hint || '') + '</div>';
+  }
+  function writeLine(v) {
+    if (v.mode === 'aboutyou') return 'Write a funny answer about ' + esc(v.star ? v.star.name : '') + ' on your phone.';
+    if (v.mode === 'definitions') return 'Write a fake definition on your phone — make it sound real.';
+    return 'Write a lie on your phone that sounds like the true answer.';
+  }
+  function voteLine(v) {
+    if (v.mode === 'aboutyou') return 'Vote on your phone for the funniest answer. ' + esc(v.star ? v.star.name : 'The star') + ' picks their favorite too.';
+    if (v.mode === 'definitions') return 'Vote on your phone for the definition you think is real. +100 for the truth, +50 for every player your fake fools.';
+    return 'Vote on your phone for the answer you think is the truth. +100 for the truth, +50 for every player your lie fools.';
+  }
+  function skipLabel(v) {
+    if (v.mode === 'aboutyou') return 'Skip prompt ›';
+    if (v.mode === 'definitions') return 'Skip word ›';
+    return 'Skip question ›';
+  }
+
+  // ---------------------------------------------------------------- TV
+  function tv(el, v, api) {
+    if (v.phase === 'over') {
+      const wins = (v.winners || []);
+      const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
+      api.render(el, '<div class="fb-tv over"><div class="fb-over">' +
+        '<div class="fb-mark">🔍</div><div class="fb-k">Game over</div>' +
+        '<h1>' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' with ' + winScore + ' point' + (winScore === 1 ? '' : 's') : 'No points scored') + '</h1>' +
+        '<div class="fb-board">' + scoreRows(v) + '</div>' + recapHtml(v) +
+        (api.isController ? '<div class="fb-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+        '</div></div>');
+      return;
+    }
+    const q = v.q || {};
+    let head = '', main = '', ctl = '';
+    if (v.phase === 'write') {
+      const done = (v.writers || []).filter((w) => w.done).length;
+      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(q.category || '') : '') + '</div>' + promptKicker(v);
+      main = promptHtml(v) +
+        '<div class="fb-wait">' + writeLine(v) + '</div>' +
+        '<div class="fb-prog"><b>' + done + '</b> of ' + v.writers.length + ' in</div>' + writerProgress(v) + timer(v);
+      ctl = api.isController
+        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">' + skipLabel(v) + '</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show answers ›</button>'
+        : '';
+    } else if (v.phase === 'vote') {
+      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(q.category || '') : '') + '</div>' + promptKicker(v);
+      main = promptHtml(v, true) +
+        '<div class="fb-sub">' + voteLine(v) + '</div>' +
+        answerCards(v) +
+        '<div class="fb-prog"><b>' + v.voted + '</b> of ' + v.voters + ' votes in' + (v.mode === 'aboutyou' ? (v.starPicked ? ' · ★ star picked' : ' · star still picking') : '') + '</div>' + timer(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Count the votes ›</button>' : '';
+    } else if (v.phase === 'reveal') {
+      head = '<div class="fb-k">' + roundKicker(v) + '</div>';
+      main = promptHtml(v, true) + answerCards(v);
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next round ›</button>' : '';
+    }
+    api.render(el, '<div class="fb-tv"><main class="fb-main"><div class="fb-head">' + head + '</div><div class="fb-dev">' + main + '</div></main>' +
+      '<aside class="fb-side"><div class="fb-side-h"><span class="fb-k">Round ' + v.round + ' / ' + v.rounds + '</span></div>' +
+      '<div class="fb-rows">' + scoreRows(v) + '</div><div class="fb-ctl">' + ctl + '</div></aside></div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  function phonePromptCard(v) {
+    if (v.mode === 'aboutyou') {
+      return '<div class="fb-promptcard"><small>About ' + esc(v.star ? v.star.name : '') + '</small><b>' + esc(v.prompt || '') + '</b></div>';
+    }
+    if (v.mode === 'definitions') {
+      return '<div class="fb-promptcard"><small>The word is</small><b>' + esc(v.word ? v.word.word : '') + '</b></div>';
+    }
+    const q = v.q || {};
+    return '<div class="fb-promptcard"><small>' + esc(q.category || '') + ' · Hint: ' + esc(q.hint || '') + '</small><b>' + esc(q.text || '') + '</b></div>';
+  }
+  function writeRole(v) {
+    if (v.mode === 'aboutyou') return '<span>✏️ Write something funny</span>';
+    if (v.mode === 'definitions') return '<span>✏️ Write a fake definition</span>';
+    return '<span>✏️ Write a lie</span>';
+  }
+  function writePlaceholder(v) {
+    if (v.mode === 'aboutyou') return 'Make the room laugh.';
+    if (v.mode === 'definitions') return 'Make it sound real.';
+    return 'Make it sound true.';
+  }
+  function writeHint(v) {
+    if (v.mode === 'aboutyou') return 'The room votes for the funniest. +100 per vote, and the star\'s favorite gets +200.';
+    if (v.mode === 'definitions') return 'The true definition joins your fake on the TV. +100 if you spot it, +50 for every player your fake fools.';
+    return 'The true answer joins your lie on the TV. If nobody can tell them apart, you win big.';
+  }
+  function voteRole(v) {
+    if (v.mode === 'aboutyou') return '<span>🗳️ Which one is funniest?</span>';
+    if (v.mode === 'definitions') return '<span>🗳️ Which one is real?</span>';
+    return '<span>🗳️ Which one is true?</span>';
+  }
+  function voteHint(v) {
+    if (v.mode === 'aboutyou') return '+100 per vote your answer gets. The star\'s favorite gets +200.';
+    if (v.mode === 'definitions') return '+100 if you pick the true definition. Your fake earns +50 for every player it fools.';
+    return '+100 if you pick the truth. Your lie earns +50 for every player it fools.';
+  }
+  function revealTitle(v) {
+    if (v.mode === 'aboutyou') return 'The answers are in!';
+    if (v.mode === 'definitions') return 'The truth is out!';
+    return 'The truth is out!';
+  }
+
+  function phone(el, v, api) {
+    const me = v.me || {};
+    const q = v.q || {};
+    let body = '<div class="fb-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + ' · ' + modeLabel(v) + '</span><span>Score <b>' + (me.score || 0) + '</b></span>' + timer(v) + '</div>';
+    if (v.phase === 'over') {
+      const wins = (v.winners || []);
+      const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
+      body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
+        '<p>Lies told, truths found. Probably.</p></div>' + recapHtml(v) +
+        v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
+        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+    } else if (v.phase === 'write') {
+      if (me.star) {
+        // About You star: sit this one out, the room is writing about you.
+        body += '<div class="fb-pcard"><div class="fb-mark sm">⭐</div><div class="big">You\'re the star this round!</div><p>' + esc(v.prompt || '') + '</p><p>The room is writing funny answers about you. You\'ll pick your favorite next.</p></div>' +
+          '<div class="fb-wait">' + (v.writers || []).filter((w) => w.done).length + ' of ' + v.writers.length + ' answers in</div>' + writerProgress(v);
+      } else if (me.lie) {
+        body += '<div class="fb-pcard"><div class="big">Sent: “' + esc(me.lie) + '”</div><p>Waiting for the rest of the room.</p></div>' +
+          '<form data-act="lie" class="fb-form"><input class="input" id="fb-lie-edit" name="text" data-keep maxlength="80" value="' + esc(me.lie) + '" placeholder="Your answer" autocomplete="off" enterkeyhint="send">' +
+          '<button class="btn btn-ghost" type="submit">Change</button></form>' +
+          '<p class="fb-hint">Changed your mind? Send a new one — it replaces the old one.</p>' +
+          '<div class="fb-wait">' + (v.writers || []).filter((w) => w.done).length + ' of ' + v.writers.length + ' in</div>' + writerProgress(v);
+      } else {
+        body += '<div class="fb-role">' + writeRole(v) + '</div>' +
+          phonePromptCard(v) +
+          '<form data-act="lie" class="fb-form"><input class="input" id="fb-lie" name="text" data-keep maxlength="80" placeholder="' + esc(writePlaceholder(v)) + '" autocomplete="off" enterkeyhint="send">' +
+          '<button class="btn btn-primary" type="submit">Send</button></form>' +
+          '<button class="btn btn-ghost btn-block fb-random" type="button" id="fb-random">🎲 Random</button>' +
+          '<p class="fb-hint">' + writeHint(v) + '</p>' + writerProgress(v);
+      }
+      if (api.isController && !me.star) body += '<div class="fb-host"><button class="btn btn-ghost btn-block" data-act="skip">' + skipLabel(v) + '</button><button class="btn btn-ghost btn-block fb-next" data-act="next">Show answers ›</button></div>';
+    } else if (v.phase === 'vote') {
+      if (me.star) {
+        // About You star: pick a favorite (changeable until votes are counted).
+        body += '<div class="fb-role"><span>⭐ Pick your favorite</span></div>' +
+          phonePromptCard(v) +
+          '<p class="fb-hint">Your favorite gets a +200 bonus. Tap one — you can change it until the votes are counted.</p>' +
+          '<div class="fb-vote-list">' + (v.choices || []).map((a) =>
+            '<button class="btn fb-vote-btn' + (me.starPick === a.key ? ' picked' : '') + '" data-act="starPick" data-pick="' + a.key + '">' +
+            '<span class="fb-text">“' + esc(a.text) + '”</span>' + (me.starPick === a.key ? '<span class="fb-picked">★ your pick</span>' : '') + '</button>').join('') + '</div>' +
+          '<div class="fb-wait">' + v.voted + ' of ' + v.voters + ' votes in' + (v.starPicked ? ' · ★ you picked' : '') + '</div>';
+      } else if (me.vote) {
+        const myChoice = (v.choices || []).find((a) => a.key === me.vote);
+        body += '<div class="fb-pcard"><div class="big">Vote in: “' + esc(myChoice ? myChoice.text : '') + '”</div><p>Waiting for the rest of the room to vote.</p></div>' +
+          '<div class="fb-wait">' + v.voted + ' of ' + v.voters + ' votes in' + (v.mode === 'aboutyou' ? (v.starPicked ? ' · ★ star picked' : ' · star still picking') : '') + '</div>';
+      } else {
+        body += '<div class="fb-role">' + voteRole(v) + '</div>' +
+          phonePromptCard(v) +
+          '<div class="fb-vote-list">' + (v.choices || []).map((a) => {
+            const isMine = me.lieKey && a.key === me.lieKey;
+            return isMine
+              ? '<div class="btn fb-vote-btn mine" aria-disabled="true"><span class="fb-text">“' + esc(a.text) + '”</span><span class="fb-picked">Yours — you can\'t vote for it</span></div>'
+              : '<button class="btn fb-vote-btn" data-act="vote" data-pick="' + a.key + '"><span class="fb-text">“' + esc(a.text) + '”</span></button>';
+          }).join('') + '</div>' +
+          '<p class="fb-hint">' + voteHint(v) + '</p>';
+      }
+      if (api.isController) body += '<button class="btn btn-ghost btn-block fb-next" data-act="next">Count the votes ›</button>';
+    } else if (v.phase === 'reveal') {
+      const gained = me.lastPts || 0;
+      body += '<div class="fb-pcard"><div class="big">' + revealTitle(v) + '</div><p>' + esc(v.mode === 'aboutyou' ? (v.prompt || '') : v.mode === 'definitions' ? (v.word ? v.word.word : '') : (q.text || '')) + '</p>' +
+        (gained ? '<p><b>+' + gained + ' points this round</b></p>' : '<p>No points this round — better luck next round.</p>') + '</div>' +
+        answerCards(v) +
+        (api.isController ? '<button class="btn btn-primary btn-big btn-block fb-next" data-act="next">Next round</button>' : '');
+    }
+    api.render(el, '<div class="fb-ph">' + body + '</div>');
+    // Random button fills the write box (client-side only, no server call).
+    const rb = el.querySelector('#fb-random');
+    const input = el.querySelector('#fb-lie');
+    if (rb && input) rb.addEventListener('click', () => { input.value = randomLine(v.mode); input.focus(); });
+  }
+
+  PG.register('fibbage', { art, tv, phone, mood: 'quirky' });
+})();

@@ -1,7 +1,29 @@
 /* Quiz Night. Base rules = the Party look (dark, sky blue). Clean and Themed below. */
 .qn-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
 .qn-art span { font-family: var(--font-display); font-weight: 800; font-size: 120px; line-height: 1; color: #38bdf8; text-shadow: 0 6px 0 #0c4a6e; }
-.qn-timer { font-family: var(--font-display); font-weight: 800; font-size: 16px; padding: 2px 10px; border-radius: 999px; background: var(--panel-2); color: var(--ink); }
+.qn-mark { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1; color: #38bdf8; text-shadow: 0 calc(var(--u) * .4) 0 #0c4a6e; }
+/* Per-player progress row (Quiplash-style): done players pop up with a green check. */
+.qn-prog-row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 1.2); }
+.qn-prog-p { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .35); opacity: .45; transition: opacity .3s, transform .3s; font-weight: 800; font-size: calc(var(--u) * 1.2); }
+.qn-prog-p .avatar { width: calc(var(--u) * 4); height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.6); }
+.qn-prog-p.done { opacity: 1; transform: translateY(calc(var(--u) * -.5)); }
+.qn-prog-p.done .avatar::after { content: '✓'; position: absolute; right: -8%; bottom: -8%; width: 40%; height: 40%; border-radius: 50%; background: #2fd27a; color: #fff; display: grid; place-items: center; font-size: .6em; }
+/* Round recap on the game-over screen. */
+.qn-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
+.qn-recap .qn-k { text-align: center; }
+.qn-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
+.qn-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
+.qn-recap-row .qq { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qn-recap-row .aa { font-weight: 800; color: #2fd27a; flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qn-recap-row .ct { color: var(--muted); flex: none; }
+.qn-ph .qn-prog { text-align: center; font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 10px; }
+.qn-ph .qn-prog-row { gap: 10px; margin-top: 10px; }
+.qn-ph .qn-prog-p { font-size: 12px; }
+.qn-ph .qn-prog-p .avatar { width: 34px; height: 34px; font-size: 14px; }
+.qn-ph .qn-recap { width: 100%; gap: 6px; margin-top: 6px; }
+.qn-ph .qn-recap-row { font-size: 14px; gap: 8px; }
+.qn-recap-det { margin-top: 12px; }
+.qn-recap-det summary { font-weight: 800; text-align: center; cursor: pointer; color: var(--muted); }
 .qn-timer.urgent { background: #ff3b4d; color: #fff; }
 .qn-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #38bdf8; line-height: 1.2; }
 .qn-none { color: var(--muted); font-weight: 700; text-align: center; }
@@ -33,7 +55,7 @@
 .qn-rrow.no { background: rgba(255, 107, 107, .12); }
 .qn-rrow .avatar { width: calc(var(--u) * 3); height: calc(var(--u) * 3); font-size: calc(var(--u) * 1.2); flex: none; }
 .qn-rrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qn-rrow .qn-pick { font-family: var(--font-display); font-weight: 800; color: var(--muted); }
+.qn-rrow .qn-pick { font-family: var(--font-display); font-weight: 800; color: var(--ink); opacity: .75; }
 .qn-rrow b { font-family: var(--font-display); color: #38bdf8; min-width: 3em; text-align: right; }
 .qn-rrow.no b { color: #ff6b6b; }
 .qn-side { background: rgba(0, 0, 0, .28); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); display: flex; flex-direction: column; gap: calc(var(--u) * .8); min-height: 0; overflow: hidden; }
@@ -82,6 +104,8 @@
 
 /* ================================================================ CLEAN */
 body.skin-clean .qn-art span { color: #0284c7; text-shadow: none; }
+body.skin-clean .qn-mark { color: #0284c7; text-shadow: none; }
+body.skin-clean .qn-prog-p.done .avatar::after { box-shadow: 0 0 0 2px #fff; }
 body.skin-clean .qn-tv { background: #e9ecf2; }
 body.skin-clean .qn-k { color: #5a5f7a; }
 body.skin-clean .qn-opt { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }

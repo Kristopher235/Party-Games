@@ -1,0 +1,88 @@
+/* Taboo. Base rules = the Party look (dark, purple). Clean and Themed below. */
+.tb-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
+.tb-art span { font-size: 120px; line-height: 1; }
+.tb-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #a78bfa; line-height: 1.2; }
+.tb-hint { text-align: center; color: var(--muted); font-weight: 700; font-size: 14px; margin-top: 8px; }
+.tb-hint b { color: var(--ink); }
+.tb-strip { display: flex; gap: 14px; align-items: center; color: var(--muted); font-weight: 800; font-size: 13px; margin-bottom: 8px; min-height: 26px; }
+.tb-strip b { color: #a78bfa; }
+.tb-strip .tb-timer { margin-left: auto; }
+.tb-timer.urgent { background: #ff3b4d; color: #fff; }
+.tb-role { text-align: center; font-weight: 800; font-size: 15px; margin-bottom: 10px; }
+.tb-role span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; display: inline-block; }
+
+/* The word card on the clue-giver's and buzzers' phones. */
+.tb-card { text-align: center; background: #fff; color: #1b1433; border-radius: 18px; padding: 16px 12px 14px; margin-bottom: 10px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+.tb-card small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .55; margin-bottom: 2px; }
+.tb-card b { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1.1; overflow-wrap: anywhere; display: block; }
+.tb-ban-label { margin-top: 12px !important; color: #c8372d; opacity: 1 !important; }
+.tb-banned { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.tb-ban-static { background: #f3e8ff; color: #6b21a8; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 5px 12px; }
+button.tb-ban { border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; min-height: 0; }
+button.tb-ban:active { background: #ff3b4d; color: #fff; }
+
+.tb-actions { display: flex; gap: 10px; margin-top: 4px; }
+.tb-actions .btn { flex: 1; }
+.tb-got { min-height: 64px; font-size: 20px; }
+.tb-buzz { margin-top: 10px; min-height: 60px; font-size: 19px; }
+.tb-next { margin-top: 12px; }
+.tb-turnscore { display: flex; justify-content: center; gap: 18px; font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 12px; }
+.tb-turnscore b { color: var(--ink); }
+.tb-buzz-note { text-align: center; font-weight: 800; font-size: 14px; color: #ff6b6b; margin-top: 10px; }
+
+.tb-pcard { text-align: center; padding: 16px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 10px; }
+.tb-pcard .avatar { width: 52px; height: 52px; font-size: 21px; }
+.tb-pcard .big { font-family: var(--font-display); font-weight: 800; font-size: 24px; margin-top: 6px; line-height: 1.15; }
+.tb-pcard p { color: var(--muted); font-weight: 600; margin-top: 4px; }
+.tb-pcard p b { color: var(--ink); }
+
+/* Turn recap on the game-over screen. */
+.tb-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
+.tb-recap .tb-k { text-align: center; }
+.tb-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
+.tb-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
+.tb-recap-row .tm { font-weight: 800; flex: none; }
+.tb-recap-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-recap-row .st { color: var(--muted); flex: none; }
+.tb-ph .tb-recap { width: 100%; gap: 6px; margin-top: 6px; }
+.tb-ph .tb-recap-row { font-size: 14px; gap: 8px; }
+
+/* ================================================================ TV (Party base) */
+.tb-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23); gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.4); position: relative; overflow: hidden;
+  background: radial-gradient(60% 70% at 40% 45%, #2e1a5e, #120a2e 70%), #120a2e; }
+.tb-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; }
+.tb-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); text-align: center; }
+.tb-said { display: flex; align-items: center; gap: calc(var(--u) * 1.1); font-size: calc(var(--u) * 2.4); font-weight: 700; }
+.tb-said .avatar { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); font-size: calc(var(--u) * 1.8); }
+.tb-dev { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); width: 100%; }
+.tb-mark { font-size: calc(var(--u) * 7); line-height: 1; }
+.tb-wait { font-weight: 700; font-size: calc(var(--u) * 1.7); color: var(--muted); text-align: center; line-height: 1.45; }
+.tb-tv .tb-turnscore { font-size: calc(var(--u) * 1.6); gap: calc(var(--u) * 2); margin-top: calc(var(--u) * .6); }
+.tb-tv .tb-turnscore b { color: #fff; }
+.tb-tv .tb-buzz-note { font-size: calc(var(--u) * 1.5); }
+.tb-side { display: flex; flex-direction: column; gap: calc(var(--u) * 1); min-height: 0; border-left: 1px solid rgba(255, 255, 255, .14); padding-left: calc(var(--u) * 1.6); }
+.tb-side-h { display: flex; justify-content: space-between; align-items: baseline; }
+.tb-rows { display: flex; flex-direction: column; gap: calc(var(--u) * .5); }
+.tb-row { display: flex; align-items: center; gap: calc(var(--u) * .7); font-weight: 800; font-size: calc(var(--u) * 1.7); padding: calc(var(--u) * .5) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); background: rgba(255, 255, 255, .06); }
+.tb-row.live { background: rgba(167, 139, 250, .25); box-shadow: inset 0 0 0 2px rgba(167, 139, 250, .6); }
+.tb-row .tb-dot { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); border-radius: 50%; flex: none; }
+.tb-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-row b { font-family: var(--font-display); font-size: calc(var(--u) * 2); }
+.tb-team-mems { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .6); margin-top: calc(var(--u) * .4); }
+.tb-mem { display: flex; align-items: center; gap: calc(var(--u) * .4); font-weight: 800; font-size: calc(var(--u) * 1.25); color: var(--muted); }
+.tb-mem .avatar { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); font-size: calc(var(--u) * 1.1); }
+.tb-ctl { margin-top: auto; display: flex; flex-direction: column; gap: calc(var(--u) * .6); }
+.tb-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); text-align: center; padding: calc(var(--u) * 2); height: 100%; overflow: auto; }
+.tb-over h1 { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 4.4); line-height: 1.05; }
+.tb-over-sub { font-weight: 700; color: var(--muted); font-size: calc(var(--u) * 1.6); }
+.tb-scoreboard { width: min(100%, calc(var(--u) * 44)); display: flex; flex-direction: column; gap: calc(var(--u) * .5); margin-top: calc(var(--u) * .6); }
+.tb-over-btns { display: flex; gap: calc(var(--u) * 1); margin-top: calc(var(--u) * 1); flex-wrap: wrap; justify-content: center; }
+
+/* ================================================================ CLEAN */
+body.skin-clean .tb-tv { background: #e9ecf2; }
+body.skin-clean .tb-k { color: #5a5f7a; }
+body.skin-clean .tb-row { background: #fff; border: 1px solid #d5d9e3; }
+body.skin-clean .tb-row.live { background: #ede9fe; box-shadow: inset 0 0 0 2px #a78bfa; }
+body.skin-clean .tb-tv .tb-turnscore b { color: #171a2e; }
+body.skin-clean .tb-side { border-left-color: #d5d9e3; }
+body.skin-clean .tb-art span { color: #6d28d9; text-shadow: none; }

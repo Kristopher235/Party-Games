@@ -599,7 +599,7 @@
     const me = v.me;
     const p = P(v, me.id);
     return '<div class="co-me" style="--pc:' + me.color + '"><span class="co-me-piece"></span><span class="co-me-name">You are <b>' + esc(me.colorName) + '</b></span>' +
-      badgeRow(p) + '<span class="co-me-vp"><b>' + me.vp + '</b>/' + v.target + ' VP' + '</span></div>';
+      badgeRow(p) + '<span class="co-me-vp"><b>' + me.vp + '</b>/' + v.target + ' VP</span></div>';
   }
   function needsBoard(v) {
     const me = v.me;

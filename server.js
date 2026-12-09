@@ -25,26 +25,28 @@ const io = new Server(server, {
 });
 
 // ---------------------------------------------------------------- game modules
-// Every games/*.js file (not starting with "_") is a game. To add a game, drop a file in games/
-// and a matching public/games/<id>.js + .css for its screens.
+// Every games/*.js file in GAME_ORDER is a game. To add a game, drop a file in games/
+// and a matching public/games/<id>.js + .css for its screens, then add its id here.
+// Files in games/ that are NOT in GAME_ORDER stay on disk (unwired): they are
+// never loaded, never listed, and can never be picked or started.
+const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight', 'witsbets', 'taboo', 'fibbage'];
 const GAMES = {};
 fs.readdirSync(path.join(__dirname, 'games'))
   .filter((f) => f.endsWith('.js') && !f.startsWith('_'))
   .forEach((f) => {
     try {
       const mod = require('./games/' + f);
-      if (mod.meta && mod.meta.id) GAMES[mod.meta.id] = mod;
+      if (mod.meta && mod.meta.id && GAME_ORDER.includes(mod.meta.id)) GAMES[mod.meta.id] = mod;
     } catch (e) {
       console.error('Game failed to load:', f, e.message);
     }
   });
-const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight'];
 const COMING_SOON = [];
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {
     const ia = GAME_ORDER.indexOf(a), ib = GAME_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
+  }).filter((id) => GAME_ORDER.includes(id));
   return ids.map((gid) => Object.assign({}, GAMES[gid].meta, { settings: GAMES[gid].settings || [] }));
 }
 function defaultSettings(gid) {
@@ -214,6 +216,7 @@ function makeCtx(room, actor) {
   const mod = GAMES[room.gameId];
   return {
     mode: room.mode,
+    test: !!room.test,
     settings: room.settings[room.gameId] || defaultSettings(room.gameId),
     players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected })),
     actor: actor || null,

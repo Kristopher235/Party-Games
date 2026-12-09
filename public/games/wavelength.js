@@ -228,7 +228,7 @@
           '<button class="btn btn-primary" type="submit">Send</button></form>' +
           '<div class="wl-or"><span>or</span></div>' +
           '<button class="btn btn-ghost btn-block" data-act="clue" data-spoken="1">🗣 I said it out loud instead</button>';
-        if (me.canReroll) body += '<p class="center wl-reroll"><button class="link-btn wl-link" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
+        if (me.canReroll) body += '<p class="center wl-reroll"><button class="btn btn-ghost wl-link" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
       } else if (v.phase === 'guess') {
         body += clueBox(v) + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
           '<div class="wl-wait">Everyone is guessing<i class="wl-dots"></i> <b>' + locked(v) + '/' + v.guessers.length + '</b></div>' +

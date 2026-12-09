@@ -39,19 +39,14 @@ const settings = [
     placeholder: 'Pizza\nGuitar\nKris', help: 'One word per line. Mixed into the pack.' }
 ];
 
-// Concrete, easy-to-clue single words. Animals, food, places, objects, famous things.
-const WORDS = `Pizza Guitar Piano Dog Cat Lion Tiger Elephant Penguin Shark Dolphin Monkey Banana Apple Orange Strawberry Chocolate Cake Cookie Icecream Sandwich Burger Taco Sushi Pasta Bread Cheese Coffee Tea Beer Wine Drum Trumpet Violin Bicycle Car Train Plane Boat Rocket Castle Beach Mountain Ocean River Forest Desert Island Volcano Rainbow Snowman Santa Pirate Ghost Vampire Zombie Witch Wizard Dragon Unicorn Mermaid Robot Alien Astronaut Doctor Teacher Chef Pilot Farmer Lawyer Artist Singer Dancer Actor Queen King Prince Princess Baby Grandma School Hospital Library Museum Cinema Theatre Circus Zoo Farm Garden Kitchen Bedroom Bathroom Sofa Table Chair Lamp Mirror Clock Phone Computer Television Camera Book Newspaper Magazine Key Lock Door Window Bridge Tower Statue Pyramid Eiffel Paris London Tokyo Rome Hawaii Egypt Australia Mexico Canada Brazil India China Japan France Spain Italy Greece Football Soccer Basketball Tennis Golf Hockey Boxing Swimming Skiing Surfing Cycling Running Dancing Singing Cooking Fishing Hiking Camping Gardening Painting Reading Writing Drawing Chess Cards Dice Puzzle Balloon Candle Fireworks Thunder Lightning Tornado Hurricane Earthquake Glacier Waterfall Fountain Tunnel Palace Temple Church Mosque Sphinx Colosseum Lighthouse Windmill Barn Tractor Cow Horse Pig Sheep Chicken Duck Goose Owl Eagle Hawk Snake Frog Turtle Rabbit Deer Bear Wolf Fox Squirrel Raccoon Skunk Beaver Otter Flamingo Peacock Parrot Toucan Whale Octopus Crab Lobster Shrimp Jellyfish Starfish Seahorse Butterfly Bee Ant Spider Scorpion Lizard Crocodile Hippo Rhino Giraffe Zebra Kangaroo Koala Panda Sloth Hedgehog Porcupine Walrus Seal Narwhal Phoenix Griffin Yeti Bigfoot Atlantis Shangri-La Camelot Narnia Hogwarts Gotham Metropolis Springfield Rockstar Nessie SpongeBob Eldorado Saxophone Harmonica Trombone`;
-
-// Harder, more specific words: specific people, places, animals, foods, objects.
-// One word each, letters only. Checked against WORDS at load time in wordPool.
-const HARD_WORDS = `Shakespeare Beethoven Mozart Picasso Einstein Newton Darwin Curie Rembrandt Michelangelo Leonardo Aristotle Plato Socrates Homer Dante Dickens Austen Hemingway Orwell Tolstoy Chopin Bach Handel Vivaldi Monet Renoir Dali Warhol Kahlo Freud Jung Tesla Edison Kilimanjaro Everest Venice Florence Barcelona Sydney Melbourne Montreal Vancouver Edinburgh Dublin Lisbon Athens Kyoto Osaka Bangkok Marrakesh Reykjavik Oslo Helsinki Stockholm Zanzibar Tasmania Borneo Madagascar Axolotl Capybara Quokka Wombat Platypus Okapi Aardvark Mandrill Lemur Fennec Meerkat Anaconda Komodo Pangolin Armadillo Chameleon Wasabi Kimchi Tempeh Quinoa Durian Lychee Papaya Guava Persimmon Artichoke Asparagus Quasar Nebula Pulsar Kaleidoscope Periscope Stethoscope Obelisk Labyrinth Geyser Avalanche Monsoon Cyclone Typhoon Blizzard Drought`;
-const HARD_WORDS_LIST = HARD_WORDS.split(/\s+/).map((w) => w.trim()).filter(Boolean);
+// Word bank lives in games/data/justone-words.js now — shared with Password.
+const { words: WORDS, hardWords: HARD_WORDS_LIST } = require('./data/justone-words');
 
 const REVEAL_MS = 12000;
 
 function wordPool(s) {
   const custom = String(s.customWords || '').split(/[\n,;]+/).map((x) => x.trim()).filter((x) => x && x.length <= 24 && !/\s/.test(x));
-  const base = WORDS.split(/\s+/).map((w) => w.trim()).filter(Boolean);
+  const base = WORDS.slice();
   const hard = HARD_WORDS_LIST.filter((w) => !base.some((b) => norm(b) === norm(w)));
   const diff = String(s.difficulty || 'standard');
   const teamsMode = String(s.mode || 'coop').indexOf('teams') === 0;

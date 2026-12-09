@@ -254,7 +254,7 @@ function bot(state, pid, ctx) {
     return { type: 'bet', frac: anyOf(BET_OPTIONS) };
   }
   if (state.phase === 'question' && state.answers[pid] === undefined) {
-    const correct = state.q.a;
+    const correct = state.q.answer;
     const choice = Math.random() < 0.65 ? correct : anyOf([0, 1, 2, 3].filter((i) => i !== correct));
     return { type: 'answer', choice };
   }

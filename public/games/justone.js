@@ -10,7 +10,25 @@
     return '<div class="jo-art"><span>1</span></div>';
   }
 
-  // "2 clues cancelled" — count only, never the text (the guesser must not see them).
+  // Per-player progress row (Quiplash-style): avatar + name per clue-giver,
+  // done ones pop up with a green check. Uses v.givers, already in the view.
+  function giverProgress(v) {
+    if (!v.givers || !v.givers.length) return '';
+    return '<div class="jo-prog-row">' + v.givers.map((g) =>
+      '<div class="jo-prog-p' + (g.done ? ' done' : '') + '">' + PG.avatar(g) + '<span>' + esc(g.name) + '</span></div>').join('') + '</div>';
+  }
+  // How many times this player guessed correctly, from the history already in the view.
+  function correctCount(v, pid) {
+    return (v.history || []).filter((h) => h.guesser && h.guesser.id === pid && h.correct).length;
+  }
+  // Round recap: word, guess, right/wrong. Data already in v.history, never rendered before.
+  function recapHtml(v) {
+    if (!v.history || !v.history.length) return '';
+    return '<div class="jo-recap"><div class="jo-k">Round by round</div>' + v.history.map((h) =>
+      '<div class="jo-recap-row"><span class="rk">R' + h.round + '</span><span class="nm">' + esc(h.guesser ? h.guesser.name : '') + '</span>' +
+      '<span class="wd">' + esc(h.word || '') + '</span><span class="gs">“' + esc(h.guess || '') + '”</span>' +
+      '<span class="' + (h.correct ? 'yes' : 'no') + '">' + (h.correct ? '✓' : '✗') + '</span></div>').join('') + '</div>';
+  }
   function cancelledNote(v) {
     if (!v.cancelledCount) return '';
     return v.cancelledCount + ' clue' + (v.cancelledCount === 1 ? '' : 's') + ' cancelled';
@@ -39,11 +57,13 @@
       '<div class="jo-row"><span class="nm">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('') + '</div>' : '';
     const big = v.teams ? v.teams.map((t) => t.name + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
     return '<div class="jo-tv over"><div class="jo-over">' +
+      '<div class="jo-mark">1</div>' +
       '<div class="jo-k">Game over</div>' +
       '<h1>' + esc(big) + '</h1>' +
       ratingLine(v) +
       (v.teams ? teamBoard : '<div class="jo-board">' + v.scores.map((s) =>
         '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span></div>').join('') + '</div>') +
+      recapHtml(v) +
       '<div class="jo-over-sub">' + (v.teams ? 'Each team guessed and clued in turn' : 'Team score · everyone guessed, everyone clued') + '</div>' +
       (api.isController ? '<div class="jo-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
@@ -53,8 +73,9 @@
   }
   function sideRows(v) {
     if (v.teams) return v.teams.map((t) => '<div class="jo-row"><span class="nm">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('');
-    // Co-op: per-player scores are always 0 (the team score lives in v.score), so names only.
-    return v.scores.map((s) => '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span></div>').join('');
+    // Co-op: per-player scores are always 0 (the team score lives in v.score), so show
+    // each player's correct guesses from the history instead of a column of zeroes.
+    return v.scores.map((s) => '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>✓ ' + correctCount(v, s.id) + '</b></div>').join('');
   }
 
   function tv(el, v, api) {
@@ -64,8 +85,9 @@
     if (v.phase === 'clue') {
       head = '<div class="jo-k">Round ' + v.round + ' of ' + v.rounds + teamTag(v) + '</div>' +
         '<div class="jo-said">' + PG.avatar(g) + '<span><b>' + esc(g.name) + '</b> is guessing</span></div>';
-      main = '<div class="jo-wait">' + (v.teamsMode ? esc(v.currentTeam || '') + ' is writing clues on their phones.<br>' : 'Everyone else is writing a one-word clue on their phone.<br>') + 'Same clue twice? Both clues vanish.</div>' +
-        '<div class="jo-prog"><b>' + doneCount(v) + '</b> of ' + v.givers.length + ' clues in</div>' + timer(v);
+      main = '<div class="jo-mark">1</div>' +
+        '<div class="jo-wait">' + (v.teamsMode ? esc(v.currentTeam || '') + ' is writing clues on their phones.<br>' : 'Everyone else is writing a one-word clue on their phone.<br>') + 'Same clue twice? Both clues vanish.</div>' +
+        '<div class="jo-prog"><b>' + doneCount(v) + '</b> of ' + v.givers.length + ' clues in</div>' + giverProgress(v) + timer(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show clues ›</button>' : '';
     } else if (v.phase === 'guess') {
       head = '<div class="jo-k">' + esc(g.name) + ' is guessing' + teamTag(v) + '</div><div class="jo-sub">One guess. The clues below are all that survived.' + (cancelledNote(v) ? ' ' + cancelledNote(v) + '.' : '') + '</div>';
@@ -98,30 +120,31 @@
     let body = '<div class="jo-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span>' + stripScore + timer(v) + '</div>';
     if (v.phase === 'over') {
       const overBig = v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
-      body += '<div class="jo-pcard"><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
+      body += '<div class="jo-pcard"><div class="jo-mark sm">1</div><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
+        recapHtml(v) +
         (v.teams ? v.teams.map((t) => '<div class="player-row"><span class="name">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('')
           : v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span></div>').join('')) +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'clue') {
       if (me.guesser) {
         body += '<div class="jo-pcard">' + PG.avatar(v.guesser) + '<div class="big">You are guessing</div><p>Look away from the other phones. Your clues are coming.</p></div>' +
-          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>';
+          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>' + giverProgress(v);
       } else if (!me.giver) {
         // Teams mode: the other team is playing this turn. Just watch.
         body += '<div class="jo-pcard"><div class="big">' + esc(v.currentTeam || 'The other team') + ' is playing</div><p>' + esc(v.guesser.name) + ' is guessing. You are up when your team takes its turn.</p></div>' +
-          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>';
+          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>' + giverProgress(v);
       } else if (me.clue) {
         body += '<div class="jo-pcard"><div class="big">Clue sent: “' + esc(me.clue) + '”</div><p>Waiting for the rest of the room.</p></div>' +
           '<form data-act="clue" class="jo-form"><input class="input" id="jo-clue-edit" name="text" data-keep maxlength="24" value="' + esc(me.clue) + '" placeholder="One word only" autocomplete="off" enterkeyhint="send">' +
           '<button class="btn btn-ghost" type="submit">Change</button></form>' +
           '<p class="jo-hint">Changed your mind? Send a new clue — it replaces the old one.</p>' +
-          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>';
+          '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>' + giverProgress(v);
       } else {
         body += '<div class="jo-role"><span>✏️ Write a clue</span></div>' +
           '<div class="jo-wordcard"><small>The secret word</small><b>' + esc(me.word || '???') + '</b></div>' +
           '<form data-act="clue" class="jo-form"><input class="input" id="jo-clue" name="text" data-keep maxlength="24" placeholder="One word only" autocomplete="off" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Send</button></form>' +
-          '<p class="jo-hint">If someone else writes the same word, both clues vanish. And never write the secret word itself.</p>';
+          '<p class="jo-hint">If someone else writes the same word, both clues vanish. And never write the secret word itself.</p>' + giverProgress(v);
       }
       // Host phone: skip waiting for clues without needing the TV.
       if (api.isController) body += '<button class="btn btn-ghost btn-block jo-next" data-act="next">Show clues ›</button>';

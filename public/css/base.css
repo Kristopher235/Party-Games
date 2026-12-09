@@ -221,6 +221,8 @@ select.input option { background: var(--bg-2); color: var(--ink); }
 .lp-colors button.taken { opacity: .25; }
 .sound-btn { position: fixed; left: 14px; top: 14px; z-index: 95; width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--panel-2); font-size: 20px; cursor: pointer; opacity: .45; transition: opacity .2s; }
 .sound-btn:hover { opacity: 1; }
+/* In the lobby the button is how music gets started at all: full opacity there. */
+.in-lobby .sound-btn { opacity: 1; }
 
 /* range slider (sound sheet) */
 .range { width: 100%; accent-color: var(--accent); height: 32px; }

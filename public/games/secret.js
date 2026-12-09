@@ -559,7 +559,7 @@
       }
     }
     if (api.isHost && v.phase !== 'pause' && v.phase !== 'night') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="Skip this step? Use this if someone is stuck or away.">Host: skip this step</button></p>';
-    if (me && v.phase !== 'roles' && v.phase !== 'night') html += '<div class="sd-dock-space"></div>' + secretPanel(v, true);
+    if (alive && v.phase !== 'roles' && v.phase !== 'night') html += '<div class="sd-dock-space"></div>' + secretPanel(v, true);
     api.render(el, '<div class="sd-ph' + (phonesOnly ? ' phones' : '') + '">' + html + '</div>');
   }
 

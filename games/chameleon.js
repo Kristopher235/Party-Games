@@ -65,7 +65,10 @@ function topicPool(s) {
   // topics is ticked on its own — then the pool is custom only.
   const sel = selList(s.pack, PACKS, ['classic', 'pop']);
   if (sel.length === 1 && sel[0] === 'custom' && custom.length) return custom;
-  const base = TOPICS.filter((t) => sel.includes(t.pack));
+  // "Only my topics" with nothing typed yet: fall back to the built-in
+  // packs instead of an empty pool (pick() of [] would crash the round).
+  const use = (sel.length === 1 && sel[0] === 'custom') ? ['classic', 'pop'] : sel;
+  const base = TOPICS.filter((t) => use.includes(t.pack));
   return base.concat(custom);
 }
 

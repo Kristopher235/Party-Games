@@ -13,7 +13,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/smoke.js",
-    "test:all": "node test/smoke.js && node test/secret.js && node test/colonists.js && node test/bots.js",
+    "test:all": "node test/smoke.js && node test/witsbets.js && node test/taboo.js && node test/secret.js && node test/colonists.js && node test/intercept.js && node test/twotruths.js && node test/mostlikely.js && node test/wouldyourather.js && node test/emojimovies.js && node test/surveyshowdown.js && node test/herdthink.js && node test/fibbage.js && node test/bots.js",
     "test:bots": "node test/bots.js"
   },
   "version": "2.0.0",

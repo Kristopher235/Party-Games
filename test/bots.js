@@ -22,18 +22,21 @@ function client() {
 }
 const connected = (c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)));
 
-const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, quiznight: 4 };
+const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5 };
+const SECONDS = {};
 
-async function playGame(gameId, seconds) {
+async function playGame(gameId, seconds, settings, label) {
+  const tag = label ? gameId + ' (' + label + ')' : gameId;
   const tv = client();
   await connected(tv);
   tv.emit('room:create', { role: 'screen', gameId, test: true, skin: 'themed' });
   await wait(200);
   const st0 = tv.last['room:state'];
-  check(gameId + ': test room made with the Themed look', st0 && st0.test && st0.skin === 'themed');
+  check(tag + ': test room made with the Themed look', st0 && st0.test && st0.skin === 'themed');
   tv.emit('room:addBots', { count: PLAYERS[gameId] || 4 });
   await wait(200);
-  check(gameId + ': bots joined', tv.last['room:state'].players.filter((p) => p.bot).length === (PLAYERS[gameId] || 4));
+  check(tag + ': bots joined', tv.last['room:state'].players.filter((p) => p.bot).length === (PLAYERS[gameId] || 4));
+  if (settings) { tv.emit('room:settings', { values: settings }); await wait(200); }
   tv.emit('room:testSpeed', { ms: 40 });
   tv.emit('room:start');
   const t0 = Date.now();
@@ -45,11 +48,18 @@ async function playGame(gameId, seconds) {
     tv.emit('game:action', { type: 'next' });
   }
   const v = tv.last.view;
-  check(gameId + ': game ran with bots (' + tv.phases.size + ' phases seen)', tv.views > 5 && tv.phases.size >= 2, [...tv.phases].join(','));
-  console.log('     ' + gameId + (v && v.phase === 'over' ? ' reached game over' : ' still going after ' + seconds + 's (ok)'));
+  check(tag + ': game ran with bots (' + tv.phases.size + ' phases seen)', tv.views > 5 && tv.phases.size >= 2, [...tv.phases].join(','));
+  console.log('     ' + tag + (v && v.phase === 'over' ? ' reached game over' : ' still going after ' + seconds + 's (ok)'));
+  // Fibbage: when a game finished, its history must show the rounds used
+  // exactly the modes that were checked.
+  if (gameId === 'fibbage' && v && v.phase === 'over' && v.history && v.history.length) {
+    const modes = [...new Set(v.history.map((h) => h.mode))].sort().join(',');
+    const expect = settings && settings.modes ? settings.modes.slice().sort().join(',') : 'aboutyou,definitions,trivia';
+    check(tag + ': rounds used modes ' + modes, modes === expect, 'history=' + v.history.map((h) => h.mode).join(','));
+  }
   tv.emit('room:look', { skin: 'party' });
   await wait(150);
-  check(gameId + ': look can change mid-game', tv.last['room:state'].skin === 'party');
+  check(tag + ': look can change mid-game', tv.last['room:state'].skin === 'party');
   tv.close();
 }
 
@@ -72,8 +82,13 @@ async function playGame(gameId, seconds) {
     for (const g of games) {
       const mod = require(path.join(__dirname, '..', 'games', g + '.js'));
       if (!mod.bot) { console.log('SKIP ' + g + ': no bot() yet'); continue; }
-      await playGame(g, Number(process.env.BOT_SECONDS) || 20);
+      await playGame(g, SECONDS[g] || Number(process.env.BOT_SECONDS) || 20);
     }
+    // Fibbage modes over the wire: all modes on (default, covered above),
+    // one mode on, and About You only.
+    await playGame('fibbage', Number(process.env.BOT_SECONDS) || 20, { rounds: 7, modes: ['trivia'] }, 'Trivia only');
+    await playGame('fibbage', Number(process.env.BOT_SECONDS) || 20, { rounds: 7, modes: ['aboutyou'] }, 'About You only');
+    await playGame('fibbage', Number(process.env.BOT_SECONDS) || 20, { rounds: 7, modes: ['definitions'] }, 'Definitions only');
   } catch (e) { check('crashed: ' + e.stack, false); }
   check('server logged no errors', errors.length === 0, errors.join('\n').slice(0, 800));
   srv.kill();

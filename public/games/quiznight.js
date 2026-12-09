@@ -11,6 +11,27 @@
     return '<div class="qn-art"><span>?</span></div>';
   }
 
+  // Per-player progress row (Quiplash-style): avatar + name, done ones pop up
+  // with a green check. doneIds is an array of player ids. Never shows choices.
+  function progRow(v, doneIds) {
+    if (!v.scores || !v.scores.length) return '';
+    const done = new Set(doneIds || []);
+    return '<div class="qn-prog-row">' + v.scores.map((s) =>
+      '<div class="qn-prog-p' + (done.has(s.id) ? ' done' : '') + '">' + PG.avatar(s) + '<span>' + esc(s.name) + '</span></div>').join('') + '</div>';
+  }
+  // Round recap: question, correct answer, how many got it right. Data already
+  // in v.history (answers added to the view in games/quiznight.js).
+  function recapHtml(v) {
+    if (!v.history || !v.history.length) return '';
+    return '<div class="qn-recap"><div class="qn-k">Round by round</div>' + v.history.map((h) => {
+      const right = (h.answers || []).filter((a) => a.correct).length;
+      const total = (h.answers || []).length;
+      const ans = h.options && h.correct != null ? h.options[h.correct] : '';
+      return '<div class="qn-recap-row"><span class="rk">R' + h.round + '</span><span class="qq">' + esc(h.q || '') + '</span>' +
+        '<span class="aa">' + esc(ans) + '</span><span class="ct">' + right + '/' + total + ' right</span></div>';
+    }).join('') + '</div>';
+  }
+
   function scoreRows(v) {
     return v.scores.map((s, i) => '<div class="qn-row"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('');
   }
@@ -41,6 +62,7 @@
       '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
       (me ? '<div class="qn-over-sub">You scored ' + me.score + ' points</div>' : '') +
       '<div class="qn-board">' + scoreRows(v) + '</div>' +
+      recapHtml(v) +
       (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="restart">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -50,16 +72,17 @@
     let head = '', main = '', ctl = '';
     if (v.phase === 'bet') {
       head = '<div class="qn-k">Final question · Round ' + v.round + ' of ' + v.rounds + '</div>' +
+        '<div class="qn-mark">?</div>' +
         '<div class="qn-big">Place your bets</div>' +
         '<div class="qn-sub">Stake a share of your score before you see the question. Right doubles your stake, wrong loses it.</div>';
       const done = (v.betDone || []).length;
-      main = '<div class="qn-wait">' + done + ' of ' + v.totalPlayers + ' bets in</div>' + timer(v);
+      main = '<div class="qn-wait">' + done + ' of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone) + timer(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show the question ›</button>' : '';
     } else if (v.phase === 'question') {
       head = '<div class="qn-k">' + (v.isFinal ? 'Final question · ' : '') + 'Round ' + v.round + ' of ' + v.rounds + ' · ' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</div>' +
         '<div class="qn-q">' + esc(v.q ? v.q.text : '') + '</div>';
       main = optionGrid(v, false) +
-        '<div class="qn-prog"><b>' + v.answeredCount + '</b> of ' + v.totalPlayers + ' answered</div>' + timer(v);
+        '<div class="qn-prog"><b>' + v.answeredCount + '</b> of ' + v.totalPlayers + ' answered</div>' + progRow(v, (v.answered || []).map((a) => a.id)) + timer(v);
       ctl = api.isController
         ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal now ›</button>' +
           '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">Skip question ›</button>' : '';
@@ -104,12 +127,15 @@
       const win = v.winners && v.winners.length === 1 && v.winners[0] === (api.me && api.me.id);
       body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + rank + ' with ' + (me.score || 0) + ' points</p></div>' +
         v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
+        (v.history && v.history.length ? '<details class="qn-recap-det"><summary>Round by round</summary>' + recapHtml(v) + '</details>' : '') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="restart">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'bet') {
-      body += '<div class="qn-role"><span>🎰 Final question — place your bet</span></div>' + betButtons(v);
+      body += '<div class="qn-role"><span>🎰 Final question — place your bet</span></div>' + betButtons(v) +
+        '<div class="qn-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone);
     } else if (v.phase === 'question') {
       body += '<div class="qn-role"><span>' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</span></div>' +
         '<div class="qn-qcard">' + esc(v.q ? v.q.text : '') + '</div>' + answerButtons(v) +
+        '<div class="qn-prog">' + v.answeredCount + ' of ' + v.totalPlayers + ' answered</div>' + progRow(v, (v.answered || []).map((a) => a.id)) +
         (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-block" data-act="skip">Skip question</button><button class="btn btn-ghost btn-block" data-act="next">Reveal now</button></div>' : '');
     } else if (v.phase === 'reveal') {
       const correct = me.correct === true;

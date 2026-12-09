@@ -91,7 +91,9 @@ function promptPool(s) {
   // Tick any combination. Custom prompts are always mixed in, unless Only my
   // prompts is ticked on its own — then the pool is custom only.
   const sel = selList(s.pack, PACKS, ['classic']);
-  if (sel.length === 1 && sel[0] === 'custom') return [...new Set(custom)];
+  // "Only my prompts" with nothing typed yet: fall through to the top-up
+  // below (Classic) instead of an empty pool (undefined prompts).
+  if (sel.length === 1 && sel[0] === 'custom' && custom.length) return [...new Set(custom)];
   let pool = [];
   if (sel.includes('classic')) pool = pool.concat(PROMPTS.classic);
   if (sel.includes('spicy')) pool = pool.concat(PROMPTS.spicy);

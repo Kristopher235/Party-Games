@@ -1085,6 +1085,8 @@ function view(s, viewer, ctx) {
   const me = {
     id: mine, color: p.color, colorName: p.colorName, left: p.left,
     hand: Object.assign({}, p.hand), cards: handCount(p),
+    // Your own VP is the total including hidden VP cards (the TV shows
+    // public VP only); hidden VP cards are yours to see on your phone.
     vpCards: p.vpCards, vp: totalVP(s, mine),
     rates: rates(s, mine),
     dev: p.dev.map((c) => ({

@@ -1,7 +1,29 @@
 /* Just One. Base rules = the Party look (dark, amber). Clean and Themed below. */
 .jo-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
 .jo-art span { font-family: var(--font-display); font-weight: 800; font-size: 120px; line-height: 1; color: #ffb703; text-shadow: 0 6px 0 #7a4d00; }
-.jo-timer { font-family: var(--font-display); font-weight: 800; font-size: 16px; padding: 2px 10px; border-radius: 999px; background: var(--panel-2); color: var(--ink); }
+.jo-mark { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1; color: #ffb703; text-shadow: 0 calc(var(--u) * .4) 0 #7a4d00; }
+.jo-mark.sm { font-size: 44px; text-shadow: 0 3px 0 #7a4d00; }
+/* Per-player progress row (Quiplash-style): done givers pop up with a green check. */
+.jo-prog-row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.2); margin-top: calc(var(--u) * 1.2); }
+.jo-prog-p { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .35); opacity: .45; transition: opacity .3s, transform .3s; font-weight: 800; font-size: calc(var(--u) * 1.2); }
+.jo-prog-p .avatar { width: calc(var(--u) * 4); height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.6); }
+.jo-prog-p.done { opacity: 1; transform: translateY(calc(var(--u) * -.5)); }
+.jo-prog-p.done .avatar::after { content: '✓'; position: absolute; right: -8%; bottom: -8%; width: 40%; height: 40%; border-radius: 50%; background: #2fd27a; color: #fff; display: grid; place-items: center; font-size: .6em; }
+/* Round recap on the game-over screen. */
+.jo-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
+.jo-recap .jo-k { text-align: center; }
+.jo-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
+.jo-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
+.jo-recap-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jo-recap-row .wd { font-family: var(--font-display); font-weight: 800; flex: none; }
+.jo-recap-row .gs { color: var(--muted); flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jo-recap-row .yes { color: #2fd27a; font-family: var(--font-display); font-weight: 800; flex: none; }
+.jo-recap-row .no { color: #ff6b6b; font-family: var(--font-display); font-weight: 800; flex: none; }
+.jo-ph .jo-prog-row { gap: 10px; margin-top: 10px; }
+.jo-ph .jo-prog-p { font-size: 12px; }
+.jo-ph .jo-prog-p .avatar { width: 34px; height: 34px; font-size: 14px; }
+.jo-ph .jo-recap { width: 100%; gap: 6px; margin-top: 12px; }
+.jo-ph .jo-recap-row { font-size: 14px; gap: 8px; }
 .jo-timer.urgent { background: #ff3b4d; color: #fff; }
 .jo-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #ffb703; line-height: 1.2; }
 .jo-none { color: var(--muted); font-weight: 700; text-align: center; }
@@ -9,11 +31,11 @@
 .jo-chip { display: inline-block; font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1.1; padding: 10px 18px; border-radius: 999px; background: #fff; color: #1b1433; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); overflow-wrap: anywhere; }
 .jo-chip.big { font-size: 28px; padding: 14px 26px; }
 .jo-cancel { margin-top: 16px; }
-.jo-cancel .jo-k { color: var(--muted); font-size: 11px; }
+.jo-cancel .jo-k { color: var(--muted); font-size: 12px; }
 .jo-cx { display: flex; gap: 10px; align-items: baseline; justify-content: center; flex-wrap: wrap; margin-top: 6px; font-weight: 700; }
 .jo-cx-word { font-family: var(--font-display); font-weight: 800; font-size: 18px; text-decoration: line-through; opacity: .75; }
-.jo-cx-who { color: var(--muted); }
-.jo-cx-why { color: var(--muted); font-size: 13px; }
+.jo-cx-who { color: var(--muted); font-size: 14px; }
+.jo-cx-why { color: var(--muted); font-size: 14px; opacity: .85; }
 .jo-rating { font-weight: 700; font-size: 17px; color: var(--muted); text-align: center; }
 
 /* ================================================================ TV (Party base) */
@@ -89,6 +111,9 @@
 
 /* ================================================================ CLEAN */
 body.skin-clean .jo-art span { color: #b97f00; text-shadow: none; }
+body.skin-clean .jo-mark { color: #b97f00; text-shadow: none; }
+body.skin-clean .jo-mark.sm { text-shadow: none; }
+body.skin-clean .jo-prog-p.done .avatar::after { box-shadow: 0 0 0 2px #fff; }
 body.skin-clean .jo-tv { background: #e9ecf2; }
 body.skin-clean .jo-k { color: #5a5f7a; }
 body.skin-clean .jo-chip { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }
