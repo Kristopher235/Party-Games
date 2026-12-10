@@ -1,10 +1,10 @@
 // Wits & Bets checks: question bank, odds table, the chip economy, and a
 // full simulated game played through the module with a fake ctx. Verifies
 // the game reaches game over, no question repeats, and chip totals add up
-// exactly every round: every chip that leaves or enters play is accounted
-// for by a free-token payout, an earned-chip profit or loss, or the +50
-// author bonus the bank injects for the winning guess. Run with:
-// node test/witsbets.js
+// exactly every round — including negative balances: every chip that
+// leaves or enters play is accounted for by an earned-chip profit or
+// loss, or the author bonus the bank injects for the winning guess
+// (+10 closest, +25 exact). Run with: node test/witsbets.js
 const mod = require('../games/witsbets');
 const QUESTIONS = require('../games/data/wits-bets-questions');
 const { GameError } = require('../games/_util');
@@ -67,25 +67,40 @@ check('odds 7 unique: [5,4,3,2,3,4,5]', JSON.stringify([0, 1, 2, 3, 4, 5, 6].map
 check('odds cap at 6 for wide boards', mod.oddsFor(0, 12) === 6 && mod.oddsFor(0, 9) === 6);
 
 // ---------------------------------------------------------------- the chip economy
-// Original Wits & Wagers (North Star Games, 2nd ed / Deluxe): 2 reusable
-// betting chips per round that are never lost, plus earned poker chips
-// you may risk on at most two answers — up to your WHOLE earned stack.
-// The Dec 9 rebuild first capped that risk at a fixed 10 per round, but
-// betting your own chips is part of the game, so the cap is gone: the
-// most any player can gain in one round is 2 tokens x 10 x 7 + full
-// stack x 6 + 50 bonus = 6 x stack + 190 chips, and a perfect all-in run
-// multiplies the stack ~7x per round. That compounding is accepted: the
-// questions are hard/absurd enough that nobody bets huge confidently,
-// and a full-stack loss wipes you to 0 (free tokens still let you play).
-check('economy constants', mod.FREE_TOKENS === 2 && mod.TOKEN_VALUE === 10 && mod.AUTHOR_BONUS === 50 && mod.EXTRA_CAP === undefined,
-  'tokens=' + mod.FREE_TOKENS + ' value=' + mod.TOKEN_VALUE + ' extraCap=' + mod.EXTRA_CAP + ' bonus=' + mod.AUTHOR_BONUS);
+// One currency: your chips. Start with 10. One bet per round, on one
+// guess, for a fixed amount: 1, 2, 5, 10, or all-in (your whole stack).
+// The stake leaves your stack when you place it; win and it comes back
+// plus the odds as profit, lose and it is gone. An amount over the stack
+// is rejected, and so is an amount that is not a fixed button.
+// Betting on credit: you can always bet up to 10 — if you do not have
+// them, you borrow them, and a loss puts you below zero. Nobody is ever
+// locked out. The credit stake is capped at 10 per round.
+// Bonuses: whoever wrote the winning guess gets +10 from the bank; an
+// exact guess gets +25 INSTEAD of +10 (one guess, one bonus, never
+// both). The most any player can gain in one round is a full stack at
+// 6:1 + 25 bonus = 6 x stack + 25 chips, and a perfect all-in run
+// multiplies the stack ~7x per round. That compounding is accepted:
+// the questions are hard/absurd enough that nobody bets huge
+// confidently, and a full-stack loss wipes you to 0 — then credit puts
+// you back in the game next round.
+// (Dec 9, 2026: the old two-currency economy — 2 free tokens per round
+// plus your own chips under a token — was removed, and so was the
+// comeback grant that briefly replaced it. There are no tokens and no
+// grants anywhere in the engine, UI, howTo, tests, or bot.)
+check('economy constants', mod.AUTHOR_BONUS === 10 && mod.EXACT_BONUS === 25 && mod.CREDIT_CAP === 10 &&
+  mod.FREE_TOKENS === undefined && mod.TOKEN_VALUE === undefined &&
+  mod.GRANT_BELOW === undefined && mod.GRANT_TOPUP_TO === undefined,
+  'closest=' + mod.AUTHOR_BONUS + ' exact=' + mod.EXACT_BONUS + ' credit=' + mod.CREDIT_CAP +
+  ' tokens=' + mod.FREE_TOKENS + ' grantBelow=' + mod.GRANT_BELOW);
+check('settings: starting chips default to 10', mod.settings.find((s) => s.key === 'startingChips').default === 10);
 check('maxExtra: 20 chips -> 20 (full stack, no cap)', mod.maxExtra({ chips: { p0: 20 } }, 'p0') === 20);
-check('maxExtra: 5 chips -> 5 (never more than the stack)', mod.maxExtra({ chips: { p0: 5 } }, 'p0') === 5);
-check('maxExtra: 0 chips -> 0 (free tokens still cover you)', mod.maxExtra({ chips: { p0: 0 } }, 'p0') === 0);
+check('maxExtra: 5 chips -> 10 (credit floor: you can always bet 10)', mod.maxExtra({ chips: { p0: 5 } }, 'p0') === 10);
+check('maxExtra: 0 chips -> 10 (credit)', mod.maxExtra({ chips: { p0: 0 } }, 'p0') === 10);
+check('maxExtra: -10 chips -> 10 (credit again next round)', mod.maxExtra({ chips: { p0: -10 } }, 'p0') === 10);
 
 // A bet-phase game with a known board, for validation checks.
 function betGame(chips) {
-  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const state = mod.setup(ctx);
   state.q = { id: 't-cap', category: 'general', question: 'Test?', answer: 100, unit: '' };
   PLAYERS.forEach((p, i) => mod.actions.guess(state, { id: p.id, isController: p.id === 'p0' }, { value: 50 + i * 10 }, ctx));
@@ -98,98 +113,361 @@ const tryBet = (state, ctx, pid, msg) => {
 };
 const winIdxOf = (state) => mod.winningSlotIndex(state);
 (function economyValidation() {
-  let g = betGame(20);
-  const w = winIdxOf(g.state);
-  check('bet: 3 free tokens is rejected', tryBet(g.state, g.ctx, 'p0', { placements: [{ slot: w, tokens: 3, extra: 0 }] }) === 'rejected');
-  check('bet: 3 slots is rejected', tryBet(g.state, g.ctx, 'p0', { placements: [{ slot: 0, tokens: 1, extra: 0 }, { slot: 1, tokens: 1, extra: 0 }, { slot: 2, tokens: 0, extra: 0 }] }) === 'rejected');
-  check('bet: 11 earned chips is accepted (no cap — 11 is within a 20 stack)', (() => {
+  [1, 2, 5, 10].forEach((amt) => {
+    check('bet: fixed amount ' + amt + ' is accepted', (() => {
+      const g0 = betGame(10);
+      return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: amt }] }) === 'ok';
+    })());
+  });
+  check('bet: all-in (the whole stack) is accepted', (() => {
+    const g0 = betGame(10);
+    const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 10 }] });
+    return r === 'ok' && g0.state.chips.p0 === 0;
+  })());
+  check('bet: all-in on a small stack means 10 on credit (7 chips -> bet 10, at -3)', (() => {
+    const g0 = betGame(7);
+    const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 10 }] });
+    return r === 'ok' && g0.state.chips.p0 === -3;
+  })());
+  check('bet: 7 is not a fixed amount and not all-in, so it is rejected', (() => {
+    const g0 = betGame(7);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 7 }] }) === 'rejected';
+  })());
+  check('bet: an amount over the stack is rejected', (() => {
     const g0 = betGame(20);
-    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), tokens: 0, extra: 11 }] }) === 'ok';
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 21 }] }) === 'rejected';
   })());
-  check('bet: betting the full stack is accepted', (() => {
-    const g2 = betGame(20);
-    return tryBet(g2.state, g2.ctx, 'p0', { placements: [{ slot: winIdxOf(g2.state), tokens: 0, extra: 20 }] }) === 'ok';
+  check('bet: an amount that is not a fixed button is rejected', (() => {
+    const g0 = betGame(20);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 3 }] }) === 'rejected';
   })());
-  check('bet: more earned chips than the stack is rejected', (() => {
-    const g2 = betGame(5);
-    return tryBet(g2.state, g2.ctx, 'p0', { placements: [{ slot: winIdxOf(g2.state), tokens: 0, extra: 6 }] }) === 'rejected';
+  check('bet: betting on two guesses is rejected (one bet, one guess)', (() => {
+    const g0 = betGame(10);
+    const w = winIdxOf(g0.state);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: w, amount: 5 }, { slot: 0, amount: 5 }] }) === 'rejected';
   })());
-  check('bet: split tokens across two slots is accepted', tryBet(g.state, g.ctx, 'p0', { placements: [{ slot: w, tokens: 1, extra: 5 }, { slot: 0, tokens: 1, extra: 0 }] }) === 'ok');
-  check('bet: earned chips leave the stack at bet time, tokens do not', g.state.chips.p0 === 15, 'p0=' + g.state.chips.p0);
+  check('bet: a bet on a slot that does not exist is rejected', (() => {
+    const g0 = betGame(10);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: 99, amount: 5 }] }) === 'rejected';
+  })());
+  check('bet: the single-object form { slot, amount } is accepted', (() => {
+    const g0 = betGame(10);
+    return tryBet(g0.state, g0.ctx, 'p0', { slot: winIdxOf(g0.state), amount: 5 }) === 'ok';
+  })());
+  check('bet: the stake leaves the stack at bet time', (() => {
+    const g0 = betGame(10);
+    tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 5 }] });
+    return g0.state.chips.p0 === 5;
+  })());
   check('bet: JSON-string placements (phone format) are accepted', (() => {
-    const g3 = betGame(20);
-    return tryBet(g3.state, g3.ctx, 'p1', { placements: JSON.stringify([{ slot: winIdxOf(g3.state), tokens: 2, extra: 0 }]) }) === 'ok';
+    const g3 = betGame(10);
+    return tryBet(g3.state, g3.ctx, 'p1', { placements: JSON.stringify([{ slot: winIdxOf(g3.state), amount: 10 }]) }) === 'ok';
   })());
-  check('bet: a player at 0 chips still bets 2 free tokens', (() => {
-    const g4 = betGame(0);
-    const r = tryBet(g4.state, g4.ctx, 'p0', { placements: [{ slot: winIdxOf(g4.state), tokens: 2, extra: 0 }] });
-    return r === 'ok' && g4.state.chips.p0 === 0;
-  })());
-  check('bet: a player at 0 chips cannot risk earned chips', (() => {
-    const g5 = betGame(0);
-    return tryBet(g5.state, g5.ctx, 'p0', { placements: [{ slot: 0, tokens: 0, extra: 1 }] }) === 'rejected';
+  check('bet: Pass sends no placements at all (what the Pass button submits)', (() => {
+    // The Pass button sits outside the phone's [data-form] panel, so the
+    // core's payloadOf collects nothing for it: the action arrives as
+    // { type:'bet' } with no placements field — an empty bet, even with
+    // a guess selected on screen. Engine-level: no placements = a pass.
+    const g2 = betGame(10);
+    const r = tryBet(g2.state, g2.ctx, 'p0', {});
+    return r === 'ok' && Array.isArray(g2.state.bets.p0) && g2.state.bets.p0.length === 0 && g2.state.chips.p0 === 10;
   })());
   check('bet: passing counts, so the round can reveal', (() => {
-    const g6 = betGame(20);
+    const g6 = betGame(10);
     PLAYERS.forEach((p) => mod.actions.bet(g6.state, { id: p.id, isController: p.id === 'p0' }, { placements: [] }, g6.ctx));
     return g6.state.phase === 'reveal';
   })());
-  check('bet: losing free tokens costs nothing', (() => {
-    const g7 = betGame(20);
-    mod.actions.bet(g7.state, { id: 'p0', isController: true }, { placements: [{ slot: 0, tokens: 2, extra: 0 }] }, g7.ctx);
+  check('bet: losing a bet costs the stake', (() => {
+    const g7 = betGame(10);
+    mod.actions.bet(g7.state, { id: 'p0', isController: true }, { placements: [{ slot: 0, amount: 5 }] }, g7.ctx);
     PLAYERS.slice(1).forEach((p) => mod.actions.bet(g7.state, { id: p.id, isController: false }, { placements: [] }, g7.ctx));
-    return g7.state.chips.p0 === 20 && g7.state.lastDelta.p0 === 0;
+    return g7.state.chips.p0 === 5 && g7.state.lastDelta.p0 === -5;
   })());
-  check('view: phone gets maxExtra (full stack) + token economy', (() => {
-    const g8 = betGame(20);
+  check('view: phone gets maxExtra (10 at the 10-chip start) and no token/grant fields', (() => {
+    const g8 = betGame(10);
     const v = viewAs(g8.state, 'p0', g8.ctx);
-    return v.me.maxExtra === 20 && v.freeTokens === 2 && v.tokenValue === 10 && v.extraCap === undefined;
+    return v.me.maxExtra === 10 && v.freeTokens === undefined && v.tokenValue === undefined &&
+      v.grants === undefined && v.me.grant === undefined;
   })());
 })();
 
+// ---------------------------------------------------------------- re-betting
+// While the bet phase is open a player may re-submit: the old bet's
+// stake is refunded first, then the new bet is applied. Once everyone
+// has bet the phase is already reveal, so a late re-bet cannot happen.
+(function reBet() {
+  // Board: guesses 50, 60, 70, 80, 90, answer 100 -> 90 wins at 4:1.
+  let g = betGame(10);
+  const w = winIdxOf(g.state);
+  const bet = (pid, msg) => tryBet(g.state, g.ctx, pid, msg);
+  check('re-bet: first bet deducts its stake', (() => {
+    const r = bet('p0', { placements: [{ slot: w, amount: 5 }] });
+    return r === 'ok' && g.state.chips.p0 === 5;
+  })());
+  check('re-bet: new bet refunds the old stake, then applies the new one', (() => {
+    const r = bet('p0', { placements: [{ slot: 0, amount: 2 }] });
+    return r === 'ok' && g.state.chips.p0 === 8 &&
+      g.state.bets.p0.length === 1 && g.state.bets.p0[0].slot === 0 &&
+      g.state.bets.p0[0].amount === 2;
+  })());
+  check('re-bet: changing to a pass refunds everything', (() => {
+    const r = bet('p0', { placements: [] });
+    return r === 'ok' && g.state.chips.p0 === 10 && g.state.bets.p0.length === 0;
+  })());
+  check('re-bet: an invalid re-bet is rejected and the old bet stands', (() => {
+    bet('p0', { placements: [{ slot: w, amount: 5 }] }); // chips 5 again
+    const r = bet('p0', { placements: [{ slot: w, amount: 20 }] }); // over the stack
+    return r === 'rejected' && g.state.chips.p0 === 5 &&
+      g.state.bets.p0.length === 1 && g.state.bets.p0[0].amount === 5;
+  })());
+  check('re-bet: a non-fixed re-bet amount is rejected and the old bet stands', (() => {
+    const r = bet('p0', { placements: [{ slot: w, amount: 3 }] });
+    return r === 'rejected' && g.state.chips.p0 === 5 &&
+      g.state.bets.p0.length === 1 && g.state.bets.p0[0].amount === 5;
+  })());
+  check('re-bet: a re-bet can risk the full original stack, not just what is left', (() => {
+    const r = bet('p0', { placements: [{ slot: w, amount: 10 }] });
+    return r === 'ok' && g.state.chips.p0 === 0;
+  })());
+  check('re-bet: once everyone has bet the phase is reveal, so no re-bet can land', (() => {
+    PLAYERS.slice(1).forEach((p) => mod.actions.bet(g.state, { id: p.id, isController: false }, { placements: [] }, g.ctx));
+    const before = g.state.chips.p0;
+    const r = bet('p0', { placements: [{ slot: w, amount: 1 }] });
+    return g.state.phase === 'reveal' && g.state.chips.p0 === before;
+  })());
+})();
+
+// ---------------------------------------------------------------- lastPayouts: every bet, winners and losers
+// Each entry is { pid, slot, amount, odds, won, lost, net } where won is
+// the total received (stake + profit) on a win and lost is the stake on
+// a loss. Per player Σ placement nets + bonus === lastDelta.
+(function payouts() {
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  state.q = { id: 't-pay', category: 'general', question: 'Test?', answer: 100, unit: '' };
+  const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
+  act('p0', 'guess', { value: 90 });
+  act('p1', 'guess', { value: 110 });
+  act('p2', 'guess', { value: 50 });
+  act('p3', 'guess', { value: 90 });
+  act('p4', 'guess', { value: 99 }); // 99 wins at 3:1
+  const winIdx = mod.winningSlotIndex(state);
+  act('p0', 'bet', { placements: [{ slot: winIdx, amount: 10 }] }); // winner: won 40, net +30
+  act('p1', 'bet', { placements: [{ slot: 0, amount: 2 }] }); // loser: lost 2, net -2
+  act('p2', 'bet', { placements: [] });
+  act('p3', 'bet', { placements: [{ slot: winIdx, amount: 5 }] }); // winner: won 20, net +15
+  act('p4', 'bet', { placements: [{ slot: 1, amount: 5 }] }); // loser + closest bonus
+  const byPid = (pid) => state.lastPayouts.filter((p) => p.pid === pid);
+  check('payouts: winning placement records won/lost/net', (() => {
+    const p = byPid('p0')[0];
+    return p && p.slot === winIdx && p.amount === 10 &&
+      p.odds === 3 && p.won === 40 && p.lost === 0 && p.net === 30;
+  })());
+  check('payouts: losing placements are recorded too, with won 0', (() => {
+    const p = byPid('p1')[0];
+    return p && p.slot === 0 && p.amount === 2 &&
+      p.odds === 4 && p.won === 0 && p.lost === 2 && p.net === -2;
+  })());
+  check('payouts: per-player Σ nets + bonus === lastDelta', (() => {
+    return PLAYERS.every((pl) => {
+      const nets = byPid(pl.id).reduce((s, p) => s + p.net, 0);
+      const bonus = state.lastBonusPids.includes(pl.id)
+        ? (state.lastExactPids.includes(pl.id) ? 25 : 10) : 0;
+      return nets + bonus === state.lastDelta[pl.id];
+    });
+  })(), 'deltas=' + JSON.stringify(state.lastDelta));
+  check('payouts: the reveal view carries slot/amount/lost/net', (() => {
+    const v = mod.view(state, { id: 'tv', isScreen: true, isController: true }, ctx);
+    const p = (v.payouts || []).find((x) => x.id === 'p1');
+    return !!p && p.slot === 0 && p.amount === 2 && p.lost === 2 && p.net === -2;
+  })());
+  check('payouts: a pass records no payout entry', byPid('p2').length === 0);
+})();
+
+// ---------------------------------------------------------------- betting on credit
+// You can always bet up to 10 — if you do not have them, you borrow
+// them, and a loss puts you below zero. Nobody is ever locked out: a
+// broke player is one good bet from being back. The comeback math:
+// 0 -> bet 10 on credit on a 3:1 winner you authored -> 0 - 10 + 40
+// + 10 = 40 in one round; a second all-in win the next round takes
+// 40 -> 40 - 40 + 160 + 10 = 170.
+(function credit() {
+  const act = (state, ctx, pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
+  const forceRound = (state, ctx, answer, guesses) => {
+    state.q = { id: 't-cr', category: 'general', question: 'Test?', answer, unit: '' };
+    PLAYERS.forEach((pl, i) => act(state, ctx, pl.id, 'guess', { value: guesses[i] }));
+  };
+  // A player at 0 can bet 10 on credit, but not more than 10.
+  check('credit: a player at 0 can bet up to 10', (() => {
+    const g0 = betGame(0);
+    const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 10 }] });
+    return r === 'ok' && g0.state.chips.p0 === -10;
+  })());
+  check('credit: a player at 0 cannot bet more than 10', (() => {
+    const g0 = betGame(0);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 20 }] }) === 'rejected';
+  })());
+  check('credit: a player with 4 chips can bet 10 (4 own + 6 credit)', (() => {
+    const g0 = betGame(4);
+    const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: 0, amount: 10 }] });
+    return r === 'ok' && g0.state.chips.p0 === -6;
+  })());
+  check('credit: a re-bet cannot borrow more than 10 per round', (() => {
+    const g0 = betGame(0);
+    tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: 0, amount: 10 }] }); // chips -10
+    const r1 = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: 1, amount: 10 }] }); // re-bet 10: ok
+    const r2 = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: 1, amount: 20 }] }); // re-bet 20: no
+    return r1 === 'ok' && r2 === 'rejected' && g0.state.chips.p0 === -10 &&
+      g0.state.bets.p0.length === 1 && g0.state.bets.p0[0].amount === 10;
+  })());
+  // Round 1: p0 loses the full stack to 0, p1 down to 5, p2 down to 8,
+  // p3/p4 pass at 10. Answer 100, board 50..90 -> 90 wins.
+  let g = betGame(10);
+  const w1 = winIdxOf(g.state);
+  act(g.state, g.ctx, 'p0', 'bet', { placements: [{ slot: 0, amount: 10 }] });
+  act(g.state, g.ctx, 'p1', 'bet', { placements: [{ slot: 0, amount: 5 }] });
+  act(g.state, g.ctx, 'p2', 'bet', { placements: [{ slot: 0, amount: 2 }] });
+  act(g.state, g.ctx, 'p3', 'bet', { placements: [] });
+  act(g.state, g.ctx, 'p4', 'bet', { placements: [] });
+  check('credit: round 1 leaves p0 at 0, p1 at 5, p2 at 8',
+    g.state.chips.p0 === 0 && g.state.chips.p1 === 5 && g.state.chips.p2 === 8,
+    'p0=' + g.state.chips.p0 + ' p1=' + g.state.chips.p1 + ' p2=' + g.state.chips.p2);
+  // Round 2: p0 authors the 3:1 winner (99) and bets 10 on credit.
+  // 0 - 10 + 10 x 4 = 30, + 10 closest bonus = 40.
+  act(g.state, g.ctx, 'p0', 'next', {});
+  forceRound(g.state, g.ctx, 100, [99, 110, 50, 90, 90]);
+  const w2 = winIdxOf(g.state);
+  check('credit: round 2 board has 99 winning at 3:1', g.state.board[w2].value === 99 && g.state.board[w2].odds === 3);
+  act(g.state, g.ctx, 'p0', 'bet', { placements: [{ slot: w2, amount: 10 }] });
+  ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act(g.state, g.ctx, pid, 'bet', { placements: [] }));
+  check('credit: one good 3:1 win takes a broke player 0 -> 40 (10 on credit, +10 author)',
+    g.state.chips.p0 === 40, 'p0=' + g.state.chips.p0);
+  // Round 3: p0 all-ins the whole 40 on the 3:1 winner again.
+  // 40 - 40 + 40 x 4 = 160, + 10 author bonus = 170.
+  act(g.state, g.ctx, 'p0', 'next', {});
+  forceRound(g.state, g.ctx, 100, [99, 110, 50, 90, 90]);
+  const w3 = winIdxOf(g.state);
+  act(g.state, g.ctx, 'p0', 'bet', { placements: [{ slot: w3, amount: 40 }] });
+  ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act(g.state, g.ctx, pid, 'bet', { placements: [] }));
+  check('credit: a second all-in win takes 40 -> 170',
+    g.state.chips.p0 === 170, 'p0=' + g.state.chips.p0);
+  // Reconciliation over the whole game, with no grants in the picture:
+  // final = start + Σ round deltas.
+  check('credit: chip totals reconcile with deltas (no grants)', (() => {
+    const finalTotal = PLAYERS.reduce((s, p) => s + (g.state.chips[p.id] || 0), 0);
+    const deltaSum = g.state.history.reduce((s, h) => s + (h.bets || []).reduce((a, b) => a + (b.delta || 0), 0), 0);
+    return finalTotal === PLAYERS.length * 10 + deltaSum;
+  })(), 'final=' + PLAYERS.reduce((s, p) => s + (g.state.chips[p.id] || 0), 0));
+  // Losing on credit goes negative, exactly, and the player can bet
+  // again next round — still up to 10 on credit.
+  const g2 = betGame(10);
+  act(g2.state, g2.ctx, 'p0', 'bet', { placements: [{ slot: 0, amount: 10 }] });
+  PLAYERS.slice(1).forEach((p) => act(g2.state, g2.ctx, p.id, 'bet', { placements: [] }));
+  check('credit: losing a full-stack bet leaves 0, not negative', g2.state.chips.p0 === 0);
+  act(g2.state, g2.ctx, 'p0', 'next', {});
+  forceRound(g2.state, g2.ctx, 100, [50, 60, 70, 80, 90]);
+  const wL = winIdxOf(g2.state);
+  act(g2.state, g2.ctx, 'p0', 'bet', { placements: [{ slot: 0, amount: 10 }] });
+  PLAYERS.slice(1).forEach((p) => act(g2.state, g2.ctx, p.id, 'bet', { placements: [] }));
+  check('credit: losing a credit bet goes negative exactly (-10)', g2.state.chips.p0 === -10 && g2.state.lastDelta.p0 === -10, 'p0=' + g2.state.chips.p0);
+  act(g2.state, g2.ctx, 'p0', 'next', {});
+  forceRound(g2.state, g2.ctx, 100, [99, 110, 50, 90, 90]);
+  const wW = winIdxOf(g2.state);
+  check('credit: a player at -10 can bet 10 on credit again', (() => {
+    const v = viewAs(g2.state, 'p0', g2.ctx);
+    return v.me.chips === -10 && v.me.maxExtra === 10;
+  })());
+  act(g2.state, g2.ctx, 'p0', 'bet', { placements: [{ slot: wW, amount: 10 }] });
+  PLAYERS.slice(1).forEach((p) => act(g2.state, g2.ctx, p.id, 'bet', { placements: [] }));
+  check('credit: winning on credit from -10 lands at 30 (-10 - 10 + 40 + 10 author)',
+    g2.state.chips.p0 === 30, 'p0=' + g2.state.chips.p0);
+})();
+
+// ---------------------------------------------------------------- game over with negative balances + rematch
+// The winner is the highest balance at the end, even if some balances
+// are negative — a negative final balance is just last place. A rematch
+// (a fresh setup) resets everyone to 10.
+(function negativeGameOver() {
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 2, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
+  // Round 1: p0 all-ins 10 on a loser -> 0; p1 all-ins 10 on the 4:1 winner -> 50.
+  state.q = { id: 't-neg1', category: 'general', question: 'Test?', answer: 100, unit: '' };
+  PLAYERS.forEach((p, i) => act(p.id, 'guess', { value: 50 + i * 10 }));
+  const w1 = mod.winningSlotIndex(state);
+  act('p0', 'bet', { placements: [{ slot: 0, amount: 10 }] });
+  act('p1', 'bet', { placements: [{ slot: w1, amount: 10 }] });
+  ['p2', 'p3', 'p4'].forEach((pid) => act(pid, 'bet', { placements: [] }));
+  check('negative: round 1 leaves p0 at 0, p1 at 50', state.chips.p0 === 0 && state.chips.p1 === 50,
+    'p0=' + state.chips.p0 + ' p1=' + state.chips.p1);
+  // Round 2: p0 bets 10 on credit and loses -> -10. Everyone else passes.
+  act('p0', 'next', {});
+  state.q = { id: 't-neg2', category: 'general', question: 'Test?', answer: 100, unit: '' };
+  PLAYERS.forEach((p, i) => act(p.id, 'guess', { value: 50 + i * 10 }));
+  act('p0', 'bet', { placements: [{ slot: 0, amount: 10 }] });
+  ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act(pid, 'bet', { placements: [] }));
+  check('negative: p0 ends at -10', state.chips.p0 === -10, 'p0=' + state.chips.p0);
+  act('p0', 'next', {}); // -> game over (2 rounds)
+  check('negative: game reaches game over', state.phase === 'over');
+  check('negative: the winner is the highest balance, negatives are last', state.winners.length === 1 && state.winners[0] === 'p1',
+    'winners=' + JSON.stringify(state.winners));
+  check('negative: the scoreboard sorts a negative balance last', (() => {
+    const v = mod.view(state, { id: 'tv', isScreen: true, isController: true }, ctx);
+    return v.scores[v.scores.length - 1].id === 'p0' && v.scores[0].id === 'p1';
+  })());
+  check('negative: chip totals reconcile with negatives in play', (() => {
+    const finalTotal = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
+    const deltaSum = state.history.reduce((s, h) => s + (h.bets || []).reduce((a, b) => a + (b.delta || 0), 0), 0);
+    return finalTotal === PLAYERS.length * 10 + deltaSum;
+  })(), 'final=' + PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0));
+  // Rematch: a fresh setup resets everyone to 10.
+  const fresh = mod.setup(ctx);
+  check('rematch: a fresh game resets everyone to 10',
+    PLAYERS.every((p) => fresh.chips[p.id] === 10) && fresh.round === 1 && fresh.phase === 'guess');
+})();
+
 // ---------------------------------------------------------------- full-stack bets
-// Betting your own chips is part of the game: any amount up to the full
-// stack rides on the first token's slot. A full-stack win pays the odds
-// on the whole stack; a full-stack loss wipes you to exactly 0, never
-// below; and a player at 0 still plays every round on the free tokens
-// and can rebuild from nothing.
+// Betting your own chips is part of the game: one bet per round, for 1,
+// 2, 5, 10, or your whole stack. A full-stack win pays the odds on the
+// whole stack; a full-stack loss wipes you to exactly 0, never below;
+// and a player at 0 bets on credit next round and can rebuild from there.
 (function fullStack() {
   // Board: guesses 50, 60, 70, 80, 90, answer 100 -> 90 wins at 4:1.
-  let g = betGame(20);
+  let g = betGame(10);
   const w = winIdxOf(g.state);
   check('full-stack: 90 wins at 4:1 on this board', g.state.board[w].value === 90 && g.state.board[w].odds === 4);
-  // p0: 2 tokens + full 20 on the winner -> 20-20 + (20+20)*(1+4) = 200
-  mod.actions.bet(g.state, { id: 'p0', isController: true }, { placements: [{ slot: w, tokens: 2, extra: 20 }] }, g.ctx);
-  // p1: full 20 on a loser, no tokens -> 20-20 = 0
-  mod.actions.bet(g.state, { id: 'p1', isController: false }, { placements: [{ slot: 0, tokens: 0, extra: 20 }] }, g.ctx);
+  // p0: full 10 on the winner -> 10-10 + 10*(1+4) = 50
+  mod.actions.bet(g.state, { id: 'p0', isController: true }, { placements: [{ slot: w, amount: 10 }] }, g.ctx);
+  // p1: full 10 on a loser -> 10-10 = 0
+  mod.actions.bet(g.state, { id: 'p1', isController: false }, { placements: [{ slot: 0, amount: 10 }] }, g.ctx);
   PLAYERS.slice(2).forEach((p) => mod.actions.bet(g.state, { id: p.id, isController: false }, { placements: [] }, g.ctx));
-  check('full-stack: winning a full-stack bet pays correctly', g.state.chips.p0 === 200, 'p0=' + g.state.chips.p0);
-  check('full-stack: losing a full-stack bet wipes the stack to 0', g.state.chips.p1 === 0, 'p1=' + g.state.chips.p1);
-  check('full-stack: loser never goes below 0', g.state.chips.p1 >= 0 && g.state.lastDelta.p1 === -20, 'delta=' + g.state.lastDelta.p1);
-  // Full-stack win on the 6:1 too-high slot: 20-20 + (20+20)*7 = 280.
-  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  check('full-stack: winning an all-in bet pays correctly', g.state.chips.p0 === 50, 'p0=' + g.state.chips.p0);
+  check('full-stack: losing an all-in bet wipes the stack to 0', g.state.chips.p1 === 0, 'p1=' + g.state.chips.p1);
+  check('full-stack: loser never goes below 0 on their own chips', g.state.chips.p1 >= 0 && g.state.lastDelta.p1 === -10, 'delta=' + g.state.lastDelta.p1);
+  // Full-stack win on the 6:1 too-high slot: 10-10 + 10*7 = 70.
+  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const st2 = mod.setup(ctx2);
   st2.q = { id: 't-fs2', category: 'general', question: 'Test?', answer: 5, unit: '' };
   const act2 = (pid, type, msg) => mod.actions[type](st2, { id: pid, isController: pid === 'p0' }, msg, ctx2);
   ['p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid, i) => act2(pid, 'guess', { value: 10 + i }));
   const w2 = mod.winningSlotIndex(st2);
-  act2('p0', 'bet', { placements: [{ slot: w2, tokens: 2, extra: 20 }] });
+  act2('p0', 'bet', { placements: [{ slot: w2, amount: 10 }] });
   ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act2(pid, 'bet', { placements: [] }));
-  check('full-stack: full stack on the 6:1 too-high slot pays 280', st2.chips.p0 === 280, 'p0=' + st2.chips.p0);
-  // A player at 0 chips rebuilds on free tokens alone: 2 tokens on the
-  // 4:1 winner from 0 -> 0 + 20*(1+4) = 100.
-  const g3 = betGame(0);
-  const w3 = winIdxOf(g3.state);
-  mod.actions.bet(g3.state, { id: 'p0', isController: true }, { placements: [{ slot: w3, tokens: 2, extra: 0 }] }, g3.ctx);
-  PLAYERS.slice(1).forEach((p) => mod.actions.bet(g3.state, { id: p.id, isController: false }, { placements: [] }, g3.ctx));
-  check('full-stack: a player at 0 chips rebuilds on free tokens alone', g3.state.chips.p0 === 100, 'p0=' + g3.state.chips.p0);
-  // ...and the wiped player keeps playing the next round: free tokens
-  // again, no earned chips to risk, never below 0.
-  const g4 = betGame(0);
+  check('full-stack: full stack on the 6:1 too-high slot pays 70', st2.chips.p0 === 70, 'p0=' + st2.chips.p0);
+  // A wiped player rebuilds on credit next round: p1 was wiped to 0,
+  // bets 10 on credit on the 4:1 winner -> 0-10 + 10*5 = 40.
+  const g4 = betGame(10);
   const w4 = winIdxOf(g4.state);
-  mod.actions.bet(g4.state, { id: 'p0', isController: true }, { placements: [{ slot: w4, tokens: 1, extra: 0 }] }, g4.ctx);
-  PLAYERS.slice(1).forEach((p) => mod.actions.bet(g4.state, { id: p.id, isController: false }, { placements: [] }, g4.ctx));
-  check('full-stack: wiped player still bets free tokens next round', g4.state.chips.p0 >= 0 && g4.state.phase === 'reveal');
+  mod.actions.bet(g4.state, { id: 'p1', isController: false }, { placements: [{ slot: 0, amount: 10 }] }, g4.ctx);
+  PLAYERS.filter((p) => p.id !== 'p1').forEach((p) => mod.actions.bet(g4.state, { id: p.id, isController: p.id === 'p0' }, { placements: [] }, g4.ctx));
+  check('full-stack: wiped player is at 0 after the round', g4.state.chips.p1 === 0);
+  mod.actions.next(g4.state, { id: 'p0', isController: true }, {}, g4.ctx);
+  g4.state.q = { id: 't-fs3', category: 'general', question: 'Test?', answer: 100, unit: '' };
+  PLAYERS.forEach((p, i) => mod.actions.guess(g4.state, { id: p.id, isController: p.id === 'p0' }, { value: 50 + i * 10 }, g4.ctx));
+  const w4b = winIdxOf(g4.state);
+  mod.actions.bet(g4.state, { id: 'p1', isController: false }, { placements: [{ slot: w4b, amount: 10 }] }, g4.ctx);
+  PLAYERS.filter((p) => p.id !== 'p1').forEach((p) => mod.actions.bet(g4.state, { id: p.id, isController: p.id === 'p0' }, { placements: [] }, g4.ctx));
+  check('full-stack: wiped player rebuilds to 40 on a 4:1 credit win', g4.state.chips.p1 === 40, 'p1=' + g4.state.chips.p1);
 })();
 
 // ---------------------------------------------------------------- one crafted round
@@ -197,7 +475,7 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
 // too-high slot, and the payout math through the real actions.
 // Board: 50, 90, 99, 110 + too-high; 99 wins at 3:1.
 (function crafted() {
-  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const state = mod.setup(ctx);
   state.q = { id: 't1', category: 'general', question: 'Test?', answer: 100, unit: '' };
   const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
@@ -213,50 +491,51 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   const winIdx = mod.winningSlotIndex(state);
   check('crafted: 99 wins (closest without going over), not 110', state.board[winIdx].value === 99, 'winner=' + state.board[winIdx].value);
   const odds = state.board[winIdx].odds;
-  // p0: 2 tokens + 10 earned on the winner -> 20-10 + (20+10)*(1+3) = 130
-  act('p0', 'bet', { placements: [{ slot: winIdx, tokens: 2, extra: 10 }] });
-  // p1: 1 token + 2 earned on a loser -> 20-2 = 18 (token was free)
-  act('p1', 'bet', { placements: [{ slot: 0, tokens: 1, extra: 2 }] });
+  // p0: 10 on the winner -> 10-10 + 10*(1+3) = 40
+  act('p0', 'bet', { placements: [{ slot: winIdx, amount: 10 }] });
+  // p1: 2 on a loser -> 10-2 = 8
+  act('p1', 'bet', { placements: [{ slot: 0, amount: 2 }] });
   act('p2', 'bet', { placements: [] }); // pass
-  // p3: split tokens, one on the winner -> 20 + 10*(1+3) = 60
-  act('p3', 'bet', { placements: [{ slot: winIdx, tokens: 1, extra: 0 }, { slot: 0, tokens: 1, extra: 0 }] });
-  // p4: wrote the winner, bet 2 tokens + 5 earned on a loser -> 20-5+50 = 65
-  act('p4', 'bet', { placements: [{ slot: 1, tokens: 2, extra: 5 }] });
+  // p3: 5 on the winner -> 10-5 + 5*(1+3) = 25
+  act('p3', 'bet', { placements: [{ slot: winIdx, amount: 5 }] });
+  // p4: wrote the winner, bet 5 on a loser -> 10-5+10 = 15
+  act('p4', 'bet', { placements: [{ slot: 1, amount: 5 }] });
   check('crafted: reveal reached', state.phase === 'reveal');
-  check('crafted: tokens + earned on the winner pay out', state.chips.p0 === 130 && state.chips.p3 === 60,
+  check('crafted: a bet on the winner pays stake back + odds', state.chips.p0 === 40 && state.chips.p3 === 25,
     'p0=' + state.chips.p0 + ' p3=' + state.chips.p3 + ' odds=' + odds);
-  check('crafted: losing earned chips are gone, losing tokens cost nothing', state.chips.p1 === 18, 'p1=' + state.chips.p1);
-  check('crafted: passer unchanged', state.chips.p2 === 20);
-  check('crafted: winning-guess author gets +50 from the bank', state.chips.p4 === 65, 'p4=' + state.chips.p4);
-  check('crafted: total reconciles with bank injections (160 token payouts + 30 extra profit + 50 bonus - 7 lost)',
-    PLAYERS.reduce((s, p) => s + state.chips[p.id], 0) === 293,
+  check('crafted: losing a bet costs the stake', state.chips.p1 === 8, 'p1=' + state.chips.p1);
+  check('crafted: passer unchanged', state.chips.p2 === 10);
+  check('crafted: winning-guess author gets +10 from the bank', state.chips.p4 === 15, 'p4=' + state.chips.p4);
+  check('crafted: total reconciles with bank injections (30 + 15 profit + 10 bonus - 7 lost)',
+    PLAYERS.reduce((s, p) => s + state.chips[p.id], 0) === 98,
     'total=' + PLAYERS.reduce((s, p) => s + state.chips[p.id], 0));
   check('crafted: bonus authors are in the reveal view', (() => {
     const v = mod.view(state, { id: 'tv', isScreen: true, isController: true }, ctx);
-    return v.bonusPids && v.bonusPids.length === 1 && v.bonusPids[0] === 'p4' && v.authorBonus === 50;
+    return v.bonusPids && v.bonusPids.length === 1 && v.bonusPids[0] === 'p4' && v.authorBonus === 10 &&
+      v.exactPids && v.exactPids.length === 0 && v.exactBonus === 25;
   })());
-  check('crafted: phone view shows placements, not a single amount', (() => {
+  check('crafted: phone view shows the single bet and its amount', (() => {
     const v = viewAs(state, 'p0', ctx);
-    return v.me.bet && v.me.bet.tokens === 2 && v.me.bet.extra === 10 && v.me.bet.placements.length === 1;
+    return v.me.bet && v.me.bet.amount === 10 && v.me.bet.placements.length === 1 && v.me.bet.placements[0].amount === 10;
   })());
   // All-over case: every guess above the answer -> too-high slot wins at 6:1.
-  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const st2 = mod.setup(ctx2);
   st2.q = { id: 't2', category: 'general', question: 'Test?', answer: 5, unit: '' };
   const act2 = (pid, type, msg) => mod.actions[type](st2, { id: pid, isController: pid === 'p0' }, msg, ctx2);
   ['p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid, i) => act2(pid, 'guess', { value: 10 + i }));
   const w2 = mod.winningSlotIndex(st2);
   check('crafted: all guesses over -> too-high slot wins', st2.board[w2].tooHigh === true);
-  act2('p0', 'bet', { placements: [{ slot: w2, tokens: 2, extra: 4 }] }); // 20-4 + (20+4)*7 = 184
-  ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act2(pid, 'bet', { placements: [{ slot: 0, tokens: 1, extra: 1 }] })); // 20-1 = 19 each
-  check('crafted: too-high bet pays 6:1', st2.chips.p0 === 184, 'p0=' + st2.chips.p0);
-  check('crafted: too-high win pays no author bonus', st2.chips.p1 === 19 && st2.chips.p2 === 19 && st2.chips.p3 === 19 && st2.chips.p4 === 19,
+  act2('p0', 'bet', { placements: [{ slot: w2, amount: 5 }] }); // 10-5 + 5*7 = 40
+  ['p1', 'p2', 'p3', 'p4'].forEach((pid) => act2(pid, 'bet', { placements: [{ slot: 0, amount: 1 }] })); // 10-1 = 9 each
+  check('crafted: too-high bet pays 6:1', st2.chips.p0 === 40, 'p0=' + st2.chips.p0);
+  check('crafted: too-high win pays no author bonus', st2.chips.p1 === 9 && st2.chips.p2 === 9 && st2.chips.p3 === 9 && st2.chips.p4 === 9,
     'p1..p4=' + ['p1', 'p2', 'p3', 'p4'].map((p) => st2.chips[p]).join(','));
 })();
 
-// ---------------------------------------------------------------- author bonus: duplicate authors
+// ---------------------------------------------------------------- author bonus: closest vs exact
 (function bonusDuplicates() {
-  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const state = mod.setup(ctx);
   state.q = { id: 't3', category: 'general', question: 'Test?', answer: 100, unit: '' };
   const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
@@ -264,18 +543,18 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   act('p1', 'guess', { value: 110 });
   act('p2', 'guess', { value: 50 });
   act('p3', 'guess', { value: 90 });
-  act('p4', 'guess', { value: 99 }); // 99 wins; p4 is the sole author
+  act('p4', 'guess', { value: 99 }); // 99 wins; p4 is the sole author (closest, not exact)
   const winIdx = mod.winningSlotIndex(state);
   check('bonus: closest guess wins even when duplicated below it', state.board[winIdx].value === 99);
-  act('p0', 'bet', { placements: [{ slot: winIdx, tokens: 2, extra: 0 }] }); // wins 2 tokens at 3:1 -> 20+80 = 100
+  act('p0', 'bet', { placements: [{ slot: winIdx, amount: 10 }] }); // wins 10 at 3:1 -> 10-10+40 = 40
   act('p1', 'bet', { placements: [] });
   act('p2', 'bet', { placements: [] });
   act('p3', 'bet', { placements: [] });
   act('p4', 'bet', { placements: [] });
-  check('bonus: sole author of the winning guess gets +50', state.chips.p4 === 70, 'p4=' + state.chips.p4);
-  check('bonus: token payout is separate from the bonus', state.chips.p0 === 100, 'p0=' + state.chips.p0);
+  check('bonus: sole author of the winning guess gets +10', state.chips.p4 === 20, 'p4=' + state.chips.p4);
+  check('bonus: a bet on the winner pays the odds, separate from the bonus', state.chips.p0 === 40, 'p0=' + state.chips.p0);
   // Duplicate winners: 90 wins (answer 95) with two authors.
-  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx: ctx2 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const st2 = mod.setup(ctx2);
   st2.q = { id: 't4', category: 'general', question: 'Test?', answer: 95, unit: '' };
   const act2 = (pid, type, msg) => mod.actions[type](st2, { id: pid, isController: pid === 'p0' }, msg, ctx2);
@@ -287,21 +566,69 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   const w2 = mod.winningSlotIndex(st2);
   check('bonus: duplicate winners share one slot', st2.board[w2].value === 90 && st2.board[w2].pids.length === 2);
   ['p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid) => act2(pid, 'bet', { placements: [] }));
-  check('bonus: each duplicate author gets +50', st2.chips.p0 === 70 && st2.chips.p3 === 70, 'p0=' + st2.chips.p0 + ' p3=' + st2.chips.p3);
-  check('bonus: non-authors get nothing', st2.chips.p1 === 20 && st2.chips.p2 === 20 && st2.chips.p4 === 20);
+  check('bonus: each duplicate author gets +10', st2.chips.p0 === 20 && st2.chips.p3 === 20, 'p0=' + st2.chips.p0 + ' p3=' + st2.chips.p3);
+  check('bonus: non-authors get nothing', st2.chips.p1 === 10 && st2.chips.p2 === 10 && st2.chips.p4 === 10);
+  // Exact guess: 99 IS the answer, so p4 gets +25 INSTEAD of +10 —
+  // one guess earns one bonus, never both.
+  const { ctx: ctx3 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const st3 = mod.setup(ctx3);
+  st3.q = { id: 't5', category: 'general', question: 'Test?', answer: 99, unit: '' };
+  const act3 = (pid, type, msg) => mod.actions[type](st3, { id: pid, isController: pid === 'p0' }, msg, ctx3);
+  act3('p0', 'guess', { value: 90 });
+  act3('p1', 'guess', { value: 110 });
+  act3('p2', 'guess', { value: 50 });
+  act3('p3', 'guess', { value: 90 });
+  act3('p4', 'guess', { value: 99 }); // exact
+  const w3 = mod.winningSlotIndex(st3);
+  check('exact: an exact guess is the winning slot', st3.board[w3].value === 99);
+  ['p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid) => act3(pid, 'bet', { placements: [] }));
+  check('exact: an exact guess pays +25 instead of +10 (no stacking)', st3.chips.p4 === 35, 'p4=' + st3.chips.p4);
+  check('exact: exact authors are flagged separately in the view', (() => {
+    const v = mod.view(st3, { id: 'tv', isScreen: true, isController: true }, ctx3);
+    return v.exactPids && v.exactPids.length === 1 && v.exactPids[0] === 'p4' && v.exactBonus === 25 &&
+      v.bonusPids && v.bonusPids.length === 1 && v.bonusPids[0] === 'p4';
+  })());
+  // Duplicate exact authors each get +25.
+  const { ctx: ctx4 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const st4 = mod.setup(ctx4);
+  st4.q = { id: 't6', category: 'general', question: 'Test?', answer: 99, unit: '' };
+  const act4 = (pid, type, msg) => mod.actions[type](st4, { id: pid, isController: pid === 'p0' }, msg, ctx4);
+  act4('p0', 'guess', { value: 99 });
+  act4('p1', 'guess', { value: 110 });
+  act4('p2', 'guess', { value: 50 });
+  act4('p3', 'guess', { value: 99 });
+  act4('p4', 'guess', { value: 90 });
+  ['p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid) => act4(pid, 'bet', { placements: [] }));
+  check('exact: each duplicate exact author gets +25', st4.chips.p0 === 35 && st4.chips.p3 === 35, 'p0=' + st4.chips.p0 + ' p3=' + st4.chips.p3);
+  check('exact: non-authors get nothing', st4.chips.p1 === 10 && st4.chips.p2 === 10 && st4.chips.p4 === 10);
+  // An exact author who also bets wins the bet plus the exact bonus.
+  const { ctx: ctx5 } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const st5 = mod.setup(ctx5);
+  st5.q = { id: 't7', category: 'general', question: 'Test?', answer: 99, unit: '' };
+  const act5 = (pid, type, msg) => mod.actions[type](st5, { id: pid, isController: pid === 'p0' }, msg, ctx5);
+  act5('p0', 'guess', { value: 90 });
+  act5('p1', 'guess', { value: 110 });
+  act5('p2', 'guess', { value: 50 });
+  act5('p3', 'guess', { value: 90 });
+  act5('p4', 'guess', { value: 99 }); // exact
+  const w5 = mod.winningSlotIndex(st5);
+  act5('p4', 'bet', { placements: [{ slot: w5, amount: 10 }] }); // 10-10 + 10*4 = 40, + 25 exact = 65
+  ['p0', 'p1', 'p2', 'p3'].forEach((pid) => act5(pid, 'bet', { placements: [] }));
+  check('exact: exact author who bets gets bet winnings + 25 (not +10)', st5.chips.p4 === 65, 'p4=' + st5.chips.p4);
 })();
 
 // ---------------------------------------------------------------- full simulated game
 (function fullGame() {
-  const ROUNDS = 10, START = 20;
+  const ROUNDS = 10, START = 10;
   const { ctx, wins } = fakeCtx(PLAYERS, { rounds: ROUNDS, category: 'all', startingChips: START, guessTime: 45, betTime: 45 });
   const state = mod.setup(ctx);
   const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
   let expectedTotal = PLAYERS.length * START; // chips in play, tracked independently
   const seenQuestions = new Set();
-  // No hard bound any more: a full-stack bet at 6:1 gains 6x the stack
-  // in one round, so totals can compound. The invariants that still
-  // hold are exact reconciliation every round and never below 0.
+  // No hard bound: a full-stack bet at 6:1 gains 6x the stack in one
+  // round, so totals can compound. The invariants that still hold are
+  // exact reconciliation every round, finite totals, and a floor on how
+  // far below zero a balance can go: at most 10 of credit lost per round.
   for (let round = 1; round <= ROUNDS; round++) {
     check('sim: round ' + round + ' starts in guess phase', state.phase === 'guess' && state.round === round);
     seenQuestions.add(state.q.id);
@@ -312,42 +639,45 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
       act(p.id, 'guess', { value: Math.round(g * 100) / 100 });
     });
     check('sim: round ' + round + ' moved to bet phase', state.phase === 'bet');
-    // Bets in the uncapped economy: free tokens (split or stacked) plus
-    // any amount of earned chips up to the full stack on the first
-    // token's slot — p4 goes all-in on the winner every round.
+    // Bets in the new economy: one bet per round, on one guess, for a
+    // fixed amount — p4 goes all-in on the winner every round.
     const winIdx = mod.winningSlotIndex(state);
     const before = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
     const placed = {};
     PLAYERS.forEach((p, i) => {
       const have = state.chips[p.id] || 0;
       let placements;
-      if (i === 0) placements = [{ slot: winIdx, tokens: 1, extra: Math.min(have, Math.floor(have / 4)) }];
-      else if (i === 1) placements = [{ slot: 0, tokens: 1, extra: 0 }, { slot: state.board.length - 1, tokens: 1, extra: 0 }];
+      if (i === 0) placements = [{ slot: winIdx, amount: 10 }];
+      else if (i === 1) placements = [{ slot: 0, amount: 2 }];
       else if (i === 2) placements = [];
-      else if (i === 3) placements = [{ slot: state.board.length - 1, tokens: 2, extra: 0 }];
-      else placements = [{ slot: winIdx, tokens: 2, extra: have }]; // all-in
+      else if (i === 3) placements = [{ slot: state.board.length - 1, amount: 5 }];
+      else placements = [{ slot: winIdx, amount: Math.max(10, have) }]; // all-in (10 on credit when broke)
       placed[p.id] = placements;
       act(p.id, 'bet', { placements });
     });
     check('sim: round ' + round + ' reached reveal', state.phase === 'reveal');
     const after = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
-    // Reconcile from the placements: token payouts + earned-chip profit
-    // - earned-chip losses + 50 per winning author.
+    // Reconcile from the placements: earned-chip profit on a win
+    // (amount x odds), the lost stake on a loss, + 10 per winning
+    // author — or +25 each if the winning guess was exact.
     const odds = state.board[winIdx].odds;
     let expectedDelta = 0;
     PLAYERS.forEach((p) => {
       (placed[p.id] || []).forEach((pl) => {
-        if (pl.slot === winIdx) expectedDelta += pl.tokens * mod.TOKEN_VALUE * (1 + odds) + pl.extra * odds;
-        else expectedDelta -= pl.extra;
+        if (pl.slot === winIdx) expectedDelta += pl.amount * odds;
+        else expectedDelta -= pl.amount;
       });
     });
-    if (!state.board[winIdx].tooHigh) expectedDelta += mod.AUTHOR_BONUS * state.board[winIdx].pids.length;
+    if (!state.board[winIdx].tooHigh) {
+      const bonus = state.board[winIdx].value === state.q.answer ? mod.EXACT_BONUS : mod.AUTHOR_BONUS;
+      expectedDelta += bonus * state.board[winIdx].pids.length;
+    }
     check('sim: round ' + round + ' chip total adds up', after === before + expectedDelta,
       'before=' + before + ' after=' + after + ' delta=' + expectedDelta);
     expectedTotal += expectedDelta;
     check('sim: round ' + round + ' running total matches', after === expectedTotal);
-    check('sim: round ' + round + ' no negative chips (extra is capped by the stack, tokens are free)',
-      PLAYERS.every((p) => (state.chips[p.id] || 0) >= 0));
+    check('sim: round ' + round + ' nobody is below -10 per round played (credit cap)',
+      PLAYERS.every((p) => (state.chips[p.id] || 0) >= -10 * round));
     check('sim: round ' + round + ' totals stay finite', PLAYERS.every((p) => Number.isFinite(state.chips[p.id] || 0)));
     act('p0', 'next', {});
   }
@@ -366,7 +696,7 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
 
 // ---------------------------------------------------------------- bot() in each phase
 (function botPhases() {
-  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 20, guessTime: 45, betTime: 45 });
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
   const state = mod.setup(ctx);
   const act = (pid, type, msg) => mod.actions[type](state, { id: pid, isController: pid === 'p0' }, msg, ctx);
   let ok = true;
@@ -389,16 +719,17 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   if (state.phase === 'over') {
     // Chip totals reconcile in the bot game too: every chip gained or
     // lost is accounted for by the per-round bet deltas in the history
-    // (deltas include token payouts and the +50 author bonus, both bank
-    // injections, minus lost earned chips).
-    const START = 20;
+    // (deltas are bet profit minus lost stakes, plus the author bonus
+    // — all bank injections except the lost stakes — and negatives
+    // reconcile the same way as positives).
+    const START = 10;
     const finalTotal = PLAYERS.reduce((s, p) => s + (state.chips[p.id] || 0), 0);
     const deltaSum = state.history.reduce((s, h) => s + (h.bets || []).reduce((a, b) => a + (b.delta || 0), 0), 0);
     check('bots: chip totals reconcile with history deltas', finalTotal === PLAYERS.length * START + deltaSum,
       'final=' + finalTotal + ' start=' + (PLAYERS.length * START) + ' deltas=' + deltaSum);
-    check('bots: no bot ends with negative chips', PLAYERS.every((p) => (state.chips[p.id] || 0) >= 0));
+    check('bots: totals stay finite (all-ins can compound, so no size bound)', PLAYERS.every((p) => Number.isFinite(state.chips[p.id] || 0)));
     const top = Math.max(...PLAYERS.map((p) => state.chips[p.id]));
-    check('bots: totals stay finite (all-ins can compound, so no size bound)', PLAYERS.every((p) => Number.isFinite(state.chips[p.id] || 0)), 'top=' + top);
+    check('bots: winners hold the top total (negatives just rank last)', state.winners.every((w) => state.chips[w] === top), 'top=' + top);
   }
 })();
 

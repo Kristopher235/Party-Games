@@ -65,22 +65,55 @@
     }).join('') + '</div>';
   }
 
+  // One line per placement (winners AND losers), naming the stake and
+  // what it paid or cost so the delta can be derived from the note:
+  // "99 @ 3:1 · bet 10 → won 40 (+30)" or "99 @ 3:1 · bet 10 → lost 10".
+  // In many/duo mode the note shortens to "<value> @ <odds>:1 · +<net>".
   function payoutRows(v) {
     const many = (v.scores || []).length > 8;
     // 5-8 players: two columns (without the compact sizing) so the payouts
     // fit under the board at 1080p instead of scrolling off the TV.
     const duo = !many && (v.scores || []).length > 4;
+    const slotVal = (slot) => slot === null || slot === undefined ? '?' :
+      (v.board[slot] && v.board[slot].tooHigh) ? 'Too high' : fmtNum(v.board[slot] ? v.board[slot].value : null);
     const rows = (v.scores || []).map((s) => {
       const d = (v.deltas || {})[s.id] || 0;
-      const p = (v.payouts || []).find((x) => x.id === s.id);
+      const pls = (v.payouts || []).filter((x) => x.id === s.id);
       const txt = d > 0 ? '+' + d + ' 🪙' : d < 0 ? d + ' 🪙' : '—';
-      // In two-column mode the note is shortened so the name still fits.
-      let note = p ? (many ? p.amount + ' @ ' + p.odds + ':1' : 'bet ' + p.amount + ' @ ' + p.odds + ':1') : '';
-      if ((v.bonusPids || []).includes(s.id)) note += (note ? ' · ' : '') + '✍️ +' + (v.authorBonus || 3) + (many ? '' : ' author bonus');
+      let note;
+      if (many || duo) {
+        note = pls.map((p) => slotVal(p.slot) + ' @ ' + p.odds + ':1 · ' + (p.net >= 0 ? '+' : '') + p.net).join(' · ');
+      } else {
+        note = pls.map((p) => {
+          if (p.won > 0) return slotVal(p.slot) + ' @ ' + p.odds + ':1 · bet ' + p.amount + ' → won ' + p.won + ' (+' + (p.won - p.amount) + ')';
+          return slotVal(p.slot) + ' @ ' + p.odds + ':1 · bet ' + p.amount + ' → lost ' + p.amount;
+        }).join(' · ');
+      }
+      if ((v.exactPids || []).includes(s.id)) note += (note ? ' · ' : '') + ((many || duo) ? '✍️ +' + (v.exactBonus || 25) : '✍️ guessed it exactly +' + (v.exactBonus || 25));
+      else if ((v.bonusPids || []).includes(s.id)) note += (note ? ' · ' : '') + ((many || duo) ? '✍️ +' + (v.authorBonus || 10) : '✍️ wrote the winner +' + (v.authorBonus || 10));
       return '<div class="wb-rrow ' + (d > 0 ? 'yes' : d < 0 ? 'no' : '') + '">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' +
         '<span class="wb-note">' + note + '</span><b>' + txt + '</b></div>';
     }).join('');
     return '<div class="wb-res' + (many ? ' many' : duo ? ' duo' : '') + '">' + rows + '</div>';
+  }
+
+  // Why that guess won: closest without going over; an over guess can
+  // never win even if nearer; exact guesses and the too-high slot get
+  // their own line. Derived from v.board + v.answer; no engine change.
+  function winnerWhy(v) {
+    if (v.winnerSlot === null || v.winnerSlot === undefined || !v.board || !v.board.length) return '';
+    const win = v.board[v.winnerSlot];
+    const ans = v.answer;
+    if (win.tooHigh) return 'Every guess was over ' + fmtNum(ans) + ', so “All guesses too high” wins.';
+    if (win.value === ans) {
+      const who = (win.players || []).map((p) => esc(p.name)).join(' & ') || 'Someone';
+      return '<b>' + who + '</b> guessed it exactly!';
+    }
+    let over = null;
+    v.board.forEach((s) => { if (!s.tooHigh && s.value > ans && (over === null || s.value < over)) over = s.value; });
+    let txt = '<b>' + fmtNum(win.value) + '</b> wins — closest without going over.';
+    if (over !== null) txt += ' <b>' + fmtNum(over) + '</b> was nearer but over, so it could not win.';
+    return txt;
   }
 
   // Game-over stats (server-computed in v.stats) plus the one best-moment line.
@@ -114,7 +147,7 @@
     if (v.phase === 'guess') {
       head = '<div class="wb-k">Round ' + v.round + ' of ' + v.rounds + ' · ' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</div>' +
         '<div class="wb-q">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
-      main = '<div class="wb-sub">Type your number on your phone. Any number goes, decimals too.</div>' +
+      main = '<div class="wb-sub">Type your number on your phone. Closest without going over wins — a guess over the answer can never win. If your guess wins, you get +10 🪙 — +25 if it\u2019s exact.</div>' +
         '<div class="wb-prog"><b>' + v.guessedCount + '</b> of ' + v.totalPlayers + ' guessed</div>' + progRow(v, (v.guesses || []).map((g) => g.id)) + timer(v);
       ctl = api.isController
         ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show the board ›</button>' +
@@ -122,14 +155,17 @@
     } else if (v.phase === 'bet') {
       head = '<div class="wb-k">Round ' + v.round + ' of ' + v.rounds + '</div>' +
         '<div class="wb-q small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
-      main = '<div class="wb-sub">Bet on the guess closest to the true answer — without going over.</div>' +
+      main = '<div class="wb-sub">Bet on any guess — yours or someone else’s. Closest without going over wins. Middle pays 2-to-1, edges pay up to 6-to-1.</div>' +
         boardHtml(v, null, false) +
+        '<div class="wb-footnote">“All guesses too high” wins if every guess is over the answer · pays 6:1 · no author bonus. “Pays 3:1” means your stake back + 3× your stake.</div>' +
         '<div class="wb-prog"><b>' + (v.betDone || []).length + '</b> of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone) + timer(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal the answer ›</button>' : '';
+
     } else if (v.phase === 'reveal') {
       head = '<div class="wb-k">Round ' + v.round + ' of ' + v.rounds + '</div>' +
         '<div class="wb-q small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>' +
-        '<div class="wb-answer">The answer is <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</div>';
+        '<div class="wb-answer">The answer is <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</div>' +
+        '<div class="wb-why">' + winnerWhy(v) + '</div>';
       main = boardHtml(v, v.winnerSlot, false) + payoutRows(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.round >= v.rounds ? 'See the final scores ›' : 'Next question ›') + '</button>' : '';
     }
@@ -140,92 +176,119 @@
 
   // ---------------------------------------------------------------- phone
   // ---------------------------------------------------------------- betting (phone)
-  // Every round you get 2 free tokens (worth 10 chips each, never lost).
-  // Tap a guess to put a token on it; tap again to take it off. Both
-  // tokens can go on one guess, or split across two. The slider adds any
-  // amount of your own chips — up to your full stack — on your first
-  // token's guess: win and they come back plus the odds, lose and they
-  // are gone. Presets: 0 / quarter / half / all-in. The hidden
-  // [data-form] input name="placements" carries the bet as JSON, so Place
-  // bet sends { type:'bet', placements:[{slot,tokens,extra},...] }.
-  // Selection lives in module state keyed by round; the slider value
-  // survives re-renders through PG.render's data-keep, and is reset to 0
-  // when a new round starts.
-  let selTokens = {}, selOrder = [], selExtra = 0, selRound = null;
-  function wbTokenTotal() {
-    return Object.keys(selTokens).reduce((s, k) => s + (selTokens[k] || 0), 0);
-  }
-  function wbExtraMax() {
-    const r = document.getElementById('wb-range');
-    return r ? Number(r.max) || 0 : 0;
-  }
-  // Placements for the server: one entry per tokened slot, the extra
-  // chips riding on the first token's slot.
+  // One bet per round, on ONE guess slot, for a fixed amount: 1, 2, 5,
+  // 10, or all-in (your whole stack). Tap a guess to pick it, tap an
+  // amount button to set the stake. The hidden [data-form] input
+  // name="placements" carries the bet as JSON, so Place bet sends
+  // { type:'bet', placements:[{slot,amount}] }.
+  // Selection lives in module state keyed by round and is reset when a
+  // new round starts. selChange re-opens the form from the locked-in
+  // card; selPlaced consumes it once the new bet is sent.
+  let selSlot = null, selAmount = 0, selRound = null, selStack = 0, selOwn = 0;
+  let selChange = false, selPlaced = false, lastBet = null;
+  let lastEl = null, lastV = null, lastApi = null;
+  // The bet for the server: one placement, or none (a pass).
   function wbPlacements() {
-    return selOrder.filter((s) => (selTokens[s] || 0) > 0).map((s, i) => ({
-      slot: s, tokens: selTokens[s] || 0, extra: i === 0 ? Math.round(selExtra) || 0 : 0
-    }));
+    if (selSlot === null || selSlot === undefined || selAmount <= 0) return [];
+    return [{ slot: selSlot, amount: selAmount }];
   }
-  function wbFirstTokenSlot() {
-    const p = wbPlacements();
-    return p.length ? p[0].slot : null;
+  function wbSlotLabel(v, slot) {
+    const s = (v.board || [])[slot];
+    if (!s) return String(slot);
+    return s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
+  }
+  // The bet line, shown above Place and on the locked-in card:
+  // "Bet 10 on 3,776 · pays 3:1 · win 40 (10 back + 30 profit) ·
+  // Lose → −10". Win is the total received (stake + profit); the profit
+  // is spelled out so the math is checkable. When any of the stake is
+  // borrowed, the line says so: "· 6 on credit".
+  function wbBetLine(v, slot, amount, credit) {
+    const s = (v.board || [])[slot];
+    if (!s) return '';
+    const total = amount * (1 + s.odds);
+    const profit = amount * s.odds;
+    return 'Bet ' + amount + ' on ' + wbSlotLabel(v, slot) + ' · pays ' + s.odds + ':1 · win ' + total +
+      ' (' + amount + ' back + ' + profit + ' profit) · Lose → −' + amount +
+      (credit > 0 ? ' · ' + credit + ' on credit' : '');
   }
   function wbSyncBetUI() {
-    selExtra = Math.max(0, Math.min(wbExtraMax(), Math.round(Number(selExtra) || 0)));
-    const total = wbTokenTotal();
     document.querySelectorAll('.wb-betrow[data-slot]').forEach((row) => {
-      const n = selTokens[Number(row.dataset.slot)] || 0;
-      row.classList.toggle('sel', n > 0);
-      const badge = row.querySelector('.wb-tok');
-      if (badge) badge.textContent = n > 0 ? '🪙'.repeat(n) : '';
+      row.classList.toggle('sel', selSlot === Number(row.dataset.slot));
     });
-    const r = document.getElementById('wb-range');
-    if (r) r.value = selExtra;
-    const out = document.getElementById('wb-amt-out');
-    if (out) out.textContent = selExtra + ' 🪙';
-    const first = wbFirstTokenSlot();
-    const label = document.getElementById('wb-betlabel');
-    if (label) {
-      if (first === null) label.textContent = 'Tap a guess above to place a token on it';
-      else {
-        const row = document.querySelector('.wb-betrow[data-slot="' + first + '"]');
-        label.innerHTML = 'Your own chips ride on <b>' + esc(row ? row.dataset.value : first) + '</b>' +
-          (row ? ' @ ' + row.dataset.odds + ':1' : '');
+    // Amount buttons: the fixed amounts up to the stack, plus All-in.
+    // A button over the stack is disabled, so it can never be tapped.
+    // The stack is never below 10 — a broke player can always bet 10
+    // on credit — so the 1 / 2 / 5 / 10 buttons are always live.
+    document.querySelectorAll('.wb-amtbtn').forEach((btn) => {
+      const a = btn.dataset.allin ? selStack : Number(btn.dataset.amount);
+      btn.disabled = selStack <= 0 || a <= 0 || a > selStack;
+      btn.classList.toggle('sel', selAmount === a && a > 0);
+      if (btn.dataset.allin) btn.textContent = 'All-in (' + selStack + ' 🪙)' + (selOwn < 10 ? ' on credit' : '');
+    });
+    const sum = document.getElementById('wb-betsum');
+    if (sum) {
+      if (selSlot === null || selAmount <= 0) {
+        // No bet picked yet. At or below 0, say what you CAN still do:
+        // you can always bet up to 10 on credit.
+        sum.innerHTML = selOwn < 10
+          ? '<div>You\u2019re at ' + selOwn + ' chips — you can bet up to 10 on credit. Lose and you go below zero.</div>'
+          : '';
+      } else {
+        const credit = Math.max(0, selAmount - selOwn);
+        sum.innerHTML = '<div>' + esc(wbBetLine(lastV, selSlot, selAmount, credit)) + '</div>' +
+          '<div>' + selAmount + ' 🪙 at risk' + (credit > 0 ? ' · ' + credit + ' 🪙 on credit' : '') + ' · ' + Math.max(0, selOwn - selAmount) + ' 🪙 kept safe</div>';
       }
     }
     const hidden = document.getElementById('wb-placements');
     if (hidden) hidden.value = JSON.stringify(wbPlacements());
     const place = document.getElementById('wb-place');
     if (place) {
-      place.disabled = total === 0;
-      place.textContent = total === 0 ? 'Place a token to bet'
-        : 'Place bet: ' + total + ' token' + (total > 1 ? 's' : '') + (selExtra > 0 ? ' + ' + selExtra + ' 🪙' : '');
+      const ready = selSlot !== null && selAmount > 0;
+      place.disabled = !ready;
+      place.textContent = ready ? 'Place bet: ' + selAmount + ' 🪙 on ' + wbSlotLabel(lastV, selSlot)
+        : selSlot === null ? 'Tap a guess to bet on it' : 'Pick an amount';
     }
   }
-  function wbToggleToken(slot) {
-    const total = wbTokenTotal();
-    if ((selTokens[slot] || 0) > 0) {
-      selTokens[slot] -= 1;
-      if (selTokens[slot] <= 0) { delete selTokens[slot]; selOrder = selOrder.filter((s) => s !== slot); }
-    } else if (total < 2) {
-      selTokens[slot] = 1;
-      if (!selOrder.includes(slot)) selOrder.push(slot);
-    }
+  function wbSelectSlot(slot) {
+    selSlot = (selSlot === slot) ? null : slot;
+    if (selSlot === null) selAmount = 0;
     wbSyncBetUI();
   }
-  document.addEventListener('input', (e) => {
-    if (e.target.id === 'wb-range') { selExtra = Number(e.target.value) || 0; wbSyncBetUI(); }
-  });
   document.addEventListener('click', (e) => {
-    const preset = e.target.closest && e.target.closest('.wb-preset');
-    if (preset) { selExtra = Math.round(wbExtraMax() * Number(preset.dataset.frac)); wbSyncBetUI(); return; }
+    const amt = e.target.closest && e.target.closest('.wb-amtbtn');
+    if (amt) {
+      selAmount = amt.dataset.allin ? selStack : Number(amt.dataset.amount) || 0;
+      wbSyncBetUI();
+      return;
+    }
+    // Change bet re-opens the form with the current bet restored; the
+    // engine refund/replace in the bet action handles the rest.
+    if (e.target.closest && e.target.closest('#wb-change')) {
+      selChange = true;
+      selPlaced = false;
+      selSlot = null;
+      selAmount = 0;
+      if (lastBet && lastBet.length) {
+        selSlot = lastBet[0].slot;
+        selAmount = lastBet[0].amount || 0;
+      }
+      if (lastEl && lastV && lastApi) phone(lastEl, lastV, lastApi);
+      return;
+    }
+    // Place / Pass send the bet; once the new view arrives the
+    // locked-in card shows again (selPlaced consumes selChange).
+    if (e.target.closest && (e.target.closest('#wb-place') || e.target.closest('.wb-pass'))) {
+      selPlaced = true;
+      selChange = false;
+      return;
+    }
     const row = e.target.closest && e.target.closest('.wb-betrow[data-slot]');
-    if (row) wbToggleToken(Number(row.dataset.slot));
+    if (row) wbSelectSlot(Number(row.dataset.slot));
   });
 
   function phone(el, v, api) {
     const me = v.me || {};
-    let wbRoundChanged = false;
+    lastEl = el; lastV = v; lastApi = api;
     let body = '<div class="wb-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span><span>Chips <b>' + (me.chips || 0) + ' 🪙</b></span>' + timer(v) + '</div>';
     if (v.phase === 'over') {
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
@@ -237,86 +300,117 @@
       body += '<div class="wb-role"><span>' + esc(CAT[v.q ? v.q.category : 'all'] || 'Trivia') + '</span></div>' +
         '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
       if (me.guessed) {
-        body += '<div class="wb-pcard"><div class="big">Locked in: ' + fmtNum(me.guess) + '</div><p>Waiting for everyone else…</p></div>';
+        body += '<div class="wb-pcard"><div class="big">Locked in: ' + fmtNum(me.guess) + '</div><p>If it is the closest without going over, you get +10 🪙 — +25 if it\u2019s exact. Waiting for everyone else…</p></div>';
       } else {
         body += '<form class="wb-form" data-act="guess" data-clear>' +
           '<input class="input" type="number" step="any" name="value" inputmode="decimal" placeholder="Your number" autocomplete="off" required>' +
           '<button class="btn btn-primary" type="submit">Lock in</button></form>' +
-          '<p class="wb-hint">First guess locks in. Any number goes, decimals too.</p>';
+          '<p class="wb-hint">First guess locks in. Any number goes, decimals too. Closest without going over wins — and if your guess wins, you get +10 🪙 even if nobody bets on it. Guess it exactly and it\u2019s +25.</p>';
       }
       body += '<div class="wb-prog">' + v.guessedCount + ' of ' + v.totalPlayers + ' guessed</div>' + progRow(v, (v.guesses || []).map((g) => g.id)) +
         (api.isController ? '<div class="wb-host"><button class="btn btn-ghost btn-block" data-act="skip">Skip question</button><button class="btn btn-ghost btn-block" data-act="next">Show the board</button></div>' : '');
     } else if (v.phase === 'bet') {
+      if (selRound !== v.round) { selRound = v.round; selSlot = null; selAmount = 0; selChange = false; selPlaced = false; }
+      // me.maxExtra already counts the stake on the bet being changed,
+      // so a re-bet can risk the full stack again. selOwn is the balance
+      // before this round's bet went on — the stake comes back first on
+      // a re-bet, so it counts as yours, not credit.
+      selStack = (me.maxExtra === undefined || me.maxExtra === null) ? 0 : me.maxExtra;
+      selOwn = (me.chips || 0) + (me.bet ? (me.bet.amount || 0) : 0);
       body += '<div class="wb-role"><span>Place your bet</span></div>' +
         '<div class="wb-qcard small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
-      if (me.bet) {
+      if (me.bet && !(selChange && !selPlaced)) {
+        selChange = false; selPlaced = false;
+        lastBet = (me.bet.placements || []).slice();
         const pls = me.bet.placements || [];
         let what;
         if (!pls.length) what = 'You passed this round.';
         else {
-          what = pls.map((pl) => {
-            const slot = v.board[pl.slot];
-            const val = slot ? (slot.tooHigh ? 'all guesses too high' : fmtNum(slot.value)) + ' @ ' + slot.odds + ':1' : '';
-            const bits = [];
-            if (pl.tokens > 0) bits.push(pl.tokens + ' token' + (pl.tokens > 1 ? 's' : ''));
-            if (pl.extra > 0) bits.push(pl.extra + ' 🪙 of your own');
-            return bits.join(' + ') + ' on <b>' + val + '</b>';
-          }).join('<br>');
+          const pl = pls[0];
+          const credit = Math.max(0, pl.amount - selOwn);
+          what = esc(wbBetLine(v, pl.slot, pl.amount, credit)) + '<br>' + pl.amount + ' 🪙 of your chips are on the table until the reveal.';
         }
-        body += '<div class="wb-pcard"><div class="big">Bet locked in</div><p>' + what + '</p></div>';
+        body += '<div class="wb-pcard"><div class="big">Bet locked in</div><p>' + what + '</p>' +
+          (pls.length ? '<button class="btn btn-ghost" id="wb-change" type="button">Change bet</button>' : '') + '</div>';
       } else {
-        // 2 free tokens (10 🪙 each, never lost) + any amount of your own
-        // chips up to your full stack riding on your first token's guess.
-        if (selRound !== v.round) { selRound = v.round; selTokens = {}; selOrder = []; selExtra = 0; wbRoundChanged = true; }
-        const maxExtra = (me.maxExtra === undefined || me.maxExtra === null) ? 0 : me.maxExtra;
-        const free = (v.freeTokens === undefined || v.freeTokens === null) ? 2 : v.freeTokens;
-        const tokVal = (v.tokenValue === undefined || v.tokenValue === null) ? 10 : v.tokenValue;
-        body += '<p class="wb-hint">You have <b>' + free + ' free tokens</b> (worth ' + tokVal + ' 🪙 each, never lost). Tap a guess to place a token — both on one guess, or split across two. Closest without going over takes it.</p>' +
+        // One bet, on one guess, for a fixed amount: 1, 2, 5, 10, or
+        // all-in. Tap a guess to pick it, tap an amount, and the line
+        // above Place spells out what you stand to win and lose. At or
+        // below 0 you bet on credit: up to 10, and a loss puts you
+        // further below zero. "Pays 3:1" means your stake back + 3×
+        // your stake as profit.
+        body +=
+          '<p class="wb-hint">You have <b>' + selOwn + ' chips</b>. Tap a guess to bet on it — yours or someone else\u2019s. Bet 1, 2, 5, 10, or your whole stack. “Pays 3:1” means your stake back + 3× your stake.' +
+          (selOwn < 10 ? ' You can bet up to 10 on credit — lose and you go below zero.' : '') + '</p>' +
           '<div class="wb-betlist">' + v.board.map((s, i) => {
             const names = s.tooHigh ? '' : s.players.map((p) => esc(p.name)).join(', ');
             const val = s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
-            const n = selTokens[i] || 0;
-            return '<div class="wb-betrow' + (n > 0 ? ' sel' : '') + '" data-slot="' + i + '" data-value="' + esc(val) + '" data-odds="' + s.odds + '"><div class="wb-bethead"><span class="wb-val">' + val + '</span>' +
-              '<span class="wb-tok">' + (n > 0 ? '🪙'.repeat(n) : '') + '</span>' +
+            return '<div class="wb-betrow' + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '" data-value="' + esc(val) + '" data-odds="' + s.odds + '"><div class="wb-bethead"><span class="wb-val">' + val + '</span>' +
               '<span class="wb-odds">' + s.odds + ':1</span></div>' +
               (names ? '<div class="wb-who">' + names + '</div>' : '') + '</div>';
           }).join('') + '</div>' +
+          '<p class="wb-hint">“All guesses too high” wins if every guess is over the answer · pays 6:1 · no author bonus.</p>' +
           '<div class="wb-betpanel" data-form>' +
           '<input type="hidden" id="wb-placements" name="placements" value="' + esc(JSON.stringify(wbPlacements())) + '">' +
-          '<div class="wb-betlabel" id="wb-betlabel">Tap a guess above to place a token on it</div>' +
-          '<div class="wb-betlabel" style="font-weight:700;color:var(--muted)">Risk your own chips on your first token\u2019s guess — up to your full stack (' + maxExtra + ' 🪙):</div>' +
-          '<input type="range" min="0" max="' + maxExtra + '" step="1" value="' + selExtra + '" id="wb-range" data-keep class="wb-range" aria-label="Own chips to risk">' +
-          '<div class="wb-amt-out" id="wb-amt-out">' + selExtra + ' 🪙</div>' +
-          '<div class="wb-presets">' +
-          '<button type="button" class="btn btn-ghost wb-preset" data-frac="0">0</button>' +
-          '<button type="button" class="btn btn-ghost wb-preset" data-frac="0.25">¼</button>' +
-          '<button type="button" class="btn btn-ghost wb-preset" data-frac="0.5">½</button>' +
-          '<button type="button" class="btn btn-ghost wb-preset" data-frac="1">All-in</button>' +
+          '<div class="wb-betlabel">How much?</div>' +
+          '<div class="wb-amounts">' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="1">1 🪙</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="2">2 🪙</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="5">5 🪙</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="10">10 🪙</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-allin="1">All-in</button>' +
           '</div>' +
-          '<button class="btn btn-primary btn-big btn-block" id="wb-place" data-act="bet" disabled>Place a token to bet</button>' +
+          '<div class="wb-betsum" id="wb-betsum"></div>' +
+          '<button class="btn btn-primary btn-big btn-block" id="wb-place" data-act="bet" disabled>Tap a guess to bet on it</button>' +
           '</div>' +
+          // Pass sits OUTSIDE the [data-form] panel on purpose: the
+          // core's payloadOf only collects inputs from the closest
+          // [data-form] ancestor, so Pass sends { type:'bet' } with no
+          // placements — an empty bet — even with a guess selected.
           '<button class="btn btn-ghost btn-big btn-block wb-pass" data-act="bet">Pass — bet nothing</button>';
       }
       body += '<div class="wb-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' + progRow(v, v.betDone) +
         (api.isController ? '<div class="wb-host"><button class="btn btn-ghost btn-block" data-act="next">Reveal the answer</button></div>' : '');
+
     } else if (v.phase === 'reveal') {
       const d = me.delta === null || me.delta === undefined ? 0 : me.delta;
-      const verdict = me.bet && (me.bet.tokens > 0 || me.bet.extra > 0)
-        ? (d > 0 ? '✓ You won ' + d + ' chips!' : d < 0 ? '✗ You lost ' + (-d) + ' chips' : 'No bet, no change')
-        : 'You did not bet this round';
-      body += '<div class="wb-pcard"><div class="big">' + verdict + '</div>' +
+      const pls = ((me.bet && me.bet.placements) || []).filter((pl) => (pl.amount || 0) > 0);
+      const placedBet = pls.length > 0;
+      // Title from the delta, but never "No bet, no change" for a bet
+      // placed and never "You did not bet" when the delta is nonzero:
+      // the breakdown lines below say what actually happened.
+      let title;
+      if (d > 0) title = '✓ You won ' + d + ' chips!';
+      else if (d < 0) title = '✗ You lost ' + (-d) + ' chips';
+      else if (placedBet) title = 'Even round — no change overall';
+      else title = 'No bet, no change';
+      // One breakdown line per bet, built from the payout: a win shows
+      // the total received and the profit, a loss shows the stake gone.
+      const lines = pls.map((pl) => {
+        const slot = (v.board || [])[pl.slot];
+        const val = slot ? (slot.tooHigh ? 'All guesses too high' : fmtNum(slot.value)) : '?';
+        const o = slot ? slot.odds : 0;
+        if (pl.slot === v.winnerSlot) {
+          const total = pl.amount * (1 + o);
+          const profit = pl.amount * o;
+          return val + ' @ ' + o + ':1 · bet ' + pl.amount + ' → won ' + total + ' (+' + profit + ')';
+        }
+        return val + ' @ ' + o + ':1 · bet ' + pl.amount + ' → lost ' + pl.amount;
+      });
+      const bonus = (v.exactPids || []).includes(api.me && api.me.id)
+        ? '<div>✍️ You guessed it exactly: +' + (v.exactBonus || 25) + '</div>'
+        : (v.bonusPids || []).includes(api.me && api.me.id)
+          ? '<div>✍️ You wrote the winning guess: +' + (v.authorBonus || 10) + '</div>' : '';
+      body += '<div class="wb-pcard"><div class="big">' + title + '</div>' +
+        (lines.length ? '<div class="wb-breakdown">' + lines.map((l) => '<div>' + esc(l) + '</div>').join('') + bonus + '</div>' : bonus) +
         '<p>The answer was <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</p></div>' +
         boardHtml(v, v.winnerSlot, true) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block wb-next" data-act="next">' + (v.round >= v.rounds ? 'See the final scores' : 'Next question') + '</button>' : '');
     }
     api.render(el, '<div class="wb-ph">' + body + '</div>');
-    // Keep the token badges, extra slider and Place button in step with
-    // module state after a re-render; a new round resets the bet to 0.
-    const r = el.querySelector('#wb-range');
-    if (r) {
-      if (wbRoundChanged) { r.value = 0; selExtra = 0; }
-      wbSyncBetUI();
-    }
+    // Keep the selected row, amount buttons, summary box and Place
+    // button in step with module state after a re-render.
+    if (el.querySelector('.wb-betpanel')) wbSyncBetUI();
   }
 
   PG.register('witsbets', { art, tv, phone, mood: 'quirky' });
