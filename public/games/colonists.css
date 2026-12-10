@@ -773,3 +773,7 @@ body.skin-themed .co-over-title { font-weight: 700; }
 .co-dev.d-vp, .co-card { animation: coFlip .5s both; }
 .co-robber, #co-robber, g.co-robber { transition: transform .8s cubic-bezier(.4, 0, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .co-gain, .co-pl-vp, .co-badge, .co-card { animation: none !important; } }
+
+/* score race: each player's progress toward the winning points */
+.co-vprace { height: calc(var(--u) * .7); border-radius: 999px; background: rgba(0, 0, 0, .3); margin-top: calc(var(--u) * .5); overflow: hidden; }
+.co-vprace i { display: block; height: 100%; border-radius: 999px; background: var(--pc, #ffd84a); transition: width .8s cubic-bezier(.3, 1.2, .5, 1); box-shadow: 0 0 8px var(--pc, #ffd84a); }

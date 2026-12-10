@@ -302,3 +302,9 @@ body.skin-themed .wl-range { --wl-ui: #d7392b; }
 .wl-st.rev:nth-of-type(1) { animation-delay: .1s; } .wl-st.rev:nth-of-type(2) { animation-delay: .5s; } .wl-st.rev:nth-of-type(3) { animation-delay: .9s; } .wl-st.rev:nth-of-type(4) { animation-delay: 1.3s; }
 .wl-row.win { animation: wlBand .5s both; }
 @media (prefers-reduced-motion: reduce) { .wl-tv *, .wl-ph * { animation: none !important; } }
+
+/* score race: bar length is relative to the leader */
+.wl-row { position: relative; flex-wrap: wrap; }
+.wl-race { flex: 1 1 100%; height: calc(var(--u) * .45); border-radius: 999px; background: rgba(0, 0, 0, .22); overflow: hidden; }
+.wl-race i { display: block; height: 100%; border-radius: 999px; background: #ffb347; transition: width .8s cubic-bezier(.3, 1.2, .5, 1); }
+body.skin-clean .wl-race { background: #d5d9e3; } body.skin-clean .wl-race i { background: #5b4cf0; }

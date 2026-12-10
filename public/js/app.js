@@ -220,6 +220,9 @@
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
     b.classList.toggle('in-lobby', !!(S.room && S.room.phase === 'lobby'));
+    // Lets fx.js fold secondary info (score tables) on non-host phones when a TV already shows it.
+    b.classList.toggle('tv-room', !!(S.room && S.room.mode === 'tv'));
+    b.classList.toggle('is-host-phone', !!(S.role !== 'screen' && isHost()));
     const tc = getComputedStyle(b).getPropertyValue('--bg').trim();
     // Light background (Clean, or a light Themed palette) -> shared light-surface tweaks in base.css.
     b.classList.toggle('is-light', isLightColor(tc));
@@ -387,6 +390,15 @@
       SFX.mood(view.phase === 'over' ? 'results' : mood);
     }
     S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
+    // Host nudge: the same person has been "up" for 60 s, so remind the host they can skip or wait.
+    if (S.role === 'player' && isHost() && view && view.phase !== 'over' && view.phase !== 'lobby') {
+      const who = [view.turn, view.turnTeam, view.current, view.presidentId, view.giverId].filter((x) => x !== undefined && x !== null);
+      const key = view.phase + '|' + who.join('|');
+      if (key !== S.nudgeKey) {
+        S.nudgeKey = key; clearTimeout(S.nudgeTimer);
+        if (who.length) S.nudgeTimer = setTimeout(() => { toast('Still waiting on this turn. You can skip it from the ⋯ menu.'); if (navigator.vibrate) navigator.vibrate([30, 60, 30]); }, 60000);
+      }
+    }
     if (view && view.now) S.clockOffset = view.now - Date.now();
     route();
   });

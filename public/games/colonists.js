@@ -382,6 +382,7 @@
     return '<div class="' + cls.join(' ') + '" style="--pc:' + p.color + '">' +
       '<div class="co-pl-head">' + chip(p, 'lg') + '<div class="co-pl-name"><b>' + esc(p.name) + '</b><small>' + esc(status) + '</small></div>' +
       '<div class="co-pl-vp"><b>' + p.vp + '</b><small>VP</small></div></div>' +
+      '<div class="co-vprace" title="' + p.vp + ' of ' + v.target + ' points"><i style="width:' + Math.min(100, Math.round(100 * p.vp / v.target)) + '%"></i></div>' +
       '<div class="co-pl-stats">' +
         '<span class="co-st" title="Cards"><i class="co-mini res"></i><b>' + p.cards + '</b></span>' +
         (v.devOn ? '<span class="co-st" title="Development cards"><i class="co-mini dev"></i><b>' + p.dev + '</b></span>' : '') +

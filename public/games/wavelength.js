@@ -154,7 +154,8 @@
       if (psy) mark = '<i class="psy">🔮</i>';
       else if (v.phase === 'guess' && g) mark = g.locked ? '<i class="ok">✓</i>' : '<i class="wait">…</i>';
       return '<div class="wl-row' + (psy ? ' psy' : '') + '">' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + mark +
-        (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + (rev ? moveChip(s, true) : '') + '<b>' + s.score + '</b></div>';
+        (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + (rev ? moveChip(s, true) : '') + '<b>' + s.score + '</b>' +
+        '<span class="wl-race"><i style="width:' + Math.round(100 * s.score / Math.max(1, ...v.scores.map((x) => x.score))) + '%"></i></span></div>';
     }).join('');
   }
   // Past turns: spectrum, target vs the room's average guess, and who

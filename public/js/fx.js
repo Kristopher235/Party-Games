@@ -91,4 +91,29 @@
   let sp = false;
   new MutationObserver(() => { if (sp) return; sp = true; requestAnimationFrame(() => { sp = false; scan(); }); })
     .observe(document.body, { childList: true, subtree: true });
+
+  // ---- Phone clutter: in a TV room, non-host phones fold score tables behind a tap (the TV shows them).
+  // Final results screens stay open. Runs of .player-row / score rows become a collapsed <details>.
+  let foldOpen = false; // remembered across re-renders
+  function foldScores() {
+    const b = document.body;
+    if (!b.classList.contains('tv-room') || b.classList.contains('is-host-phone')) return;
+    document.querySelectorAll('.view.active:not(.tv-root) .player-row').forEach((row) => {
+      if (row.closest('details, .fx-fold, [class*="-over"], [class*="over-"], .go-stats')) return;
+      const parent = row.parentElement;
+      if (!parent || parent.querySelector(':scope > details.fx-fold')) return;
+      const rows = [...parent.children].filter((c) => c.classList.contains('player-row'));
+      if (rows.length < 3) return;
+      const d = document.createElement('details');
+      d.className = 'fx-fold';
+      d.innerHTML = '<summary>Scores</summary>';
+      if (foldOpen) d.open = true;
+      d.addEventListener('toggle', () => { foldOpen = d.open; });
+      parent.insertBefore(d, rows[0]);
+      rows.forEach((r) => d.appendChild(r));
+    });
+  }
+  let fp = false;
+  new MutationObserver(() => { if (fp) return; fp = true; setTimeout(() => { fp = false; foldScores(); }, 60); })
+    .observe(document.body, { childList: true, subtree: true });
 })();
