@@ -6,8 +6,24 @@
   const esc = PG.esc;
   const timer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
 
+  // Logo: one Taboo card dead center (back card fanned symmetrically behind), purple band, coral TABOO
+  // strip, red banned lines, and a coral "no talking" badge.
   function art() {
-    return '<div class="tb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Taboo"><g transform="rotate(-16 60 66)"><rect x="24" y="16" width="62" height="86" rx="8" fill="#e9dcff" stroke="#3b1a7a" stroke-width="3"/></g><g transform="rotate(10 60 66)"><rect x="34" y="14" width="62" height="86" rx="8" fill="#fff" stroke="#3b1a7a" stroke-width="3"/><rect x="34" y="14" width="62" height="26" rx="8" fill="#6d28d9"/><rect x="34" y="52" width="62" height="12" fill="#d92d2d"/><rect x="44" y="72" width="42" height="5" rx="2" fill="#d92d2d" opacity=".7"/><rect x="44" y="83" width="34" height="5" rx="2" fill="#d92d2d" opacity=".7"/></g></svg></div>';
+    return '<div class="tb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Taboo">' +
+      '<defs><linearGradient id="tbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#695AB2"/><stop offset="1" stop-color="#150D40"/></linearGradient>' +
+      '<linearGradient id="tbBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6ec4"/><stop offset="1" stop-color="#4a3c94"/></linearGradient></defs>' +
+      '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#tbG)"/>' +
+      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#c9c0ee" transform="rotate(-9 60 59)"/>' +
+      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#c9c0ee" transform="rotate(9 60 59)"/>' +
+      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#fff" stroke="#150D40" stroke-width="2.5"/>' +
+      '<path d="M34 27a7 7 0 0 1 7-7h38a7 7 0 0 1 7 7v13H34z" fill="url(#tbBand)"/>' +
+      '<rect x="44" y="28" width="32" height="5" rx="2.5" fill="#fff"/>' +
+      '<rect x="34" y="40" width="52" height="9" fill="#F26873"/>' +
+      '<text x="60" y="47.3" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="7" fill="#fff" letter-spacing="2">TABOO</text>' +
+      '<g stroke="#F26873" stroke-width="3.2" stroke-linecap="round"><path d="M46 58h28"/><path d="M49 67h22"/><path d="M45 76h30"/><path d="M50 85h20"/></g>' +
+      '<circle cx="86" cy="88" r="13" fill="#F26873" stroke="#fff" stroke-width="3"/>' +
+      '<path d="M80 82 L92 94" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
+      '</svg></div>';
   }
 
   function teamOf(v, id) {

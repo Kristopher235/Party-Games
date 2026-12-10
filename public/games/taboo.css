@@ -141,3 +141,39 @@ button.tb-ban:active { animation: tbShake .4s; border-color: #ff3b4d; }
 .tb-got:active { background: #2fd27a; transition: background .1s; }
 .tb-mark { animation: tbDeal .5s both; }
 @media (prefers-reduced-motion: reduce) { .tb-tv *, .tb-ph *, .tb-card { animation: none !important; } }
+
+/* ================================================================ ORIGINAL PURPLE (Dec 10 2026)
+   Kris's recreation of the original Taboo colors: #150D40 -> #695AB2 gradient, coral #F26873, white.
+   Never lighter than #695AB2 so purple still reads against white. Same card + big round coral buzzer. */
+.tb-tv { background: radial-gradient(80% 90% at 50% 20%, #695AB2, #3a2d80 45%, #150D40 85%), #150D40; color: #fff; }
+.tb-card { border-color: #150D40; box-shadow: 0 4px 0 #150D40, 8px 8px 0 -2px rgba(105, 90, 178, .5), 15px 15px 0 -4px rgba(105, 90, 178, .3); }
+.tb-band { background: linear-gradient(#695AB2, #3f3189); }
+.tb-band small { color: #fff; opacity: .8; }
+.tb-card .tb-ban-label { background: #F26873; }
+.tb-ban-static { color: #e2475a; }
+button.tb-ban { color: #e2475a; border-color: #F26873; }
+.tb-buzz { background: radial-gradient(circle at 35% 30%, #ff9aa2, #F26873 55%, #c23e4f); box-shadow: 0 0 0 8px #150D40, 0 0 0 12px #695AB2, 0 8px 0 12px rgba(0, 0, 0, .35); }
+.tb-buzz:active { box-shadow: 0 0 0 8px #150D40, 0 0 0 12px #695AB2, 0 3px 0 12px rgba(0, 0, 0, .35); }
+.tb-row.live { background: rgba(105, 90, 178, .45); box-shadow: inset 0 0 0 3px #a99ee0, 0 0 calc(var(--u) * 1.6) rgba(105, 90, 178, .7); }
+.tb-buzz-note { color: #fff; }
+.tb-pcard { border-top-color: #F26873; }
+.tb-art { display: grid; place-items: center; }
+body.skin-themed.g-taboo {
+  --bg: #150D40; --bg-2: #1f1557; --bg-3: #2a1e6e;
+  --panel: rgba(105, 90, 178, .18); --panel-2: rgba(105, 90, 178, .28); --line: rgba(169, 158, 224, .3);
+  --ink: #ffffff; --muted: #d4cdf2; --dim: #a99ee0; --soft: #ece8ff;
+  --card: rgba(105, 90, 178, .2); --input-bg: rgba(10, 6, 34, .45); --ghost: rgba(105, 90, 178, .22); --ring: #F26873;
+  --accent: #F26873; --accent-dark: #a83346; --accent-ink: #ffffff;
+  --tile-bg: #ffffff; --tile-dark: #c9c0ee; --tile-ink: #150D40;
+  --toast-bg: #ffffff; --toast-ink: #150D40;
+  --shadow: 0 18px 44px rgba(5, 3, 20, .6);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(105, 90, 178, .45), transparent 70%);
+}
+body.skin-themed .tb-tv { background: radial-gradient(80% 90% at 50% 20%, #695AB2, #3a2d80 45%, #150D40 85%), #150D40; }
+body.skin-themed .tb-side { background: #fff; color: #150D40; box-shadow: 0 0 0 calc(var(--u) * .3) #150D40, 0 calc(var(--u) * .6) 0 calc(var(--u) * .3) #695AB2; }
+body.skin-themed .tb-side .tb-k { color: #695AB2; }
+body.skin-themed .tb-row { background: #efecfa; color: #150D40; }
+body.skin-themed .tb-row.live { background: #d9d3f3; }
+body.skin-themed .tb-mem { color: #3f3189; }
+body.skin-clean .tb-band { background: #695AB2; }
+body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ece8ff, 0 4px 0 6px rgba(0, 0, 0, .2); }
