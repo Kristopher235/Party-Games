@@ -23,7 +23,7 @@ const meta = {
   desc: 'One player describes the word on their card while their team shouts guesses out loud. Say a banned word and the other team buzzes you for a point.',
   min: 4,
   max: 12,
-  color: '#a78bfa',
+  color: '#695AB2',
   howTo: [
     'Players split into two teams. One player per team gives clues, rotating each turn.',
     'The clue-giver sees the word and its five banned words on their phone.',

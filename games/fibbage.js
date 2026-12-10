@@ -35,7 +35,7 @@ const meta = {
   desc: 'Trivia with a twist: write a lie that sounds true, then pick the real answer out of the pile. Rounds cycle through Trivia, About You and Definitions — fool your friends, find the truth, or make the room laugh.',
   min: 3,
   max: 12,
-  color: '#f59e0b',
+  color: '#7C7CE4',
   howTo: [
     'Rounds cycle through the modes you tick: Trivia, About You, then Definitions, then back around.',
     'Trivia: write a lie that sounds like the true answer, then vote for the answer you think is the truth. +100 for the truth, +50 for every player your lie fools.',

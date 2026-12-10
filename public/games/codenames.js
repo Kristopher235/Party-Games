@@ -4,12 +4,34 @@
   const esc = PG.esc;
   const TEAM = { red: 'Red', blue: 'Blue' };
 
+  // Logo: the table mid-game. A 5x3 grid of word cards on wood, some already covered by red/blue
+  // agents (and the black assassin), with the spymaster's key card tilted in front.
   function art() {
+    const cover = { 1: 'r', 3: 'b', 5: 'b', 7: 'r', 9: 'k', 12: 'r', 14: 'b' };
+    const fill = { r: '#e8443a', b: '#2f7de1', k: '#1b1b1b' };
+    let cells = '';
+    for (let i = 0; i < 15; i++) {
+      const x = 22 + (i % 5) * 26, y = 20 + Math.floor(i / 5) * 26;
+      const c = cover[i];
+      cells += c
+        ? '<rect x="' + x + '" y="' + y + '" width="23" height="22" rx="3" fill="' + fill[c] + '"/>' +
+          (c === 'k' ? '<text x="' + (x + 11.5) + '" y="' + (y + 16) + '" font-size="12" text-anchor="middle" fill="#fff">☠</text>'
+                     : '<circle cx="' + (x + 11.5) + '" cy="' + (y + 9) + '" r="4" fill="rgba(0,0,0,.35)"/><rect x="' + (x + 5) + '" y="' + (y + 14) + '" width="13" height="5" rx="2.5" fill="rgba(0,0,0,.35)"/>')
+        : '<rect x="' + x + '" y="' + y + '" width="23" height="22" rx="3" fill="#eedfc0"/><rect x="' + (x + 3) + '" y="' + (y + 13) + '" width="17" height="6" rx="1.5" fill="#fbf7ef"/>';
+    }
+    let key = '';
+    const kc = ['r', 'n', 'b', 'n', 'r', 'b', 'r', 'n', 'k', 'b', 'n', 'b', 'r', 'n', 'r', 'b'];
+    for (let i = 0; i < 16; i++) {
+      const c = kc[i];
+      key += '<rect x="' + (149 + (i % 4) * 9) + '" y="' + (58 + Math.floor(i / 4) * 9) + '" width="7.5" height="7.5" rx="1" fill="' + (c === 'n' ? '#d9c9a3' : fill[c]) + '"/>';
+    }
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<g transform="rotate(-14 60 70)"><rect x="18" y="34" width="78" height="52" rx="7" fill="#2f7de1"/><rect x="26" y="66" width="62" height="13" rx="3" fill="#fff" opacity=".9"/><circle cx="57" cy="50" r="9" fill="#173f80"/></g>' +
-      '<g transform="rotate(10 140 70)"><rect x="104" y="34" width="78" height="52" rx="7" fill="#1b1b1b"/><text x="143" y="66" font-size="26" text-anchor="middle">☠</text></g>' +
-      '<g><rect x="60" y="44" width="80" height="54" rx="7" fill="#eedfc0" stroke="#c9b48a" stroke-width="2"/><rect x="68" y="74" width="64" height="16" rx="3" fill="#fbf7ef"/><text x="100" y="86.5" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#2a2420">AGENT</text>' +
-      '<rect x="88" y="52" width="24" height="16" rx="3" fill="#e8443a"/></g></svg>';
+      '<defs><linearGradient id="cnWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#5b3a1f"/></linearGradient></defs>' +
+      '<rect x="12" y="10" width="176" height="104" rx="12" fill="url(#cnWood)"/>' +
+      '<g stroke="rgba(0,0,0,.12)" stroke-width="1.5" fill="none"><path d="M12 38c60-6 110 6 176-2"/><path d="M12 76c50 5 120-6 176 3"/></g>' +
+      cells +
+      '<g transform="rotate(10 166 80)"><rect x="142" y="50" width="48" height="48" rx="5" fill="#141414" stroke="#e8443a" stroke-width="3"/>' + key + '</g>' +
+      '</svg>';
   }
 
   // ---------------------------------------------------------------- clue entry (this phone only)
