@@ -105,7 +105,7 @@ PG.register('<id>', {
 - Cut: Trivia, Draw & Guess, Blank Slate, Heads Up, Telestrations, Mafia, any drawing games.
 - Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
-- Catan has a "Confirm placements" setting (default on): preview, then big green confirm for setup, roads, settlements and robber. Chameleon confirms votes. Wavelength refuses clues with numbers or spectrum words.
+- Catan has a "Confirm placements" setting (default on): preview, then big green confirm for setup, roads, settlements and robber. Chameleon confirms votes and has a staged 8 s accuse reveal (accuseAt + verdict in the view). Catan setup with Confirm on: settlement + road take one confirm (action `settleRoad`); the 3D board falls back to 2D when three.js can't load. Wavelength refuses clues with numbers or spectrum words.
 - Shared game feel lives in `public/js/fx.js` (tap pop, haptic, TV confetti, score count-up, rank slide); per-game animations are CSS at the bottom of each game's CSS file. TV plays a turn chime when whoever is up changes. Progress notes for the Dec 10 batch: `BATCH-PROGRESS.md`.
 - Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.
 

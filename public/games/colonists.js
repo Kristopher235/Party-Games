@@ -233,6 +233,17 @@
       const p = b.vertices[vid];
       s += '<g class="co-tgt co-tgt-c" ' + tap('city', 'vertex', vid) + '><circle class="co-hitarea" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.48) + '"/><circle class="co-under" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/><circle class="co-ring" cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(0.4) + '"/></g>';
     });
+    // Setup combo: roads around the picked settlement, picked in the same go (one Confirm for both).
+    (o.road2 || []).forEach((eid) => {
+      const e = b.edges[eid];
+      const a = b.vertices[e.a], c = b.vertices[e.b];
+      const L = 'x1="' + n(a.x + (c.x - a.x) * 0.2) + '" y1="' + n(a.y + (c.y - a.y) * 0.2) + '" x2="' + n(a.x + (c.x - a.x) * 0.8) + '" y2="' + n(a.y + (c.y - a.y) * 0.8) + '"';
+      s += '<g class="co-tgt co-tgt-e co-tgt-r2" data-co="road2" data-pv="' + eid + '"><line class="co-hitarea" ' + L + '/><line class="co-under" ' + L + '/><line class="co-ring" ' + L + '/></g>';
+    });
+    if (o.road2Pick !== null && o.road2Pick !== undefined && b.edges[o.road2Pick] && o.me) {
+      const e = b.edges[o.road2Pick], a = b.vertices[e.a], c = b.vertices[e.b];
+      s += '<g class="co-ghost"><line class="co-ghost-halo" x1="' + n(a.x + (c.x - a.x) * 0.16) + '" y1="' + n(a.y + (c.y - a.y) * 0.16) + '" x2="' + n(a.x + (c.x - a.x) * 0.84) + '" y2="' + n(a.y + (c.y - a.y) * 0.84) + '"/>' + roadSvg(v, { e: o.road2Pick, pid: o.me }, false) + '</g>';
+    }
     // The picked spot, waiting for Confirm: a see-through piece in my color with a pulsing gold halo.
     if (pv && o.me) {
       let g = '';
@@ -446,7 +457,7 @@
     const fresh = freshSet(v);
     const many = v.players.length > 4;
     // 3D board (TV only, Settings toggle): one persistent WebGL canvas from colonists3d.js, re-attached after each render.
-    const is3d = document.body.classList.contains('board-3d') && !!window.CO3D;
+    const is3d = document.body.classList.contains('board-3d') && !!window.CO3D && window.CO3D.available();
     const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
       '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</aside>' +
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) +
@@ -455,7 +466,7 @@
         '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
       overHtml(v, api, false) + '</div>';
     api.render(el, html);
-    if (is3d) window.CO3D.render(el.querySelector('#co3d'), v, { themed: document.body.classList.contains('skin-themed') });
+    if (is3d) window.CO3D.render(el.querySelector('#co3d'), v, { themed: document.body.classList.contains('skin-themed'), fallback: () => boardSvg(v, { fresh }) });
   }
 
   // ---------------------------------------------------------------- phone: local UI state
@@ -486,14 +497,15 @@
     const tgt = e.target.closest('.co-tgt');
     if (tgt && !tgt.dataset.co) { ui.mode = null; ui.spot = null; return; } // placed right away (confirm is off)
     // Confirm button: the shell sends the action (data-act); here we only forget the preview. The next view redraws.
-    if (e.target.closest('.co-spotgo')) { ui.spot = null; ui.mode = null; return; }
+    if (e.target.closest('.co-spotgo')) { ui.spot = null; ui.mode = null; ui.road2 = null; return; }
     const b = e.target.closest('[data-co]');
     if (!b || b.disabled || !last) return;
     const v = last.v, api = last.api, me = v.me;
     const d = b.dataset;
     switch (d.co) {
-      case 'spot': ui.spot = { act: d.pa, key: d.pk, id: Number(d.pv) }; break; // tap = preview only
-      case 'spotx': ui.spot = null; break;
+      case 'spot': ui.spot = { act: d.pa, key: d.pk, id: Number(d.pv) }; ui.road2 = null; break; // tap = preview only
+      case 'road2': ui.road2 = Number(d.pv); break; // setup: the road that goes with the picked settlement
+      case 'spotx': ui.spot = null; ui.road2 = null; break;
       case 'tab': ui.tab = ui.tab === d.tab ? null : d.tab; ui.pick = null; break;
       case 'mode': ui.mode = ui.mode === d.kind ? null : d.kind; ui.spot = null; break;
       case 'cancel': ui.mode = null; ui.spot = null; break;
@@ -632,12 +644,26 @@
       (v.dice ? '<div class="co-ph-dice">' + diceBox(v, fresh, 'mini') + '</div>' : '') + '</div>';
   }
   // Board options for "Confirm placements": taps preview, the picked spot shows as a see-through piece.
-  function pickOpts(v) { return v.confirm && v.me ? { confirm: true, preview: ui.spot, me: v.me.id } : {}; }
+  function pickOpts(v) { return v.confirm && v.me ? { confirm: true, preview: ui.spot, me: v.me.id, road2: comboRoads(v), road2Pick: ui.road2 } : {}; }
+  // Setup with Confirm on: once a settlement spot is picked, its roads light up too, so settlement + road
+  // take one Confirm (3 taps a round instead of 4).
+  function comboRoads(v) {
+    if (v.phase !== 'setup' || !ui.spot || ui.spot.act !== 'settle') return [];
+    return v.board.edges.map((e, i) => ({ e, i })).filter(({ e }) => e.a === ui.spot.id || e.b === ui.spot.id)
+      .filter(({ i }) => !v.roads.some((r) => r.e === i)).map(({ i }) => i);
+  }
   // Under the board while placing: a hint, or the big Confirm button once a spot is picked.
   function spotBar(v, targets) {
     if (!targets || !v.confirm) return '';
     const sp = ui.spot;
     if (!sp || !SPOT[sp.act]) return '<div class="co-spothint">👆 Tap a glowing spot, then confirm it.</div>';
+    if (sp.act === 'settle' && v.phase === 'setup') {
+      const both = ui.road2 !== null && ui.road2 !== undefined && comboRoads(v).includes(ui.road2);
+      return (both ? '' : '<div class="co-spothint">Now tap a road next to it.</div>') +
+        '<div class="co-spotbar"><button class="btn btn-ghost" data-co="spotx">Choose another</button>' +
+        (both ? '<button class="btn btn-green btn-big grow co-spotgo" data-act="settleRoad" data-vertex="' + sp.id + '" data-edge="' + ui.road2 + '">✓ Place settlement + road</button>'
+          : '<button class="btn btn-ghost grow co-spotgo" data-act="settle" data-vertex="' + sp.id + '">Settlement only</button>') + '</div>';
+    }
     return '<div class="co-spotbar"><button class="btn btn-ghost" data-co="spotx">Choose another</button>' +
       '<button class="btn btn-green btn-big grow co-spotgo" data-act="' + sp.act + '" data-' + sp.key + '="' + sp.id + '">✓ ' + SPOT[sp.act].label + '</button></div>';
   }
@@ -857,6 +883,7 @@
     const targets = needsBoard(v);
     // A picked spot stays only while it is still a legal choice right now.
     if (ui.spot && !(v.confirm && targets && SPOT[ui.spot.act] && (targets[SPOT[ui.spot.act].list] || []).includes(ui.spot.id))) ui.spot = null;
+    if (!ui.spot) ui.road2 = null;
     const tradeCard = phOutgoing(v) + phIncoming(v, phonesMode);
     const tabs = [['trade', '🤝 Trade'], ['cards', '📜 Cards' + (me.dev.length ? ' ' + me.dev.length : '')]];
     if (!v.devOn) tabs.pop();

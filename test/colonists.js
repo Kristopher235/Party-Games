@@ -305,10 +305,19 @@ async function rulesChecks() {
   check(label + ': neighbours of a settlement are not offered', near.every((n) => !b.view.me.spots.settle.includes(n)));
   err = await g.act(b, 'settle', { vertex: near[0] });
   check(label + ': distance rule enforced on the server', !!err, err);
+  // One-confirm setup: settlement + road together; a road that does not touch the spot is refused first.
+  const bSpot = b.view.me.spots.settle[5];
+  const bEdges = g.tv.view.board.edges.map((e, i) => ({ e, i }));
+  const touch = bEdges.find(({ e }) => e.a === bSpot || e.b === bSpot).i;
+  const away = bEdges.find(({ e }) => e.a !== bSpot && e.b !== bSpot).i;
+  err = await g.act(b, 'settleRoad', { vertex: bSpot, edge: away });
+  check(label + ': combo refuses a road away from the settlement', !!err && g.tv.view.buildings.length === 1, err);
+  err = await g.act(b, 'settleRoad', { vertex: bSpot, edge: touch });
+  check(label + ': combo places settlement and road in one go', !err && g.tv.view.buildings.length === 2 && g.tv.view.roads.length === 2, err);
   // TV skip during setup auto-places
   const before = g.tv.view.buildings.length;
   await g.act(g.tv, 'skipTurn');
-  check(label + ': skipping a setup turn places for them', g.tv.view.buildings.length === before + 1 && g.tv.view.roads.length === 2);
+  check(label + ': skipping a setup turn places for them', g.tv.view.buildings.length === before + 1 && g.tv.view.roads.length === 3);
   // expire the timer through the rest of setup
   for (let i = 0; i < 10 && g.tv.view.phase === 'setup'; i++) await g.act(g.tv, '__test', { op: 'expire' });
   check(label + ': setup finishes via timer', g.tv.view.phase === 'play' && g.tv.view.buildings.length === 6 && g.tv.view.roads.length === 6);

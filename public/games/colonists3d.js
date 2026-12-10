@@ -306,7 +306,8 @@ window.CO3D = (function () {
     if (!el || !view || !view.board) return;
     host = el;
     lastView = view; lastOpts = opts || {};
-    if (failed) { el.innerHTML = '<div class="co3d-msg">3D board could not load (no internet?). Turn the 3D board off in Settings.</div>'; return; }
+    // No internet (three.js comes from unpkg): fall back to the normal 2D board, no error screen.
+    if (failed) { el.innerHTML = lastOpts.fallback ? lastOpts.fallback() : ''; return; }
     if (!THREE) {
       if (!el.querySelector('.co3d-msg')) el.innerHTML = '<div class="co3d-msg">Loading 3D board...</div>';
       load().then(() => { if (lastView) render(host, lastView, lastOpts); });

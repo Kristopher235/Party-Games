@@ -719,6 +719,21 @@ const actions = {
     recalcTitles(s);
     checkWin(s, ctx);
   },
+  // Setup in one step (Confirm placements on): the settlement and its road, checked before anything is placed.
+  settleRoad(s, actor, { vertex, edge }, ctx) {
+    const vid = toInt(vertex), eid = toInt(edge);
+    if (s.phase !== 'setup') ctx.fail('That only works during setup.');
+    if (currentPid(s) !== actor.id) ctx.fail('Wait for your turn to place.');
+    if (s.setup.step !== 'settlement') ctx.fail('Place your road next.');
+    const err = canSettle(s, actor.id, vid, true);
+    if (err) ctx.fail(err);
+    const e = s.geo.edges[eid];
+    if (!e || (e.a !== vid && e.b !== vid)) ctx.fail('The road has to touch your new settlement.');
+    placeSetupSettlement(s, actor.id, vid);
+    const rerr = canRoad(s, actor.id, eid, s.setup.last);
+    if (rerr) return; // settlement stays; the player picks the road on its own next
+    placeSetupRoad(s, ctx, actor.id, eid);
+  },
   road(s, actor, { edge }, ctx) {
     const eid = toInt(edge);
     if (s.phase === 'setup') {
