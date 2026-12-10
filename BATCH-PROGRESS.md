@@ -7,3 +7,8 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 - [x] 2c Wits & Bets look (committed)
 - [x] 2d Taboo look (committed)
 - [x] 2e Fibbage look (committed). Next: visual check of 5 games in test mode, then push, then polish list
+- [x] 2 Theme pass pushed (all five, visually spot-checked Quiz Night, Taboo, Fibbage)
+- [x] 3a Shared game-feel in public/js/fx.js + shell.css: tap pop, haptic, TV confetti at game over, timer pulse (pushed)
+- [ ] 3b NOT DONE: score count-up, rank slide, phase entrance, tick sound, and all per-game animations (Quiplash, Codenames, Chameleon, Wavelength, Secret, Catan, Just One, Quiz Night, Wits & Bets, Taboo, Fibbage)
+- [ ] 4 NOT DONE: all "other jobs" (score race visuals, host nudge/chime, leaderboard, Codenames play again + two-word list, Chameleon reveal, phone clutter, Secret themes art, hub phone-as-TV trap, Codenames phone board, safety quip collision, Catan setup/3D)
+Next session: take 3b one game at a time, then 4, commit and push after each.
