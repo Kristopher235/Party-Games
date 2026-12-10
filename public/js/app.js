@@ -446,7 +446,7 @@
     $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
     $('snd-sfx').onchange = () => SFX.play('ding');
   };
-  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', playful: 'Just One', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
+  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', playful: 'Mind Match', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
   function renderNowPlaying() {
     const el = $('snd-now');
     if (!el) return;

@@ -340,8 +340,7 @@
         // further below zero. "Pays 3:1" means your stake back + 3×
         // your stake as profit.
         body +=
-          '<p class="wb-hint">You have <b>' + selOwn + ' chips</b>. Tap a guess to bet on it — yours or someone else\u2019s. Bet 1, 2, 5, 10, or your whole stack. “Pays 3:1” means your stake back + 3× your stake.' +
-          (selOwn < 10 ? ' You can bet up to 10 on credit — lose and you go below zero.' : '') + '</p>' +
+          '<p class="wb-hint wb-hint-sm">You have <b>' + selOwn + ' chips</b>. Tap a guess, pick a chip, place it.' + (selOwn < 10 ? ' You can bet up to 10 on credit.' : '') + '</p>' +
           '<div class="wb-betlist">' + v.board.map((s, i) => {
             const names = s.tooHigh ? '' : s.players.map((p) => esc(p.name)).join(', ');
             const val = s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
@@ -349,15 +348,14 @@
               '<span class="wb-odds">' + s.odds + ':1</span></div>' +
               (names ? '<div class="wb-who">' + names + '</div>' : '') + '</div>';
           }).join('') + '</div>' +
-          '<p class="wb-hint">“All guesses too high” wins if every guess is over the answer · pays 6:1 · no author bonus.</p>' +
           '<div class="wb-betpanel" data-form>' +
           '<input type="hidden" id="wb-placements" name="placements" value="' + esc(JSON.stringify(wbPlacements())) + '">' +
-          '<div class="wb-betlabel">How much?</div>' +
+          '' +
           '<div class="wb-amounts">' +
-          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="1">1 🪙</button>' +
-          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="2">2 🪙</button>' +
-          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="5">5 🪙</button>' +
-          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="10">10 🪙</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="1">1</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="2">2</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="5">5</button>' +
+          '<button type="button" class="btn btn-ghost wb-amtbtn" data-amount="10">10</button>' +
           '<button type="button" class="btn btn-ghost wb-amtbtn" data-allin="1">All-in</button>' +
           '</div>' +
           '<div class="wb-betsum" id="wb-betsum"></div>' +

@@ -29,9 +29,10 @@
       (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   function buzzNote(v) {
-    if (!v.lastBuzz) return '';
+    // Only a fresh buzz shows (and it fades itself). An old one never re-flashes on later updates.
+    if (!v.lastBuzz || !v.lastBuzz.at || (v.now || Date.now()) - v.lastBuzz.at > 3000) return '';
     const w = v.lastBuzz.word ? ' — they said “' + esc(v.lastBuzz.word) + '”' : '';
-    return '<div class="tb-buzz-note">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
+    return '<div class="tb-buzz-note" data-at="' + v.lastBuzz.at + '">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
   }
   // End-of-turn recap: the cards guessed, passed and buzzed this turn.
   // Buzzed cards also name the banned word, when one was named.

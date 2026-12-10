@@ -132,8 +132,9 @@ body.skin-themed .tb-mem { color: #4a3b78; }
 @keyframes tbFlash { 0% { box-shadow: inset 0 0 0 999px rgba(255, 40, 40, .45); } 100% { box-shadow: none; } }
 @keyframes tbPop { 0% { transform: scale(1); } 40% { transform: scale(1.35); color: #2fd27a; } 100% { transform: scale(1); } }
 .tb-card { animation: tbDeal .45s ease-out both; }
-.tb-buzz-note { animation: tbShake .5s both; }
-.tb-tv:has(.tb-buzz-note)::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; animation: tbFlash .7s ease-out both; }
+.tb-buzz-note { animation: tbShake .5s both, tbNoteFlash .9s ease-out both, tbNoteGone .4s 2.6s forwards; border-radius: 10px; padding: 4px 10px; }
+@keyframes tbNoteFlash { 0% { background: rgba(242, 104, 115, .85); color: #fff; } 100% { background: rgba(242, 104, 115, 0); } }
+@keyframes tbNoteGone { to { opacity: 0; } }
 .tb-tv .tb-turnscore b { display: inline-block; animation: tbPop .5s both; }
 .tb-row b { display: inline-block; animation: tbPop .5s both; }
 button.tb-ban:active { animation: tbShake .4s; border-color: #ff3b4d; }

@@ -137,7 +137,7 @@
     }
     return '<div class="qn-ans">' + v.q.options.map((o, i) =>
       '<button class="btn btn-primary btn-big qn-answer" data-act="answer" data-choice="' + i + '"><span class="qn-letter">' + LETTERS[i] + '</span> ' + esc(o) + '</button>').join('') + '</div>' +
-      '<p class="qn-hint">First tap locks in. Answer within 5 seconds for the full 200 points.</p>';
+      '<p class="qn-hint">First tap locks in. Answer within 3 seconds for the full 200 points.</p>';
   }
 
   function phone(el, v, api) {

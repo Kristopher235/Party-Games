@@ -275,7 +275,7 @@ const actions = {
     }
     state.scores[teamId] -= 1;
     state.turnBuzzed += 1;
-    state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named };
+    state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named, at: Date.now() };
     state.turnCards.buzzed.push({ word: state.card.word, banned: named });
     state.card = drawCard(state);
     state.step += 1;
@@ -348,7 +348,7 @@ function view(state, viewer, ctx) {
     // The TV never sees the word; the guessing team does not either.
     card: canSeeCard ? { word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
     turnGot: state.turnGot, turnPassed: state.turnPassed, turnBuzzed: state.turnBuzzed,
-    lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word } : null,
+    lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word, at: state.lastBuzz.at } : null,
     teams: TEAM_DEFS.map((t) => ({
       id: t.id, name: t.name, color: t.color, score: state.scores[t.id],
       members: state.members[t.id].filter((pid) => ctx.players.some((p) => p.id === pid)).map((pid) => P(pid)),

@@ -81,9 +81,18 @@
     return '<div class="fb-prog-row">' + v.writers.map((w) =>
       '<div class="fb-prog-p' + (w.done ? ' done' : '') + '">' + PG.avatar(w) + '<span>' + esc(w.name) + '</span></div>').join('') + '</div>';
   }
+  // Which letter each player voted for (reveal only), from the per-answer voter lists.
+  function voteLetters(v) {
+    const m = {};
+    (v.choices || []).forEach((a, i) => (a.votedBy || []).forEach((p) => { m[p.id] = letters[i] || '?'; }));
+    return m;
+  }
   function scoreRows(v) {
-    const showMove = v.phase === 'reveal' || v.phase === 'over';
-    return v.scores.map((s) => '<div class="fb-row' + (showMove ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
+    const rev = v.phase === 'reveal';
+    const vl = rev ? voteLetters(v) : {};
+    return v.scores.map((s) => '<div class="fb-row' + (rev ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' +
+      (rev ? (vl[s.id] ? '<i class="fb-vl" title="Voted for ' + vl[s.id] + '">' + vl[s.id] + '</i>' : '') + (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') +
+      '<b>' + s.score + '</b></div>').join('');
   }
   function answerCards(v) {
     if (!v.choices || !v.choices.length) return '<p class="fb-none">No answers yet.</p>';
@@ -93,10 +102,11 @@
       '<span class="fb-letter">' + (letters[i] || '?') + '</span>' +
       '<span class="fb-text">“' + esc(a.text) + '”</span>' +
       (v.phase === 'reveal' || v.phase === 'over'
-        ? '<span class="fb-meta">' + (a.truth ? '✓ THE TRUTH' : (a.author ? esc(a.author.name) : '')) +
-          (a.starPick ? ' · ★ STAR PICK' : '') +
-          ' · ' + (a.votes || 0) + ' vote' + ((a.votes || 0) === 1 ? '' : 's') +
-          (a.pts ? ' · +' + a.pts : '') + '</span>'
+        ? '<span class="fb-meta">' + (a.truth ? '' : (a.author ? esc(a.author.name) : '')) +
+          (a.starPick ? (a.truth ? '' : ' · ') + '\u2605 STAR\u2019S PICK +200' : '') +
+          (!a.truth && a.author ? ' · ' : '') + (a.votes || 0) + ' vote' + ((a.votes || 0) === 1 ? '' : 's') +
+          (a.pts ? ' · +' + a.pts : '') + '</span>' +
+          ((a.votedBy || []).length ? '<span class="fb-voters">' + a.votedBy.map((p) => '<i class="fb-vchip"><b>' + (letters[i] || '?') + '</b>' + esc(p.name) + '</i>').join('') + '</span>' : '')
         : '') +
       '</div>').join('') + '</div>';
   }
@@ -143,7 +153,7 @@
     return 'Write a lie on your phone that sounds like the true answer.';
   }
   function voteLine(v) {
-    if (v.mode === 'aboutyou') return 'Vote on your phone for the funniest answer. ' + esc(v.star ? v.star.name : 'The star') + ' picks their favorite too.';
+    if (v.mode === 'aboutyou') return 'Vote on your phone for the funniest answer. <span class="fb-starnote">\u2605 STAR\u2019S PICK: ' + esc(v.star ? v.star.name : 'The star') + ' is the star. They choose their own favorite answer, and it earns +200 extra.</span>';
     if (v.mode === 'definitions') return 'Vote on your phone for the definition you think is real. +100 for the truth, +50 for every player your fake fools.';
     return 'Vote on your phone for the answer you think is the truth. +100 for the truth, +50 for every player your lie fools.';
   }
@@ -247,7 +257,7 @@
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
       body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
         '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<b>' + s.score + '</b></div>').join('') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'write') {
       if (me.star) {
@@ -272,9 +282,9 @@
     } else if (v.phase === 'vote') {
       if (me.star) {
         // About You star: pick a favorite (changeable until votes are counted).
-        body += '<div class="fb-role"><span>⭐ Pick your favorite</span></div>' +
+        body += '<div class="fb-role"><span>⭐ You are the star: pick your favorite</span></div>' +
           phonePromptCard(v) +
-          '<p class="fb-hint">Your favorite gets a +200 bonus. Tap one — you can change it until the votes are counted.</p>' +
+          '<p class="fb-hint">The author of your favorite gets +200 on top of the votes. Tap one — you can change it until the votes are counted.</p>' +
           '<div class="fb-vote-list">' + (v.choices || []).map((a) =>
             '<button class="btn fb-vote-btn' + (me.starPick === a.key ? ' picked' : '') + '" data-act="starPick" data-pick="' + a.key + '">' +
             '<span class="fb-text">“' + esc(a.text) + '”</span>' + (me.starPick === a.key ? '<span class="fb-picked">★ your pick</span>' : '') + '</button>').join('') + '</div>' +

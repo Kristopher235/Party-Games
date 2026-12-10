@@ -668,7 +668,8 @@ function view(state, viewer, ctx) {
       truth: revealed ? a.truth : null,
       votes: revealed && state.result ? (state.result.counts[a.key] || 0) : null,
       pts: revealed && state.result ? (state.result.pts[a.key] || 0) : null,
-      starPick: revealed ? state.starPick === a.key : false
+      starPick: revealed ? state.starPick === a.key : false,
+      votedBy: revealed ? Object.keys(state.votes).filter((pid) => state.votes[pid] === a.key).map((pid) => P(pid)) : null
     })) : null,
     truthKey: revealed && state.result ? state.result.truthKey : null,
     writers: writersOf(state, ctx).map((pid) => Object.assign(P(pid), { done: state.lies[pid] !== undefined })),

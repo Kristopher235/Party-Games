@@ -192,3 +192,17 @@ body.skin-themed .fb-row b { color: #2a1c05; }
 .fb-prog b { display: inline-block; animation: fbPop .3s both; }
 .fb-pcard { animation: fbPop .3s both; }
 @media (prefers-reduced-motion: reduce) { .fb-tv *, .fb-ph * { animation: none !important; } }
+
+/* reveal: voter chips with the letter they voted for; one stamp only (THE TRUTH), star pick note */
+.fb-voters { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .4); margin-top: calc(var(--u) * .5); flex-basis: 100%; }
+.fb-vchip { font-style: normal; display: inline-flex; align-items: center; gap: calc(var(--u) * .4); font-weight: 700; font-size: calc(var(--u) * 1.15); padding: calc(var(--u) * .15) calc(var(--u) * .7) calc(var(--u) * .15) calc(var(--u) * .2); border-radius: 999px; background: rgba(0, 0, 0, .12); }
+.fb-vchip b { display: inline-grid; place-items: center; width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); border-radius: 50%; background: #8a1c24; color: #fff; font-size: .85em; }
+.fb-vl { font-style: normal; font-weight: 900; font-size: .8em; min-width: 1.6em; text-align: center; padding: 0 .35em; border-radius: 999px; background: rgba(255, 255, 255, .16); color: var(--ink); flex: none; }
+.fb-starnote { display: block; margin-top: calc(var(--u) * .5); font-weight: 800; color: #ffd54a; }
+.fb-ans.truth::after { top: calc(var(--u) * -1.2); transform: rotate(-9deg); right: calc(var(--u) * 1.2); }
+.fb-ans.truth .fb-meta { margin-right: 0; }
+.fb-ans { flex-wrap: wrap; }
+/* Game over: tighter rows, totals readable */
+.fb-board .fb-row { gap: calc(var(--u) * .6); }
+.fb-board .fb-row .nm { flex: 0 1 auto; margin-right: auto; }
+body.skin-themed .fb-over .fb-row b { color: #ffd54a; }

@@ -249,3 +249,14 @@ body.skin-clean .wb-row b { color: #171a2e; }
 .wb-answer { animation: wbPop .6s .5s cubic-bezier(.3, 1.6, .5, 1) both; }
 .wb-pcard { animation: wbPop .3s both; }
 @media (prefers-reduced-motion: reduce) { .wb-tv *, .wb-ph * { animation: none !important; } }
+
+/* Phone bet screen on one screen: guesses scroll in their own box, chips + Place stay pinned below. */
+.wb-ph .wb-betlist { max-height: min(34vh, 260px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+.wb-hint-sm { font-size: 13px; margin: 0; }
+.wb-ph .wb-betpanel { position: sticky; bottom: 0; z-index: 3; padding: 8px 0 6px; background: var(--bg); box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, .35); }
+.wb-ph .wb-betrow { padding: 7px 10px; }
+.wb-ph .wb-betsum { font-size: 13px; min-height: 0; margin: 4px 0; }
+.wb-ph .wb-pass { min-height: 40px; font-size: 14px; }
+.wb-ph .wb-amounts { gap: 6px; justify-content: space-between; }
+.wb-ph .wb-amounts .wb-amtbtn { flex: 0 0 auto; width: 56px; max-width: none; margin: 0; }
+.wb-ph .wb-amounts .wb-amtbtn:last-child { width: 64px; }

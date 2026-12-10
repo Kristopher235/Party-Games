@@ -32,38 +32,54 @@ window.PG = (function () {
       (emoji ? '<span class="em">' + esc(emoji) + '</span>' : esc(initials(p.name))) + (opts.crown ? '<span class="crown">👑</span>' : '') + '</span>';
   }
 
-  // Replace el's HTML but keep what the player is typing: inputs with data-keep keep their value,
-  // and the focused input keeps focus and cursor. Skips the work if nothing changed.
+  // Update el to match `html` by patching the DOM (not replacing it): nodes that did not change stay the
+  // same node, so CSS animations / one-time effects do not restart, focus and typed text stay, scroll stays.
+  // (Used to be innerHTML = html, which re-created everything on every state update.)
+  function syncAttrs(a, b) {
+    const keepOpen = a.tagName === 'DETAILS';
+    const bn = b.getAttributeNames();
+    bn.forEach((n) => {
+      if (keepOpen && n === 'open') return;
+      if (a.getAttribute(n) !== b.getAttribute(n)) a.setAttribute(n, b.getAttribute(n));
+    });
+    a.getAttributeNames().forEach((n) => {
+      if (keepOpen && n === 'open') return;
+      if (!b.hasAttribute(n)) a.removeAttribute(n);
+    });
+  }
+  function syncField(a, b) {
+    if (a.hasAttribute('data-keep')) return; // what the player is typing wins
+    if (a.tagName === 'INPUT' && (a.type === 'checkbox' || a.type === 'radio')) { a.checked = b.hasAttribute('checked'); return; }
+    if (a.tagName === 'SELECT') { const v = [...b.options].find((o) => o.selected); if (v && a.value !== v.value) a.value = v.value; return; }
+    const val = a.tagName === 'TEXTAREA' ? b.textContent : (b.getAttribute('value') || '');
+    if (document.activeElement !== a && a.value !== val) a.value = val;
+  }
+  function morph(from, to) {
+    const fk = from.childNodes, tk = to.childNodes;
+    let i = 0;
+    for (; i < tk.length; i++) {
+      const a = fk[i], b = tk[i];
+      if (!a) { from.appendChild(b.cloneNode(true)); continue; }
+      if (a.nodeType !== b.nodeType || (a.nodeType === 1 && (a.tagName !== b.tagName || (a.id || '') !== (b.id || '')))) {
+        from.replaceChild(b.cloneNode(true), a); continue;
+      }
+      if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; continue; }
+      syncAttrs(a, b);
+      if (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') {
+        if (a.tagName === 'TEXTAREA') morph(a, b);
+        syncField(a, b);
+      } else if (a.tagName === 'CANVAS' || a.tagName === 'VIDEO') { /* leave alone */ } else morph(a, b);
+    }
+    while (fk.length > tk.length) from.removeChild(from.lastChild);
+  }
+  const tpl = document.createElement('template');
   function render(el, html) {
     if (!el) return;
     if (el.__html === html) return;
-    const active = document.activeElement;
-    let focusId = null, selStart = null, selEnd = null;
-    if (active && el.contains(active) && active.id) {
-      focusId = active.id;
-      try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch (e) { /* not a text input */ }
-    }
-    const kept = {};
-    el.querySelectorAll('[data-keep][id]').forEach((n) => { kept[n.id] = n.type === 'checkbox' ? n.checked : n.value; });
-    const opened = [...el.querySelectorAll('details[open]')].map((n, i) => n.id || n.className || String(i));
-    const scrolls = {};
-    el.querySelectorAll('[data-keep-scroll][id]').forEach((n) => { scrolls[n.id] = n.scrollTop; });
-    el.innerHTML = html;
+    if (!el.__html && el.firstChild) el.innerHTML = ''; // first draw by us: start clean
     el.__html = html;
-    Object.keys(kept).forEach((id) => {
-      const n = el.querySelector('#' + CSS.escape(id));
-      if (!n) return;
-      if (n.type === 'checkbox') n.checked = kept[id]; else n.value = kept[id];
-    });
-    if (opened.length) el.querySelectorAll('details').forEach((n, i) => { if (opened.includes(n.id || n.className || String(i))) n.open = true; });
-    Object.keys(scrolls).forEach((id) => { const n = el.querySelector('#' + CSS.escape(id)); if (n) n.scrollTop = scrolls[id]; });
-    if (focusId) {
-      const n = el.querySelector('#' + CSS.escape(focusId));
-      if (n) {
-        n.focus({ preventScroll: true });
-        try { if (selStart != null) n.setSelectionRange(selStart, selEnd); } catch (e) { /* ignore */ }
-      }
-    }
+    tpl.innerHTML = html;
+    morph(el, tpl.content);
   }
 
   // Keyed list: only adds/removes/updates the items that changed (so join animations play once).

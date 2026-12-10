@@ -1,17 +1,17 @@
-// Just One: cooperative word guessing. One player guesses, everyone else writes
+// Mind Match (formerly Just One): cooperative word guessing. One player guesses, everyone else writes
 // a one-word clue. Identical clues (and clues that ARE the word) are cancelled
 // before the guesser sees them. One guess, one point if right, out of 13 rounds.
 const { shuffle, maxBy } = require('./_util');
 
 const meta = {
   id: 'justone',
-  name: 'Just One',
-  emoji: '1️⃣',
-  tagline: 'One word each. Same clue? Gone.',
+  name: 'Mind Match',
+  emoji: '🧠',
+  tagline: 'One-word clues. Same clue? Gone. Can the guesser find the word?',
   desc: 'One player guesses a secret word. Everyone else writes one one-word clue, but identical clues are cancelled before the guesser sees them.',
   min: 3,
   max: 12,
-  color: '#ffb703',
+  color: '#b0413e',
   howTo: [
     'One player is the guesser and does not see the secret word.',
     'Everyone else writes one one-word clue on their phone.',
