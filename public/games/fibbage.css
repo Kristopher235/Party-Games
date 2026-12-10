@@ -121,3 +121,59 @@
 .fb-ph .fb-bestlie { width: 100%; margin-top: 12px; padding: 14px; }
 .fb-ph .fb-bestlie-text { font-size: 20px; }
 .fb-ph .fb-bestlie-meta { font-size: 13px; }
+
+/* ================================================================ LOOK PASS (Dec 2026): case file.
+   Cream paper, typewriter prompt, forged slips, gold THE TRUTH stamp. Red = a lie, gold = proof. */
+.fb-tv { background: radial-gradient(70% 70% at 40% 45%, #3b2a0d, #170f03 75%), #170f03; }
+.fb-tv::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 235, 180, .035) 0 1px, transparent 1px calc(var(--u) * 2.2)); }
+.fb-tv > * { position: relative; z-index: 1; }
+.fb-prompt { font-family: 'Courier New', Courier, monospace; font-weight: 700; color: #2a1c05; background: #f6ecd0 repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 1.4), rgba(120, 90, 30, .12) calc(var(--u) * 1.4) calc(var(--u) * 1.5));
+  border-radius: 4px; padding: calc(var(--u) * 1.3) calc(var(--u) * 2.4); box-shadow: 0 calc(var(--u) * .4) 0 #b9892b, 0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0, 0, 0, .45); transform: rotate(-.5deg); border-top: calc(var(--u) * .8) solid #c89b3c; max-width: calc(var(--u) * 60); }
+.fb-head .fb-k { color: #e5484d; border: 2px solid #e5484d; padding: calc(var(--u) * .2) calc(var(--u) * 1.2); border-radius: 4px; transform: rotate(-2deg); }
+.fb-ans { position: relative; background: #f6ecd0; color: #2a1c05; border-radius: 3px; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); transition: opacity .5s, transform .4s; }
+.fb-ans:nth-child(odd) { transform: rotate(-.4deg); }
+.fb-ans:nth-child(even) { transform: rotate(.4deg); }
+.fb-text { font-family: 'Courier New', Courier, monospace; }
+.fb-letter { background: #8a1c24; border-radius: 4px; }
+.fb-ans.truth { outline: none; background: #fff3b0; box-shadow: 0 0 calc(var(--u) * 2.4) rgba(255, 213, 74, .85), 0 3px 0 #8a6a00; transform: rotate(0) scale(1.03); }
+.fb-ans.truth .fb-letter { background: #b9892b; }
+.fb-ans.truth::after { content: 'THE TRUTH'; position: absolute; right: calc(var(--u) * 1.4); top: 50%; transform: translateY(-50%) rotate(-9deg); font-family: var(--font-display); font-weight: 900; letter-spacing: .12em;
+  font-size: calc(var(--u) * 1.7); color: #a37900; border: calc(var(--u) * .25) solid #a37900; border-radius: 6px; padding: calc(var(--u) * .1) calc(var(--u) * .7); background: rgba(255, 213, 74, .35); }
+.fb-ans.truth .fb-meta { margin-right: calc(var(--u) * 12); }
+.fb-meta { color: #8a1c24; }
+.fb-bestlie { border: 0; background: linear-gradient(#ffe27a, #e0a82e); color: #2a1c05; box-shadow: 0 calc(var(--u) * .4) 0 #8a6a00, 0 0 calc(var(--u) * 2) rgba(255, 213, 74, .5); position: relative; }
+.fb-bestlie .fb-k, .fb-bestlie-meta { color: #5a3d00; }
+.fb-bestlie-text { font-family: 'Courier New', Courier, monospace; }
+.fb-promptcard { background: #f6ecd0 repeating-linear-gradient(0deg, transparent 0 22px, rgba(120, 90, 30, .14) 22px 23px); border-radius: 4px; border-top: 8px solid #c89b3c; box-shadow: 0 3px 0 #b9892b; }
+.fb-promptcard small { color: #8a1c24; }
+.fb-promptcard b { color: #2a1c05; font-family: 'Courier New', Courier, monospace; }
+.fb-form { align-items: flex-end; }
+.fb-form .input { font-family: 'Courier New', Courier, monospace; font-weight: 700; background: #f6ecd0; color: #2a1c05; border: 0; border-bottom: 3px solid #2a1c05; border-radius: 3px 3px 0 0; }
+.fb-form .input::placeholder { color: rgba(42, 28, 5, .5); }
+.fb-row b, .fb-prog b { color: #f0b429; }
+.fb-prog-p.done .avatar::after { background: #2fd27a; }
+body.skin-clean .fb-tv { background: #e9ecf2; }
+body.skin-clean .fb-tv::before { display: none; }
+body.skin-clean .fb-prompt { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; border-top: 4px solid #b9892b; box-shadow: 0 1px 3px rgba(25, 28, 60, .08); transform: none; font-family: var(--font-display); }
+body.skin-clean .fb-ans { background: #fff; border: 1px solid #d5d9e3; color: #171a2e; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); transform: none; }
+body.skin-clean .fb-ans.truth { background: #fff8d6; border-color: #e0b72e; }
+body.skin-clean .fb-head .fb-k { color: #b4424a; border-color: #b4424a; }
+body.skin-clean .fb-row b, body.skin-clean .fb-prog b { color: #171a2e; }
+body.skin-clean .fb-promptcard { background: #fff; border: 1px solid #d5d9e3; border-top: 5px solid #b9892b; box-shadow: none; }
+body.skin-clean .fb-promptcard b { color: #171a2e; font-family: var(--font-display); }
+body.skin-clean .fb-form .input { background: #fff; border: 1px solid #d5d9e3; font-family: inherit; border-radius: 10px; color: #171a2e; }
+body.skin-themed.g-fibbage {
+  --bg: #1c1306; --bg-2: #271a08; --bg-3: #33230c;
+  --panel: rgba(255, 226, 150, .07); --panel-2: rgba(255, 226, 150, .13); --line: rgba(255, 226, 150, .18);
+  --ink: #fbf0d3; --muted: #d6c59a; --dim: #a8986f; --soft: #f1e3bb;
+  --card: rgba(255, 226, 150, .08); --input-bg: rgba(10, 6, 0, .35); --ghost: rgba(255, 226, 150, .1); --ring: #fbf0d3;
+  --accent: #c89b3c; --accent-dark: #6b4a12; --accent-ink: #1c1306;
+  --tile-bg: #f6ecd0; --tile-dark: #c7b48a; --tile-ink: #2a1c05;
+  --toast-bg: #f6ecd0; --toast-ink: #2a1c05;
+  --shadow: 0 18px 44px rgba(8, 5, 0, .55);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(200, 155, 60, .22), transparent 70%);
+}
+body.skin-themed .fb-side { background: #f6ecd0; color: #2a1c05; border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); box-shadow: 0 0 0 calc(var(--u) * .3) #6b4a12; }
+body.skin-themed .fb-side .fb-k { color: #8a1c24; }
+body.skin-themed .fb-row b { color: #2a1c05; }

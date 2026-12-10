@@ -73,7 +73,7 @@
   }
 
   function art() {
-    return '<div class="fb-art"><span>🔍</span></div>';
+    return '<div class="fb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Fibbage"><ellipse cx="50" cy="52" rx="30" ry="34" fill="#fff4d6"/><g fill="none" stroke="#b9892b" stroke-width="2.4" stroke-linecap="round"><path d="M50 26c-12 0-20 9-20 20"/><path d="M50 32c-8 0-14 6-14 14"/><path d="M50 38c-5 0-8 4-8 8s3 7 6 9"/><path d="M50 26c12 0 20 9 20 20"/><path d="M50 32c8 0 14 6 14 14"/><path d="M50 38c5 0 8 4 8 8"/><path d="M42 62c4 6 12 6 16 0"/></g><circle cx="50" cy="52" r="33" fill="rgba(255,255,255,.18)" stroke="#6b4a12" stroke-width="7"/><path d="M75 77 L106 108" stroke="#6b4a12" stroke-width="12" stroke-linecap="round"/><path d="M75 77 L106 108" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/></svg></div>';
   }
 
   function writerProgress(v) {

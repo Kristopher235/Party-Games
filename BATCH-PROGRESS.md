@@ -5,3 +5,4 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 - [x] 2a Just One look (committed)
 - [x] 2b Quiz Night look (committed)
 - [x] 2c Wits & Bets look (committed)
+- [x] 2d Taboo look (committed)
