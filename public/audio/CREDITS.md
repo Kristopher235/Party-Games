@@ -75,3 +75,6 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 - sfx/policy.mp3: card-shove-1 (Kenney Casino Audio, CC0) mixed with wood_slam_03 (rubberduck, CC0)
 - sfx/cheer.mp3: "Strong cheering - II - Short" from Free Crowd Cheering Sounds by Gregor Quendel, CC-BY 4.0
 - sfx/whoosh.mp3, start.mp3, win.mp3, reveal.mp3, sting.mp3, robber.mp3, needle.mp3, timeup.mp3: synthesized with ffmpeg (aevalsrc and noise filters) for this project, no third-party material
+
+## Code
+- public/vendor/three.module.js: three.js r160, MIT license (https://threejs.org), used for the optional 3D Catan board.

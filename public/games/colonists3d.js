@@ -7,7 +7,8 @@ window.CO3D = (function () {
   st.textContent = '.co3d-host{position:relative;width:100%;height:100%;min-height:0;overflow:hidden}.co3d-canvas{display:block;width:100%;height:100%}' +
     '.co3d-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:800;color:var(--muted);font-size:calc(var(--u,10px)*1.6);padding:10%}';
   document.head.appendChild(st);
-  const THREE_URL = 'https://unpkg.com/three@0.160.0/build/three.module.js';
+  const THREE_URL = '/vendor/three.module.js'; // local copy (three.js r160, MIT); the web copy is only a backup
+  const THREE_BACKUP = 'https://unpkg.com/three@0.160.0/build/three.module.js';
   let THREE = null, loading = null, failed = false;
   let renderer = null, scene = null, camera = null, root = null, boardKey = '', themedKey = null;
   let host = null, lastView = null, lastOpts = null, ro = null;
@@ -23,7 +24,7 @@ window.CO3D = (function () {
 
   function load() {
     if (THREE || failed) return Promise.resolve(THREE);
-    if (!loading) loading = import(THREE_URL).then((m) => { THREE = m; return m; }).catch(() => { failed = true; return null; });
+    if (!loading) loading = import(THREE_URL).catch(() => import(THREE_BACKUP)).then((m) => { THREE = m; return m; }).catch(() => { failed = true; return null; });
     return loading;
   }
 
