@@ -280,6 +280,96 @@ function chameleonBots() {
   check('bots reach every Chameleon phase', all.every((ph) => seen.has(ph)), all.filter((ph) => !seen.has(ph)).join(' '));
 }
 
+// Bots alone (no server): play whole Monopoly games and check the bank
+// reconciles after every move (cash + pot + destroyed - created is always
+// $1,500 per player), the game ends with one winner, and trading, jail
+// and cards all happen. Also a rigged bankruptcy: a broke player lands on
+// a hotel and goes out.
+// The board uses the standard Monopoly names, not invented ones.
+function monopolyNames() {
+  const fs = require('fs');
+  const mod = require('../games/monopoly');
+  const names = mod.BOARD.map((sp) => sp.name);
+  const props = mod.BOARD.filter((sp) => sp.type === 'property');
+  const cheapest = props.slice().sort((a, b) => a.price - b.price)[0];
+  const rails = mod.BOARD.filter((sp) => sp.type === 'station').map((sp) => sp.name);
+  const utils = mod.BOARD.filter((sp) => sp.type === 'utility').map((sp) => sp.name);
+  const decks = mod.BOARD.filter((sp) => sp.type === 'chance' || sp.type === 'chest').map((sp) => sp.name);
+  check('Monopoly board has 40 standard spaces (GO to Boardwalk)', mod.BOARD.length === 40 && names[0] === 'GO' && names[39] === 'Boardwalk', names[0] + ' … ' + names[39]);
+  check('Boardwalk and Park Place exist', names.includes('Boardwalk') && names.includes('Park Place'));
+  check('Mediterranean Avenue is the cheapest street', cheapest.name === 'Mediterranean Avenue' && cheapest.price === 60, cheapest.name + ' $' + cheapest.price);
+  check('the four standard railroads exist', ['Reading Railroad', 'Pennsylvania Railroad', 'B&O Railroad', 'Short Line'].every((n) => rails.includes(n)), rails.join(', '));
+  check('the two standard utilities exist', utils.includes('Electric Company') && utils.includes('Water Works'), utils.join(', '));
+  check('Chance and Community Chest decks exist', decks.filter((n) => n === 'Chance').length === 3 && decks.filter((n) => n === 'Community Chest').length === 3, decks.join(', '));
+  const old = ['Taco Truck Alley', 'Pizza Slice Place', 'Bubble Tea Bar', 'Donut Den', 'Cupcake Corner', 'Arcade Alley', 'Karaoke Bar', 'Bowling Lane', 'Mini Golf Course', 'Trampoline Park', 'Escape Room', 'Movie Night Cinema', 'Concert Hall', 'Rooftop Bar', 'Ski Lodge', 'Beach Shack', 'Theme Park', 'Spa Retreat', 'Golf Club', 'Vineyard', 'Penthouse Suite', 'Private Island', 'Pizza Express', 'Taco Train', 'Sushi Express', 'Rocket Station', 'Wi-Fi Company', 'Power Plant', 'Snack Tax', 'Start Line', 'Wild Card', 'Lucky Dip'];
+  const src = fs.readFileSync(path.join(__dirname, '..', 'games', 'monopoly.js'), 'utf8')
+    + fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'monopoly.js'), 'utf8');
+  const leftovers = old.filter((n) => src.includes(n));
+  check('no invented Monopoly names remain (Wild Card / Lucky Dip gone)', leftovers.length === 0, leftovers.join(', '));
+}
+
+function monopolyBots() {
+  const mod = require('../games/monopoly');
+  const players = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, name: 'Bot ' + (i + 1), color: '#fff', emoji: '😎', connected: true }));
+  const settings = {};
+  mod.settings.forEach((s) => { settings[s.key] = s.default; });
+  const ctx = (actor) => ({
+    mode: 'tv', settings, players, actor, meta: mod.meta,
+    fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+    setTimer() {}, clearTimer() {}
+  });
+  const shuffled = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  let finished = 0, trades = 0, jails = 0, cards = 0, moves = 0, bankrupts = 0;
+  for (let game = 0; game < 3; game++) {
+    const state = mod.setup(ctx(null));
+    const expectTotal = 1500 * players.length;
+    for (let step = 0; step < 20000 && state.phase !== 'over'; step++) {
+      if (state.lastCard) cards++;
+      let acted = false;
+      for (const p of shuffled(players)) {
+        const actor = { id: p.id, name: p.name, isScreen: false, isHost: p.id === 'a', isController: p.id === 'a', isBot: true };
+        let msg = null;
+        try { msg = mod.bot(state, p.id, ctx(actor)); } catch (e) { throw e; }
+        if (!msg) continue;
+        if (msg.type === 'offer') trades++;
+        if (msg.type === 'respondTrade' && msg.answer === 'accept') trades++;
+        try { mod.actions[msg.type](state, actor, msg, ctx(actor)); acted = true; moves++; break; }
+        catch (e) { if (!e.isGameError) throw e; }
+      }
+      if (!acted) break;
+      if (state.players[state.turn.pid] && state.players[state.turn.pid].inJail) jails++;
+      // Bank check after every move.
+      const cash = state.order.reduce((a, pid) => a + state.players[pid].money, 0);
+      if (cash + state.pot + state.ledger.destroyed - state.ledger.created !== expectTotal) {
+        throw new Error('Monopoly money mismatch: cash=' + cash + ' pot=' + state.pot + ' created=' + state.ledger.created + ' destroyed=' + state.ledger.destroyed);
+      }
+    }
+    if (state.phase === 'over' && state.winners && state.winners.length === 1) finished++;
+    bankrupts += state.order.filter((pid) => state.players[pid].bankrupt).length;
+  }
+  check('bots alone play Monopoly to the end (3 games, 1 winner each)', finished === 3, moves + ' moves');
+  check('Monopoly bots trade with each other', trades >= 3, trades + ' offers/accepts');
+  check('Monopoly bots land in Jail', jails > 0, jails + ' jail turns');
+  check('Monopoly bots draw Chance / Community Chest cards', cards > 0, cards + ' card turns');
+  // Rigged bankruptcy.
+  const st = mod.setup(ctx(null));
+  const actor = { id: 'a', name: 'Pa', isScreen: false, isHost: true, isController: true, isBot: true };
+  st.owner[39] = 'b'; st.houses[39] = 5; st.owner[37] = 'b';
+  let bankrupt = false;
+  for (let i = 0; i < 400 && !bankrupt; i++) {
+    st.players['a'].money = 5; st.players['a'].pos = 37;
+    st.turn = { pid: 'a', step: 'roll', doubles: 0, lastDice: null, pendingBuy: null };
+    try { mod.actions.roll(st, actor, {}, ctx(actor)); } catch (e) { if (!e.isGameError) throw e; }
+    if (st.players['a'].bankrupt) bankrupt = true;
+    else if (st.turn.step === 'buy') { try { mod.actions.pass(st, actor, {}, ctx(actor)); } catch (e) { /* ignore */ } }
+  }
+  check('a broke player landing on a hotel goes bankrupt (game continues with the rest)', bankrupt && st.players['a'].bankrupt && st.phase === 'play' && st.owner[39] === 'b');
+}
+
 async function phonesOnly() {
   const host = client('Host'); const a = client('A'); const b = client('B');
   await connected(host, a, b);
@@ -300,7 +390,7 @@ const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')]
 (async () => {
   await wait(1200);
   let ctx;
-  try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); await phonesOnly(); }
+  try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); monopolyNames(); monopolyBots(); await phonesOnly(); }
   catch (e) { failed++; console.log('FAIL crashed: ' + (e.stack || e.message)); }
   if (ctx) [ctx.tv, ...ctx.ps].forEach((c) => c.close());
   server.kill();

@@ -22,8 +22,8 @@ function client() {
 }
 const connected = (c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)));
 
-const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5 };
-const SECONDS = {};
+const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5, monopoly: 4 };
+const SECONDS = { monopoly: 45 };
 
 async function playGame(gameId, seconds, settings, label) {
   const tag = label ? gameId + ' (' + label + ')' : gameId;

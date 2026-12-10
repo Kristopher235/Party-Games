@@ -1,0 +1,905 @@
+// Monopoly: the classic property-trading board game, with the
+// bank run by the server so nobody has to be the banker. 40 spaces, the
+// standard board with the standard names. Money rules: players start with
+// $1,500. GO pays $200. Taxes and card fines go into the Free Parking pot,
+// which the next player to land on Free Parking collects. Bankruptcy
+// eliminates you; last player standing wins, or the richest player wins
+// when the turn limit runs out.
+// Comeback mechanics (losing should still be fun): Free Parking jackpot,
+// Comeback Cash cards that pay the poorest player, Rent Holiday cards, and a
+// birthday / lottery windfall cards. Houses can be sold back for half price,
+// so a broke player can always raise cash before going under.
+const { shuffle } = require('./_util');
+
+const meta = {
+  id: 'monopoly',
+  name: 'Monopoly',
+  emoji: '🎩',
+  tagline: 'Buy it all. Bankrupt your friends.',
+  desc: 'The classic property game, bank included. Roll, buy streets, build houses, charge rent, trade your way to a monopoly — and watch out for Jail.',
+  min: 2,
+  max: 8,
+  color: '#e0363c',
+  howTo: [
+    'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',
+    'Land on an unowned street to buy it. Land on someone else’s to pay rent — double if they own the whole colour set.',
+    'Own a full colour set to build houses ($ then hotels). Stations and utilities pay by how many you own.',
+    'Chance and Community Chest cards can save you — Comeback Cash pays the poorest player, and Rent Holiday makes your next rent free.',
+    'Taxes and fines feed the Free Parking jackpot. Land on Free Parking to take it all.',
+    'Go broke and you are out. Last player standing wins — or the richest when the turn limit runs out.'
+  ]
+};
+
+const settings = [
+  { key: 'length', label: 'Game length', tv: true, type: 'select', default: 100, options: [
+    { value: 60, label: 'Quick · 60 turns' },
+    { value: 100, label: 'Standard · 100 turns' },
+    { value: 160, label: 'Long · 160 turns' }
+  ], help: 'When the turn limit runs out, the richest player (cash + properties) wins.' }
+];
+
+const START_MONEY = 1500;
+const GO_MONEY = 200;
+const JAIL_FINE = 50;
+const JAIL_POS = 10;
+
+// ---------------------------------------------------------------- board
+// rent: [base, 1 house, 2, 3, 4, hotel]. houseCost: price of one house/hotel.
+function prop(name, color, price, rent, houseCost) {
+  return { type: 'property', name, color, price, rent, houseCost };
+}
+const BOARD = [
+  { type: 'go', name: 'GO' },
+  prop('Mediterranean Avenue', 'brown', 60, [2, 10, 30, 90, 160, 250], 50),
+  { type: 'chest', name: 'Community Chest' },
+  prop('Baltic Avenue', 'brown', 60, [4, 20, 60, 180, 320, 450], 50),
+  { type: 'tax', name: 'Income Tax', tax: 200 },
+  { type: 'station', name: 'Reading Railroad', price: 200 },
+  prop('Oriental Avenue', 'lightblue', 100, [6, 30, 90, 270, 400, 550], 50),
+  { type: 'chance', name: 'Chance' },
+  prop('Vermont Avenue', 'lightblue', 100, [6, 30, 90, 270, 400, 550], 50),
+  prop('Connecticut Avenue', 'lightblue', 120, [8, 40, 100, 300, 450, 600], 50),
+  { type: 'jail', name: 'Just Visiting' },
+  prop('St. Charles Place', 'pink', 140, [10, 50, 150, 450, 625, 750], 100),
+  { type: 'utility', name: 'Electric Company', price: 150 },
+  prop('States Avenue', 'pink', 140, [10, 50, 150, 450, 625, 750], 100),
+  prop('Virginia Avenue', 'pink', 160, [12, 60, 180, 500, 700, 900], 100),
+  { type: 'station', name: 'Pennsylvania Railroad', price: 200 },
+  prop('St. James Place', 'orange', 180, [14, 70, 200, 550, 750, 950], 100),
+  { type: 'chest', name: 'Community Chest' },
+  prop('Tennessee Avenue', 'orange', 180, [14, 70, 200, 550, 750, 950], 100),
+  prop('New York Avenue', 'orange', 200, [16, 80, 220, 600, 800, 1000], 100),
+  { type: 'free', name: 'Free Parking' },
+  prop('Kentucky Avenue', 'red', 220, [18, 90, 250, 700, 875, 1050], 150),
+  { type: 'chance', name: 'Chance' },
+  prop('Indiana Avenue', 'red', 220, [18, 90, 250, 700, 875, 1050], 150),
+  prop('Illinois Avenue', 'red', 240, [20, 100, 300, 750, 925, 1100], 150),
+  { type: 'station', name: 'B&O Railroad', price: 200 },
+  prop('Atlantic Avenue', 'yellow', 260, [22, 110, 330, 800, 975, 1150], 150),
+  prop('Ventnor Avenue', 'yellow', 260, [22, 110, 330, 800, 975, 1150], 150),
+  { type: 'utility', name: 'Water Works', price: 150 },
+  prop('Marvin Gardens', 'yellow', 280, [24, 120, 360, 850, 1025, 1200], 150),
+  { type: 'gotojail', name: 'Go To Jail' },
+  prop('Pacific Avenue', 'green', 300, [26, 130, 390, 900, 1100, 1275], 200),
+  prop('North Carolina Avenue', 'green', 300, [26, 130, 390, 900, 1100, 1275], 200),
+  { type: 'chest', name: 'Community Chest' },
+  prop('Pennsylvania Avenue', 'green', 320, [28, 150, 450, 1000, 1200, 1400], 200),
+  { type: 'station', name: 'Short Line', price: 200 },
+  { type: 'chance', name: 'Chance' },
+  prop('Park Place', 'darkblue', 350, [35, 175, 500, 1100, 1300, 1500], 200),
+  { type: 'tax', name: 'Luxury Tax', tax: 100 },
+  prop('Boardwalk', 'darkblue', 400, [50, 200, 600, 1400, 1700, 2000], 200)
+];
+const GROUPS = {
+  brown: [1, 3], lightblue: [6, 8, 9], pink: [11, 13, 14], orange: [16, 18, 19],
+  red: [21, 23, 24], yellow: [26, 27, 29], green: [31, 32, 34], darkblue: [37, 39]
+};
+const STATIONS = [5, 15, 25, 35];
+const UTILITIES = [12, 28];
+const GROUP_OF = {};
+Object.keys(GROUPS).forEach((g) => GROUPS[g].forEach((i) => { GROUP_OF[i] = g; }));
+const COLOR_HEX = {
+  brown: '#8a5a34', lightblue: '#7ec8e3', pink: '#e58bb1', orange: '#f5891f',
+  red: '#e0363c', yellow: '#ffd84d', green: '#3aa35a', darkblue: '#2f4a8a'
+};
+
+// ---------------------------------------------------------------- cards
+// effect: go | jail | pay (to pot) | collect (from bank) | payall | collectall
+// | station | utility | back | jailfree | holiday | poorest (bank pays poorest)
+const CHANCE = [
+  { t: 'go', text: 'Advance to GO. Collect $200.' },
+  { t: 'jail', text: 'Busted sneaking snacks into the cinema. Go straight to Jail.' },
+  { t: 'pay', amt: 50, text: 'You threw a party and forgot the snacks. Pay $50 into the Free Parking pot.' },
+  { t: 'collect', amt: 100, text: 'Your meme went viral. The bank pays you $100.' },
+  { t: 'collect', amt: 50, text: 'Bank pays you a $50 dividend. Treat yourself.' },
+  { t: 'station', text: 'Advance to the nearest Station. If owned, pay double rent.' },
+  { t: 'utility', text: 'Advance to the nearest Utility. If owned, pay 10× the dice roll.' },
+  { t: 'payall', amt: 25, text: 'Pizza for everyone! Pay each player $25.' },
+  { t: 'collectall', amt: 25, text: 'It is your birthday! Collect $25 from each player.' },
+  { t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
+  { t: 'back', n: 3, text: 'You took a wrong turn. Go back 3 spaces.' },
+  { t: 'lottery', amt: 150, text: 'You won the snack lottery! Collect $150.' },
+  { t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
+  { t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
+  { t: 'collect', amt: 75, text: 'You sold your old board games. Collect $75.' },
+  { t: 'pay', amt: 75, text: 'Your phone fell in the pool. Pay $75 for repairs.' }
+];
+const CHEST = [
+  { t: 'collect', amt: 100, text: 'Holiday fund matures. Collect $100.' },
+  { t: 'pay', amt: 50, text: 'Doctor fee. Pay $50 into the Free Parking pot.' },
+  { t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
+  { t: 'poorest', amt: 150, text: 'Comeback Cash! The poorest player collects $150 from the bank.' },
+  { t: 'collectall', amt: 20, text: 'It is your birthday! Collect $20 from each player.' },
+  { t: 'collect', amt: 75, text: 'Tax refund! Collect $75.' },
+  { t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
+  { t: 'payall', amt: 10, text: 'You owe everyone a coffee. Pay each player $10.' },
+  { t: 'collect', amt: 25, text: 'You found $25 in an old jacket.' },
+  { t: 'pay', amt: 100, text: 'Speeding ticket (in a board game?!). Pay $100.' },
+  { t: 'go', text: 'Advance to GO. Collect $200.' },
+  { t: 'collect', amt: 200, text: 'You won the dance-off. Collect $200!' },
+  { t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
+  { t: 'collect', amt: 50, text: 'Garage sale profits. Collect $50.' },
+  { t: 'pay', amt: 25, text: 'Lost a bet on a coin flip. Pay $25.' },
+  { t: 'jail', text: 'Caught double-dipping at the buffet. Go to Jail.' }
+];
+
+// ---------------------------------------------------------------- setup
+function setup(ctx) {
+  const n = ctx.players.length;
+  if (n < 2) ctx.fail('Monopoly needs at least 2 players.');
+  const order = shuffle(ctx.players.map((p) => p.id));
+  const players = {};
+  order.forEach((pid) => {
+    const p = ctx.players.find((x) => x.id === pid);
+    players[pid] = { name: p.name, color: p.color, emoji: p.emoji, money: START_MONEY, pos: 0, inJail: false, jailTurns: 0, jailFree: 0, rentHoliday: false, bankrupt: false };
+  });
+  const state = {
+    phase: 'play',
+    order, players,
+    turnLimit: Number(ctx.settings.length) || 100,
+    turnCount: 0, pot: 0,
+    owner: {}, houses: {},
+    chanceDeck: shuffle(CHANCE.slice()), chestDeck: shuffle(CHEST.slice()),
+    turn: { pid: order[0], step: 'roll', doubles: 0, lastDice: null, pendingBuy: null },
+    dice: null, lastCard: null, lastEvent: null,
+    trade: null, tradeSeq: 0,
+    log: [], logSeq: 0,
+    ledger: { created: 0, destroyed: 0 },
+    winners: null, winReason: '', stats: null, bestMoment: null
+  };
+  log(state, 'Game on! ' + players[order[0]].name + ' rolls first. Everyone starts with $' + START_MONEY + '.');
+  return state;
+}
+
+// ---------------------------------------------------------------- helpers
+function log(state, text, kind) {
+  state.log.push({ id: ++state.logSeq, text, kind: kind || 'info' });
+  if (state.log.length > 40) state.log = state.log.slice(-40);
+}
+const alive = (s) => s.order.filter((pid) => !s.players[pid].bankrupt);
+const nameOf = (s, pid) => (s.players[pid] ? s.players[pid].name : 'Someone');
+const isTurn = (s, pid) => s.phase === 'play' && s.turn.pid === pid && !s.players[pid].bankrupt;
+// Money ledger: every dollar the bank creates or destroys is recorded, so
+// total cash + pot + destroyed - created always equals START_MONEY * players.
+function bankPay(s, pid, amt, why) {
+  s.players[pid].money += amt;
+  s.ledger.created += amt;
+  if (why) log(s, nameOf(s, pid) + ' ' + why + ' (+$' + amt + ').', 'money');
+}
+function bankTake(s, pid, amt, why) {
+  s.players[pid].money -= amt;
+  s.ledger.destroyed += amt;
+  if (why) log(s, nameOf(s, pid) + ' ' + why + ' (−$' + amt + ').', 'money');
+}
+function transfer(s, from, to, amt) {
+  s.players[from].money -= amt;
+  s.players[to].money += amt;
+}
+function toPot(s, pid, amt, why) {
+  s.players[pid].money -= amt;
+  s.pot += amt;
+  if (why) log(s, nameOf(s, pid) + ' ' + why + ' ($' + amt + ' into the Free Parking pot).', 'money');
+}
+function ownedProps(s, pid) {
+  return Object.keys(s.owner).map(Number).filter((i) => s.owner[i] === pid);
+}
+function groupOwned(s, pid, group) {
+  return GROUPS[group].every((i) => s.owner[i] === pid);
+}
+function fullGroups(s, pid) {
+  return Object.keys(GROUPS).filter((g) => groupOwned(s, pid, g));
+}
+function propValue(s, pid) {
+  let v = 0;
+  ownedProps(s, pid).forEach((i) => {
+    v += BOARD[i].price || 0;
+    v += (s.houses[i] || 0) * (BOARD[i].houseCost || 0) / 2;
+  });
+  return v;
+}
+function netWorth(s, pid) {
+  return s.players[pid].money + propValue(s, pid);
+}
+function poorestAlive(s) {
+  const list = alive(s);
+  if (!list.length) return null;
+  return list.reduce((a, b) => (netWorth(s, b) < netWorth(s, a) ? b : a));
+}
+function rentFor(s, idx, diceTotal) {
+  const sp = BOARD[idx];
+  const owner = s.owner[idx];
+  if (sp.type === 'station') {
+    const n = STATIONS.filter((i) => s.owner[i] === owner).length;
+    return 25 * Math.pow(2, n - 1);
+  }
+  if (sp.type === 'utility') {
+    const n = UTILITIES.filter((i) => s.owner[i] === owner).length;
+    return diceTotal * (n >= 2 ? 10 : 4);
+  }
+  const h = s.houses[idx] || 0;
+  if (h > 0) return sp.rent[h];
+  return groupOwned(s, owner, GROUP_OF[idx]) ? sp.rent[0] * 2 : sp.rent[0];
+}
+// Sell houses (half price back from the bank) until the player can pay amt,
+// or there is nothing left to sell. Returns true when they can now pay.
+function raiseCash(s, pid, amt) {
+  const p = s.players[pid];
+  while (p.money < amt) {
+    const withHouses = ownedProps(s, pid).filter((i) => (s.houses[i] || 0) > 0);
+    if (!withHouses.length) return false;
+    // Sell from the most-built property first (keeps buildings even).
+    withHouses.sort((a, b) => (s.houses[b] || 0) - (s.houses[a] || 0));
+    const idx = withHouses[0];
+    const wasHotel = (s.houses[idx] || 0) === 5;
+    const back = Math.floor((BOARD[idx].houseCost || 0) / 2);
+    s.houses[idx] -= 1;
+    if (!s.houses[idx]) delete s.houses[idx];
+    bankPay(s, pid, back, 'sold a ' + (wasHotel ? 'hotel' : 'house') + ' on ' + BOARD[idx].name);
+  }
+  return true;
+}
+// Collect a debt. creditor: a player id, 'bank' (money destroyed) or 'pot'.
+// Houses are sold first; if still short, the debtor goes bankrupt: whatever
+// cash is left goes to the creditor and their properties go to the creditor
+// (or back to the bank when the creditor is the bank/pot). Returns true if
+// the debtor survived, false if bankrupt.
+// A trade stays open across turns so the target can answer on their own
+// time. It expires when the offerer's next turn starts, or when either
+// side goes bankrupt.
+function pruneTrade(s) {
+  const tr = s.trade;
+  if (!tr) return;
+  if (!s.players[tr.from] || !s.players[tr.to] || s.players[tr.from].bankrupt || s.players[tr.to].bankrupt) s.trade = null;
+}
+function collectDebt(s, pid, creditor, amt, why) {
+  const p = s.players[pid];
+  if (p.money >= amt) {
+    payOut(s, pid, creditor, amt, why);
+    return true;
+  }
+  if (!raiseCash(s, pid, amt)) {
+    // Bankrupt: hand over everything left, then the properties.
+    const left = p.money;
+    if (left > 0) payOut(s, pid, creditor, left, 'paid what was left');
+    p.money = 0;
+    p.bankrupt = true;
+    p.jailFree = 0;
+    const props = ownedProps(s, pid);
+    props.forEach((i) => {
+      if (creditor !== 'bank' && creditor !== 'pot' && s.players[creditor] && !s.players[creditor].bankrupt) s.owner[i] = creditor;
+      else delete s.owner[i];
+    });
+    log(s, '💸 ' + p.name + ' is bankrupt' + (why ? ' (' + why + ')' : '') + '!', 'bankrupt');
+    pruneTrade(s);
+    if (creditor !== 'bank' && creditor !== 'pot' && s.players[creditor]) {
+      log(s, props.length ? p.name + "'s properties go to " + nameOf(s, creditor) + '.' : p.name + ' had no properties to hand over.', 'bankrupt');
+    }
+    return false;
+  }
+  payOut(s, pid, creditor, amt, why);
+  return true;
+}
+function payOut(s, pid, creditor, amt, why) {
+  if (creditor === 'bank') bankTake(s, pid, amt, why);
+  else if (creditor === 'pot') toPot(s, pid, amt, why);
+  else { transfer(s, pid, creditor, amt); if (why) log(s, nameOf(s, pid) + ' paid $' + amt + ' to ' + nameOf(s, creditor) + ' (' + why + ').', 'money'); }
+}
+function sendToJail(s, pid) {
+  const p = s.players[pid];
+  p.pos = JAIL_POS;
+  p.inJail = true;
+  p.jailTurns = 0;
+  s.turn.doubles = 0;
+  log(s, '🚔 ' + p.name + ' goes to Jail.', 'jail');
+}
+function checkEnd(s, ctx) {
+  const list = alive(s);
+  if (list.length === 1) {
+    finish(s, ctx, list[0], nameOf(s, list[0]) + ' is the last player standing!');
+    return true;
+  }
+  if (!list.length) { finish(s, ctx, null, 'Everyone went bankrupt!'); return true; }
+  return false;
+}
+function finish(s, ctx, winner, reason) {
+  s.phase = 'over';
+  s.winners = winner ? [winner] : [];
+  s.winReason = reason;
+  s.trade = null;
+  s.turn.pendingBuy = null;
+  if (winner) ctx.win([winner]);
+  const board = alive(s).concat(s.order.filter((pid) => s.players[pid].bankrupt))
+    .map((pid) => ({ pid, worth: netWorth(s, pid), money: s.players[pid].money, props: ownedProps(s, pid).length }));
+  board.sort((a, b) => b.worth - a.worth);
+  const richest = board[0];
+  s.stats = [
+    { label: 'Richest player', value: nameOf(s, richest.pid) + ' · $' + richest.worth },
+    { label: 'Most properties', value: nameOf(s, board.slice().sort((a, b) => b.props - a.props)[0].pid) + ' · ' + Math.max(...board.map((b) => b.props)) },
+    { label: 'Free Parking pot', value: '$' + s.pot + ' left unclaimed' }
+  ];
+  s.bestMoment = winner ? nameOf(s, winner) + ' takes the whole board — ' + reason : reason;
+  log(s, '🏆 ' + reason, 'win');
+}
+
+// ---------------------------------------------------------------- landing
+function nearestStation(pos) {
+  for (let k = 1; k <= 40; k++) {
+    const i = (pos + k) % 40;
+    if (BOARD[i].type === 'station') return i;
+  }
+  return 5;
+}
+function nearestUtility(pos) {
+  for (let k = 1; k <= 40; k++) {
+    const i = (pos + k) % 40;
+    if (BOARD[i].type === 'utility') return i;
+  }
+  return 12;
+}
+// After the token stops, resolve the space. depth guards card chains
+// (e.g. "go back 3" onto another card space draws at most one more card).
+function resolveLanding(s, ctx, depth) {
+  const pid = s.turn.pid;
+  const p = s.players[pid];
+  if (p.bankrupt) { endTurn(s, ctx); return; }
+  const idx = p.pos;
+  const sp = BOARD[idx];
+  s.turn.pendingBuy = null;
+  if (sp.type === 'go' || sp.type === 'jail' || sp.type === 'free') {
+    if (sp.type === 'free' && s.pot > 0) {
+      const won = s.pot;
+      s.pot = 0;
+      p.money += won;
+      log(s, '🅿️ ' + p.name + ' hit Free Parking and scooped the whole $' + won + ' jackpot!', 'jackpot');
+    }
+    afterLanding(s, ctx);
+    return;
+  }
+  if (sp.type === 'tax') {
+    if (!collectDebt(s, pid, 'pot', sp.tax, sp.name)) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+    afterLanding(s, ctx);
+    return;
+  }
+  if (sp.type === 'gotojail') {
+    sendToJail(s, pid);
+    afterLanding(s, ctx);
+    return;
+  }
+  if (sp.type === 'chance' || sp.type === 'chest') {
+    drawCard(s, ctx, sp.type, depth || 0);
+    return;
+  }
+  // Ownable space.
+  const owner = s.owner[idx];
+  if (!owner) {
+    s.turn.step = 'buy';
+    s.turn.pendingBuy = idx;
+    s.lastEvent = p.name + ' landed on ' + sp.name + ' ($' + sp.price + ') — buy it?';
+    return;
+  }
+  if (owner === pid) { afterLanding(s, ctx); return; }
+  // Rent.
+  if (p.rentHoliday) {
+    p.rentHoliday = false;
+    log(s, '🎟️ ' + p.name + ' used a Rent Holiday — no rent on ' + sp.name + '!', 'card');
+    afterLanding(s, ctx);
+    return;
+  }
+  const diceTotal = s.turn.lastDice ? s.turn.lastDice.a + s.turn.lastDice.b : 7;
+  let rent = rentFor(s, idx, diceTotal);
+  if (sp.type === 'station' && s.turn.cardDoubleRent) { rent *= 2; s.turn.cardDoubleRent = false; }
+  if (sp.type === 'utility' && s.turn.cardUtilityMult) { rent = diceTotal * 10; s.turn.cardUtilityMult = false; }
+  if (!collectDebt(s, pid, owner, rent, 'rent on ' + sp.name)) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  afterLanding(s, ctx);
+}
+// Step after a landing is fully resolved: doubles roll again, else the
+// player may build/trade, then end the turn.
+function afterLanding(s, ctx) {
+  const t = s.turn;
+  s.turn.cardDoubleRent = false;
+  s.turn.cardUtilityMult = false;
+  if (s.players[t.pid].bankrupt) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  if (t.doubles > 0 && t.doubles < 3 && !s.players[t.pid].inJail) {
+    t.step = 'roll';
+    s.lastEvent = nameOf(s, t.pid) + ' rolled doubles — roll again!';
+  } else {
+    t.doubles = 0;
+    t.step = 'end';
+  }
+}
+function drawCard(s, ctx, deckType, depth) {
+  const pid = s.turn.pid;
+  const p = s.players[pid];
+  const deck = deckType === 'chance' ? s.chanceDeck : s.chestDeck;
+  if (!deck.length) {
+    const fresh = shuffle((deckType === 'chance' ? CHANCE : CHEST).slice());
+    deck.push(...fresh);
+  }
+  const card = deck.pop();
+  s.lastCard = { deck: deckType, text: card.text };
+  log(s, '🃏 ' + p.name + ' drew a ' + (deckType === 'chance' ? 'Chance' : 'Community Chest') + ': ' + card.text, 'card');
+  applyCard(s, ctx, card, depth);
+}
+function applyCard(s, ctx, card, depth) {
+  const pid = s.turn.pid;
+  const p = s.players[pid];
+  const done = () => { if (!p.bankrupt) afterLanding(s, ctx); else if (!checkEnd(s, ctx)) endTurn(s, ctx); };
+  switch (card.t) {
+    case 'go':
+      p.pos = 0;
+      bankPay(s, pid, GO_MONEY, 'passed GO');
+      done();
+      return;
+    case 'jail':
+      sendToJail(s, pid);
+      done();
+      return;
+    case 'pay':
+      if (!collectDebt(s, pid, 'pot', card.amt, 'card fine')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+      done();
+      return;
+    case 'collect':
+    case 'lottery':
+      bankPay(s, pid, card.amt, 'collected from the bank');
+      done();
+      return;
+    case 'jailfree':
+      p.jailFree += 1;
+      done();
+      return;
+    case 'holiday':
+      p.rentHoliday = true;
+      done();
+      return;
+    case 'poorest': {
+      const poor = poorestAlive(s);
+      if (poor) bankPay(s, poor, card.amt, 'got Comeback Cash as the poorest player');
+      done();
+      return;
+    }
+    case 'payall': {
+      const others = alive(s).filter((x) => x !== pid);
+      let ok = true;
+      others.forEach((o) => {
+        if (!ok) return;
+        if (!collectDebt(s, pid, o, card.amt, 'birthday/pizza payout')) ok = false;
+      });
+      if (!ok) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+      done();
+      return;
+    }
+    case 'collectall': {
+      const others = alive(s).filter((x) => x !== pid);
+      others.forEach((o) => {
+        if (s.players[o].money >= card.amt) transfer(s, o, pid, card.amt);
+        else {
+          // A broke player pays what they can; the rest is forgiven, not a bankruptcy.
+          const left = Math.max(0, s.players[o].money);
+          if (left > 0) transfer(s, o, pid, left);
+        }
+      });
+      log(s, p.name + ' collected $' + card.amt + ' from each player.', 'money');
+      done();
+      return;
+    }
+    case 'station': {
+      const dest = nearestStation(p.pos);
+      if (dest <= p.pos) bankPay(s, pid, GO_MONEY, 'passed GO');
+      p.pos = dest;
+      s.turn.cardDoubleRent = true;
+      resolveLanding(s, ctx, (depth || 0) + 1);
+      return;
+    }
+    case 'utility': {
+      const dest = nearestUtility(p.pos);
+      if (dest <= p.pos) bankPay(s, pid, GO_MONEY, 'passed GO');
+      p.pos = dest;
+      s.turn.cardUtilityMult = true;
+      resolveLanding(s, ctx, (depth || 0) + 1);
+      return;
+    }
+    case 'back': {
+      p.pos = (p.pos - card.n + 40) % 40;
+      // A card space reached this way does not draw again (depth cap).
+      if ((depth || 0) >= 1) { afterLanding(s, ctx); return; }
+      resolveLanding(s, ctx, (depth || 0) + 1);
+      return;
+    }
+    default:
+      done();
+  }
+}
+
+// ---------------------------------------------------------------- turns
+function endTurn(s, ctx) {
+  if (s.phase !== 'play') return;
+  s.turn.pendingBuy = null;
+  s.turn.cardDoubleRent = false;
+  s.turn.cardUtilityMult = false;
+  s.turn.doubles = 0;
+  s.turnCount += 1;
+  if (s.turnCount >= s.turnLimit) {
+    const ranked = alive(s).map((pid) => ({ pid, worth: netWorth(s, pid) })).sort((a, b) => b.worth - a.worth);
+    const top = ranked[0];
+    finish(s, ctx, top.pid, 'Time! ' + nameOf(s, top.pid) + ' is the richest at $' + top.worth + ' after ' + s.turnLimit + ' turns.');
+    return;
+  }
+  const order = s.order;
+  let i = order.indexOf(s.turn.pid);
+  for (let k = 1; k <= order.length; k++) {
+    const cand = order[(i + k) % order.length];
+    if (!s.players[cand].bankrupt) {
+      s.turn = { pid: cand, step: 'roll', doubles: 0, lastDice: null, pendingBuy: null };
+      s.lastCard = null;
+      // An offer from the player whose turn just started has expired.
+      if (s.trade && s.trade.from === cand) s.trade = null;
+      pruneTrade(s);
+      return;
+    }
+  }
+}
+function rollDice(s, ctx) {
+  const t = s.turn;
+  const pid = t.pid;
+  const p = s.players[pid];
+  const a = 1 + Math.floor(Math.random() * 6);
+  const b = 1 + Math.floor(Math.random() * 6);
+  const total = a + b;
+  t.lastDice = { a, b, total };
+  s.dice = { a, b, total, pid };
+  const doubles = a === b;
+  if (p.inJail) {
+    if (doubles) {
+      p.inJail = false;
+      p.jailTurns = 0;
+      log(s, '🎲 ' + p.name + ' rolled doubles (' + a + '+' + b + ') and escaped Jail!', 'jail');
+      movePlayer(s, ctx, total, false);
+    } else {
+      p.jailTurns += 1;
+      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in Jail — no doubles (' + p.jailTurns + '/3).', 'jail');
+      if (p.jailTurns >= 3) {
+        if (!collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+        p.inJail = false;
+        p.jailTurns = 0;
+        log(s, p.name + ' paid the $50 fine and left Jail.', 'jail');
+        movePlayer(s, ctx, total, false);
+      } else {
+        t.step = 'end';
+      }
+    }
+    return;
+  }
+  if (doubles) {
+    t.doubles += 1;
+    if (t.doubles >= 3) {
+      log(s, '🎲 ' + p.name + ' rolled doubles three times in a row!', 'jail');
+      sendToJail(s, pid);
+      afterLanding(s, ctx);
+      return;
+    }
+  } else {
+    t.doubles = 0;
+  }
+  movePlayer(s, ctx, total, true);
+}
+function movePlayer(s, ctx, total, collectGo) {
+  const p = s.players[s.turn.pid];
+  const old = p.pos;
+  const next = (old + total) % 40;
+  if (collectGo && old + total >= 40) bankPay(s, s.turn.pid, GO_MONEY, 'passed GO');
+  p.pos = next;
+  log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + BOARD[next].name + '.', 'roll');
+  resolveLanding(s, ctx, 0);
+}
+
+// ---------------------------------------------------------------- actions
+function myTurn(s, actor, ctx, steps) {
+  if (!isTurn(s, actor.id)) ctx.fail('It is not your turn.');
+  if (steps && !steps.includes(s.turn.step)) {
+    if (s.turn.step === 'roll') ctx.fail('Roll the dice first.');
+    if (s.turn.step === 'buy') ctx.fail('Buy this property or pass first.');
+    ctx.fail('You can not do that right now.');
+  }
+  return s.players[actor.id];
+}
+const toInt = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+
+const actions = {
+  roll(s, actor, msg, ctx) {
+    myTurn(s, actor, ctx, ['roll']);
+    rollDice(s, ctx);
+  },
+  buy(s, actor, msg, ctx) {
+    const p = myTurn(s, actor, ctx, ['buy']);
+    const idx = s.turn.pendingBuy;
+    if (idx === null || idx === undefined) ctx.fail('Nothing to buy right now.');
+    const sp = BOARD[idx];
+    if (s.owner[idx]) ctx.fail('Someone already owns ' + sp.name + '.');
+    if (p.money < sp.price) ctx.fail('You need $' + sp.price + ' to buy ' + sp.name + '.');
+    bankTake(s, actor.id, sp.price, 'bought ' + sp.name);
+    s.owner[idx] = actor.id;
+    log(s, '🏠 ' + p.name + ' bought ' + sp.name + ' for $' + sp.price + '.', 'buy');
+    s.turn.pendingBuy = null;
+    afterLanding(s, ctx);
+  },
+  pass(s, actor, msg, ctx) {
+    myTurn(s, actor, ctx, ['buy']);
+    const idx = s.turn.pendingBuy;
+    if (idx !== null && idx !== undefined) log(s, s.players[actor.id].name + ' passed on ' + BOARD[idx].name + '.', 'info');
+    s.turn.pendingBuy = null;
+    afterLanding(s, ctx);
+  },
+  build(s, actor, { space }, ctx) {
+    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    const idx = toInt(space);
+    const sp = BOARD[idx];
+    if (!sp || sp.type !== 'property') ctx.fail('Pick one of your streets to build on.');
+    if (s.owner[idx] !== actor.id) ctx.fail('You do not own ' + sp.name + '.');
+    const group = GROUP_OF[idx];
+    if (!groupOwned(s, actor.id, group)) ctx.fail('You need the whole ' + group + ' set to build on ' + sp.name + '.');
+    const h = s.houses[idx] || 0;
+    if (h >= 5) ctx.fail(sp.name + ' already has a hotel.');
+    const minH = Math.min(...GROUPS[group].map((i) => s.houses[i] || 0));
+    if (h > minH) ctx.fail('Build evenly: build on your least-built street in this set first.');
+    if (p.money < sp.houseCost) ctx.fail('A house on ' + sp.name + ' costs $' + sp.houseCost + '.');
+    bankTake(s, actor.id, sp.houseCost, h === 4 ? 'built a hotel on ' + sp.name : 'built a house on ' + sp.name);
+    s.houses[idx] = h + 1;
+    if (h + 1 === 5) log(s, '🏨 ' + p.name + ' built a HOTEL on ' + sp.name + '!', 'build');
+  },
+  sellHouse(s, actor, { space }, ctx) {
+    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    const idx = toInt(space);
+    const sp = BOARD[idx];
+    if (!sp || sp.type !== 'property') ctx.fail('Pick one of your streets.');
+    if (s.owner[idx] !== actor.id) ctx.fail('You do not own ' + sp.name + '.');
+    const h = s.houses[idx] || 0;
+    if (h <= 0) ctx.fail(sp.name + ' has no houses to sell.');
+    const group = GROUP_OF[idx];
+    const maxH = Math.max(...GROUPS[group].map((i) => s.houses[i] || 0));
+    if (h < maxH) ctx.fail('Sell evenly: sell from your most-built street in this set first.');
+    const back = Math.floor((sp.houseCost || 0) / 2);
+    s.houses[idx] = h - 1;
+    if (!s.houses[idx]) delete s.houses[idx];
+    bankPay(s, actor.id, back, 'sold a ' + (h === 5 ? 'hotel' : 'house') + ' on ' + sp.name);
+  },
+  payJail(s, actor, msg, ctx) {
+    const p = myTurn(s, actor, ctx, ['roll']);
+    if (!p.inJail) ctx.fail('You are not in Jail.');
+    if (!collectDebt(s, actor.id, 'bank', JAIL_FINE, 'Jail fine')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+    p.inJail = false;
+    p.jailTurns = 0;
+    log(s, p.name + ' paid $50 and walked out of Jail.', 'jail');
+  },
+  useJailCard(s, actor, msg, ctx) {
+    const p = myTurn(s, actor, ctx, ['roll']);
+    if (!p.inJail) ctx.fail('You are not in Jail.');
+    if (p.jailFree <= 0) ctx.fail('You do not have a Get Out of Jail Free card.');
+    p.jailFree -= 1;
+    p.inJail = false;
+    p.jailTurns = 0;
+    log(s, p.name + ' used a Get Out of Jail Free card.', 'jail');
+  },
+  // Trade: offer money and/or properties to another player. Houses on a
+  // traded property are sold back automatically at half price first.
+  offer(s, actor, payload, ctx) {
+    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    const to = payload.to;
+    if (!to || to === actor.id || !s.players[to] || s.players[to].bankrupt) ctx.fail('Pick another player to trade with.');
+    const giveMoney = Math.max(0, Math.floor(Number(payload.giveMoney) || 0));
+    const wantMoney = Math.max(0, Math.floor(Number(payload.wantMoney) || 0));
+    // Props arrive as an array from bots/tests, or a comma string from the phone draft buttons.
+    const normProps = (x) => {
+      if (Array.isArray(x)) return x.map(toInt).filter((i) => Number.isInteger(i));
+      if (typeof x === 'string' && x.trim()) return x.split(',').map(toInt).filter((i) => Number.isInteger(i));
+      if (Number.isInteger(toInt(x))) return [toInt(x)];
+      return [];
+    };
+    const giveProps = normProps(payload.giveProps);
+    const wantProps = normProps(payload.wantProps);
+    if (!giveMoney && !wantMoney && !giveProps.length && !wantProps.length) ctx.fail('Offer something: money or a property.');
+    if (giveMoney > p.money) ctx.fail('You do not have $' + giveMoney + ' to offer.');
+    if (wantMoney > s.players[to].money) ctx.fail(nameOf(s, to) + ' does not have $' + wantMoney + '.');
+    if (giveProps.some((i) => s.owner[i] !== actor.id)) ctx.fail('You do not own everything you offered.');
+    if (wantProps.some((i) => s.owner[i] !== to)) ctx.fail(nameOf(s, to) + ' does not own everything you asked for.');
+    if (giveProps.some((i) => wantProps.includes(i))) ctx.fail('You can not offer and ask for the same property.');
+    s.trade = { id: ++s.tradeSeq, from: actor.id, to, giveMoney, wantMoney, giveProps, wantProps };
+    const fmt = (props, money) => (props.map((i) => BOARD[i].name).join(', ') + (money ? (props.length ? ' + ' : '') + '$' + money : '')) || 'nothing';
+    log(s, '🤝 ' + p.name + ' offered ' + nameOf(s, to) + ': ' + fmt(giveProps, giveMoney) + ' for ' + fmt(wantProps, wantMoney) + '.', 'trade');
+  },
+  respondTrade(s, actor, { answer }, ctx) {
+    const tr = s.trade;
+    if (!tr || tr.to !== actor.id) ctx.fail('No trade offer waiting for you.');
+    if (answer === 'decline') {
+      log(s, nameOf(s, actor.id) + ' turned down ' + nameOf(s, tr.from) + "'s trade.", 'trade');
+      s.trade = null;
+      return;
+    }
+    // accept: re-check both sides can still pay, sell houses on traded
+    // properties first, then swap money and deeds.
+    const from = s.players[tr.from];
+    const me = s.players[actor.id];
+    if (!from || from.bankrupt || me.bankrupt) { s.trade = null; return; }
+    if (tr.giveMoney > from.money || tr.wantMoney > me.money) { ctx.fail('Someone can no longer afford this trade.'); s.trade = null; return; }
+    if (tr.giveProps.some((i) => s.owner[i] !== tr.from) || tr.wantProps.some((i) => s.owner[i] !== actor.id)) { ctx.fail('Someone no longer owns what was offered.'); s.trade = null; return; }
+    [...tr.giveProps, ...tr.wantProps].forEach((i) => {
+      const h = s.houses[i] || 0;
+      if (h > 0) {
+        const ownerId = s.owner[i];
+        const back = h * Math.floor((BOARD[i].houseCost || 0) / 2);
+        delete s.houses[i];
+        bankPay(s, ownerId, back, 'sold ' + h + ' house' + (h === 1 ? '' : 's') + ' on ' + BOARD[i].name + ' before the trade');
+      }
+    });
+    if (tr.giveMoney) transfer(s, tr.from, actor.id, tr.giveMoney);
+    if (tr.wantMoney) transfer(s, actor.id, tr.from, tr.wantMoney);
+    tr.giveProps.forEach((i) => { s.owner[i] = actor.id; });
+    tr.wantProps.forEach((i) => { s.owner[i] = tr.from; });
+    log(s, '🤝 Trade done! ' + nameOf(s, tr.from) + ' and ' + nameOf(s, actor.id) + ' swapped deeds.', 'trade');
+    s.trade = null;
+  },
+  cancelTrade(s, actor, msg, ctx) {
+    if (s.trade && s.trade.from === actor.id) s.trade = null;
+  },
+  endTurn(s, actor, msg, ctx) {
+    myTurn(s, actor, ctx, ['end']);
+    endTurn(s, ctx);
+  },
+  // Host/TV: push the game along when a turn stalls.
+  next(s, actor, msg, ctx) {
+    if (!actor.isController || s.phase !== 'play') return;
+    const pid = s.turn.pid;
+    log(s, nameOf(s, pid) + "'s turn was skipped.", 'warn');
+    if (s.turn.pendingBuy) { s.turn.pendingBuy = null; }
+    endTurn(s, ctx);
+  }
+};
+
+// ---------------------------------------------------------------- join / leave
+function playerJoined(state, p, ctx) { /* late joiners watch only */ }
+function playerLeft(s, pid, ctx) {
+  const p = s.players[pid];
+  if (!p || p.bankrupt || s.phase === 'over') return;
+  p.bankrupt = true;
+  p.money = 0;
+  const had = ownedProps(s, pid);
+  had.forEach((i) => { delete s.houses[i]; delete s.owner[i]; });
+  if (s.trade) {
+    if (s.trade.from === pid || s.trade.to === pid) s.trade = null;
+  }
+  log(s, p.name + ' left the game. Their properties go back to the bank.', 'warn');
+  if (s.turn.pid === pid) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  checkEnd(s, ctx);
+}
+
+// ---------------------------------------------------------------- bot
+function bot(state, pid, ctx) {
+  const p = state.players[pid];
+  if (!p || p.bankrupt || state.phase !== 'play') return null;
+  // Answer a trade offer waiting for me.
+  const tr = state.trade;
+  if (tr && tr.to === pid) {
+    const recv = tr.giveProps.reduce((a, i) => a + (BOARD[i].price || 0), 0) + tr.giveMoney;
+    const give = tr.wantProps.reduce((a, i) => a + (BOARD[i].price || 0), 0) + tr.wantMoney;
+    const completes = tr.giveProps.some((i) => {
+      const g = GROUP_OF[i];
+      return g && GROUPS[g].filter((x) => x !== i).every((x) => state.owner[x] === pid);
+    });
+    const ok = (completes || recv >= give) && tr.wantMoney <= p.money;
+    return { type: 'respondTrade', answer: ok ? 'accept' : 'decline' };
+  }
+  if (!isTurn(state, pid)) return null;
+  const t = state.turn;
+  if (t.step === 'roll') {
+    if (p.inJail) {
+      if (p.jailFree > 0) return { type: 'useJailCard' };
+      if (p.money > 400) return { type: 'payJail' };
+      return { type: 'roll' };
+    }
+    return { type: 'roll' };
+  }
+  if (t.step === 'buy') {
+    const idx = t.pendingBuy;
+    const sp = BOARD[idx];
+    const completes = GROUP_OF[idx] && GROUPS[GROUP_OF[idx]].filter((x) => x !== idx).every((x) => state.owner[x] === pid);
+    if (sp && p.money - sp.price > 100) return { type: 'buy' };
+    if (sp && completes && p.money >= sp.price) return { type: 'buy' };
+    return { type: 'pass' };
+  }
+  // Build a house when I own a full set and can afford it.
+  const buildable = [];
+  fullGroups(state, pid).forEach((g) => {
+    GROUPS[g].forEach((i) => {
+      const h = state.houses[i] || 0;
+      const minH = Math.min(...GROUPS[g].map((x) => state.houses[x] || 0));
+      if (h < 5 && h === minH && p.money - (BOARD[i].houseCost || 0) > 250) buildable.push(i);
+    });
+  });
+  if (buildable.length && (t.step === 'end' || t.step === 'buy' || t.step === 'roll')) {
+    return { type: 'build', space: buildable[0] };
+  }
+  // Offer one fair trade per game: a property I own to the richest other
+  // player, for its face price, so trades actually happen in bot games.
+  if (t.step === 'end' && !state.trade && !p._offered) {
+    const mine = ownedProps(state, pid);
+    if (mine.length) {
+      const others = alive(state).filter((x) => x !== pid);
+      if (others.length) {
+        const to = others.reduce((a, b) => (state.players[b].money > state.players[a].money ? b : a));
+        const idx = mine[0];
+        p._offered = true;
+        return { type: 'offer', to, giveMoney: 0, wantMoney: BOARD[idx].price, giveProps: [idx], wantProps: [] };
+      }
+    }
+  }
+  if (t.step === 'end') return { type: 'endTurn' };
+  return null;
+}
+
+// ---------------------------------------------------------------- view
+function view(s, viewer, ctx) {
+  const over = s.phase === 'over';
+  const cur = s.turn ? s.turn.pid : null;
+  const players = s.order.map((pid) => {
+    const p = s.players[pid];
+    const cp = ctx.players.find((x) => x.id === pid);
+    return {
+      id: pid, name: p.name, color: p.color, emoji: p.emoji,
+      money: p.money, pos: p.pos, inJail: p.inJail, jailTurns: p.jailTurns,
+      jailFree: p.jailFree, rentHoliday: p.rentHoliday, bankrupt: p.bankrupt,
+      connected: cp ? cp.connected : false,
+      props: ownedProps(s, pid),
+      netWorth: netWorth(s, pid)
+    };
+  }).sort((a, b) => b.netWorth - a.netWorth);
+  const board = BOARD.map((sp, i) => ({
+    i, type: sp.type, name: sp.name, color: sp.color || null, price: sp.price || null,
+    tax: sp.tax || null, rent: sp.rent || null, houseCost: sp.houseCost || null,
+    owner: s.owner[i] || null, houses: s.houses[i] || 0,
+    tokens: s.order.filter((pid) => !s.players[pid].bankrupt && s.players[pid].pos === i)
+      .map((pid) => ({ id: pid, emoji: s.players[pid].emoji, color: s.players[pid].color }))
+  }));
+  const v = {
+    phase: s.phase, step: s.phase === 'play' ? s.turn.step : null,
+    current: cur, turnCount: s.turnCount, turnLimit: s.turnLimit, pot: s.pot,
+    board, players, order: s.order,
+    dice: s.dice, lastCard: s.lastCard, lastEvent: s.lastEvent,
+    trade: s.trade, log: s.log.slice(-10),
+    pendingBuy: s.phase === 'play' ? s.turn.pendingBuy : null,
+    winners: s.winners, winReason: s.winReason,
+    stats: s.stats || null, bestMoment: s.bestMoment || null,
+    me: null
+  };
+  const me = s.players[viewer.id];
+  if (me && !viewer.isScreen) {
+    v.me = {
+      id: viewer.id, money: me.money, pos: me.pos, inJail: me.inJail, jailTurns: me.jailTurns,
+      jailFree: me.jailFree, rentHoliday: me.rentHoliday, bankrupt: me.bankrupt,
+      myTurn: isTurn(s, viewer.id), props: ownedProps(s, viewer.id),
+      sets: fullGroups(s, viewer.id),
+      netWorth: netWorth(s, viewer.id)
+    };
+  }
+  return v;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, BOARD, GROUPS, START_MONEY };
