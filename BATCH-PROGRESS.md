@@ -12,3 +12,4 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 - [ ] 3b NOT DONE: score count-up, rank slide, phase entrance, tick sound, and all per-game animations (Quiplash, Codenames, Chameleon, Wavelength, Secret, Catan, Just One, Quiz Night, Wits & Bets, Taboo, Fibbage)
 - [ ] 4 NOT DONE: all "other jobs" (score race visuals, host nudge/chime, leaderboard, Codenames play again + two-word list, Chameleon reveal, phone clutter, Secret themes art, hub phone-as-TV trap, Codenames phone board, safety quip collision, Catan setup/3D)
 Next session: take 3b one game at a time, then 4, commit and push after each.
+- [x] 3b-1 count-up + rank slide (fx.js), anims for 5 newer games (committed)

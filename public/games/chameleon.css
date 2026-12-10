@@ -438,3 +438,24 @@ body.skin-clean .ch-pl > .ch-score { background: #f0f1f5; border-radius: 999px; 
 /* spotlight: long typed words shrink to fit the card area */
 .ch-spot-card { max-width: calc(100% - var(--u) * 2); padding-left: calc(var(--u) * 3); padding-right: calc(var(--u) * 3); }
 .ch-spot-card .w:not(.spoken) { font-size: calc(var(--u) * min(7, 52 / var(--len, 8))); max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes chGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chBounce { 0% { transform: translateY(-40px) scale(.4); opacity: 0; } 60% { transform: translateY(6px) scale(1.15); opacity: 1; } 100% { transform: none; } }
+@keyframes chPop { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes chShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes chGlow { 0%, 100% { box-shadow: 0 0 0 rgba(47, 210, 122, 0); } 50% { box-shadow: 0 0 26px rgba(47, 210, 122, .95); } }
+@keyframes chFlashG { 0% { background-color: rgba(47, 210, 122, .6); } 100% { background-color: transparent; } }
+@keyframes chFlashR { 0% { background-color: rgba(229, 72, 77, .6); } 100% { background-color: transparent; } }
+.ch-bar, .ch-votes > * { transform-origin: left center; animation: chGrow .6s both; }
+.ch-votes > *:nth-child(2) { animation-delay: .15s; } .ch-votes > *:nth-child(3) { animation-delay: .3s; } .ch-votes > *:nth-child(n+4) { animation-delay: .45s; }
+.ch-pl.was-ch .ch-liz, .ch-pl.was-ch .ch-lizard { display: inline-block; animation: chBounce .7s both; }
+.ch-pl.was-ch { animation: chFlashR 1.4s ease-out; }
+.ch-res.esc { animation: chFlashG 1.4s ease-out; }
+.ch-res.caught { animation: chFlashR 1.4s ease-out; }
+.ch-cell.tap:active { transform: scale(.92); transition: transform .1s; }
+.ch-cell.guess-wrong { animation: chShake .5s both; box-shadow: inset 0 0 0 4px #e5484d; }
+.ch-cell.guess-right { animation: chGlow 1.2s ease-in-out 2; }
+.ch-vote-btn.on { animation: chPop .3s; }
+.ch-score, .ch-plus { display: inline-block; animation: chPop .5s both; }
+@media (prefers-reduced-motion: reduce) { .ch-tv *, .ch-ph * { animation: none !important; } }

@@ -593,3 +593,21 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 .cn-lc-clue .n { color: var(--sun); }
 .cn-lc-g { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .3); }
 .cn-lc-g .g { font-size: calc(var(--u) * .95); font-weight: 800; padding: .15em .45em; border-radius: 4px; color: #fff; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes cnPop { 0% { transform: scale(1); } 40% { transform: scale(1.4); } 100% { transform: scale(1); } }
+@keyframes cnShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-14px, 6px); } 30% { transform: translate(12px, -8px); } 45% { transform: translate(-10px, -4px); } 60% { transform: translate(8px, 6px); } 80% { transform: translate(-4px, 2px); } }
+@keyframes cnRed { 0% { box-shadow: inset 0 0 0 999px rgba(255, 0, 0, .6); } 100% { box-shadow: none; } }
+@keyframes cnFlash { 0% { filter: brightness(1.8) saturate(1.4); } 100% { filter: none; } }
+@keyframes cnPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes cnSlide { from { transform: translateY(-20px) scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+.cn-left, .cn-score b, .cn-num { display: inline-block; animation: cnPop .4s both; }
+.cn-tv:has(.cn-card.revealed.assassin) { animation: cnShake .6s both; }
+.cn-tv:has(.cn-card.revealed.assassin)::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40; animation: cnRed 1s ease-out both; }
+.cn-card.revealed.red, .cn-card.revealed.blue { animation: cnFlash .6s ease-out; }
+.cn-card.revealed.neutral { animation: cnFlash .6s ease-out; }
+.cn-pips > *, .cn-ph-dots > * { animation: cnPop .4s both; }
+.cn-score.on { animation: cnPulse .8s ease-out 1; }
+.cn-card .cn-mark, .cn-marks > * { animation: cnSlide .35s both; }
+.cn-ph-banner, .cn-banner { animation: cnSlide .4s both; }
+@media (prefers-reduced-motion: reduce) { .cn-tv, .cn-tv *, .cn-ph * { animation: none !important; } }

@@ -288,3 +288,17 @@ body.skin-themed .wl-range { --wl-ui: #d7392b; }
 .wl-tm { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0, 0, 0, .2); }
 .wl-tv .wl-tm { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); }
 
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes wlRing { from { transform: scale(.2); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+@keyframes wlDrop { 0% { transform: translateY(-60px); opacity: 0; } 60% { transform: translateY(8px); opacity: 1; } 100% { transform: none; } }
+@keyframes wlDeal { from { transform: perspective(700px) rotateX(-80deg) translateY(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wlBand { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.wl-tok { animation: wlDrop .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+.wl-tok:nth-child(2) { animation-delay: .1s; } .wl-tok:nth-child(3) { animation-delay: .2s; } .wl-tok:nth-child(4) { animation-delay: .3s; } .wl-tok:nth-child(n+5) { animation-delay: .4s; }
+.wl-spec, .wl-cluebox { animation: wlDeal .5s both; }
+.wl-red { transition: transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+.wl-st.rev { animation: wlBand .5s both; }
+.wl-st.rev:nth-of-type(1) { animation-delay: .1s; } .wl-st.rev:nth-of-type(2) { animation-delay: .5s; } .wl-st.rev:nth-of-type(3) { animation-delay: .9s; } .wl-st.rev:nth-of-type(4) { animation-delay: 1.3s; }
+.wl-row.win { animation: wlBand .5s both; }
+@media (prefers-reduced-motion: reduce) { .wl-tv *, .wl-ph * { animation: none !important; } }

@@ -257,3 +257,19 @@ body.skin-themed .qp-ph-stamp { color: #ff3d7f; -webkit-text-stroke: 2px #111; p
 .qp-ph .qp-top-text { white-space: normal; }
 body.skin-clean .qp-top-row { background: #fff; color: #171a2e; box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.2) rgba(25,28,60,.07); }
 body.skin-themed .qp-top-row { background: #fff; color: #111; border: calc(var(--u) * .25) solid #111; box-shadow: calc(var(--u) * .4) calc(var(--u) * .45) 0 #111; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes qpWin { 0% { transform: scale(1); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 22px rgba(255, 220, 90, .95)); } 100% { transform: scale(1.04); filter: drop-shadow(0 0 12px rgba(255, 220, 90, .6)); } }
+@keyframes qpFlipIn { from { transform: perspective(700px) rotateY(90deg); opacity: 0; } to { opacity: 1; } }
+@keyframes qpPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes qpFloat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+.qp-bubble.win { animation: qpWin .9s ease-out both; }
+.qp-bubble.rev:not(.win) { transform: scale(.94); opacity: .78; transition: transform .5s, opacity .5s; }
+.qp-pick.on { animation: qpPop .3s cubic-bezier(.3, 1.6, .5, 1); }
+.qp-pick:not(.on) { transition: opacity .3s; }
+.qp-lgrid .qp-lcard { animation: qpFlipIn .5s both; }
+.qp-lgrid .qp-lcard:nth-child(2) { animation-delay: .15s; } .qp-lgrid .qp-lcard:nth-child(3) { animation-delay: .3s; } .qp-lgrid .qp-lcard:nth-child(4) { animation-delay: .45s; } .qp-lgrid .qp-lcard:nth-child(n+5) { animation-delay: .6s; }
+.qp-kicker { animation: qpPop .45s cubic-bezier(.3, 1.4, .5, 1) both; }
+.qp-ph-stamp, .qp-stamp { animation: qpPop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.qp-bubble .wins, .qp-row .wins { display: inline-block; animation: qpFloat 1.4s ease-out both; position: relative; }
+@media (prefers-reduced-motion: reduce) { .qp-tv *, .qp-ph * { animation: none !important; } }
