@@ -18,7 +18,7 @@ const meta = {
   howTo: [
     'The question and four answers show on the TV.',
     'Tap your answer on your phone before time runs out.',
-    'Right answers score 100-200 points: the full 200 if you answer within 3 seconds, then fewer the longer you take.',
+    'Right answers score 100-200 points: the full 200 if you answer within 1 second, then fewer the longer you take.',
     'The last question is a blind bet: stake part of your score before you see it.'
   ]
 };
@@ -58,7 +58,7 @@ const BET_OPTIONS = [0, 0.25, 0.5, 1];
 // old curve lacked: it dropped from 200 immediately, so a 5-second answer
 // only scored 175. Now it scores 200, and every answer time scores at
 // least as much as the old curve did.
-const GRACE_SECS = 3;
+const GRACE_SECS = 1;
 function speedPoints(elapsedSecs, questionTime) {
   const t = Math.max(0, elapsedSecs);
   if (t <= GRACE_SECS) return 200;
