@@ -17,7 +17,7 @@
   }
 
   // "tap to peek" card state lives on this phone only
-  let peek = false, peekRound = 0;
+  let peek = false, peekRound = 0, peekTopic = null;
   document.addEventListener('click', (e) => {
     const c = e.target.closest('.ch-peek');
     if (!c) return;
@@ -128,6 +128,7 @@
     const phaseChanged = p.phase !== v.phase;
     if (p.round !== v.round) out.push('flip');
     else {
+      if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push('flip');
       if ((v.phase === 'clues' || p.phase === 'clues') && clueCount(v) > clueCount(p)) out.push('pop');
       if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) out.push('vote');
       if (p.phase === 'vote' && v.phase === 'accuse') out.push('reveal');
@@ -182,9 +183,10 @@
     return ['Votes', ''];
   }
   function tvControls(v, api) {
-    if (v.phase === 'reveal') return '<button class="btn btn-primary" data-act="startClues">Everyone ready</button>';
+    const rerollBtn = v.canReroll ? '<button class="btn btn-ghost" data-act="reroll" data-confirm="Draw a new topic for this round? Everyone gets a new card.">Reroll topic (' + v.rerollsLeft + ' left)</button>' : '';
+    if (v.phase === 'reveal') return '<button class="btn btn-primary" data-act="startClues">Everyone ready</button>' + rerollBtn;
     if (v.phase === 'clues') return '<button class="btn btn-ghost" data-act="advance">' + (api.mode === 'tv' ? 'Next player' : 'Skip this clue') + '</button>';
-    if (v.phase === 'discuss') return '<button class="btn btn-primary" data-act="advance">Vote now</button>';
+    if (v.phase === 'discuss') return '<button class="btn btn-primary" data-act="advance">Vote now</button>' + rerollBtn;
     if (v.phase === 'vote') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Count the votes now?">Count votes now</button>';
     if (v.phase === 'guess') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Skip the guess? The Chameleon is caught either way.">Skip guess</button>';
     if (v.phase === 'result') return '<button class="btn btn-primary btn-big" data-act="nextRound">Next round</button>';
@@ -266,7 +268,7 @@
       '<button class="btn btn-ghost btn-block ch-said" data-act="clue" data-spoken="1">🗣️ I said it out loud instead</button></div>';
   }
   function phone(el, v, api) {
-    if (v.round !== peekRound) { peek = false; peekRound = v.round; }
+    if (v.round !== peekRound || !v.topic || v.topic.name !== peekTopic) { peek = false; peekRound = v.round; peekTopic = v.topic ? v.topic.name : null; }
     const me = v.me;
     let body = scoreStrip(v, api);
     // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
@@ -280,6 +282,7 @@
         if (me) body += me.ready ? '<div class="wait-note">Waiting for everyone to look<span class="dots"></span> (' + v.players.filter((p) => p.ready).length + '/' + v.players.length + ')</div>'
           : '<button class="btn btn-primary btn-big btn-block ch-gap" data-act="ready">I\'VE SEEN MY CARD</button>';
         if (api.isHost) body += '<button class="btn btn-ghost btn-block ch-gap-s" data-act="startClues">Start clues now</button>';
+        if (v.canReroll) body += '<button class="btn btn-ghost btn-block ch-gap-s" data-act="reroll" data-confirm="Draw a new topic for this round? Everyone gets a new card.">Reroll topic (' + v.rerollsLeft + ' left)</button>';
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;
       case 'clues':
@@ -297,6 +300,7 @@
       case 'discuss':
         body += '<div class="ch-turn"><div class="t">Discuss!</div><p>Who gave a weird clue? Talk it out.</p></div>' + myCard(v, true);
         if (api.isHost) body += '<button class="btn btn-primary btn-block ch-gap" data-act="advance">Vote now</button>';
+        if (v.canReroll) body += '<button class="btn btn-ghost btn-block ch-gap-s" data-act="reroll" data-confirm="Draw a new topic for this round? Everyone gets a new card.">Reroll topic (' + v.rerollsLeft + ' left)</button>';
         if (remote) body += clueList(v);
         if (showGrid) body += grid(v, { cls: 'ph' });
         break;

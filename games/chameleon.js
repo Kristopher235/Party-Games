@@ -45,6 +45,8 @@ const settings = [
 
 // Points (kept simple so Kris can tune them here)
 const POINTS = { escaped: 2, caughtGuessed: 1, caughtFailedEach: 1 };
+// Host reroll: how many times the topic can be redrawn in one round.
+const REROLL_LIMIT = 2;
 const COLS = ['A', 'B', 'C', 'D'];
 const coord = (i) => COLS[i % 4] + (Math.floor(i / 4) + 1);
 
@@ -83,12 +85,25 @@ function setup(ctx) {
   return state;
 }
 
-function newRound(state, ctx) {
+// Draw a topic the room has not seen yet. excludeName (the topic being
+// rerolled away) is never drawn again, even when the pool is exhausted and
+// usedTopics has to be forgotten. Returns null only if the pool holds a
+// single topic and it is the one being excluded.
+function drawTopic(state, ctx, excludeName) {
   const pool = topicPool(ctx.settings);
-  let options = pool.filter((t) => !state.usedTopics.includes(t.name));
-  if (!options.length) { state.usedTopics = []; options = pool; }
+  let options = pool.filter((t) => !state.usedTopics.includes(t.name) && t.name !== excludeName);
+  if (!options.length) {
+    state.usedTopics = excludeName ? [excludeName] : [];
+    options = pool.filter((t) => t.name !== excludeName);
+  }
+  if (!options.length) return null;
   const topic = pick(options);
   state.usedTopics.push(topic.name);
+  return topic;
+}
+
+function newRound(state, ctx) {
+  const topic = drawTopic(state, ctx);
   const participants = ctx.players.filter((p) => p.connected !== false).slice(0, meta.max).map((p) => p.id);
   // fall back to everyone if too many are away
   const people = participants.length >= meta.min ? participants : ctx.players.slice(0, meta.max).map((p) => p.id);
@@ -100,6 +115,7 @@ function newRound(state, ctx) {
   if (state.round > 1) state.prevBoard = standings(state);
   state.topic = { name: topic.name, words: topic.words.slice() };
   state.secret = Math.floor(Math.random() * topic.words.length);
+  state.rerolls = 0;
   state.participants = people;
   state.chameleon = pick(people);
   // turn order goes round the table from a random first player (so going first says nothing about you)
@@ -303,6 +319,28 @@ const actions = {
     state.guess = i;
     finishRound(state, ctx, i === state.secret ? 'guessed' : 'failed');
   },
+  // Host/TV only, during reveal or discussion (before voting starts):
+  // draw a fresh topic for this round. Same players, same Chameleon, same
+  // scores, same round number — just a new card, so everyone re-checks
+  // their phone from reveal. Capped at REROLL_LIMIT per round so it can
+  // not be spammed, and the topic just rerolled away is never redrawn.
+  reroll(state, actor, msg, ctx) {
+    if (!actor.isController) return;
+    if (state.phase !== 'reveal' && state.phase !== 'discuss') return;
+    if ((state.rerolls || 0) >= REROLL_LIMIT) return;
+    const topic = drawTopic(state, ctx, state.topic.name);
+    if (!topic) { ctx.fail('No other topics left to reroll to.'); return; }
+    state.topic = { name: topic.name, words: topic.words.slice() };
+    state.secret = Math.floor(Math.random() * topic.words.length);
+    state.rerolls = (state.rerolls || 0) + 1;
+    state.clues = {};
+    state.ready = {};
+    state.votes = {};
+    state.turn = 0;
+    state.phase = 'reveal';
+    state.timerEnds = null;
+    ctx.clearTimer('phase');
+  },
   nextRound(state, actor, msg, ctx) {
     if (state.phase !== 'result' || !actor.isController) return;
     newRound(state, ctx);
@@ -425,6 +463,8 @@ function view(state, viewer, ctx) {
     scoreboard,
     winners: state.winners,
     timerEnds: state.timerEnds,
+    canReroll: !!viewer.isController && (state.phase === 'reveal' || state.phase === 'discuss') && (state.rerolls || 0) < REROLL_LIMIT,
+    rerollsLeft: REROLL_LIMIT - (state.rerolls || 0),
     now: Date.now(),
     me: isPart ? {
       chameleon: amCh,

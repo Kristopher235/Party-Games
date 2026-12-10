@@ -9,21 +9,9 @@
 .jo-prog-p .avatar { width: calc(var(--u) * 4); height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.6); }
 .jo-prog-p.done { opacity: 1; transform: translateY(calc(var(--u) * -.5)); }
 .jo-prog-p.done .avatar::after { content: '✓'; position: absolute; right: -8%; bottom: -8%; width: 40%; height: 40%; border-radius: 50%; background: #2fd27a; color: #fff; display: grid; place-items: center; font-size: .6em; }
-/* Round recap on the game-over screen. */
-.jo-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
-.jo-recap .jo-k { text-align: center; }
-.jo-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
-.jo-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
-.jo-recap-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jo-recap-row .wd { font-family: var(--font-display); font-weight: 800; flex: none; }
-.jo-recap-row .gs { color: var(--muted); flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jo-recap-row .yes { color: #2fd27a; font-family: var(--font-display); font-weight: 800; flex: none; }
-.jo-recap-row .no { color: #ff6b6b; font-family: var(--font-display); font-weight: 800; flex: none; }
 .jo-ph .jo-prog-row { gap: 10px; margin-top: 10px; }
 .jo-ph .jo-prog-p { font-size: 12px; }
 .jo-ph .jo-prog-p .avatar { width: 34px; height: 34px; font-size: 14px; }
-.jo-ph .jo-recap { width: 100%; gap: 6px; margin-top: 12px; }
-.jo-ph .jo-recap-row { font-size: 14px; gap: 8px; }
 .jo-timer.urgent { background: #ff3b4d; color: #fff; }
 .jo-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #ffb703; line-height: 1.2; }
 .jo-none { color: var(--muted); font-weight: 700; text-align: center; }

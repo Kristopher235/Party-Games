@@ -9,11 +9,53 @@
 // With an even number of unique guesses the 2-to-1 slot stays empty and
 // the two middle guesses pay 3-to-1. Duplicate guesses share one slot.
 // The "All guesses too high" slot pays 6-to-1 and wins when every guess
-// is over the true answer. A winning bet returns the stake plus the odds
-// as profit (bet 5 on a 3-to-1 slot, get 20 back); losing stakes go to
-// the bank. Unlike the box game there is no 3-chip bonus for writing the
-// winning guess, so every chip in play comes from the odds (or leaves
-// play as a lost stake) and chip totals can be audited exactly.
+// is over the true answer.
+//
+// CHIP ECONOMY — rebuilt Dec 9, 2026 from the original Wits & Wagers
+// rules (North Star Games, 2nd edition / Deluxe), then corrected Dec 9
+// evening: betting your own chips IS the game, so the earned-chip risk
+// is uncapped — any amount up to your full stack, exactly like the
+// original. The original gives every player TWO REUSABLE BETTING CHIPS
+// per round: they are never lost, even on a losing bet, so nobody can
+// ever go broke or be locked out. Players may ALSO risk poker chips they
+// have already earned, on at most two different answers, up to their
+// whole earned stack — and that is exactly how totals run away (our bots
+// reached ~40,000 chips: bet half your stack, win 3-to-1, repeat — pure
+// compounding). That compounding is accepted here: the questions are
+// hard and absurd enough that nobody bets huge confidently, and a
+// full-stack loss wipes you to 0 (free tokens still let you play).
+//  * FREE TOKENS: 2 per round, each worth 10 chips of house money.
+//    Place 0-2 tokens on one or two slots. They are never deducted from
+//    your stack and never lost: a winning token pays its 10 chips back
+//    PLUS the odds as profit, from the bank; a losing token costs nothing.
+//  * EARNED CHIPS: you may add ANY amount of your own chips per round,
+//    up to your full stack, riding on your first token's slot. They are
+//    deducted when placed: win and they come back plus the odds as
+//    profit, lose and they are gone to the bank.
+//  * AUTHOR BONUS: whoever wrote the winning guess gets +50 chips from
+//    the bank (the original's +3, scaled to this economy: 2.5x a round's
+//    free betting power, so writing the winning answer is the single
+//    biggest prize in a round). Duplicate authors each get +50. The
+//    too-high slot has no author, so it pays no bonus.
+//  * STARTING CHIPS: 20 by default (setting), just a head start.
+//  * MAX GAIN PER ROUND: unbounded by design. In one round a player
+//    with S chips can gain 2 tokens x 10 x 7 (win both at 6-to-1) +
+//    S x 6 (full stack at 6-to-1) + 50 bonus = 6S + 190 chips — and a
+//    perfect all-in run multiplies the stack ~7x per round, so after 10
+//    perfect rounds a 20-chip start could in theory reach ~5.6 billion.
+//    In practice the questions are hard enough that nobody bets like
+//    that with confidence. Chip totals still reconcile exactly every
+//    round: net change = free-token payouts + earned-chip profit -
+//    earned-chip losses + author bonuses, all from the bank except lost
+//    earned chips.
+//
+// The old rules this replaces: the +3 author bonus (too small once
+// totals grew), the 50%-of-stack max-bet cap (replaced by the fixed
+// allowance — there is no all-in any more, the allowance IS the cap),
+// and the bankruptcy credit (replaced — free tokens every round mean
+// a player at 0 chips still bets 20 chips of house money each round).
+// The Dec 9 fixed 10-chip earned cap is also gone: the cap is your
+// full stack, per the original game and the user's Dec 9 correction.
 const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/wits-bets-questions');
 
@@ -30,7 +72,9 @@ const meta = {
     'The TV asks a question with a number for an answer.',
     'Type your guess on your phone. Any number goes, decimals too.',
     'Guesses go up on the TV smallest to largest, with odds: middle pays 2-to-1, edges pay more.',
-    'Bet chips on any guess, even someone else\u2019s. Tap a guess, then drag the slider to size your bet, 0 to all-in. Closest without going over wins the round.',
+    'Bet on the guess closest to the true answer — without going over. You get 2 free tokens (worth 10 🪙 each) every round: put both on one guess, or split them across two. They are never lost, even if you are wrong.',
+    'You can also risk any amount of your own chips — up to your full stack — on your first token\u2019s guess. Win and they come back plus the odds; lose and they are gone.',
+    'Whoever wrote the winning guess gets +50 🪙 from the bank.',
     'Most chips after the last round wins.'
   ]
 };
@@ -64,6 +108,18 @@ const settings = [
 const REVEAL_MS = 10000;
 const TOO_HIGH_ODDS = 6;
 const MAX_GUESS = 1e12;
+const FREE_TOKENS = 2;    // reusable betting chips per round, from the original game
+const TOKEN_VALUE = 10;   // each free token is worth 10 chips of house money
+const AUTHOR_BONUS = 50;  // +50 chips from the bank to each winning-guess author
+
+// Largest amount of your OWN chips you may risk this round: your full
+// stack, per the original game. No cap — a full-stack bet that loses
+// wipes you to 0, and a full-stack bet that wins pays the odds on the
+// whole stack. Free tokens are separate and unlimited by the stack —
+// a player at 0 chips still gets 2 free tokens every round.
+function maxExtra(state, pid) {
+  return Math.max(0, state.chips[pid] || 0);
+}
 
 function questionPool(s) {
   const cats = selList(s.category, CATS);
@@ -97,7 +153,7 @@ function setup(ctx) {
     pool: questionPool(s), deck: [], used: [],
     names: {}, colors: {}, chips: {},
     q: null, guesses: {}, board: [],
-    bets: {}, lastDelta: {}, lastPayouts: [],
+    bets: {}, lastDelta: {}, lastPayouts: [], lastBonusPids: [],
     winnerSlot: null, winningValue: null,
     history: [], winners: null, prevBoard: null,
     timerEnds: null, step: 1, revealedAt: 0
@@ -152,6 +208,7 @@ function startRound(state, ctx) {
   state.bets = {};
   state.lastDelta = {};
   state.lastPayouts = [];
+  state.lastBonusPids = [];
   state.winnerSlot = null;
   state.winningValue = null;
   state.phase = 'guess';
@@ -209,26 +266,56 @@ function reveal(state, ctx) {
   state.lastDelta = {};
   state.lastPayouts = [];
   // Anyone who never bet stakes nothing.
-  connectedIds(ctx).forEach((pid) => { if (state.bets[pid] === undefined) state.bets[pid] = { slot: null, amount: 0 }; });
+  connectedIds(ctx).forEach((pid) => { if (state.bets[pid] === undefined) state.bets[pid] = []; });
   Object.keys(state.bets).forEach((pid) => {
-    const bet = state.bets[pid];
-    if (!bet || !bet.amount) { state.lastDelta[pid] = 0; return; }
-    if (bet.slot === winIdx) {
-      // Stake back plus the odds as profit.
-      const back = bet.amount * (1 + state.board[winIdx].odds);
-      state.chips[pid] = (state.chips[pid] || 0) + back;
-      state.lastDelta[pid] = bet.amount * state.board[winIdx].odds;
-      state.lastPayouts.push({ pid, amount: bet.amount, odds: state.board[winIdx].odds, won: back });
-    } else {
-      // Stake was already taken when the bet was placed.
-      state.lastDelta[pid] = -bet.amount;
-    }
+    const placements = state.bets[pid] || [];
+    let delta = 0;
+    placements.forEach((pl) => {
+      const stakeValue = pl.tokens * TOKEN_VALUE + pl.extra;
+      if (pl.slot === winIdx) {
+        // Stake back plus the odds as profit. Tokens are house money, so
+        // their whole payout is new chips from the bank; extra chips were
+        // deducted at bet time, so they come back too. Net gain from this
+        // placement = token payout + the odds on the extra.
+        const back = stakeValue * (1 + state.board[winIdx].odds);
+        state.chips[pid] = (state.chips[pid] || 0) + back;
+        delta += back - pl.extra;
+        state.lastPayouts.push({ pid, amount: stakeValue, odds: state.board[winIdx].odds, won: back });
+      } else {
+        // Losing tokens cost nothing (they were never yours); lost extra
+        // chips were already taken when the bet was placed.
+        delta -= pl.extra;
+      }
+    });
+    state.lastDelta[pid] = delta;
   });
+  // Author bonus (real Wits & Wagers, scaled to this economy): whoever
+  // wrote the winning guess gets +50 chips from the BANK. This is an
+  // explicit injection, not a transfer: no other player loses chips for
+  // it, and the bonus is folded into the author's round delta, so the
+  // round still reconciles exactly (net change = free-token payouts +
+  // earned-chip profit - earned-chip losses + 50 per author).
+  // The too-high slot has no author, so it pays no bonus. Duplicate
+  // winners each wrote the guess, so each gets +50.
+  state.lastBonusPids = [];
+  if (!state.board[winIdx].tooHigh) {
+    state.lastBonusPids = state.board[winIdx].pids.slice();
+    state.lastBonusPids.forEach((pid) => {
+      state.chips[pid] = (state.chips[pid] || 0) + AUTHOR_BONUS;
+      state.lastDelta[pid] = (state.lastDelta[pid] || 0) + AUTHOR_BONUS;
+    });
+  }
   state.history.push({
     round: state.round, q: state.q.question, category: state.q.category, unit: state.q.unit,
     answer, winnerSlot: winIdx, winningValue: state.winningValue,
+    bonusPids: state.lastBonusPids.slice(), authorBonus: AUTHOR_BONUS,
     board: state.board.map((s) => ({ value: s.value, odds: s.odds, tooHigh: s.tooHigh, pids: s.pids.slice() })),
-    bets: Object.keys(state.bets).map((pid) => ({ pid, slot: state.bets[pid].slot, amount: state.bets[pid].amount, delta: state.lastDelta[pid] || 0 }))
+    bets: Object.keys(state.bets).map((pid) => {
+      const pls = state.bets[pid] || [];
+      return { pid, placements: pls.map((pl) => ({ slot: pl.slot, tokens: pl.tokens, extra: pl.extra })),
+        amount: pls.reduce((s, pl) => s + pl.tokens * TOKEN_VALUE + pl.extra, 0),
+        delta: state.lastDelta[pid] || 0 };
+    })
   });
   state.phase = 'reveal';
   state.revealedAt = Date.now();
@@ -267,10 +354,23 @@ function gameOverStats(state) {
   let biggest = null;
   const exactCount = {};
   let closestWin = null;
+  let longshot = null;
   state.history.forEach((h) => {
     (h.bets || []).forEach((b) => {
       if (b.delta > 0 && (!biggest || b.delta > biggest.delta)) biggest = { pid: b.pid, delta: b.delta, round: h.round };
     });
+    // Biggest longshot: the winning slot with the worst odds that
+    // somebody actually bet on (tokens or own chips) and won. A 2:1
+    // middle slot is not a longshot, so only 3:1 or better counts.
+    if (h.winnerSlot !== null && h.winnerSlot !== undefined) {
+      const winSlot = (h.board || [])[h.winnerSlot];
+      const odds = winSlot ? winSlot.odds : 0;
+      if (odds >= 3) {
+        const winners = (h.bets || []).filter((b) => (b.placements || []).some((pl) =>
+          pl.slot === h.winnerSlot && (pl.tokens * TOKEN_VALUE + pl.extra) > 0)).map((b) => b.pid);
+        if (winners.length && (!longshot || odds > longshot.odds)) longshot = { odds, pids: winners, round: h.round };
+      }
+    }
     (h.board || []).forEach((slot) => {
       if (!slot.tooHigh && slot.value === h.answer) {
         (slot.pids || []).forEach((pid) => { exactCount[pid] = (exactCount[pid] || 0) + 1; });
@@ -284,6 +384,7 @@ function gameOverStats(state) {
     }
   });
   if (biggest) stats.push({ label: 'Biggest payout', value: name(biggest.pid) + ' · +' + biggest.delta + ' chips' });
+  if (longshot) stats.push({ label: 'Biggest longshot', value: longshot.pids.map((pid) => name(pid)).join(' & ') + ' · won on a ' + longshot.odds + ':1 shot' });
   const exactTop = maxBy(Object.keys(exactCount), (pid) => exactCount[pid]);
   if (exactTop) {
     stats.push({ label: 'Exact guesses', value: name(exactTop) + ' · ' + exactCount[exactTop] });
@@ -307,21 +408,44 @@ const actions = {
     state.guesses[actor.id] = v;
     if (allGuessed(state, ctx)) finishGuesses(state, ctx);
   },
-  bet(state, actor, { slot, amount }, ctx) {
+  // Place your bet for the round: up to 2 free tokens (worth 10 chips
+  // each, never lost) on one or two slots, plus any amount of your own
+  // chips up to your full stack riding on your first token's slot.
+  // Accepts either
+  // { placements: [{ slot, tokens, extra }, ...] } or a single
+  // { slot, tokens, extra }. An empty bet (or no tokens and no extra)
+  // is a pass. Earned chips leave your stack now; free tokens never do.
+  bet(state, actor, msg, ctx) {
     if (state.phase !== 'bet') return;
     if (state.bets[actor.id] !== undefined) return; // first bet locks in
-    const amt = Number(amount);
-    if (!Number.isInteger(amt) || amt < 0) { ctx.fail('Pick how many chips to bet.'); return; }
-    const have = state.chips[actor.id] || 0;
-    if (amt > have) { ctx.fail('You only have ' + have + ' chips.'); return; }
-    if (amt === 0) { // pass: bet nothing
-      state.bets[actor.id] = { slot: null, amount: 0 };
-    } else {
-      const s = Number(slot);
-      if (!Number.isInteger(s) || s < 0 || s >= state.board.length) { ctx.fail('Pick a guess to bet on.'); return; }
-      state.bets[actor.id] = { slot: s, amount: amt };
-      state.chips[actor.id] = have - amt; // stake leaves your stack now, back (plus winnings) at reveal
+    let placements = [];
+    // The phone sends placements as a JSON string in a hidden form
+    // input; bots and tests send the array directly.
+    let raw = msg.placements;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch (e) { ctx.fail('That bet did not come through. Try again.'); return; }
     }
+    if (Array.isArray(raw)) placements = raw;
+    else if (msg.slot !== undefined && msg.slot !== null) placements = [{ slot: msg.slot, tokens: msg.tokens || 0, extra: msg.extra || 0 }];
+    if (!Array.isArray(placements) || placements.length > 2) { ctx.fail('Bet on at most two guesses.'); return; }
+    const seen = new Set();
+    let tokens = 0, extra = 0;
+    for (const pl of placements) {
+      const s = Number(pl.slot);
+      if (!Number.isInteger(s) || s < 0 || s >= state.board.length) { ctx.fail('Pick a guess to bet on.'); return; }
+      if (seen.has(s)) { ctx.fail('One bet per guess.'); return; }
+      seen.add(s);
+      const t = Number(pl.tokens) || 0, e = Number(pl.extra) || 0;
+      if (!Number.isInteger(t) || t < 0 || t > FREE_TOKENS) { ctx.fail('You only have ' + FREE_TOKENS + ' free tokens.'); return; }
+      if (!Number.isInteger(e) || e < 0) { ctx.fail('Pick how many of your own chips to risk.'); return; }
+      tokens += t; extra += e;
+    }
+    if (tokens > FREE_TOKENS) { ctx.fail('You only have ' + FREE_TOKENS + ' free tokens.'); return; }
+    const cap = maxExtra(state, actor.id);
+    if (extra > cap) { ctx.fail('You can risk at most ' + cap + ' of your own chips this round.'); return; }
+    const clean = placements.map((pl) => ({ slot: Number(pl.slot), tokens: Number(pl.tokens) || 0, extra: Number(pl.extra) || 0 }));
+    if (extra > 0) state.chips[actor.id] = (state.chips[actor.id] || 0) - extra; // earned stake leaves now; tokens are free
+    state.bets[actor.id] = clean;
     if (allBet(state, ctx)) reveal(state, ctx);
   },
   // host/TV: throw the current question out and draw a new one. Skipped
@@ -347,9 +471,11 @@ const actions = {
 
 // Test bots: guess near the answer half the time and wildly off the rest,
 // then bet on the winning slot more often than not (they can see the
-// answer; they are test helpers). Bets use slider-style amounts: a preset
-// fraction of the stack (0, 1/4, 1/2, 3/4, all-in) or any free value in
-// between, so bot games exercise the same amounts a player can pick.
+// answer; they are test helpers). Bets use the real economy: 2 free
+// tokens (both on one slot, or split across two) plus any amount of earned
+// chips up to the full stack riding on the first token's slot, so bot
+// games exercise the same bets a player can place — including all-ins
+// that win big or wipe the stack to 0.
 const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
 function botGuess(answer) {
   if (!Number.isFinite(answer)) return 0;
@@ -372,16 +498,24 @@ function bot(state, pid, ctx) {
     return { type: 'guess', value: botGuess(state.q.answer) };
   }
   if (state.phase === 'bet' && state.bets[pid] === undefined) {
-    const have = state.chips[pid] || 0;
-    if (have <= 0 || Math.random() < 0.1) return { type: 'bet', slot: null, amount: 0 };
+    const cap = maxExtra(state, pid);
+    if (Math.random() < 0.1) return { type: 'bet', placements: [] }; // pass
     const winIdx = winningSlotIndex(state);
     const slot = Math.random() < 0.6 ? winIdx : Math.floor(Math.random() * state.board.length);
-    // Slider-style amount: a preset fraction of the stack, or any free
-    // value from 0 to all-in.
-    let amount;
-    if (Math.random() < 0.4) amount = Math.floor(Math.random() * (have + 1));
-    else amount = Math.round(have * anyOf([0, 0.25, 0.5, 0.5, 0.75, 1, 1]));
-    return { type: 'bet', slot, amount };
+    // 2 free tokens: both on one slot, or split across two slots.
+    const placements = [];
+    if (Math.random() < 0.6 || state.board.length < 2) {
+      placements.push({ slot, tokens: 2, extra: 0 });
+    } else {
+      let other = Math.floor(Math.random() * state.board.length);
+      if (other === slot) other = (other + 1) % state.board.length;
+      placements.push({ slot, tokens: 1, extra: 0 }, { slot: other, tokens: 1, extra: 0 });
+    }
+    // Earned chips ride on the first token's slot: 0 up to the full stack.
+    if (cap > 0 && Math.random() < 0.7) {
+      placements[0].extra = Math.random() < 0.4 ? Math.floor(Math.random() * (cap + 1)) : Math.round(cap * anyOf([0, 0.5, 1, 1]));
+    }
+    return { type: 'bet', placements };
   }
   if (state.phase === 'reveal' && Date.now() - (state.revealedAt || 0) > 2500) {
     return { type: 'next' };
@@ -423,6 +557,8 @@ function view(state, viewer, ctx) {
   const v = {
     phase: state.phase, step: state.step,
     round: state.round, rounds: state.rounds,
+    finalRound: state.round >= state.rounds,
+    freeTokens: FREE_TOKENS, tokenValue: TOKEN_VALUE,
     category: state.category, startingChips: state.startingChips,
     q: state.q ? { text: state.q.question, category: state.q.category, unit: state.q.unit || '' } : null,
     answer: showAnswer && state.q ? state.q.answer : null,
@@ -437,6 +573,8 @@ function view(state, viewer, ctx) {
     winningValue: showAnswer ? state.winningValue : null,
     betDone: Object.keys(state.bets),
     payouts: showAnswer ? state.lastPayouts.map((p) => Object.assign(P(p.pid), { amount: p.amount, odds: p.odds, won: p.won })) : [],
+    bonusPids: showAnswer ? state.lastBonusPids.slice() : [],
+    authorBonus: AUTHOR_BONUS,
     deltas: showAnswer ? state.lastDelta : {},
     scores: board,
     winners: state.winners || null,
@@ -444,17 +582,21 @@ function view(state, viewer, ctx) {
       round: h.round, q: h.q, category: h.category, unit: h.unit, answer: h.answer,
       winnerSlot: h.winnerSlot, winningValue: h.winningValue,
       board: h.board.map((s) => ({ value: s.value, odds: s.odds, tooHigh: s.tooHigh, players: s.pids.map((pid) => P(pid)) })),
-      bets: h.bets.map((b) => Object.assign(P(b.pid), { slot: b.slot, amount: b.amount, delta: b.delta }))
+      bets: h.bets.map((b) => Object.assign(P(b.pid), { placements: b.placements || [], amount: b.amount, delta: b.delta }))
     })),
     timerEnds: state.timerEnds, now: Date.now()
   };
   if (!viewer.isScreen) {
-    const myBet = state.bets[viewer.id];
+    const placed = state.bets[viewer.id];
+    const myBet = placed || [];
     v.me = {
       guessed: state.guesses[viewer.id] !== undefined,
       guess: state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null,
       chips: state.chips[viewer.id] || 0,
-      bet: myBet ? { slot: myBet.slot, amount: myBet.amount } : null,
+      maxExtra: maxExtra(state, viewer.id),
+      bet: placed !== undefined ? { placements: myBet.map((pl) => ({ slot: pl.slot, tokens: pl.tokens, extra: pl.extra })),
+        tokens: myBet.reduce((s, pl) => s + pl.tokens, 0),
+        extra: myBet.reduce((s, pl) => s + pl.extra, 0) } : null,
       delta: showAnswer ? (state.lastDelta[viewer.id] || 0) : null,
       score: state.chips[viewer.id] || 0
     };
@@ -466,4 +608,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, oddsFor, winningSlotIndex };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, oddsFor, winningSlotIndex, maxExtra, FREE_TOKENS, TOKEN_VALUE, AUTHOR_BONUS };

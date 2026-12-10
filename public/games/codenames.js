@@ -147,7 +147,7 @@
       '<div class="cn-team-head"><div><div class="cn-team-name">' + TEAM[team].toUpperCase() + '</div><small>' + (v.startTeam === team ? 'went first' : '&nbsp;') + '</small></div>' +
       '<div class="cn-left"><b>' + v.left[team] + '</b><small>left</small></div></div>' +
       '<div class="cn-roster' + (v.roster[team].length > 5 ? ' many' : '') + '">' + v.roster[team].map((p) => member(p)).join('') + '</div>' +
-      '<div class="cn-log">' + historyHtml(v, team, 6) + '</div></aside>';
+      (v.phase === 'over' ? '' : '<div class="cn-log">' + historyHtml(v, team, 6) + '</div>') + '</aside>';
   }
   function tvBanner(v) {
     if (v.phase === 'clue') {
@@ -288,7 +288,7 @@
     body += board(v, { flip, tap, mark: v.me ? v.me.mark : null });
     body += logLine(v);
     if (v.phase !== 'over' && !clueing) body += whatNow(v);
-    body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
+    if (v.phase !== 'over') body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
     if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';
     body += guessBar(v);
     api.render(el, '<div class="cn-ph' + (tap ? ' guessing' : '') + (clueing ? ' clueing' : '') + '">' + body + '</div>');

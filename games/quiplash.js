@@ -259,7 +259,30 @@ function scoreLast(state, ctx) {
   L.result = { counts, pts };
   state.phase = 'lastReveal';
   state.step += 1;
-  timer(state, ctx, 10, (st, c) => finishGame(st, c));
+  // Bottom-to-top reveal, like real Quiplash: the lowest Last Lash score
+  // is revealed first, the winner last. Ties break by total score (lower
+  // first), then by the order the answers came in.
+  L.order = Object.keys(L.answers).sort((x, y) => (pts[x] - pts[y]) || (state.scores[x] - state.scores[y]) || 0);
+  L.shown = 0;
+  if (!L.order.length) { finishGame(state, ctx); return; }
+  revealNext(state, ctx);
+}
+// One more answer joins the reveal each step (faster with more players,
+// so the whole reveal stays around 10 seconds), then a short hold on the
+// full board before the final scores. Uses the raw setTimer, not the
+// timer() helper, so no countdown chip flickers during the reveal.
+function revealNext(state, ctx) {
+  if (state.phase !== 'lastReveal' || !state.last) return;
+  const L = state.last;
+  if (L.shown >= L.order.length) {
+    ctx.setTimer('q', 3000, (st, c) => { if (st.phase === 'lastReveal') finishGame(st, c); });
+    return;
+  }
+  L.shown += 1;
+  state.step += 1;
+  const n = L.order.length;
+  const stepMs = Math.max(900, Math.min(1500, Math.round(8000 / n)));
+  ctx.setTimer('q', stepMs, (st, c) => revealNext(st, c));
 }
 function finishGame(state, ctx) {
   ctx.clearTimer('q');
@@ -476,12 +499,15 @@ function view(state, viewer, ctx) {
   if (state.last && (state.phase === 'lastAnswer' || state.phase === 'lastVote' || state.phase === 'lastReveal' || state.phase === 'over')) {
     const L = state.last;
     const rev = state.phase === 'lastReveal' || state.phase === 'over';
-    const ids = Object.keys(L.answers);
+    // During the reveal the answers come out in reveal order (lowest
+    // first); while voting they stay in the order they were written.
+    const ids = rev && L.order ? L.order : Object.keys(L.answers);
+    const shown = state.phase === 'over' ? ids.length : (L.shown || 0);
     v.last = {
       prompt: L.prompt,
-      answers: state.phase === 'lastAnswer' ? null : ids.map((pid) => ({ id: pid, text: L.answers[pid], author: rev ? P(pid) : null, votes: rev && L.result ? (L.result.counts[pid] || 0) : null, pts: rev && L.result ? L.result.pts[pid] : null })),
+      answers: state.phase === 'lastAnswer' ? null : ids.map((pid, i) => ({ id: pid, text: L.answers[pid], author: rev ? P(pid) : null, votes: rev && L.result ? (L.result.counts[pid] || 0) : null, pts: rev && L.result ? L.result.pts[pid] : null, shown: rev && i < shown })),
       done: ids.length, total: ctx.players.filter((p) => p.connected).length,
-      voted: Object.keys(L.votes).length
+      voted: Object.keys(L.votes).length, shown
     };
     if (state.phase === 'lastAnswer') v.progress = { done: ids.length, total: v.last.total, who: ctx.players.map((p) => Object.assign(P(p.id), { done: L.answers[p.id] !== undefined })) };
   }

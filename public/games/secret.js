@@ -550,6 +550,7 @@
   }
   function phone(el, v, api) {
     const t = v.theme, me = v.me;
+    const alive = me && me.alive;
     if (v.phase === 'over') { api.render(el, '<div class="sd-ph">' + phoneOver(v, api) + '</div>'); return; }
     const phonesOnly = api.mode === 'phones';
     let html = '';

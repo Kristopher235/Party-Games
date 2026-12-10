@@ -21,14 +21,6 @@
   function correctCount(v, pid) {
     return (v.history || []).filter((h) => h.guesser && h.guesser.id === pid && h.correct).length;
   }
-  // Round recap: word, guess, right/wrong. Data already in v.history, never rendered before.
-  function recapHtml(v) {
-    if (!v.history || !v.history.length) return '';
-    return '<div class="jo-recap"><div class="jo-k">Round by round</div>' + v.history.map((h) =>
-      '<div class="jo-recap-row"><span class="rk">R' + h.round + '</span><span class="nm">' + esc(h.guesser ? h.guesser.name : '') + '</span>' +
-      '<span class="wd">' + esc(h.word || '') + '</span><span class="gs">“' + esc(h.guess || '') + '”</span>' +
-      '<span class="' + (h.correct ? 'yes' : 'no') + '">' + (h.correct ? '✓' : '✗') + '</span></div>').join('') + '</div>';
-  }
   function cancelledNote(v) {
     if (!v.cancelledCount) return '';
     return v.cancelledCount + ' clue' + (v.cancelledCount === 1 ? '' : 's') + ' cancelled';
@@ -69,7 +61,7 @@
       ratingLine(v) +
       (v.teams ? teamBoard : '<div class="jo-board">' + v.scores.map((s) =>
         '<div class="jo-row">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span></div>').join('') + '</div>') +
-      recapHtml(v) + statsHtml(v) +
+      statsHtml(v) +
       '<div class="jo-over-sub">' + (v.teams ? 'Each team guessed and clued in turn' : 'Team score · everyone guessed, everyone clued') + '</div>' +
       (api.isController ? '<div class="jo-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
@@ -127,7 +119,7 @@
     if (v.phase === 'over') {
       const overBig = v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
       body += '<div class="jo-pcard"><div class="jo-mark sm">1</div><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
-        recapHtml(v) + statsHtml(v) +
+        statsHtml(v) +
         (v.teams ? v.teams.map((t) => '<div class="player-row"><span class="name">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('')
           : v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span></div>').join('')) +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');

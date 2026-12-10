@@ -22,13 +22,6 @@
   function memberChips(t) {
     return (t.members || []).map((m) => '<span class="tb-mem">' + PG.avatar(m) + esc(m.name) + '</span>').join('');
   }
-  function recapHtml(v) {
-    if (!v.history || !v.history.length) return '';
-    return '<div class="tb-recap"><div class="tb-k">Turn by turn</div>' + v.history.map((h) =>
-      '<div class="tb-recap-row"><span class="rk">T' + h.turn + '</span><span class="tm">' + esc(h.teamName) + '</span>' +
-      '<span class="nm">' + esc(h.giverName || (h.giver ? h.giver.name : '')) + '</span>' +
-      '<span class="st">✓ ' + h.got + ' · pass ' + h.passed + ' · 🚨 ' + h.buzzed + '</span></div>').join('') + '</div>';
-  }
   // Game-over stats (server-computed in v.stats) plus the one best-moment line.
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
@@ -72,7 +65,6 @@
       (me ? '<div class="tb-over-sub">Your team finished with ' + me.score + ' points</div>' : '') +
       '<div class="tb-scoreboard">' + scoreRows(v) + '</div>' +
       statsHtml(v) +
-      recapHtml(v) +
       (api.isController ? '<div class="tb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -129,7 +121,7 @@
       const rank = (v.teams || []).slice().sort((a, b) => b.score - a.score).findIndex((t) => t.id === me.team) + 1;
       body += '<div class="tb-pcard"><div class="big">' + (winTeams.length > 1 ? '🤝 Tie game!' : iWon ? '🏆 Your team won!' : 'Game over') + '</div>' +
         '<p>' + (v.teams || []).map((t) => esc(t.name) + ' ' + t.score).join(' — ') + (rank ? ' · you finished #' + rank : '') + '</p></div>' +
-        statsHtml(v) + recapHtml(v) +
+        statsHtml(v) +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'recap' && v.recap) {
       const r = v.recap;

@@ -99,27 +99,6 @@
         : '') +
       '</div>').join('') + '</div>';
   }
-  function recapHtml(v) {
-    if (!v.history || !v.history.length) return '';
-    return '<div class="fb-recap"><div class="fb-k">Round by round</div>' + v.history.map((h) => {
-      let line = '';
-      if (h.mode === 'aboutyou') {
-        const best = (h.choices || []).slice().sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
-        line = '“' + esc(h.q ? h.q.question : '') + '”' +
-          (best && (best.votes || 0) > 0 ? ' — funniest: “' + esc(best.text) + '” ' + esc(best.author ? best.author.name : '') + ' (+' + (best.pts || 0) + ')' : '');
-      } else if (h.mode === 'definitions') {
-        const truth = (h.choices || []).find((c) => c.truth);
-        line = esc(h.q ? h.q.question : '') + ': “' + esc(truth ? truth.text : '') + '”';
-      } else {
-        const truth = (h.choices || []).find((c) => c.truth);
-        const bestLie = (h.choices || []).filter((c) => !c.truth).slice().sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
-        line = '“' + esc(truth ? truth.text : '') + '”' +
-          (bestLie && (bestLie.votes || 0) > 0 ? ' — best lie: “' + esc(bestLie.text) + '” ' + esc(bestLie.author ? bestLie.author.name : '') + ' (+' + (bestLie.pts || 0) + ')' : '');
-      }
-      return '<div class="fb-recap-row"><span class="rk">R' + h.round + '</span><span class="wd">' + line + '</span></div>';
-    }).join('') + '</div>';
-  }
-
   // Game-over stats (server-computed in v.stats). The best-moment line is
   // the "Best lie of the night" award above, so none is added here.
   function statsHtml(v) {
@@ -128,8 +107,7 @@
       (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   // One award for the whole night (computed server-side from the per-round
-  // best lies). Shown on the game-over screen only; the round-by-round
-  // recap below is untouched.
+  // best lies). Shown on the game-over screen only.
   function bestLieHtml(v) {
     const b = v.bestLie;
     if (!b) return '';
@@ -182,7 +160,7 @@
       api.render(el, '<div class="fb-tv over"><div class="fb-over">' +
         '<div class="fb-mark">🔍</div><div class="fb-k">Game over</div>' +
         '<h1>' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' with ' + winScore + ' point' + (winScore === 1 ? '' : 's') : 'No points scored') + '</h1>' +
-        '<div class="fb-board">' + scoreRows(v) + '</div>' + bestLieHtml(v) + statsHtml(v) + recapHtml(v) +
+        '<div class="fb-board">' + scoreRows(v) + '</div>' + bestLieHtml(v) + statsHtml(v) +
         (api.isController ? '<div class="fb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
         '</div></div>');
       return;
@@ -266,7 +244,7 @@
       const wins = (v.winners || []);
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
       body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
-        '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) + recapHtml(v) +
+        '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) +
         v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<b>' + s.score + '</b></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'write') {

@@ -1,6 +1,7 @@
 // Quiz Night: plain trivia. TV shows the question and four answers, everyone
-// answers on their phone at the same time. Correct answers score 100 points
-// plus up to 100 for speed (fastest correct gets 200). The last round is a
+// answers on their phone at the same time. Correct answers score 100-200
+// points: the full 200 for answers within the grace period, then a
+// straight-line decay to 100 at the end of the timer. The last round is a
 // blind bet: stake a share of your score before seeing the question.
 const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/quiz-questions');
@@ -17,7 +18,7 @@ const meta = {
   howTo: [
     'The question and four answers show on the TV.',
     'Tap your answer on your phone before time runs out.',
-    'Right answers score 100 points, plus up to 100 more for speed.',
+    'Right answers score 100-200 points: the full 200 if you answer within 5 seconds, then fewer the longer you take.',
     'The last question is a blind bet: stake part of your score before you see it.'
   ]
 };
@@ -49,6 +50,22 @@ const settings = [
 const REVEAL_MS = 10000;
 const BET_MS = 30000;
 const BET_OPTIONS = [0, 0.25, 0.5, 1];
+
+// Speed scoring: a correct answer is always worth 100-200 points. Answers
+// within GRACE_SECS of the question appearing score the full 200; after
+// that the bonus decays linearly to 0 at the end of the timer (100 points
+// for a correct answer right at the buzzer). The grace period is what the
+// old curve lacked: it dropped from 200 immediately, so a 5-second answer
+// only scored 175. Now it scores 200, and every answer time scores at
+// least as much as the old curve did.
+const GRACE_SECS = 5;
+function speedPoints(elapsedSecs, questionTime) {
+  const t = Math.max(0, elapsedSecs);
+  if (t <= GRACE_SECS) return 200;
+  const total = Math.max(questionTime || 20, GRACE_SECS + 1);
+  if (t >= total) return 100;
+  return Math.round(200 - 100 * (t - GRACE_SECS) / (total - GRACE_SECS));
+}
 
 const DIFFS = ['easy', 'original', 'hard'];
 const CATS = ['sports', 'entertainment', 'videogames', 'history', 'science', 'geography', 'music', 'general'];
@@ -163,10 +180,7 @@ function scoreRound(state) {
       // Blind bet: win your stake, lose it if wrong (handled below for wrong).
       ans.pts = Math.floor((state.betBase[pid] || 0) * (state.bets[pid] || 0));
     } else {
-      const bonus = state.questionTime > 0
-        ? Math.round(100 * Math.max(0, 1 - elapsed(pid) / state.questionTime))
-        : 100;
-      ans.pts = 100 + bonus;
+      ans.pts = speedPoints(elapsed(pid), state.questionTime);
     }
     state.scores[pid] = (state.scores[pid] || 0) + ans.pts;
   });
@@ -399,4 +413,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, speedPoints, GRACE_SECS };

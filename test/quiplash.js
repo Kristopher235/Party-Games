@@ -18,14 +18,17 @@ const PLAYERS = ['Ann', 'Ben', 'Cat', 'Dan'].map((name, i) => ({
 }));
 function fakeCtx(settings) {
   const wins = [];
+  const timers = {};
   return {
     ctx: {
       settings, players: PLAYERS,
       fail(m) { throw new GameError(m); },
       win(ids) { wins.push(...(ids || [])); },
-      setTimer() {}, clearTimer() {}
+      // Timers are recorded, not run, so the test can drive them by hand.
+      setTimer(key, ms, fn) { timers[key] = fn; },
+      clearTimer(key) { delete timers[key]; }
     },
-    wins
+    wins, timers
   };
 }
 const actor = (pid, extra) => Object.assign({ id: pid, isScreen: false, isController: pid === 'p0' }, extra || {});
@@ -60,7 +63,26 @@ function playRound(state, ctx, voteFor) {
   return viewTv(state, ctx);
 }
 
-const { ctx } = fakeCtx({ rounds: 2, lastLash: true, answerTime: 0, voteTime: 0, pack: ['classic'] });
+const { ctx, timers } = fakeCtx({ rounds: 2, lastLash: true, answerTime: 0, voteTime: 0, pack: ['classic'] });
+
+// Client module, loaded once with a stubbed PG (used by the render
+// checks in the flow below and the score-screen checks at the end).
+global.PG = {
+  esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+  avatar: (p) => '<span class="avatar">' + (p.name || '?')[0] + '</span>',
+  register: (id, handlers) => { global.__qp = handlers; }
+};
+require('../public/games/quiplash');
+const qp = global.__qp;
+function render(fn, view, apiExtra) {
+  let html = '';
+  const api = Object.assign({
+    prev: null, isController: true, isHost: true, mode: 'tv', me: { id: 'p0' },
+    sfx() {}, render(el, h) { html = h; }
+  }, apiExtra || {});
+  fn({}, view, api);
+  return html;
+}
 let state = mod.setup(ctx);
 
 // ---- round 1: favour p0, so p0 leads and someone trails
@@ -94,7 +116,35 @@ PLAYERS.filter((p) => p.id !== 'p0').forEach((p) => mod.actions.lastVote(state, 
 mod.actions.lastVote(state, actor('p0'), { pick: 'p1' }, ctx);
 v = viewTv(state, ctx);
 check('last lash reveal', v.phase === 'lastReveal', v.phase);
-mod.actions.next(state, actor('p0', { isController: true }), {}, ctx);
+// Bottom-to-top reveal: lowest Last Lash score first, winner last.
+// (p0 got 3 votes, p1 got 1, p2/p3 got none.)
+check('last lash reveal starts with only the lowest answer shown', v.last.shown === 1, 'shown=' + v.last.shown);
+check('last lash reveal order is lowest first, winner last',
+  v.last.answers.every((a, i, arr) => i === 0 || a.pts >= arr[i - 1].pts) && v.last.answers[v.last.answers.length - 1].id === 'p0',
+  JSON.stringify(v.last.answers.map((a) => a.id + ':' + a.pts)));
+check('a reveal timer is pending after scoring', typeof timers.q === 'function');
+// TV render: only the shown card carries author/points, the rest show "?".
+const lrHtml = render(qp.tv, v, { prev: { phase: 'lastVote' } });
+check('TV last reveal shows one revealed card and "?" for the rest',
+  (lrHtml.match(/qp-author/g) || []).length === 1 && (lrHtml.match(/qp-lhidden/g) || []).length === 3,
+  'authors=' + (lrHtml.match(/qp-author/g) || []).length + ' hidden=' + (lrHtml.match(/qp-lhidden/g) || []).length);
+// Drive the reveal timers by hand: one more answer each step, then the
+// hold timer finishes the game with no host skip needed.
+let steps = 0, reveals = 0;
+while (viewTv(state, ctx).phase === 'lastReveal' && steps < 10) {
+  const before = viewTv(state, ctx).last.shown;
+  timers.q(state, ctx);
+  steps++;
+  v = viewTv(state, ctx);
+  // A fire only reveals an answer while one is still hidden; the fire
+  // after the last one just schedules the final hold.
+  if (v.phase === 'lastReveal' && before < v.last.answers.length) {
+    reveals++;
+    check('reveal step ' + reveals + ' shows one more answer', v.last.shown === before + 1, 'shown=' + v.last.shown);
+  }
+}
+check('reveal finishes on game over without a host skip', v.phase === 'over', v.phase);
+check('reveal took one step per answer plus the final hold', reveals === 3 && steps === 5, 'reveals=' + reveals + ' steps=' + steps);
 v = viewTv(state, ctx);
 check('game reaches game over', v.phase === 'over', v.phase);
 const p0 = v.scores.find((s) => s.id === 'p0');
@@ -103,25 +153,12 @@ check('final board still shows movement vs pre-Last-Lash', v.scores.every((s) =>
 check('final board move equals prevRank minus rank', v.scores.every((s) => s.move === s.prevRank - s.rank));
 
 // ---- client render: TV + phone score screens show the movement
-global.PG = {
-  esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
-  avatar: (p) => '<span class="avatar">' + (p.name || '?')[0] + '</span>',
-  register: (id, handlers) => { global.__qp = handlers; }
-};
-require('../public/games/quiplash');
-const qp = global.__qp;
 check('client module registers', !!qp && typeof qp.tv === 'function' && typeof qp.phone === 'function');
-function render(fn, view, apiExtra) {
-  let html = '';
-  const api = Object.assign({
-    prev: null, isController: true, isHost: true, mode: 'tv', me: { id: 'p0' },
-    sfx() {}, render(el, h) { html = h; }
-  }, apiExtra || {});
-  fn({}, view, api);
-  return html;
-}
 const tvHtml = render(qp.tv, r2scores, { prev: { phase: 'reveal' } });
-check('TV scores screen shows rank numbers', />1</.test(tvHtml) && />2</.test(tvHtml));
+// Ranks are competition ranks, so a tie at the top means rank 2 may not
+// exist at all: assert every rank the view carries is rendered, whatever
+// the ranks are, instead of hardcoding 1 and 2.
+check('TV scores screen shows rank numbers', r2scores.scores.every((s) => new RegExp('>' + s.rank + '<').test(tvHtml)), JSON.stringify(r2scores.scores.map((s) => s.rank)));
 check('TV scores screen shows a movement arrow', /▲|▼|–/.test(tvHtml), tvHtml.slice(0, 200));
 check('TV scores screen shows round points gained', /\+1200|\+[0-9]+/.test(tvHtml));
 const phHtml = render(qp.phone, r2scores, { mode: 'phones', me: { id: 'p3' } });

@@ -14,7 +14,8 @@ const meta = {
     'Each round one player is the psychic and sees a hidden target on a spectrum.',
     'The psychic says a clue out loud (or types it) that sits at that spot. "Cold to Hot": coffee = pretty hot.',
     'Everyone else turns the dial on their phone and locks in a guess.',
-    'Closer is more points. The psychic scores when the room reads their mind.'
+    'Closer is more points. The psychic scores 1 point per player in a scoring zone (5+ players) or 2 per player (4 or fewer).',
+    'Teams mode: two teams take turns as psychic. One captain per team holds the dial.'
   ]
 };
 
@@ -322,6 +323,9 @@ Would fake a laugh | Would fake an orgasm`;
 // The psychic can always type a clue OR tap "I said it out loud" (no clue setting).
 // tv: true = shown as a chip on the TV lobby. short = chip label.
 const settings = [
+  { key: 'mode', label: 'Mode', short: 'Mode', tv: true, type: 'select', default: 'solo', options: [
+    { value: 'solo', label: 'Individual' }, { value: 'teams', label: 'Teams' }
+  ], help: 'Teams: two teams take turns as psychic. One captain per team holds the dial for that team.' },
   { key: 'pack', label: 'Spectrums', short: 'Spectrums', tv: true, type: 'multi', default: ['classic'], options: [
     { value: 'classic', label: 'Classic' }, { value: 'spicy', label: 'Spicy (adults)' }, { value: 'custom', label: 'Only my spectrums' }
   ], help: 'Tick any combination. Your spectrums are always mixed in, unless you tick Only my spectrums on its own.' },
@@ -329,7 +333,7 @@ const settings = [
     help: 'One per line, left and right ends split with a | bar.' },
   { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
     { value: 1, label: 'Once each' }, { value: 2, label: 'Twice each' }, { value: 3, label: 'Three times each' }
-  ] },
+  ], help: 'Individual: how many times each player is psychic. Teams: how many times each team is psychic.' },
   { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 0, options: [
     { value: 0, label: 'No limit' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '1 minute' }
   ] }
@@ -338,6 +342,65 @@ const settings = [
 // Distance bands (0-100 scale): bullseye 4, then 3, then 2.
 const BANDS = [{ within: 3, pts: 4 }, { within: 9, pts: 3 }, { within: 15, pts: 2 }];
 const pointsFor = (d) => { const b = BANDS.find((x) => d <= x.within); return b ? b.pts : 0; };
+
+// Psychic scoring: 1 point per player whose guess lands in a scoring zone
+// when there are 5+ players in the room, 2 per scoring player when there
+// are 4 or fewer — so the psychic can always reach ~4 points, and clue
+// quality (how many people land in a zone) drives their score.
+function psychicRate(totalPlayers) { return totalPlayers >= 5 ? 1 : 2; }
+
+const TEAM_DEFS = [
+  { id: 'A', name: 'Team A', color: '#f87171' },
+  { id: 'B', name: 'Team B', color: '#60a5fa' }
+];
+function teamDef(id) { return TEAM_DEFS.find((t) => t.id === id); }
+
+// Split into two teams: shuffled, then alternate, so teams are as even as they can be.
+function freshTeams(ids) {
+  const order = shuffle(ids.slice());
+  const members = { A: [], B: [] };
+  order.forEach((pid, i) => members[i % 2 === 0 ? 'A' : 'B'].push(pid));
+  return members;
+}
+
+// Rematch teams: the previous game's split, for players still in the room.
+// Newcomers join the smaller team. Null when a team would end up empty.
+function keepTeams(prev, ids) {
+  if (!prev || !prev.members) return null;
+  const members = { A: [], B: [] };
+  ['A', 'B'].forEach((t) => (prev.members[t] || []).forEach((pid) => { if (ids.includes(pid)) members[t].push(pid); }));
+  ids.forEach((pid) => {
+    if (!members.A.includes(pid) && !members.B.includes(pid)) (members.A.length <= members.B.length ? members.A : members.B).push(pid);
+  });
+  if (!members.A.length || !members.B.length) return null;
+  return members;
+}
+function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
+
+// Round-robin psychic / captain within a team, through connected members.
+// excludePid keeps a player who just left from being picked again (the
+// server calls playerLeft before removing them from ctx.players).
+function nextPsychic(state, ctx, teamId, excludePid) {
+  const connected = new Set(connectedIds(ctx));
+  const list = state.members[teamId].filter((pid) => connected.has(pid) && pid !== excludePid);
+  if (!list.length) return null;
+  state.psychicIdx[teamId] = (state.psychicIdx[teamId] + 1) % list.length;
+  return list[state.psychicIdx[teamId]];
+}
+function nextCaptain(state, ctx, teamId, excludePid) {
+  const connected = new Set(connectedIds(ctx));
+  const list = state.members[teamId].filter((pid) => connected.has(pid) && pid !== excludePid);
+  if (!list.length) return null;
+  state.captainIdx[teamId] = (state.captainIdx[teamId] + 1) % list.length;
+  return list[state.captainIdx[teamId]];
+}
+// A team with nobody connected cannot play. Returns the team id that is
+// still alive, 'both' when both are, or null when neither is.
+function aliveTeams(state, ctx) {
+  const connected = new Set(connectedIds(ctx));
+  const alive = TEAM_DEFS.filter((t) => state.members[t.id].some((pid) => connected.has(pid)));
+  return alive.length === 1 ? alive[0].id : (alive.length === 0 ? null : 'both');
+}
 
 function parse(text) {
   return String(text || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length === 2 && p[0] && p[1] && p[0].length <= 30 && p[1].length <= 30);
@@ -355,14 +418,25 @@ function pool(s) {
   return p.concat(custom);
 }
 
-function setup(ctx) {
+function setup(ctx, prev) {
   const ids = ctx.players.map((p) => p.id);
   const turns = Number(ctx.settings.turns) || 1;
+  const teamsMode = String(ctx.settings.mode || 'solo') === 'teams';
   let order = [];
-  for (let t = 0; t < turns; t++) order = order.concat(ids);
+  if (!teamsMode) for (let t = 0; t < turns; t++) order = order.concat(ids);
+  // Team mode: shuffled split, rematch keeps the finished game's teams.
+  // Turns per team, alternating psychic team each round.
+  const members = teamsMode ? (keepTeams(prev, ids) || freshTeams(ids)) : null;
+  const teamOf = {};
+  if (teamsMode) ['A', 'B'].forEach((t) => members[t].forEach((pid) => { teamOf[pid] = t; }));
   const state = {
     deck: shuffle(pool(ctx.settings)), order, turn: -1, names: {}, colors: {}, scores: {}, prevBoard: null,
-    phase: 'clue', spectrum: null, target: 50, clue: null, spoken: false, guesses: {}, rerolls: 0, result: null, timerEnds: null, revealedAt: 0, history: []
+    phase: 'clue', spectrum: null, target: 50, clue: null, spoken: false, guesses: {}, rerolls: 0, result: null, timerEnds: null, revealedAt: 0, history: [],
+    teamsMode, members, teamOf,
+    teamScores: teamsMode ? { A: 0, B: 0 } : null,
+    psychicIdx: { A: -1, B: -1 }, captainIdx: { A: -1, B: -1 },
+    psychicTeam: null, guessingTeam: null, captain: null, teamGuess: null, teamDial: 50,
+    totalTurns: teamsMode ? turns * 2 : order.length
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
   nextTurn(state, ctx);
@@ -375,6 +449,34 @@ function drawSpectrum(state) {
 function nextTurn(state, ctx) {
   ctx.clearTimer('w');
   state.timerEnds = null;
+  if (state.teamsMode) {
+    state.turn += 1;
+    if (state.turn >= state.totalTurns) { finish(state, ctx); return; }
+    // A team with nobody connected cannot play: the other team takes the game.
+    const alive = aliveTeams(state, ctx);
+    if (alive === null) { finish(state, ctx, []); return; }
+    if (alive !== 'both') { finish(state, ctx, state.members[alive].slice()); return; }
+    if (state.turn > 0) state.prevBoard = standings(state);
+    // Teams alternate as psychic; the clue-giver and the guessing team's
+    // captain each rotate within their own team.
+    const psyTeam = state.turn % 2 === 0 ? 'A' : 'B';
+    state.psychicTeam = psyTeam;
+    state.guessingTeam = psyTeam === 'A' ? 'B' : 'A';
+    state.psychic = nextPsychic(state, ctx, psyTeam);
+    state.captain = nextCaptain(state, ctx, state.guessingTeam);
+    if (!state.psychic || !state.captain) { finish(state, ctx); return; }
+    state.spectrum = drawSpectrum(state);
+    state.target = 4 + Math.floor(Math.random() * 93); // keep the bullseye on the dial
+    state.clue = null;
+    state.spoken = false;
+    state.guesses = {};
+    state.teamGuess = null;
+    state.teamDial = 50;
+    state.rerolls = 0;
+    state.result = null;
+    state.phase = 'clue';
+    return;
+  }
   do { state.turn += 1; } while (state.turn < state.order.length && !ctx.players.some((p) => p.id === state.order[state.turn]));
   if (state.turn >= state.order.length) { finish(state, ctx); return; }
   // Snapshot the standings before this turn starts, so the scoreboard
@@ -391,7 +493,11 @@ function nextTurn(state, ctx) {
   state.result = null;
   state.phase = 'clue';
 }
-function guessers(state, ctx) { return ctx.players.map((p) => p.id).filter((pid) => pid !== state.psychic); }
+function guessers(state, ctx) {
+  // Team mode: only the guessing team's captain holds the dial.
+  if (state.teamsMode) return state.captain ? [state.captain] : [];
+  return ctx.players.map((p) => p.id).filter((pid) => pid !== state.psychic);
+}
 
 // Standings snapshot [{ id, score }] best first, taken at the start of a
 // turn so the next scoreboard can show rank movement vs the previous
@@ -416,13 +522,38 @@ function reveal(state, ctx) {
   ctx.clearTimer('w');
   state.timerEnds = null;
   const pts = {};
+  if (state.teamsMode) {
+    // One guess for the whole guessing team, from its captain. The band
+    // points go to every guessing-team member; the psychic team scores
+    // per guessing-team member whose shared guess landed in a zone.
+    const guessTeam = state.guessingTeam, psyTeam = state.psychicTeam;
+    const bandPts = state.teamGuess === null || state.teamGuess === undefined ? 0 : pointsFor(Math.abs(state.teamGuess - state.target));
+    const guessMembers = state.members[guessTeam] || [];
+    const psyMembers = state.members[psyTeam] || [];
+    const psyPts = bandPts > 0 ? psychicRate(ctx.players.length) * guessMembers.length : 0;
+    guessMembers.forEach((pid) => { pts[pid] = bandPts; state.scores[pid] = (state.scores[pid] || 0) + bandPts; });
+    psyMembers.forEach((pid) => { pts[pid] = psyPts; state.scores[pid] = (state.scores[pid] || 0) + psyPts; });
+    state.teamScores[guessTeam] += bandPts;
+    state.teamScores[psyTeam] += psyPts;
+    state.result = { pts, avg: bandPts, bandPts, psyPts };
+    state.history.push({
+      spectrum: state.spectrum, target: state.target, clue: state.clue, psychic: state.psychic,
+      guesses: state.teamGuess === null || state.teamGuess === undefined ? [] : [{ pid: state.captain, value: state.teamGuess }],
+      avgGuess: state.teamGuess === null || state.teamGuess === undefined ? null : state.teamGuess
+    });
+    state.phase = 'reveal';
+    state.revealedAt = Date.now();
+    return;
+  }
   const list = Object.keys(state.guesses).map((pid) => {
     const d = Math.abs(state.guesses[pid] - state.target);
     pts[pid] = pointsFor(d);
     return pts[pid];
   });
   const avg = list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0;
-  pts[state.psychic] = Math.round(avg);
+  // Psychic scoring: per player whose guess landed in a scoring zone.
+  const scorers = Object.keys(pts).filter((pid) => pts[pid] > 0).length;
+  pts[state.psychic] = psychicRate(ctx.players.length) * scorers;
   Object.keys(pts).forEach((pid) => { state.scores[pid] = (state.scores[pid] || 0) + pts[pid]; });
   state.result = { pts, avg };
   // Keep the whole turn for the TV guess history: where the target was,
@@ -437,10 +568,17 @@ function reveal(state, ctx) {
   state.phase = 'reveal';
   state.revealedAt = Date.now();
 }
-function finish(state, ctx) {
+function finish(state, ctx, winners) {
   state.phase = 'over';
-  const best = Math.max(...Object.values(state.scores));
-  state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
+  if (winners !== undefined) {
+    state.winners = winners;
+  } else if (state.teamsMode) {
+    const top = Math.max(state.teamScores.A, state.teamScores.B);
+    state.winners = TEAM_DEFS.filter((t) => state.teamScores[t.id] === top).flatMap((t) => state.members[t.id].slice());
+  } else {
+    const best = Math.max(...Object.values(state.scores));
+    state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
+  }
   ctx.win(state.winners);
 }
 
@@ -495,15 +633,34 @@ const actions = {
     state.spoken = !state.clue;
     startGuess(state, ctx);
   },
+  // Team mode: the captain's live dial position, so the TV needle follows
+  // the captain's phone while they aim. No scoring effect until lock-in.
+  dial(state, actor, { value }, ctx) {
+    if (!state.teamsMode || state.phase !== 'guess' || actor.id !== state.captain) return;
+    const v = Math.max(0, Math.min(100, Math.round(Number(value))));
+    if (!Number.isFinite(v)) return;
+    state.teamDial = v;
+  },
   guess(state, actor, { value }, ctx) {
     if (state.phase !== 'guess' || actor.isScreen || actor.id === state.psychic) return;
     const v = Math.max(0, Math.min(100, Math.round(Number(value))));
     if (!Number.isFinite(v)) return;
+    if (state.teamsMode) {
+      // The captain's lock is the team's lock: one guess, reveal now.
+      if (actor.id !== state.captain) return;
+      state.teamGuess = v;
+      state.teamDial = v;
+      state.guesses[actor.id] = v;
+      reveal(state, ctx);
+      return;
+    }
     state.guesses[actor.id] = v;
     const need = guessers(state, ctx).filter((pid) => { const p = ctx.players.find((x) => x.id === pid); return p && p.connected; });
     if (need.every((pid) => state.guesses[pid] !== undefined)) reveal(state, ctx);
   },
   unlock(state, actor) {
+    // Team mode has nothing to unlock: the captain's lock reveals at once.
+    if (state.teamsMode) return;
     if (state.phase === 'guess') delete state.guesses[actor.id];
   },
   next(state, actor, msg, ctx) {
@@ -521,8 +678,18 @@ function bot(state, pid, ctx) {
   if (state.phase === 'clue' && pid === state.psychic) {
     return Math.random() < 0.1 ? { type: 'clue', spoken: true } : { type: 'clue', text: BOT_CLUES[Math.floor(Math.random() * BOT_CLUES.length)] };
   }
-  if (state.phase === 'guess' && pid !== state.psychic && state.guesses[pid] === undefined) {
-    return { type: 'guess', value: Math.max(0, Math.min(100, state.target + Math.round((Math.random() - 0.5) * 40))) };
+  if (state.phase === 'guess' && pid !== state.psychic) {
+    if (state.teamsMode) {
+      // Only the guessing team's captain holds the dial. Nudge it live
+      // first sometimes, so the TV needle moves, then lock in.
+      if (pid !== state.captain || state.teamGuess !== null && state.teamGuess !== undefined) return null;
+      const v = Math.max(0, Math.min(100, state.target + Math.round((Math.random() - 0.5) * 40)));
+      if (Math.random() < 0.4) return { type: 'dial', value: v };
+      return { type: 'guess', value: v };
+    }
+    if (state.guesses[pid] === undefined) {
+      return { type: 'guess', value: Math.max(0, Math.min(100, state.target + Math.round((Math.random() - 0.5) * 40))) };
+    }
   }
   if (state.phase === 'reveal' && pid === state.psychic && Date.now() - (state.revealedAt || 0) > 3500) return { type: 'next' };
   return null;
@@ -531,9 +698,27 @@ function bot(state, pid, ctx) {
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+  if (state.teamsMode && !state.teamOf[p.id]) {
+    // Join the smaller team.
+    const teamId = state.members.A.length <= state.members.B.length ? 'A' : 'B';
+    state.teamOf[p.id] = teamId;
+    state.members[teamId].push(p.id);
+  }
 }
 function playerLeft(state, pid, ctx) {
   delete state.guesses[pid];
+  if (state.teamsMode) {
+    if (state.phase === 'over') return;
+    if (pid === state.psychic) { nextTurn(state, ctx); return; }
+    if (state.phase === 'guess') {
+      // The captain left mid-guess: the next member takes the dial.
+      if (pid === state.captain) state.captain = nextCaptain(state, ctx, state.guessingTeam, pid);
+      // The whole guessing team is gone: reveal now instead of waiting.
+      const rest = state.members[state.guessingTeam].filter((x) => x !== pid && ctx.players.some((p) => p.id === x && p.connected));
+      if (!rest.length) reveal(state, ctx);
+    }
+    return;
+  }
   if (pid === state.psychic && state.phase !== 'over') { nextTurn(state, ctx); return; }
   // Their guess never counts: if everyone left has locked in, reveal now
   // instead of waiting on someone who is gone.
@@ -546,9 +731,20 @@ function playerLeft(state, pid, ctx) {
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const isPsychic = viewer.id === state.psychic;
-  const showTarget = state.phase === 'reveal' || state.phase === 'over' || isPsychic;
+  const myTeam = state.teamsMode ? (state.teamOf[viewer.id] || null) : null;
+  // Team mode: the whole psychic team knows the target (they give the clue
+  // together); everyone else only sees it on reveal.
+  const showTarget = state.phase === 'reveal' || state.phase === 'over' || isPsychic ||
+    (state.teamsMode && myTeam !== null && myTeam === state.psychicTeam);
+  // Team mode: every member shows their team's total, not a personal score.
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
-    .map((pid) => Object.assign(P(pid), { score: state.scores[pid], gained: state.result ? state.result.pts[pid] || 0 : 0 }))
+    .map((pid) => Object.assign(P(pid), {
+      score: state.teamsMode ? (state.teamScores[state.teamOf[pid]] || 0) : state.scores[pid],
+      gained: state.result ? state.result.pts[pid] || 0 : 0,
+      team: state.teamsMode ? (state.teamOf[pid] || null) : null,
+      teamColor: state.teamsMode && state.teamOf[pid] ? teamDef(state.teamOf[pid]).color : null,
+      teamName: state.teamsMode && state.teamOf[pid] ? teamDef(state.teamOf[pid]).name : null
+    }))
     .sort((a, b) => b.score - a.score);
   // Per-turn leaderboard: rank now, rank at the start of this turn
   // (null on turn 1 / for newcomers), and movement (positive = moved up).
@@ -559,9 +755,15 @@ function view(state, viewer, ctx) {
     e.move = e.prevRank === null ? null : e.prevRank - e.rank;
   });
   const gs = guessers(state, ctx);
+  // Reveal needles: one per player in solo, one per team (the captain's
+  // locked guess, in the team color) in team mode.
+  const revealGuesses = state.phase !== 'reveal' ? null : state.teamsMode
+    ? (state.teamGuess === null || state.teamGuess === undefined ? []
+      : [{ id: 'team-' + state.guessingTeam, name: state.guessingTeam, color: teamDef(state.guessingTeam).color, value: state.teamGuess, pts: state.result.bandPts }])
+    : Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid], pts: state.result.pts[pid] }));
   const v = {
     phase: state.phase,
-    turn: state.turn + 1, turns: state.order.length,
+    turn: state.turn + 1, turns: state.totalTurns,
     psychic: state.psychic ? P(state.psychic) : null,
     spectrum: state.spectrum,
     target: showTarget ? state.target : null,
@@ -570,8 +772,20 @@ function view(state, viewer, ctx) {
     spoken: !!state.spoken,
     avg: state.result ? Math.round(state.result.avg * 10) / 10 : null,
     guessers: gs.map((pid) => Object.assign(P(pid), { locked: state.guesses[pid] !== undefined })),
-    guesses: state.phase === 'reveal' ? Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid], pts: state.result.pts[pid] })) : null,
+    guesses: revealGuesses,
     psychicPts: state.result ? state.result.pts[state.psychic] : null,
+    teamsMode: state.teamsMode,
+    teams: state.teamsMode ? TEAM_DEFS.map((t) => ({
+      id: t.id, name: t.name, color: t.color, score: state.teamScores[t.id],
+      members: state.members[t.id].filter((pid) => ctx.players.some((p) => p.id === pid)).map((pid) => P(pid)),
+      captain: state.guessingTeam === t.id && state.captain ? P(state.captain) : null,
+      psychic: state.psychicTeam === t.id && state.psychic ? P(state.psychic) : null
+    })) : null,
+    psychicTeam: state.psychicTeam,
+    guessingTeam: state.guessingTeam,
+    captain: state.captain ? P(state.captain) : null,
+    teamDial: state.teamsMode ? state.teamDial : null,
+    teamGuess: state.teamsMode ? state.teamGuess : null,
     // Past turns, for the TV guess history: spectrum, target, average
     // guess and each player's dial position. Latest turn last.
     history: state.history.map((h, i) => ({
@@ -585,10 +799,13 @@ function view(state, viewer, ctx) {
     timerEnds: state.timerEnds, now: Date.now(),
     me: viewer.isScreen ? null : {
       psychic: isPsychic,
-      guess: state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null,
+      guess: state.teamsMode ? state.teamGuess : (state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null),
       canReroll: isPsychic && state.phase === 'clue' && state.rerolls < 2,
       rerollsLeft: 2 - state.rerolls,
-      score: state.scores[viewer.id] || 0
+      score: state.teamsMode ? (state.teamScores[myTeam] || 0) : (state.scores[viewer.id] || 0),
+      team: myTeam,
+      isCaptain: state.teamsMode && viewer.id === state.captain,
+      isPsychicTeam: state.teamsMode && myTeam !== null && myTeam === state.psychicTeam
     }
   };
   if (state.phase === 'over') {

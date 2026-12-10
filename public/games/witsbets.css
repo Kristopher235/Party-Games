@@ -11,26 +11,19 @@
 .wb-prog-p .avatar { width: calc(var(--u) * 4); height: calc(var(--u) * 4); font-size: calc(var(--u) * 1.6); }
 .wb-prog-p.done { opacity: 1; transform: translateY(calc(var(--u) * -.5)); }
 .wb-prog-p.done .avatar::after { content: '✓'; position: absolute; right: -8%; bottom: -8%; width: 40%; height: 40%; border-radius: 50%; background: #2fd27a; color: #fff; display: grid; place-items: center; font-size: .6em; }
-/* Round recap on the game-over screen. */
-.wb-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
-.wb-recap .wb-k { text-align: center; }
-.wb-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
-.wb-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
-.wb-recap-row .qq { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-recap-row .aa { font-weight: 800; color: #2fd27a; flex: none; }
-.wb-recap-row .ct { color: var(--muted); flex: none; }
 .wb-ph .wb-prog { text-align: center; font-weight: 800; font-size: 14px; color: var(--muted); margin-top: 10px; }
 .wb-ph .wb-prog-row { gap: 10px; margin-top: 10px; }
 .wb-ph .wb-prog-p { font-size: 12px; }
 .wb-ph .wb-prog-p .avatar { width: 34px; height: 34px; font-size: 14px; }
-.wb-ph .wb-recap { width: 100%; gap: 6px; margin-top: 6px; }
-.wb-ph .wb-recap-row { font-size: 14px; gap: 8px; }
-.wb-recap-det { margin-top: 12px; }
-.wb-recap-det summary { font-weight: 800; text-align: center; cursor: pointer; color: var(--muted); }
 .wb-timer.urgent { background: #ff3b4d; color: #fff; }
 
-/* The guess board: slots smallest to largest, odds on the right. */
-.wb-board { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .4); }
+/* The guess board: slots smallest to largest, odds on the right.
+   .many (9+ slots, up to 13 with 12 players) shrinks the rows so the
+   whole board fits; .wb-dev scrolls as a backstop, so nothing is ever
+   clipped off the bottom of the TV. */
+.wb-board { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .4); min-height: 0; flex: none; }
+.wb-board.many { gap: 4px; }
+.wb-board.many .wb-slot { font-size: calc(var(--u) * 1.1); padding: calc(var(--u) * .2) calc(var(--u) * .8); border-radius: calc(var(--u) * .8); }
 .wb-board.compact { gap: 6px; margin-top: 8px; }
 .wb-slot { display: flex; align-items: center; gap: calc(var(--u) * .8); background: #fff; color: #0b1f14; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * .55) calc(var(--u) * 1.1); font-weight: 800; font-size: calc(var(--u) * 1.7); line-height: 1.2; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
 .wb-slot.win { background: #2fd27a; color: #062b16; }
@@ -42,31 +35,62 @@
 .wb-board.compact .wb-odds { padding: 2px 10px; }
 .wb-answer { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.6); text-align: center; }
 .wb-answer b { color: #4ade80; }
-.wb-res { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .4); }
+.wb-res { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .4); flex: none; }
+/* 9+ players at reveal: payouts in two columns so more of them show
+   without scrolling (board + 12 payout rows can never all fit at 1080p). */
+.wb-res.many { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .4); }
+.wb-res.many .wb-rrow { font-size: calc(var(--u) * 1.2); padding: calc(var(--u) * .25) calc(var(--u) * .5); }
+.wb-res.many .wb-rrow .wb-note { font-size: .8em; }
+.wb-res.many .wb-rrow .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .wb-rrow { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .4) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); }
 .wb-rrow.yes { background: rgba(47, 210, 122, .16); }
 .wb-rrow.no { background: rgba(255, 107, 107, .12); }
 .wb-rrow .avatar { width: calc(var(--u) * 3); height: calc(var(--u) * 3); font-size: calc(var(--u) * 1.2); flex: none; }
 .wb-rrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-rrow .wb-note { color: var(--muted); font-size: .85em; font-weight: 700; }
+.wb-rrow .wb-note { color: var(--muted); font-size: .85em; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rrow b { font-family: var(--font-display); color: #4ade80; min-width: 3em; text-align: right; }
 .wb-rrow.no b { color: #ff6b6b; }
 
 /* ================================================================ TV (Party base) */
 .wb-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23); gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.4); position: relative; overflow: hidden;
   background: radial-gradient(60% 70% at 40% 45%, #0d3d22, #071a0e 70%), #071a0e; }
-.wb-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; }
+.wb-main { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .wb-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); text-align: center; }
 .wb-q { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 3); line-height: 1.15; text-align: center; max-width: calc(var(--u) * 62); }
 .wb-q.small { font-size: calc(var(--u) * 2.2); }
-.wb-dev { flex: none; width: min(100%, calc(var(--u) * 62)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); }
+/* .wb-dev holds the board / payouts / progress. It is the scroll
+   container: with 12 players the bet board is up to 13 slots and the
+   reveal is board + 12 payout rows, far taller than the viewport, and
+   .wb-tv has overflow hidden — so without this the bottom rows were
+   clipped off the TV. min-height: 0 lets it shrink and scroll instead.
+   Every direct child is flex: none: without that, a flex item SHRINKS
+   below its content height when the column overflows, and the content
+   paints outside its box on top of the siblings below it — the board
+   slots overlapping the bettors strip and the payout rows overlapping
+   the board, which is what the TV actually showed. With flex: none the
+   children keep their natural height and .wb-dev scrolls instead. */
+.wb-dev { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; width: min(100%, calc(var(--u) * 62)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); }
+.wb-dev > * { flex: none; }
+/* 9+ players: compact the progress strip to one row of avatars (no
+   names — the side leaderboard still has them) so the bet phase fits
+   without scrolling at 1080p. */
+.wb-tv.many .wb-prog-row { gap: calc(var(--u) * .8); margin-top: calc(var(--u) * .6); }
+.wb-tv.many .wb-prog-p { font-size: calc(var(--u) * 1); }
+.wb-tv.many .wb-prog-p .avatar { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); font-size: calc(var(--u) * 1.1); }
+.wb-tv.many .wb-prog-p .wb-prog-nm { display: none; }
+.wb-tv.many .wb-prog { font-size: calc(var(--u) * 1.5); }
+.wb-tv.many .wb-timer { font-size: calc(var(--u) * 1.6); }
+/* 9+ players: compact the side leaderboard so all 12 rows fit. */
+.wb-tv.many .wb-rows { gap: calc(var(--u) * .3); }
+.wb-tv.many .wb-rows .wb-row { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .25) calc(var(--u) * .5); }
+.wb-tv.many .wb-row .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .wb-wait { text-align: center; font-weight: 700; font-size: calc(var(--u) * 1.8); line-height: 1.4; color: var(--muted); }
 .wb-prog { font-weight: 800; font-size: calc(var(--u) * 1.8); }
 .wb-prog b { color: #4ade80; font-family: var(--font-display); font-size: 1.2em; }
 .wb-tv .wb-timer { font-size: calc(var(--u) * 2); background: rgba(0, 0, 0, .35); padding: calc(var(--u) * .15) calc(var(--u) * 1.1); }
 .wb-side { background: rgba(0, 0, 0, .28); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); display: flex; flex-direction: column; gap: calc(var(--u) * .8); min-height: 0; overflow: hidden; }
 .wb-side-h { display: flex; justify-content: space-between; align-items: center; padding: 0 calc(var(--u) * .4); }
-.wb-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
+.wb-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
 .wb-row { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .45) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); flex: none; }
 .wb-tv .wb-row .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); flex: none; }
 .wb-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -77,12 +101,17 @@
 .wb-ctl .btn { min-height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 1.3); border-radius: calc(var(--u) * 1); }
 
 /* game over */
-.wb-tv.over { grid-template-columns: minmax(0, 1fr); }
-.wb-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-height: 0; }
+.wb-tv.over { grid-template-columns: minmax(0, 1fr); overflow-y: auto; scrollbar-width: thin; }
+.wb-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-height: 0; margin: auto 0; }
 .wb-over h1 { font-family: var(--font-display); font-size: calc(var(--u) * 5); line-height: 1.05; text-align: center; }
 .wb-over-sub { font-weight: 700; font-size: calc(var(--u) * 1.7); color: var(--muted); }
 .wb-scoreboard { width: calc(var(--u) * 44); display: grid; gap: calc(var(--u) * .5) calc(var(--u) * 2); margin-top: calc(var(--u) * .6); }
 .wb-scoreboard .wb-row { background: rgba(0, 0, 0, .22); padding: calc(var(--u) * .35) calc(var(--u) * 1); }
+/* 9+ players at game over: two columns + compact rows so the whole
+   scoreboard fits. */
+.wb-scoreboard.many { grid-template-columns: 1fr 1fr; width: min(100%, calc(var(--u) * 62)); }
+.wb-scoreboard.many .wb-row { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .25) calc(var(--u) * .6); }
+.wb-scoreboard.many .wb-row .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .wb-over-btns { display: flex; gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 1.2); }
 
 /* ================================================================ phone (Party base) */
@@ -108,6 +137,8 @@
 .wb-bethead .wb-val { font-family: var(--font-display); font-weight: 800; font-size: 20px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .wb-bethead .wb-odds { font-family: var(--font-display); font-weight: 800; color: #15803d; background: rgba(21, 128, 61, .12); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .wb-betrow .wb-who { color: var(--muted); font-weight: 700; font-size: 13px; margin-top: 2px; }
+.wb-betrow .wb-tok { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+.wb-betrow .wb-tok:empty { display: none; }
 .wb-betrow { cursor: pointer; }
 .wb-betrow.sel { border-color: #4ade80; box-shadow: 0 0 0 2px rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .12); }
 .wb-betpanel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }

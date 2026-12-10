@@ -41,17 +41,6 @@ button.tb-ban:active { background: #ff3b4d; color: #fff; }
 .tb-pcard p { color: var(--muted); font-weight: 600; margin-top: 4px; }
 .tb-pcard p b { color: var(--ink); }
 
-/* Turn recap on the game-over screen. */
-.tb-recap { width: min(100%, calc(var(--u) * 56)); display: flex; flex-direction: column; gap: calc(var(--u) * .35); margin-top: calc(var(--u) * .8); text-align: left; }
-.tb-recap .tb-k { text-align: center; }
-.tb-recap-row { display: flex; align-items: baseline; gap: calc(var(--u) * .8); font-weight: 700; font-size: calc(var(--u) * 1.4); }
-.tb-recap-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); flex: none; }
-.tb-recap-row .tm { font-weight: 800; flex: none; }
-.tb-recap-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-recap-row .st { color: var(--muted); flex: none; }
-.tb-ph .tb-recap { width: 100%; gap: 6px; margin-top: 6px; }
-.tb-ph .tb-recap-row { font-size: 14px; gap: 8px; }
-
 /* ================================================================ TV (Party base) */
 .tb-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23); gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.4); position: relative; overflow: hidden;
   background: radial-gradient(60% 70% at 40% 45%, #2e1a5e, #120a2e 70%), #120a2e; }
