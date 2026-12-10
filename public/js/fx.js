@@ -42,4 +42,52 @@
   let pending = false;
   new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; check(); }, 120); })
     .observe(document.body, { childList: true, subtree: true });
+
+  // ---- TV scoreboards: score count-up and rank slide (FLIP), keyed by player name.
+  const ROWS = '.tv-root .jo-row, .tv-root .qn-row, .tv-root .wb-row, .tv-root .tb-row, .tv-root .fb-row, .tv-root .wl-row, .tv-root .player-row, .tv-root .ch-row, .tv-root .qp-row';
+  const lastVal = new Map(), lastTop = new Map();
+  let busy = false;
+  function scan() {
+    if (busy || reduce) return;
+    busy = true;
+    const rows = [...document.querySelectorAll('.tv-root.active ' + ROWS.replace(/\.tv-root /g, ''))];
+    const seenTop = new Map();
+    rows.forEach((row) => {
+      const nm = row.querySelector('.nm, .name, .ch-pl-name .nm');
+      const bs = row.querySelectorAll('b');
+      const sc = bs.length ? bs[bs.length - 1] : null;
+      if (!nm || !sc) return;
+      const key = row.className.split(' ')[0] + '|' + nm.textContent.trim();
+      const rect = row.getBoundingClientRect();
+      seenTop.set(key, rect.top);
+      // rank slide
+      if (lastTop.has(key) && !row.dataset.fxMoved) {
+        const dy = lastTop.get(key) - rect.top;
+        if (Math.abs(dy) > 4 && Math.abs(dy) < innerHeight) {
+          row.dataset.fxMoved = '1';
+          row.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+      }
+      // count-up
+      const to = parseFloat(sc.textContent.replace(/[^\d.-]/g, ''));
+      if (!isNaN(to) && /^[\s+-]?[\d,.]+$/.test(sc.textContent.trim()) && !sc.dataset.fxCu) {
+        const from = lastVal.get(key);
+        if (from !== undefined && from !== to) {
+          sc.dataset.fxCu = '1';
+          const t0 = performance.now(), dur = 700;
+          (function step(t) {
+            const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+            sc.textContent = Math.round(from + (to - from) * e);
+            if (k < 1) requestAnimationFrame(step); else { sc.textContent = to; setTimeout(() => { delete sc.dataset.fxCu; }, 50); }
+          })(t0);
+        }
+        lastVal.set(key, to);
+      }
+    });
+    lastTop.clear(); seenTop.forEach((v, k) => lastTop.set(k, v));
+    setTimeout(() => { busy = false; }, 80);
+  }
+  let sp = false;
+  new MutationObserver(() => { if (sp) return; sp = true; requestAnimationFrame(() => { sp = false; scan(); }); })
+    .observe(document.body, { childList: true, subtree: true });
 })();

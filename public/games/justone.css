@@ -185,3 +185,24 @@ body.skin-clean .jo-cx-word { color: #b4424a; }
 body.skin-clean .jo-role span { background: #e3f7f4; color: #0f8a7f; }
 body.skin-clean .jo-verdict.yes, body.skin-clean .jo-prog b { color: #0f8a7f; }
 body.skin-themed .jo-wordcard { background: #fff6dc; color: #241a05; border-color: #8a5f00; box-shadow: 0 4px 0 #8a5f00; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes joPop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { opacity: 1; } }
+@keyframes joPoof { 0% { transform: scale(1); opacity: .9; } 60% { transform: scale(.6); opacity: .5; } 100% { transform: scale(.85); opacity: .75; } }
+@keyframes joStamp { 0% { transform: scale(3) rotate(-12deg); opacity: 0; } 60% { transform: scale(.9) rotate(-4deg); opacity: 1; } 100% { transform: scale(1) rotate(-3deg); } }
+@keyframes joShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+@keyframes joUp { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes joBounce { 0% { transform: translateY(0); } 40% { transform: translateY(-14px); } 100% { transform: translateY(calc(var(--u, 10px) * -.5)); } }
+.jo-tv .jo-chip { animation: joPop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+.jo-tv .jo-chip:nth-child(2) { animation-delay: .12s; } .jo-tv .jo-chip:nth-child(3) { animation-delay: .24s; } .jo-tv .jo-chip:nth-child(4) { animation-delay: .36s; }
+.jo-tv .jo-chip:nth-child(5) { animation-delay: .48s; } .jo-tv .jo-chip:nth-child(n+6) { animation-delay: .6s; }
+.jo-cx { animation: joPoof .6s ease-out both; }
+.jo-verdict.yes { display: inline-block; animation: joStamp .5s cubic-bezier(.2, 1.4, .4, 1) both; border: 4px solid #2ec4b6; border-radius: 10px; padding: .1em .6em; }
+.jo-verdict.no { display: inline-block; border: 4px solid #e5484d; border-radius: 10px; padding: .1em .6em; animation: joStamp .5s cubic-bezier(.2, 1.4, .4, 1) both, joShake .5s .5s; }
+.jo-tv .jo-word { animation: joUp .4s both; }
+.jo-prog-p.done .avatar { animation: joBounce .5s both; }
+.jo-prog-p.done .avatar::after { animation: joPop .4s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+.jo-rating { animation: joUp .8s .6s both; }
+.jo-wait, .jo-pcard { animation: joPop .3s both; }
+.jo-tv .jo-k { animation: joUp .45s both; }
+@media (prefers-reduced-motion: reduce) { .jo-tv *, .jo-ph * { animation: none !important; } }

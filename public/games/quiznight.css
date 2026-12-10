@@ -193,3 +193,21 @@ body.skin-clean .qn-opt.right { background: #2fd27a; color: #062b16; }
 body.skin-clean .qn-qcard { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: none; }
 body.skin-clean .qn-k, body.skin-clean .qn-prog b { color: #5a5f7a; }
 body.skin-themed .qn-qcard { background: #0c1b3d; color: #fff; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes qnPulse { 0%, 100% { transform: scale(1.03); } 50% { transform: scale(1.08); } }
+@keyframes qnIn { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes qnPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes qnSweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes qnCrown { 0%, 100% { box-shadow: 0 0 0 rgba(255, 213, 74, 0); } 50% { box-shadow: 0 0 24px rgba(255, 213, 74, .9); } }
+.qn-opt.right { animation: qnPulse 1.1s ease-in-out infinite; }
+.qn-opt.right::after { content: '✓'; margin-left: auto; font-size: 1.6em; font-weight: 900; animation: qnPop .4s .2s both; }
+.qn-opt.dim:nth-child(1) { transition-delay: .05s; } .qn-opt.dim:nth-child(2) { transition-delay: .25s; } .qn-opt.dim:nth-child(3) { transition-delay: .45s; } .qn-opt.dim:nth-child(4) { transition-delay: .65s; }
+.qn-tv .qn-q { animation: qnIn .5s cubic-bezier(.2, .9, .3, 1) both; }
+.qn-mark { animation: qnPop .6s both, qnSpin 1.4s ease-in-out; }
+@keyframes qnSpin { from { transform: rotateY(0); } to { transform: rotateY(720deg); } }
+.qn-pcard { animation: qnPop .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+.qn-answer:active { background-image: linear-gradient(90deg, rgba(255, 255, 255, .45) 50%, transparent 50%); background-size: 200% 100%; animation: qnSweep .35s linear; }
+.qn-bet:active, .qn-bet:focus { transform: scale(1.06); }
+.qn-board .qn-row:first-child, .qn-rows .qn-row:first-child { animation: qnCrown 1.6s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { .qn-tv *, .qn-ph * { animation: none !important; } }

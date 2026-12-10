@@ -235,3 +235,17 @@ body.skin-clean .wb-slot .wb-odds { color: #3a2a00; }
 body.skin-clean .wb-slot.win { background: #fff3c4; color: #2b2100; border: 1px solid #d4a72c; border-left: 4px solid #d4a72c; box-shadow: none; animation: none; }
 body.skin-clean .wb-q { color: #171a2e; }
 body.skin-clean .wb-row b { color: #171a2e; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes wbPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wbSlide { from { transform: translateY(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wbStamp { 0% { transform: scale(3) rotate(-14deg); opacity: 0; } 70% { transform: scale(.92) rotate(-6deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); } }
+.wb-slot { animation: wbSlide .4s both; }
+.wb-slot:nth-child(2) { animation-delay: .08s; } .wb-slot:nth-child(3) { animation-delay: .16s; } .wb-slot:nth-child(4) { animation-delay: .24s; } .wb-slot:nth-child(5) { animation-delay: .32s; } .wb-slot:nth-child(n+6) { animation-delay: .4s; }
+.wb-slot .wb-odds { animation: wbPop .35s cubic-bezier(.3, 1.6, .5, 1) .3s both; }
+.wb-slot.win { animation: wb-glow 1.4s ease-in-out infinite alternate; }
+.wb-slot.win .wb-val { font-size: 1.35em; }
+.wb-amounts .wb-amtbtn:last-child.sel::after { content: 'ALL IN'; position: fixed; left: 50%; top: 38%; transform: translateX(-50%) rotate(-6deg); font-family: var(--font-display); font-weight: 900; font-size: 54px; letter-spacing: .08em; color: #d4a72c; border: 6px solid #d4a72c; border-radius: 12px; padding: 4px 24px; background: rgba(10, 30, 18, .9); animation: wbStamp .5s both; z-index: 50; pointer-events: none; }
+.wb-answer { animation: wbPop .6s .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.wb-pcard { animation: wbPop .3s both; }
+@media (prefers-reduced-motion: reduce) { .wb-tv *, .wb-ph * { animation: none !important; } }

@@ -177,3 +177,18 @@ body.skin-themed.g-fibbage {
 body.skin-themed .fb-side { background: #f6ecd0; color: #2a1c05; border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); box-shadow: 0 0 0 calc(var(--u) * .3) #6b4a12; }
 body.skin-themed .fb-side .fb-k { color: #8a1c24; }
 body.skin-themed .fb-row b { color: #2a1c05; }
+
+/* ---- game feel (Dec 2026) ---- */
+@keyframes fbFlip { from { transform: perspective(700px) rotateX(-90deg); opacity: 0; } to { opacity: 1; } }
+@keyframes fbStamp { 0% { transform: translateY(-50%) scale(3) rotate(-18deg); opacity: 0; } 70% { transform: translateY(-50%) scale(.9) rotate(-9deg); opacity: 1; } 100% { transform: translateY(-50%) scale(1) rotate(-9deg); } }
+@keyframes fbPop { from { transform: scale(.4) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fbUp { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fb-answers .fb-ans { animation: fbFlip .45s both; }
+.fb-answers .fb-ans:nth-child(2) { animation-delay: .12s; } .fb-answers .fb-ans:nth-child(3) { animation-delay: .24s; } .fb-answers .fb-ans:nth-child(4) { animation-delay: .36s; } .fb-answers .fb-ans:nth-child(5) { animation-delay: .48s; } .fb-answers .fb-ans:nth-child(n+6) { animation-delay: .6s; }
+.fb-ans.truth::after { animation: fbStamp .5s .5s both; }
+.fb-ans:not(.truth) .fb-meta { animation: fbUp .4s .9s both; }
+.fb-bestlie { animation: fbPop .6s .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+.fb-bestlie .fb-k::before { content: '🎗 '; }
+.fb-prog b { display: inline-block; animation: fbPop .3s both; }
+.fb-pcard { animation: fbPop .3s both; }
+@media (prefers-reduced-motion: reduce) { .fb-tv *, .fb-ph * { animation: none !important; } }
