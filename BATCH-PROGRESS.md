@@ -4,3 +4,4 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 - [x] 1 Music (42 tracks, pushed)
 - [x] 2a Just One look (committed)
 - [x] 2b Quiz Night look (committed)
+- [x] 2c Wits & Bets look (committed)

@@ -7,7 +7,7 @@
   const timer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
 
   function art() {
-    return '<div class="tb-art"><span>🤐</span></div>';
+    return '<div class="tb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Taboo"><g transform="rotate(-16 60 66)"><rect x="24" y="16" width="62" height="86" rx="8" fill="#e9dcff" stroke="#3b1a7a" stroke-width="3"/></g><g transform="rotate(10 60 66)"><rect x="34" y="14" width="62" height="86" rx="8" fill="#fff" stroke="#3b1a7a" stroke-width="3"/><rect x="34" y="14" width="62" height="26" rx="8" fill="#6d28d9"/><rect x="34" y="52" width="62" height="12" fill="#d92d2d"/><rect x="44" y="72" width="42" height="5" rx="2" fill="#d92d2d" opacity=".7"/><rect x="44" y="83" width="34" height="5" rx="2" fill="#d92d2d" opacity=".7"/></g></svg></div>';
   }
 
   function teamOf(v, id) {
@@ -104,7 +104,7 @@
       ? '<div class="tb-banned">' + v.card.banned.map((b) =>
         '<button class="btn btn-ghost tb-ban" data-act="buzz" data-word="' + esc(b) + '">' + esc(b) + '</button>').join('') + '</div>'
       : '<div class="tb-banned">' + v.card.banned.map((b) => '<span class="tb-ban-static">' + esc(b) + '</span>').join('') + '</div>';
-    return '<div class="tb-card"><small>The word</small><b>' + esc(v.card.word) + '</b>' +
+    return '<div class="tb-card"><div class="tb-band"><small>The word</small><b>' + esc(v.card.word) + '</b></div>' +
       '<small class="tb-ban-label">Banned words — never say these</small>' + banned + '</div>';
   }
 

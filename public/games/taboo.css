@@ -80,3 +80,48 @@ body.skin-clean .tb-row.live { background: #ede9fe; box-shadow: inset 0 0 0 2px 
 body.skin-clean .tb-tv .tb-turnscore b { color: #171a2e; }
 body.skin-clean .tb-side { border-left-color: #d5d9e3; }
 body.skin-clean .tb-art span { color: #6d28d9; text-shadow: none; }
+
+/* ================================================================ LOOK PASS (Dec 2026): the real card.
+   Purple header band with the word, red TABOO strip, banned words in red. Red buzzer. */
+.tb-tv { background: radial-gradient(60% 70% at 40% 45%, #3a1f78, #120a2e 72%), #120a2e; }
+.tb-tv::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: radial-gradient(rgba(255, 255, 255, .06) 1.5px, transparent 1.6px); background-size: calc(var(--u) * 2.4) calc(var(--u) * 2.4); }
+.tb-tv > * { position: relative; z-index: 1; }
+.tb-card { padding: 0 0 14px; border: 3px solid #3b1a7a; border-radius: 14px; overflow: hidden; background: #fffdf8; box-shadow: 0 4px 0 #3b1a7a, 8px 8px 0 -2px rgba(109, 40, 217, .35), 15px 15px 0 -4px rgba(109, 40, 217, .2); }
+.tb-band { background: linear-gradient(#7c3aed, #5b21b6); color: #fff; padding: 12px 12px 14px; }
+.tb-band small { color: #e9dcff; opacity: .85; }
+.tb-card .tb-ban-label { display: block; background: #d92d2d; color: #fff !important; margin: 0 0 10px !important; padding: 4px 0; letter-spacing: .3em; font-size: 12px; opacity: 1; }
+.tb-banned { padding: 0 12px; flex-direction: column; align-items: center; gap: 4px; }
+.tb-ban-static { background: none; color: #c4161c; font-weight: 900; font-size: 19px; text-transform: uppercase; letter-spacing: .04em; padding: 1px 0; }
+button.tb-ban { background: #fff; color: #c4161c; border: 2px solid #c4161c; text-transform: uppercase; font-weight: 900; min-height: 40px; }
+.tb-buzz { width: 150px; height: 150px; min-height: 0; border-radius: 50%; display: block; margin: 14px auto 4px; font-size: 24px; font-weight: 900; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #ff6a6a, #d92d2d 55%, #9d1212); border: 0; box-shadow: 0 0 0 8px #3b1a7a, 0 0 0 12px #ff9a9a, 0 8px 0 12px rgba(0, 0, 0, .35); }
+.tb-buzz:active { transform: translateY(4px); box-shadow: 0 0 0 8px #3b1a7a, 0 0 0 12px #ff9a9a, 0 3px 0 12px rgba(0, 0, 0, .35); }
+.tb-row.live { background: rgba(167, 139, 250, .35); box-shadow: inset 0 0 0 3px #c4b5fd, 0 0 calc(var(--u) * 1.6) rgba(167, 139, 250, .6); }
+.tb-tv .tb-turnscore { font-size: calc(var(--u) * 2.2); }
+.tb-tv .tb-turnscore b { font-family: var(--font-display); font-size: 1.5em; }
+.tb-buzz-note { color: #ff7a7a; }
+.tb-pcard { border-top: 4px solid #d92d2d; }
+/* Clean */
+body.skin-clean .tb-tv::before { display: none; }
+body.skin-clean .tb-card { border-color: #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .08); }
+body.skin-clean .tb-band { background: #6d28d9; }
+body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ede9fe, 0 4px 0 6px rgba(0, 0, 0, .2); }
+/* Themed: the real-card look */
+body.skin-themed.g-taboo {
+  --bg: #170d3a; --bg-2: #21124e; --bg-3: #2b1766;
+  --panel: rgba(196, 181, 253, .08); --panel-2: rgba(196, 181, 253, .14); --line: rgba(196, 181, 253, .2);
+  --ink: #f5f0ff; --muted: #cfc4ee; --dim: #a395cf; --soft: #e9dcff;
+  --card: rgba(196, 181, 253, .08); --input-bg: rgba(8, 4, 24, .4); --ghost: rgba(196, 181, 253, .1); --ring: #f5f0ff;
+  --accent: #7c3aed; --accent-dark: #3b1a7a; --accent-ink: #ffffff;
+  --tile-bg: #fffdf8; --tile-dark: #c9bde8; --tile-ink: #1b1433;
+  --toast-bg: #fffdf8; --toast-ink: #1b1433;
+  --shadow: 0 18px 44px rgba(8, 4, 24, .55);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(217, 45, 45, .22), transparent 70%);
+}
+body.skin-themed .tb-tv { background: radial-gradient(60% 70% at 40% 45%, #3a1f78, #170d3a 72%), #170d3a; }
+body.skin-themed .tb-side { background: #fffdf8; color: #1b1433; border: 0; border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); box-shadow: 0 0 0 calc(var(--u) * .3) #3b1a7a; }
+body.skin-themed .tb-side .tb-k { color: #6d28d9; }
+body.skin-themed .tb-row { background: #f3ecff; color: #1b1433; }
+body.skin-themed .tb-row.live { background: #ddd0ff; }
+body.skin-themed .tb-mem { color: #4a3b78; }
