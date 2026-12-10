@@ -594,6 +594,10 @@ function view(state, viewer, ctx) {
     winnerSlot: showAnswer ? state.winnerSlot : null,
     winningValue: showAnswer ? state.winningValue : null,
     betDone: Object.keys(state.bets),
+    // Chips on the table: who put how much on which guess. Bets are placed in the open, like the
+    // real game, so the TV shows them landing as people bet.
+    chips: showBoard ? [].concat(...Object.keys(state.bets).map((pid) => (state.bets[pid] || [])
+      .filter((pl) => (pl.amount || 0) > 0).map((pl) => Object.assign(P(pid), { slot: pl.slot, amount: pl.amount })))) : [],
     payouts: showAnswer ? state.lastPayouts.map((p) => Object.assign(P(p.pid), { slot: p.slot, amount: p.amount, odds: p.odds, won: p.won, lost: p.lost, net: p.net })) : [],
     bonusPids: showAnswer ? state.lastBonusPids.slice() : [],
     exactPids: showAnswer ? state.lastExactPids.slice() : [],

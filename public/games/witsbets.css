@@ -260,3 +260,27 @@ body.skin-clean .wb-row b { color: #171a2e; }
 .wb-ph .wb-amounts { gap: 6px; justify-content: space-between; }
 .wb-ph .wb-amounts .wb-amtbtn { flex: 0 0 auto; width: 56px; max-width: none; margin: 0; }
 .wb-ph .wb-amounts .wb-amtbtn:last-child { width: 64px; }
+
+/* ================================================================ FELT TABLE (Dec 10 2026)
+   The board is the betting table: each guess is a spot outlined in gold on green felt, and chips
+   (one per bet, in the bettor's color, amount on the face) drop onto the spot as people bet. */
+.wb-chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .35); margin-left: auto; align-items: center; }
+.wb-chip { --cc: #d33; font-style: normal; position: relative; display: inline-grid; place-items: center; width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4);
+  border-radius: 50%; background: radial-gradient(circle, var(--cc) 0 46%, #fff 47% 52%, var(--cc) 53%);
+  box-shadow: 0 0 0 calc(var(--u) * .25) #fff inset, 0 calc(var(--u) * .3) 0 rgba(0, 0, 0, .45);
+  background-image: repeating-conic-gradient(from 0deg, #fff 0 12deg, transparent 12deg 45deg), radial-gradient(circle, var(--cc) 0 70%, var(--cc) 71%);
+  animation: wbChipDrop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.wb-chip::before { content: ''; position: absolute; inset: 18%; border-radius: 50%; background: var(--cc); box-shadow: 0 0 0 calc(var(--u) * .15) rgba(255, 255, 255, .8); }
+.wb-chip b { position: relative; color: #fff; font-family: var(--font-display); font-weight: 900; font-size: calc(var(--u) * 1.2); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.wb-chip small { position: absolute; bottom: calc(var(--u) * -1.5); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: calc(var(--u) * .8); font-weight: 800; color: #f5ecd0; }
+@keyframes wbChipDrop { 0% { transform: translateY(calc(var(--u) * -6)) scale(1.4); opacity: 0; } 70% { transform: translateY(2px) scale(.95); opacity: 1; } 100% { transform: none; } }
+.wb-board.compact .wb-chip { width: 26px; height: 26px; } .wb-board.compact .wb-chip b { font-size: 11px; } .wb-board.compact .wb-chip small { display: none; }
+
+body:not(.skin-clean) .wb-tv .wb-slot { background: rgba(0, 0, 0, .12); color: #f5ecd0; border: calc(var(--u) * .25) dashed rgba(240, 200, 90, .75); border-left-width: calc(var(--u) * .25);
+  border-radius: calc(var(--u) * 1.4); box-shadow: inset 0 0 calc(var(--u) * 2) rgba(0, 0, 0, .25); padding-bottom: calc(var(--u) * 1); }
+body:not(.skin-clean) .wb-tv .wb-slot .wb-val { color: #fff; font-family: var(--font-display); }
+body:not(.skin-clean) .wb-tv .wb-slot .wb-who { color: #e7d9a8; }
+body:not(.skin-clean) .wb-tv .wb-slot .wb-odds { background: #f0c85a; color: #3b2a00; }
+body:not(.skin-clean) .wb-tv .wb-slot.win { border-style: solid; border-color: #ffd54a; background: rgba(255, 213, 74, .18); box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 213, 74, .55), inset 0 0 calc(var(--u) * 2) rgba(255, 213, 74, .25); }
+body:not(.skin-clean) .wb-tv .wb-board:has(.win) .wb-slot:not(.win) { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .wb-chip { animation: none; } }

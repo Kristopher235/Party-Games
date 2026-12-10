@@ -51,6 +51,13 @@
   // The sorted guess board. winnerIdx highlights the winning slot at reveal.
   // compact: smaller rows for the phone. many: even smaller rows when the
   // board is wide (up to 13 slots with 12 players), so it fits the TV.
+  // Casino chips stacked on a spot, one per bet, in the bettor's color with the amount on it.
+  function chipStack(v, i) {
+    const cs = (v.chips || []).filter((c) => c.slot === i);
+    if (!cs.length) return '';
+    return '<span class="wb-chips">' + cs.map((c) => '<i class="wb-chip" style="--cc:' + (c.color || '#d33') + '" title="' + esc(c.name) + ' bet ' + c.amount + '">' +
+      '<b>' + c.amount + '</b><small>' + esc(c.name) + '</small></i>').join('') + '</span>';
+  }
   function boardHtml(v, winnerIdx, compact) {
     if (!v.board || !v.board.length) return '';
     const many = v.board.length > 8;
@@ -61,7 +68,7 @@
       return '<div class="wb-slot' + (win ? ' win' : '') + '">' +
         '<span class="wb-val">' + val + '</span>' +
         (names ? '<span class="wb-who">' + names + '</span>' : '') +
-        '<span class="wb-odds">' + s.odds + ':1</span></div>';
+        '<span class="wb-odds">' + s.odds + ':1</span>' + chipStack(v, i) + '</div>';
     }).join('') + '</div>';
   }
 
