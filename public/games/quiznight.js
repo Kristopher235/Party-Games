@@ -22,7 +22,7 @@
   }
 
   function art() {
-    return '<div class="qn-art"><span>?</span></div>';
+    return '<div class="qn-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Quiz Night"><path d="M60 4 L98 112 H22 Z" fill="#ffd54a" opacity=".22"/><rect x="14" y="26" width="92" height="56" rx="8" fill="#1b2a6b" stroke="#ffd54a" stroke-width="5"/><text x="60" y="68" text-anchor="middle" font-size="40" font-weight="900" fill="#fff" font-family="sans-serif">?</text><circle cx="26" cy="38" r="3" fill="#ffd54a"/><circle cx="94" cy="38" r="3" fill="#ffd54a"/><rect x="40" y="90" width="40" height="10" rx="5" fill="#e5484d"/><rect x="52" y="82" width="16" height="10" fill="#8a1c24"/></svg></div>';
   }
 
   // Per-player progress row (Quiplash-style): avatar + name, done ones pop up

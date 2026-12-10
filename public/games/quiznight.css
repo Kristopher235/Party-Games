@@ -155,3 +155,41 @@ body.skin-themed .qn-board .qn-row { background: #eaf6ff; color: #071120; box-sh
 .qn-fast { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.6); color: #fbbf24; margin-top: calc(var(--u) * .8); }
 .qn-fast b { color: #fff; }
 .qn-ph .qn-fast { font-size: 15px; margin-top: 10px; }
+
+/* ================================================================ LOOK PASS (Dec 2026): TV game-show stage.
+   Four answer colours (blue, gold, purple, green) carry onto the phone buttons. */
+.qn-tv { background: radial-gradient(80% 55% at 50% -8%, rgba(255, 224, 130, .28), transparent 65%), radial-gradient(60% 70% at 40% 55%, #14305a, #060d1d 72%), #060d1d; }
+.qn-tv::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .6;
+  background: repeating-conic-gradient(from 270deg at 50% -10%, rgba(255, 255, 255, .045) 0 4deg, transparent 4deg 12deg); }
+.qn-tv > * { position: relative; z-index: 1; }
+.qn-q { background: rgba(8, 18, 42, .85); border: calc(var(--u) * .3) solid #ffd54a; border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2);
+  box-shadow: 0 0 calc(var(--u) * 2.4) rgba(255, 213, 74, .35), inset 0 0 calc(var(--u) * 1.5) rgba(255, 213, 74, .08); }
+.qn-head .qn-k { background: #ffd54a; color: #1b1433; padding: calc(var(--u) * .35) calc(var(--u) * 1.6); border-radius: 4px; box-shadow: 0 calc(var(--u) * .25) 0 #8a6a00; }
+.qn-opt:nth-child(4n+1), .qn-answer:nth-child(4n+1) { --t: #2f6fed; --td: #1a3f94; }
+.qn-opt:nth-child(4n+2), .qn-answer:nth-child(4n+2) { --t: #f2b705; --td: #8a6a00; }
+.qn-opt:nth-child(4n+3), .qn-answer:nth-child(4n+3) { --t: #8e4de0; --td: #54278f; }
+.qn-opt:nth-child(4n), .qn-answer:nth-child(4n) { --t: #1fae6b; --td: #0f6640; }
+.qn-opt { background: var(--t); color: #fff; box-shadow: 0 calc(var(--u) * .35) 0 var(--td); transition: opacity .4s, transform .4s, background .3s; }
+.qn-opt:nth-child(4n+2) { color: #231a00; }
+.qn-opt .qn-letter { background: rgba(255, 255, 255, .92); color: var(--td); }
+.qn-opt.right { background: #2fd27a; color: #062b16; box-shadow: 0 0 calc(var(--u) * 2.4) rgba(47, 210, 122, .7), 0 calc(var(--u) * .35) 0 #0f6640; transform: scale(1.03); }
+.qn-opt.dim { opacity: .3; filter: saturate(.4); }
+.qn-answer { background: var(--t); color: #fff; border-color: transparent; box-shadow: 0 4px 0 var(--td); }
+.qn-answer:nth-child(4n+2) { color: #231a00; }
+.qn-answer .qn-letter { background: rgba(255, 255, 255, .92); color: var(--td); }
+.qn-row:first-child b, .qn-board .qn-row:first-child b { text-shadow: 0 0 12px rgba(255, 213, 74, .9); }
+.qn-board .qn-row:first-child::before { content: '👑'; margin-right: -4px; }
+.qn-qcard { border: 3px solid #ffd54a; background: #0c1b3d; color: #fff; box-shadow: 0 0 18px rgba(255, 213, 74, .3); }
+.qn-pcard { border-top: 4px solid #ffd54a; }
+.qn-role span { background: rgba(255, 213, 74, .18); color: #ffd54a; }
+.qn-k, .qn-prog b { color: #ffd54a; }
+body.skin-clean .qn-tv { background: #e9ecf2; }
+body.skin-clean .qn-tv::before { display: none; }
+body.skin-clean .qn-q { background: #fff; border-color: #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); color: #171a2e; }
+body.skin-clean .qn-head .qn-k { background: #171a2e; color: #fff; box-shadow: none; }
+body.skin-clean .qn-opt, body.skin-clean .qn-answer { color: #fff; border: 0; }
+body.skin-clean .qn-opt:nth-child(4n+2), body.skin-clean .qn-answer:nth-child(4n+2) { color: #231a00; }
+body.skin-clean .qn-opt.right { background: #2fd27a; color: #062b16; }
+body.skin-clean .qn-qcard { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: none; }
+body.skin-clean .qn-k, body.skin-clean .qn-prog b { color: #5a5f7a; }
+body.skin-themed .qn-qcard { background: #0c1b3d; color: #fff; }
