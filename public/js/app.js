@@ -10,7 +10,7 @@
     games: [], byId: {}, comingSoon: [],
     role: null, code: null, you: null, mode: null,
     room: null, view: null, prevView: null, viewGame: null, screens: null,
-    tvMode: true, joinHost: location.host,
+    tvMode: !(window.matchMedia && matchMedia('(max-width: 700px)').matches), joinHost: location.host,
     lastEvent: Date.now(), clockOffset: 0, wasInRoom: false
   };
 
@@ -979,7 +979,7 @@
     const savedP = store.get('pg:player');
     const savedS = store.get('pg:screen');
     const lastName = store.get('pg:name');
-    setTvMode(true);
+    setTvMode(S.tvMode);
     applySkin();
     syncHubSkin();
     if (lastName) { $('join-name').value = lastName; $('hub-name').value = lastName; }

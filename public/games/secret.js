@@ -32,7 +32,32 @@
     execute: () => '<circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 6 V30 M50 70 V94 M6 50 H30 M70 50 H94" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="50" r="7" fill="currentColor"/>',
     veto: () => '<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="9"/><path d="M24 24 L76 76" stroke="currentColor" stroke-width="9"/>'
   };
-  const svg = (name, cls) => '<svg class="sd-ico ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true">' + G[name]() + '</svg>';
+  // Per-theme emblems so each theme looks like itself (the cobra and olive branch are the Hitler theme's only).
+  const horn = '<path d="M10 30 Q6 12 24 10 Q16 22 24 34 Z M90 30 Q94 12 76 10 Q84 22 76 34 Z" fill="currentColor"/>';
+  const OV = {
+    vikings: {
+      liberal: () => horn + '<path fill="currentColor" d="M22 34 Q50 4 78 34 L78 60 Q78 84 50 92 Q22 84 22 60 Z"/><path d="M50 34 V86" stroke="#fff" stroke-width="6" opacity=".55"/><rect x="34" y="50" width="32" height="7" fill="#fff" opacity=".55"/>',
+      fascist: () => '<path fill="currentColor" d="M8 74 L8 40 Q8 30 22 34 L92 52 Q96 54 92 60 L92 74 Q92 82 84 82 L16 82 Q8 82 8 74 Z"/><circle cx="30" cy="62" r="6" fill="#fff" opacity=".55"/><circle cx="56" cy="66" r="5" fill="#fff" opacity=".55"/><circle cx="76" cy="62" r="4" fill="#fff" opacity=".55"/>',
+      dictator: () => '<ellipse cx="50" cy="50" rx="42" ry="24" transform="rotate(-30 50 50)" fill="currentColor"/><path d="M26 66 L74 34 M40 46 L36 58 M50 40 L46 52 M60 34 L56 46" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>'
+    },
+    alien: {
+      liberal: () => '<circle cx="50" cy="40" r="26" fill="currentColor"/><circle cx="41" cy="38" r="4" fill="#fff"/><circle cx="59" cy="38" r="4" fill="#fff"/><path d="M40 50 Q50 58 60 50" stroke="#fff" stroke-width="3" fill="none"/><path d="M24 92 Q24 66 50 66 Q76 66 76 92 Z" fill="currentColor"/>',
+      fascist: () => '<path fill="currentColor" d="M50 8 Q86 8 86 46 Q86 70 62 90 L50 94 L38 90 Q14 70 14 46 Q14 8 50 8 Z"/><ellipse cx="34" cy="46" rx="12" ry="7" transform="rotate(25 34 46)" fill="#fff" opacity=".85"/><ellipse cx="66" cy="46" rx="12" ry="7" transform="rotate(-25 66 46)" fill="#fff" opacity=".85"/><path d="M42 72 Q50 76 58 72" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>',
+      dictator: () => '<ellipse cx="50" cy="58" rx="42" ry="14" fill="currentColor"/><path d="M26 56 Q26 24 50 24 Q74 24 74 56 Z" fill="currentColor" opacity=".7"/><circle cx="22" cy="62" r="3" fill="#fff"/><circle cx="50" cy="66" r="3" fill="#fff"/><circle cx="78" cy="62" r="3" fill="#fff"/><path d="M30 76 L18 94 M50 72 V94 M70 76 L82 94" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'
+    },
+    mob: {
+      liberal: () => '<path fill="currentColor" d="M50 6 L88 20 V50 Q88 78 50 94 Q12 78 12 50 V20 Z"/><path d="M50 26 L56 44 L76 44 L60 56 L66 74 L50 62 L34 74 L40 56 L24 44 L44 44 Z" fill="#fff" opacity=".75"/>',
+      fascist: () => '<ellipse cx="50" cy="66" rx="42" ry="10" fill="currentColor"/><path d="M24 64 Q24 24 50 24 Q76 24 76 64 Z" fill="currentColor"/><rect x="24" y="48" width="52" height="8" fill="#fff" opacity=".55"/>',
+      dictator: () => '<path fill="currentColor" d="M14 40 L30 40 L36 14 H64 L70 40 H86 V52 H14 Z"/><ellipse cx="50" cy="70" rx="40" ry="10" fill="currentColor"/><rect x="34" y="40" width="32" height="6" fill="#fff" opacity=".55"/>'
+    },
+    lizard: {
+      liberal: () => gOlive(),
+      fascist: () => '<path fill="currentColor" d="M92 20 Q70 10 62 30 L40 40 Q24 40 18 56 L8 60 L16 68 L30 66 Q46 70 58 60 L68 52 Q80 52 84 40 L96 38 Z"/><circle cx="72" cy="26" r="3" fill="#fff"/><path d="M30 66 L24 84 M46 66 L44 86 M58 58 L66 78" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+      dictator: () => gCrown()
+    }
+  };
+  let TH = 'hitler';
+  const svg = (name, cls) => '<svg class="sd-ico ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true">' + ((OV[TH] && OV[TH][name]) || G[name])() + '</svg>';
 
   function art() {
     const card = (x, y, rot, fill, emblem, label) =>
@@ -354,6 +379,7 @@
     out.forEach((n) => api.sfx(n));
   }
   function tv(el, v, api) {
+    TH = v.theme || 'hitler';
     const t = v.theme;
     tvSounds(v, api);
     if (v.phase === 'over') {
@@ -549,6 +575,7 @@
         '<em class="sd-k ' + s.role + '">' + svg(s.role) + esc(roleName(t, s.role)) + '</em></div>').join('') + '</div>';
   }
   function phone(el, v, api) {
+    TH = v.theme || 'hitler';
     const t = v.theme, me = v.me;
     const alive = me && me.alive;
     if (v.phase === 'over') { api.render(el, '<div class="sd-ph">' + phoneOver(v, api) + '</div>'); return; }

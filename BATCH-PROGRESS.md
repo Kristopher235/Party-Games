@@ -13,3 +13,4 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 - [ ] 4 NOT DONE: all "other jobs" (score race visuals, host nudge/chime, leaderboard, Codenames play again + two-word list, Chameleon reveal, phone clutter, Secret themes art, hub phone-as-TV trap, Codenames phone board, safety quip collision, Catan setup/3D)
 Next session: take 3b one game at a time, then 4, commit and push after each.
 - [x] 3b-1 count-up + rank slide (fx.js), anims for 5 newer games (committed)
+- [x] 3b-2 anims for older 6 games via CSS (committed). Untested visually; JS-only ones skipped: Wavelength needle spring (CSS transition added), average odometer, time bar, Catan robber slide (only transition), trade swap, badge handoff

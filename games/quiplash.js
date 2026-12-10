@@ -329,11 +329,11 @@ const actions = {
     if (allAnswered(state)) finishAnswers(state, ctx);
   },
   safety(state, actor, { index }, ctx) {
-    if (state.phase === 'lastAnswer') { state.last.answers[actor.id] = SAFETY[Math.floor(Math.random() * SAFETY.length)]; if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx); return; }
+    if (state.phase === 'lastAnswer') { state.last.answers[actor.id] = pickSafety(Object.values(state.last.answers)); if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx); return; }
     if (state.phase !== 'answer') return;
     const m = state.matchups[Number(index)];
     if (!m || !m.authors.includes(actor.id)) return;
-    m.answers[actor.id] = SAFETY[Math.floor(Math.random() * SAFETY.length)];
+    m.answers[actor.id] = pickSafety(Object.values(m.answers));
     if (allAnswered(state)) finishAnswers(state, ctx);
   },
   vote(state, actor, { pick }, ctx) {
@@ -381,6 +381,12 @@ function lastAllIn(state, ctx) {
 }
 
 // Test bots (Test page only): answer with stock lines and vote at random.
+// A safety quip that nobody else in this matchup already has, so two players can't Jinx by luck.
+function pickSafety(used) {
+  const free = SAFETY.filter((q) => !used.includes(q));
+  const pool = free.length ? free : SAFETY;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 const BOT_LINES = SAFETY.concat(['A bot wrote this', 'Beep boop, I am very funny', 'Error 404: joke not found', 'Grandma\'s secret recipe', 'Free pizza', 'A goose with a knife', 'Exactly three bees', 'Not again, Kevin']);
 const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
 function bot(state, pid) {
