@@ -131,9 +131,10 @@
       if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push('flip');
       if ((v.phase === 'clues' || p.phase === 'clues') && clueCount(v) > clueCount(p)) out.push('pop');
       if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) out.push('vote');
-      if (p.phase === 'vote' && v.phase === 'accuse') out.push('reveal');
-      if (v.phase === 'guess' && phaseChanged) out.push('sting');
-      if ((v.phase === 'result' || v.phase === 'over') && phaseChanged) {
+      if (p.phase === 'vote' && v.phase === 'accuse') out.push(v.verdict ? 'whoosh' : 'reveal');
+      const fromReveal = p.phase === 'accuse' && p.verdict;
+      if (v.phase === 'guess' && phaseChanged && !fromReveal) out.push('sting');
+      if ((v.phase === 'result' || v.phase === 'over') && phaseChanged && !fromReveal) {
         if (v.outcome === 'caught') out.push('sting');
         else if (v.outcome === 'escaped' || v.outcome === 'tie' || v.outcome === 'guessed') out.push('cheer');
       }
@@ -199,8 +200,48 @@
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
       (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
+  // ---------------------------------------------------------------- the accuse reveal
+  // One 8 s beat, timed off the server's accuseAt so a re-render mid-way never restarts it:
+  // 0 s accused drops in, 1.6 s "Is X the Chameleon...?" drumroll, 4.2 s verdict stamp,
+  // 5.4 s (wrong pick) the real Chameleon steps out.
+  const RV = { q: 1600, verdict: 4200, real: 5400 };
+  function revealHtml(v, api) {
+    const acc = v.players.find((p) => p.id === v.accused) || {};
+    const el = Math.max(0, Math.min(8000, api.now() - (v.accuseAt || api.now())));
+    const votes = v.tally && v.tally.counts ? v.tally.counts[v.accused] || 0 : 0;
+    const vd = v.verdict || {};
+    const real = vd.realCh ? v.players.find((p) => p.id === vd.realCh) : null;
+    return '<div class="ch-rv ' + (vd.isCh ? 'caught' : 'innocent') + '" style="--el:-' + el + 'ms">' +
+      '<div class="ch-rv-k">THE GROUP ACCUSES</div>' +
+      '<div class="ch-rv-stage"><div class="ch-rv-spot"></div><div class="ch-rv-av">' + PG.avatar(acc, { cls: 'ch-big-av' }) +
+        '<span class="ch-rv-badge">' + (vd.isCh ? '🦎' : '✕') + '</span></div></div>' +
+      '<div class="ch-rv-name">' + esc(acc.name || 'Someone') + '</div>' +
+      '<div class="ch-rv-votes">' + votes + ' vote' + (votes === 1 ? '' : 's') + '</div>' +
+      '<div class="ch-rv-q">Are they the Chameleon<span>.</span><span>.</span><span>.</span></div>' +
+      '<div class="ch-rv-verdict">' + (vd.isCh ? 'CHAMELEON!' : 'NOT THE CHAMELEON') + '</div>' +
+      (vd.isCh ? '<div class="ch-rv-sub">Caught! One last chance: they guess the secret word.</div>'
+        : '<div class="ch-rv-real">The real Chameleon was ' + (real ? PG.avatar(real) + '<b>' + esc(real.name) + '</b>' : '<b>someone else</b>') + '</div>') +
+      '</div>';
+  }
+  // TV drumroll, once per accusation: ticks under the question, then the verdict sting.
+  let rollKey = null;
+  function drumroll(v, api) {
+    if (v.phase !== 'accuse' || !v.accused || !v.accuseAt) return;
+    const key = v.round + '|' + v.accuseAt;
+    if (rollKey === key) return;
+    rollKey = key;
+    const el = Math.max(0, api.now() - v.accuseAt);
+    const at = (ms, name) => { if (ms >= el) setTimeout(() => { if (rollKey === key) api.sfx(name); }, ms - el); };
+    for (let t = RV.q; t < RV.verdict - 150; t += 320) at(t, 'tick');
+    const isCh = v.verdict && v.verdict.isCh;
+    at(RV.verdict, isCh ? 'sting' : 'bad');
+    if (!isCh) at(RV.real, 'reveal');
+  }
+
+  let tvApi = null;
   function tvOverlay(v) {
     if (v.phase === 'accuse') {
+      if (v.accused && v.verdict) return '<div class="ch-overlay rv">' + revealHtml(v, tvApi) + '</div>';
       return '<div class="ch-overlay"><div class="ch-drum">' + (v.accused
         ? '<div class="k">THE GROUP ACCUSES</div>' + PG.avatar(v.players.find((p) => p.id === v.accused) || {}, { cls: 'ch-big-av' }) + '<div class="t">' + esc(pname(v, v.accused)) + '</div>'
         : '<div class="k">IT\'S A TIE</div><div class="t">' + (v.revote ? 'Second vote!' : 'Nobody is out') + '</div>') + '</div></div>';
@@ -212,7 +253,9 @@
     return '';
   }
   function tv(el, v, api) {
+    tvApi = api;
     sounds(v, api);
+    drumroll(v, api);
     const prev = api.prev;
     const done = v.phase === 'result' || v.phase === 'over';
     const step = stepText(v);
@@ -320,6 +363,7 @@
         break;
       }
       case 'accuse':
+        if (v.accused && v.verdict) { body += '<div class="ch-turn big ch-rv-ph">' + revealHtml(v, api) + '</div>'; break; }
         body += '<div class="ch-turn big"><div class="k">' + (v.accused ? 'THE GROUP ACCUSES' : 'IT\'S A TIE') + '</div>' +
           (v.accused ? PG.avatar(v.players.find((p) => p.id === v.accused) || {}, { cls: 'ch-acc-av' }) : '') +
           '<div class="t">' + (v.accused ? esc(pname(v, v.accused)) : (v.revote ? 'Second vote coming' : 'Nobody is out')) + '</div></div>';

@@ -225,7 +225,8 @@ async function chameleon({ tv, ps }) {
   await wait(200);
   v = view(tv);
   check('votes revealed, Chameleon accused', v.phase === 'accuse' && v.accused === chId);
-  await wait(5300);
+  check('accuse view carries the staged verdict', v.verdict && v.verdict.isCh === true && v.verdict.realCh === null && typeof v.accuseAt === 'number');
+  await wait(8300);
   check('caught Chameleon gets to guess', view(tv).phase === 'guess' && view(ch).me.canGuess);
   const realIdx = view(ps.find((p) => p !== ch)).secret;
   act(ch, 'guess', { index: realIdx }); await wait(200);

@@ -137,6 +137,7 @@ function newRound(state, ctx) {
   ctx.clearTimer('phase');
 }
 
+const ACCUSE_SECS = 8;
 function setPhaseTimer(state, ctx, secs, fn) {
   ctx.clearTimer('phase');
   if (!secs) { state.timerEnds = null; return; }
@@ -223,7 +224,9 @@ function tally(state, ctx) {
     return;
   }
   state.accused = top[0];
-  setPhaseTimer(state, ctx, 5, (st, c) => {
+  // 8 s staged reveal on the TV and phones: accused, drumroll, verdict, (real Chameleon if wrong).
+  state.accuseAt = Date.now();
+  setPhaseTimer(state, ctx, ACCUSE_SECS, (st, c) => {
     if (st.accused === st.chameleon) { st.phase = 'guess'; st.timerEnds = null; }
     else finishRound(st, c, 'wrong');
   });
@@ -456,6 +459,10 @@ function view(state, viewer, ctx) {
     votersCount: voters(state).length,
     tally: revealVotes && state.tally ? { counts: state.tally.counts, top: state.tally.top } : null,
     accused: revealVotes ? state.accused : null,
+    // The reveal plays out client-side from accuseAt; the round is decided either way, so everyone may know.
+    accuseAt: state.phase === 'accuse' && state.accused ? state.accuseAt : null,
+    verdict: state.phase === 'accuse' && state.accused
+      ? { isCh: state.accused === state.chameleon, realCh: state.accused === state.chameleon ? null : state.chameleon } : null,
     chameleon: done || (state.phase === 'guess') ? state.chameleon : null,
     guess: done ? state.guess : null,
     outcome: done ? state.outcome : null,

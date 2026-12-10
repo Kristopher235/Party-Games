@@ -35,7 +35,8 @@
   let shown = false;
   const check = () => {
     const tv = document.querySelector('.tv-root.view.active, .tv-root.active');
-    const over = tv && tv.querySelector('[class*="-over"], .over');
+    // A class token that IS "over" or ends in "-over" (phase-over, cn-over). Not "ch-overlay" or "tb-over-btns".
+    const over = tv && [...tv.querySelectorAll('[class]')].some((e) => [...e.classList].some((c) => c === 'over' || /-over$/.test(c)));
     if (over && !shown) { shown = true; burst(); }
     else if (!over) shown = false;
   };

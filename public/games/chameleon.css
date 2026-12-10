@@ -459,3 +459,94 @@ body.skin-clean .ch-pl > .ch-score { background: #f0f1f5; border-radius: 999px; 
 .ch-vote-btn.on { animation: chPop .3s; }
 .ch-score, .ch-plus { display: inline-block; animation: chPop .5s both; }
 @media (prefers-reduced-motion: reduce) { .ch-tv *, .ch-ph * { animation: none !important; } }
+
+/* ================================================================ accuse reveal (Dec 2026)
+   One 8 s beat. Every delay is offset by --el (negative ms already elapsed), so a re-render
+   mid-reveal continues where it was instead of restarting. Timeline matches RV in chameleon.js. */
+.ch-overlay.rv { overflow: hidden; }
+.ch-rv { --sz: calc(var(--u) * 15); display: grid; justify-items: center; align-content: center; text-align: center; color: #fff; padding: calc(var(--u) * 1.5);
+  grid-template-areas: 'k' 'stage' 'name' 'votes' 'mid' 'foot'; row-gap: calc(var(--u) * .7); }
+.ch-rv > * { animation-fill-mode: both; }
+.ch-rv-k { grid-area: k; font-weight: 900; letter-spacing: .32em; font-size: calc(var(--u) * 1.4); opacity: .8; animation: rvFade .4s calc(0ms + var(--el)) both; }
+.ch-rv-stage { grid-area: stage; position: relative; width: calc(var(--sz) * 1.6); height: calc(var(--sz) * 1.25); display: grid; place-items: center; }
+.ch-rv-spot { position: absolute; inset: -40% -20% -10%; background: radial-gradient(closest-side, rgba(255, 244, 190, .38), rgba(255, 244, 190, .1) 60%, transparent);
+  animation: rvSpot 1.2s calc(0ms + var(--el)) cubic-bezier(.2, .8, .2, 1) both, rvSpotPulse .64s calc(1600ms + var(--el)) ease-in-out 4; }
+.ch-rv-av { position: relative; animation: rvDrop .7s calc(200ms + var(--el)) cubic-bezier(.3, 1.5, .5, 1) both, rvWobble .32s calc(1600ms + var(--el)) ease-in-out 8; }
+.ch-rv .ch-big-av { width: var(--sz); height: var(--sz); font-size: calc(var(--sz) * .42); box-shadow: 0 0 0 calc(var(--u) * .5) rgba(255, 255, 255, .85), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .5); }
+.ch-rv.caught .ch-big-av { animation: rvCaught .7s calc(4200ms + var(--el)) ease-out both; }
+.ch-rv.innocent .ch-big-av { animation: rvInnocent .6s calc(4200ms + var(--el)) ease-out both; }
+.ch-rv-badge { position: absolute; right: -14%; bottom: -8%; width: calc(var(--sz) * .5); height: calc(var(--sz) * .5); border-radius: 50%; display: grid; place-items: center;
+  font-size: calc(var(--sz) * .3); font-weight: 900; color: #fff; animation: rvBadge .55s calc(4300ms + var(--el)) cubic-bezier(.3, 1.8, .5, 1) both; }
+.ch-rv.caught .ch-rv-badge { background: #0f6640; box-shadow: 0 0 0 calc(var(--u) * .4) #fff; }
+.ch-rv.innocent .ch-rv-badge { background: #e5484d; box-shadow: 0 0 0 calc(var(--u) * .4) #fff; }
+.ch-rv.caught .ch-rv-stage::before, .ch-rv.caught .ch-rv-stage::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);
+  border-radius: 50%; border: calc(var(--u) * .5) solid #2fd27a; animation: rvRing 1s calc(4200ms + var(--el)) ease-out both; }
+.ch-rv.caught .ch-rv-stage::after { animation-delay: calc(4450ms + var(--el)); border-color: #ffcf3f; }
+.ch-rv-name { grid-area: name; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1; animation: rvSlam .5s calc(500ms + var(--el)) cubic-bezier(.2, 1.4, .4, 1) both; }
+.ch-rv-votes { grid-area: votes; font-weight: 800; font-size: calc(var(--u) * 1.5); opacity: .75; animation: rvFade .4s calc(900ms + var(--el)) both; }
+.ch-rv-q, .ch-rv-verdict { grid-area: mid; align-self: center; }
+.ch-rv-q { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.6); animation: rvFade .4s calc(1600ms + var(--el)) both, rvOut .2s calc(4100ms + var(--el)) both; }
+.ch-rv-q span { animation: rvDot .96s calc(1600ms + var(--el)) infinite; }
+.ch-rv-q span:nth-child(2) { animation-delay: calc(1920ms + var(--el)); } .ch-rv-q span:nth-child(3) { animation-delay: calc(2240ms + var(--el)); }
+.ch-rv-verdict { font-family: var(--font-display); font-weight: 900; letter-spacing: .04em; font-size: calc(var(--u) * 4.4); line-height: 1; padding: calc(var(--u) * .5) calc(var(--u) * 2.2);
+  border-radius: calc(var(--u) * 1); border: calc(var(--u) * .45) solid currentColor; transform: rotate(-4deg); animation: rvStamp .55s calc(4200ms + var(--el)) cubic-bezier(.2, 1.5, .4, 1) both; }
+.ch-rv.caught .ch-rv-verdict { color: #2fd27a; background: rgba(6, 43, 22, .85); }
+.ch-rv.innocent .ch-rv-verdict { color: #ff6b6b; background: rgba(43, 6, 8, .85); font-size: calc(var(--u) * 3.4); }
+.ch-rv-sub, .ch-rv-real { grid-area: foot; font-weight: 800; font-size: calc(var(--u) * 1.8); display: flex; align-items: center; gap: calc(var(--u) * .8); justify-content: center; }
+.ch-rv-sub { opacity: .9; animation: rvUp .5s calc(4900ms + var(--el)) both; }
+.ch-rv-real { animation: rvUp .6s calc(5400ms + var(--el)) cubic-bezier(.3, 1.4, .5, 1) both; }
+.ch-rv-real .avatar { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); font-size: calc(var(--u) * 1.9); box-shadow: 0 0 0 calc(var(--u) * .3) #2fd27a; }
+.ch-rv-real b { font-family: var(--font-display); font-size: 1.3em; color: #ffcf3f; }
+.ch-rv-real b::after { content: ' 🦎'; }
+.ch-overlay.rv::after { content: ''; position: absolute; inset: 0; pointer-events: none; animation: rvFlash .8s calc(4200ms + var(--el)) ease-out both; }
+.ch-overlay.rv:has(.innocent)::after { --flash: rgba(229, 72, 77, .45); }
+.ch-overlay.rv:has(.caught)::after { --flash: rgba(47, 210, 122, .45); }
+
+@keyframes rvFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rvOut { to { opacity: 0; transform: scale(.9); visibility: hidden; } }
+@keyframes rvUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes rvSpot { from { opacity: 0; transform: translateX(-60%) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes rvSpotPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes rvDrop { 0% { transform: translateY(-120%) scale(.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes rvWobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes rvSlam { 0% { transform: scale(2.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes rvDot { 0%, 100% { opacity: .2; } 30% { opacity: 1; } }
+@keyframes rvStamp { 0% { transform: scale(3) rotate(-14deg); opacity: 0; } 100% { transform: scale(1) rotate(-4deg); opacity: 1; } }
+@keyframes rvBadge { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
+@keyframes rvRing { from { transform: scale(1); opacity: .95; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes rvFlash { 0% { background: var(--flash, transparent); } 100% { background: transparent; } }
+@keyframes rvCaught { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--u) * .6) #2fd27a, 0 0 calc(var(--u) * 4) rgba(47, 210, 122, .8); } }
+@keyframes rvInnocent { to { filter: grayscale(1) brightness(.75); transform: scale(.92); } }
+
+/* Clean: light overlay, dark ink */
+body.skin-clean .ch-rv { color: var(--ink); }
+body.skin-clean .ch-rv-spot { background: radial-gradient(closest-side, rgba(91, 76, 240, .16), transparent); }
+body.skin-clean .ch-rv.caught .ch-rv-verdict { background: #dcfce7; color: #12a150; }
+body.skin-clean .ch-rv.innocent .ch-rv-verdict { background: #fde2e2; color: #c9302c; }
+body.skin-clean .ch-rv-real b { color: var(--ink); }
+/* Themed: jungle gold */
+body.skin-themed .ch-rv-k { color: #ffcf3f; opacity: 1; }
+body.skin-themed .ch-rv-name { color: #fff6dc; text-shadow: 0 calc(var(--u) * .4) 0 rgba(0, 0, 0, .35); }
+
+/* Phone version: same beat, phone sizes */
+.ch-rv-ph { padding: 8px 0; }
+.ch-rv-ph .ch-rv { --sz: 96px; color: inherit; padding: 4px; row-gap: 6px; }
+.ch-rv-ph .ch-rv-k { font-size: 12px; }
+.ch-rv-ph .ch-rv-name { font-size: 30px; }
+.ch-rv-ph .ch-rv-votes { font-size: 13px; }
+.ch-rv-ph .ch-rv-q { font-size: 19px; }
+.ch-rv-ph .ch-rv-verdict { font-size: 28px; border-width: 3px; padding: 4px 14px; border-radius: 10px; }
+.ch-rv-ph .ch-rv.innocent .ch-rv-verdict { font-size: 22px; }
+.ch-rv-ph .ch-rv-sub, .ch-rv-ph .ch-rv-real { font-size: 15px; gap: 6px; flex-wrap: wrap; }
+.ch-rv-ph .ch-rv-real .avatar { width: 34px; height: 34px; font-size: 15px; }
+.ch-rv-ph .ch-big-av { box-shadow: 0 0 0 4px rgba(255, 255, 255, .85); }
+.ch-rv-ph .ch-rv-badge { box-shadow: 0 0 0 3px #fff !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-rv *, .ch-rv *::before, .ch-rv *::after, .ch-overlay.rv::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+/* The reveal takes the whole TV, not just the board area. */
+.ch-tv .ch-overlay.rv { position: fixed; inset: 0; z-index: 30; border-radius: 0; background: radial-gradient(70% 60% at 50% 40%, rgba(10, 30, 18, .86), rgba(2, 8, 5, .96)); }
+body.skin-themed .ch-tv .ch-overlay.rv { background: radial-gradient(70% 60% at 50% 40%, rgba(12, 44, 24, .9), rgba(3, 14, 8, .97)); }
+body.skin-clean .ch-tv .ch-overlay.rv { background: rgba(233, 236, 242, .97); }
+.ch-tv .ch-rv { --sz: calc(var(--u) * 13); }
