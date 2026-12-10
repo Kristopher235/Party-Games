@@ -26,6 +26,27 @@ Converted: 44.1 kHz stereo, 96 kbps mp3, loudnorm about -18 LUFS, 1 s fade in. T
 - music/island/thatched-villagers.mp3: "Thatched Villagers" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thatched%20Villagers.mp3, CC-BY 4.0
 - music/results/hot-swing.mp3: "Hot Swing" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hot%20Swing.mp3, CC-BY 4.0
 - music/results/fun-in-a-bottle.mp3: "Fun in a Bottle" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fun%20in%20a%20Bottle.mp3, CC-BY 4.0
+- music/lobby/carefree.mp3: "Carefree" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3, CC-BY 4.0
+- music/lobby/life-of-riley.mp3: "Life of Riley" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3, CC-BY 4.0
+- music/lobby/cheery-monday.mp3: "Cheery Monday" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cheery%20Monday.mp3, CC-BY 4.0
+- music/writing/faster-does-it.mp3: "Faster Does It" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Faster%20Does%20It.mp3, CC-BY 4.0
+- music/writing/disco-con-tutti.mp3: "Disco con Tutti" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Disco%20con%20Tutti.mp3, CC-BY 4.0
+- music/chill/gymnopedie-no-1.mp3: "Gymnopedie No 1" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gymnopedie%20No%201.mp3, CC-BY 4.0
+- music/spy/sneaky-adventure.mp3: "Sneaky Adventure" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Adventure.mp3, CC-BY 4.0
+- music/spy/the-descent.mp3: "The Descent" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Descent.mp3, CC-BY 4.0
+- music/quirky/quirky-dog.mp3: "Quirky Dog" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Quirky%20Dog.mp3, CC-BY 4.0
+- music/quirky/investigations.mp3: "Investigations" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Investigations.mp3, CC-BY 4.0
+- music/dreamy/lightless-dawn.mp3: "Lightless Dawn" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3, CC-BY 4.0
+- music/dreamy/dreams-become-real.mp3: "Dreams Become Real" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dreams%20Become%20Real.mp3, CC-BY 4.0
+- music/tense/unanswered-questions.mp3: "Unanswered Questions" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unanswered%20Questions.mp3, CC-BY 4.0
+- music/tense/night-of-chaos.mp3: "Night of Chaos" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20of%20Chaos.mp3, CC-BY 4.0
+- music/island/beach-party.mp3: "Beach Party" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beach%20Party.mp3, CC-BY 4.0
+- music/results/celebration.mp3: "Celebration" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Celebration.mp3, CC-BY 4.0
+- music/results/the-show-must-be-go.mp3: "The Show Must Be Go" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Show%20Must%20Be%20Go.mp3, CC-BY 4.0
+- music/playful/call-to-adventure.mp3: "Call to Adventure" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Call%20to%20Adventure.mp3, CC-BY 4.0
+- music/playful/sneaky-snitch.mp3: "Sneaky Snitch" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3, CC-BY 4.0
+- music/playful/silly-fun.mp3: "Silly Fun" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silly%20Fun.mp3, CC-BY 4.0
+- music/playful/brightly-fancy.mp3: "Brightly Fancy" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Brightly%20Fancy.mp3, CC-BY 4.0
 
 ## Sound effects
 Converted: mono 128 kbps mp3, leading silence trimmed, peak about -3 dBFS.

@@ -103,7 +103,7 @@ window.SFX = (function () {
 
   // ---------------------------------------------------------------- music by mood
   // Moods: lobby, writing, chill, spy, quirky, dreamy, tense, island, results.
-  const FALLBACK = { writing: 'lobby', quirky: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
+  const FALLBACK = { writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
   let mood = null, current = null, playingMood = null;
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).
