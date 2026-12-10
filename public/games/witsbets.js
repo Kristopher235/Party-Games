@@ -22,7 +22,7 @@
   }
 
   function art() {
-    return '<div class="wb-art"><span>🎲</span></div>';
+    return '<div class="wb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Wits and Bets"><g transform="rotate(-14 38 64)"><rect x="8" y="34" width="56" height="56" rx="11" fill="#fff" stroke="#14532d" stroke-width="4"/><circle cx="24" cy="50" r="5" fill="#14532d"/><circle cx="48" cy="50" r="5" fill="#14532d"/><circle cx="36" cy="62" r="5" fill="#14532d"/><circle cx="24" cy="76" r="5" fill="#14532d"/><circle cx="48" cy="76" r="5" fill="#14532d"/></g><g transform="rotate(12 82 52)"><rect x="56" y="22" width="52" height="52" rx="10" fill="#ffd54a" stroke="#7a5b00" stroke-width="4"/><circle cx="72" cy="38" r="5" fill="#7a5b00"/><circle cx="92" cy="58" r="5" fill="#7a5b00"/><circle cx="82" cy="48" r="5" fill="#7a5b00"/></g></svg></div>';
   }
 
   // 2,147,483,647 reads better with commas; 3.14159 keeps its decimals.
