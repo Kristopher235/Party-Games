@@ -19,4 +19,4 @@ Next session: take 3b one game at a time, then 4, commit and push after each.
 - [x] 4c TV turn chime (ding) in app.js
 - [ ] NOT DONE: score race visuals, host nudge, game-night leaderboard (needs a talk), phone clutter popup, Codenames two-word list (no verified source), Wavelength leaver stall, Chameleon reveal rework (Opus high), Catan setup/3D decision (Opus high), per-game JS-only animations (needle spring, odometer, time bar, robber slide, trade swap, badge handoff, Taboo card slide, Quiz leader crown slide)
 - [x] Opus: Chameleon staged accuse reveal (8 s, TV + phones), Catan one-confirm setup (settlement + road), Catan 3D falls back to 2D offline. Fixed shared confetti firing on overlay classes. (pushed)
-- Catan 3D decision: kept as an opt-in TV toggle (default off). It still loads three.js from unpkg; vendoring it locally needs Kris's OK (download from npm).
+- Catan 3D decision: kept as an opt-in TV toggle (default off). three.js r160 is now served locally from public/vendor (Kris OK'd), unpkg is only a backup.
