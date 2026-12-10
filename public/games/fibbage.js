@@ -72,8 +72,20 @@
     return list[Math.floor(Math.random() * list.length)];
   }
 
+  // Logo: a case file at night. Cream index card with typed lines, a coral FIB stamp, a periwinkle magnifier.
   function art() {
-    return '<div class="fb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Fibbage"><ellipse cx="50" cy="52" rx="30" ry="34" fill="#fff4d6"/><g fill="none" stroke="#b9892b" stroke-width="2.4" stroke-linecap="round"><path d="M50 26c-12 0-20 9-20 20"/><path d="M50 32c-8 0-14 6-14 14"/><path d="M50 38c-5 0-8 4-8 8s3 7 6 9"/><path d="M50 26c12 0 20 9 20 20"/><path d="M50 32c8 0 14 6 14 14"/><path d="M50 38c5 0 8 4 8 8"/><path d="M42 62c4 6 12 6 16 0"/></g><circle cx="50" cy="52" r="33" fill="rgba(255,255,255,.18)" stroke="#6b4a12" stroke-width="7"/><path d="M75 77 L106 108" stroke="#6b4a12" stroke-width="12" stroke-linecap="round"/><path d="M75 77 L106 108" stroke="#f0b429" stroke-width="5" stroke-linecap="round"/></svg></div>';
+    return '<div class="fb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Fibbage">' +
+      '<defs><radialGradient id="fbNight" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#3a3a8c"/><stop offset="1" stop-color="#23235A"/></radialGradient></defs>' +
+      '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#fbNight)"/>' +
+      '<circle cx="92" cy="24" r="7" fill="#FFF6E5" opacity=".9"/><circle cx="95" cy="22" r="6" fill="#2e2e74"/>' +
+      '<g transform="rotate(-7 56 58)"><rect x="20" y="30" width="66" height="52" rx="4" fill="#FFF6E5"/>' +
+      '<rect x="20" y="30" width="66" height="9" rx="4" fill="#7C7CE4"/>' +
+      '<g stroke="#23235A" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M28 50h40"/><path d="M28 59h48"/><path d="M28 68h30"/></g></g>' +
+      '<g transform="rotate(-14 62 72)"><rect x="40" y="62" width="44" height="20" rx="4" fill="none" stroke="#FF6B5B" stroke-width="4"/>' +
+      '<text x="62" y="77.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="14" fill="#FF6B5B" letter-spacing="2">FIB</text></g>' +
+      '<circle cx="84" cy="80" r="13" fill="rgba(124,124,228,.25)" stroke="#7C7CE4" stroke-width="5"/>' +
+      '<path d="M93 90 L104 101" stroke="#7C7CE4" stroke-width="8" stroke-linecap="round"/>' +
+      '</svg></div>';
   }
 
   function writerProgress(v) {

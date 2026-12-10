@@ -206,3 +206,60 @@ body.skin-themed .fb-row b { color: #2a1c05; }
 .fb-board .fb-row { gap: calc(var(--u) * .6); }
 .fb-board .fb-row .nm { flex: 0 1 auto; margin-right: auto; }
 body.skin-themed .fb-over .fb-row b { color: #ffd54a; }
+
+/* ================================================================ MIDNIGHT INDIGO (Dec 10 2026)
+   Case file at night. Indigo #23235A, cream paper #FFF6E5, coral #FF6B5B (THE TRUTH stamp, accents),
+   periwinkle #7C7CE4 (votes, secondary). Same note-card + stamp identity, new palette. */
+.fb-tv { background: radial-gradient(70% 70% at 40% 40%, #33337a, #23235A 60%, #17173d), #23235A; color: #FFF6E5; }
+.fb-tv::before { background-image: repeating-linear-gradient(0deg, rgba(124, 124, 228, .06) 0 1px, transparent 1px calc(var(--u) * 2.2)); }
+.fb-prompt { background: #FFF6E5 repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 1.4), rgba(35, 35, 90, .1) calc(var(--u) * 1.4) calc(var(--u) * 1.5)); color: #23235A;
+  border-top-color: #7C7CE4; box-shadow: 0 calc(var(--u) * .4) 0 #7C7CE4, 0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0, 0, 20, .5); }
+.fb-head .fb-k { color: #FF6B5B; border-color: #FF6B5B; }
+.fb-ans { background: #FFF6E5; color: #23235A; box-shadow: 0 3px 0 rgba(0, 0, 30, .45); }
+.fb-letter { background: #7C7CE4; color: #fff; }
+.fb-meta { color: #4a4aa8; }
+.fb-ans.truth { background: #FFF6E5; box-shadow: 0 0 0 calc(var(--u) * .3) #FF6B5B, 0 0 calc(var(--u) * 3) rgba(255, 107, 91, .7), 0 3px 0 #b8473b; }
+.fb-ans.truth .fb-letter { background: #FF6B5B; }
+.fb-ans.truth::after { color: #FF6B5B; border-color: #FF6B5B; background: rgba(255, 246, 229, .92); animation: fbStamp2 .5s .5s both; }
+@keyframes fbStamp2 { 0% { transform: scale(3) rotate(-18deg); opacity: 0; } 70% { transform: scale(.9) rotate(-9deg); opacity: 1; } 100% { transform: rotate(-9deg); } }
+.fb-answers:has(.truth) .fb-ans:not(.truth) { opacity: .5; filter: saturate(.6); }
+.fb-vchip { background: rgba(124, 124, 228, .16); color: #23235A; }
+.fb-vchip b { background: #7C7CE4; }
+.fb-ans.truth .fb-vchip b { background: #FF6B5B; }
+.fb-vl { background: #7C7CE4; color: #fff; }
+.fb-starnote { color: #FF6B5B; }
+.fb-row b, .fb-prog b { color: #7C7CE4; }
+.fb-prog-p.done .avatar::after { background: #7C7CE4; }
+.fb-bestlie { background: linear-gradient(#FFF6E5, #f3e4c8); color: #23235A; box-shadow: 0 0 0 calc(var(--u) * .3) #FF6B5B, 0 calc(var(--u) * .5) 0 calc(var(--u) * .3) #b8473b; }
+.fb-bestlie .fb-k, .fb-bestlie-meta { color: #b8473b; }
+.fb-promptcard { background: #FFF6E5 repeating-linear-gradient(0deg, transparent 0 22px, rgba(35, 35, 90, .1) 22px 23px); border-top-color: #7C7CE4; box-shadow: 0 3px 0 #7C7CE4; }
+.fb-promptcard small { color: #FF6B5B; }
+.fb-promptcard b { color: #23235A; }
+.fb-form .input { background: #FFF6E5; color: #23235A; border-bottom-color: #7C7CE4; }
+.fb-form .input::placeholder { color: rgba(35, 35, 90, .45); }
+
+body.skin-themed.g-fibbage {
+  --bg: #23235A; --bg-2: #2a2a68; --bg-3: #323278;
+  --panel: rgba(124, 124, 228, .1); --panel-2: rgba(124, 124, 228, .18); --line: rgba(124, 124, 228, .3);
+  --ink: #FFF6E5; --muted: #c9c6e8; --dim: #9c99c8; --soft: #ece6f5;
+  --card: rgba(124, 124, 228, .12); --input-bg: rgba(10, 10, 40, .4); --ghost: rgba(124, 124, 228, .16); --ring: #FF6B5B;
+  --accent: #FF6B5B; --accent-dark: #b8473b; --accent-ink: #fff;
+  --tile-bg: #FFF6E5; --tile-dark: #d8cdb8; --tile-ink: #23235A;
+  --toast-bg: #FFF6E5; --toast-ink: #23235A;
+  --shadow: 0 18px 44px rgba(5, 5, 30, .6);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(124, 124, 228, .3), transparent 70%);
+}
+body.skin-themed .fb-side { background: #FFF6E5; color: #23235A; box-shadow: 0 0 0 calc(var(--u) * .3) #7C7CE4; }
+body.skin-themed .fb-side .fb-k { color: #FF6B5B; }
+body.skin-themed .fb-row b { color: #23235A; }
+body.skin-themed .fb-row .fb-vl { color: #fff; }
+/* Game over: totals on the indigo board must read (they blended in before) */
+body.skin-themed .fb-over .fb-row { background: #FFF6E5; color: #23235A; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * .5) calc(var(--u) * 1); }
+body.skin-themed .fb-over .fb-row b { color: #FF6B5B; }
+body.skin-themed .fb-over h1 { color: #FFF6E5; }
+body.skin-clean .fb-ans.truth { background: #fff3f1; border-color: #FF6B5B; box-shadow: 0 0 0 2px #FF6B5B; }
+body.skin-clean .fb-ans { background: #fff; color: #171a2e; }
+body.skin-clean .fb-tv { background: #e9ecf2; color: #171a2e; }
+body.skin-clean .fb-prompt { background: #fff; color: #171a2e; border-top-color: #7C7CE4; box-shadow: 0 1px 3px rgba(25, 28, 60, .08); }
+body.skin-clean .fb-vchip { color: #171a2e; }
+body.skin-clean .fb-row b, body.skin-clean .fb-prog b { color: #171a2e; }
