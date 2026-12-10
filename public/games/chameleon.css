@@ -94,6 +94,10 @@
 
 /* 7 to 10 players: two columns, read down then across */
 .ch-tv.many .ch-players { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--rows), min-content); grid-auto-flow: column; align-content: safe center; column-gap: calc(var(--u) * .8); row-gap: calc(var(--u) * .6); }
+/* 7+ players: the two-column player grid squeezed the clue bubbles so much
+   that even short clues ("Grandma", "Famous") were cut to 2-3 letters.
+   Give the players column more of the row so the bubbles fit. */
+.ch-tv.many .ch-main { grid-template-columns: 0.95fr 1.1fr; }
 .ch-tv.many .ch-pl { padding: calc(var(--u) * .5) calc(var(--u) * .7); gap: calc(var(--u) * .7); }
 .ch-tv.many .ch-pl.current { transform: none; }
 .ch-tv.many .ch-pl .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); }

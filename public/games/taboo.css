@@ -31,7 +31,7 @@ button.tb-ban:active { background: #ff3b4d; color: #fff; }
 .tb-buzz-note { text-align: center; font-weight: 800; font-size: 14px; color: #ff6b6b; margin-top: 10px; }
 .tb-recap-list { margin-top: 14px; }
 .tb-recap-k { font-weight: 800; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
-.tb-recap-word { display: inline-block; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin: 3px; font-weight: 700; font-size: 15px; }
+.tb-recap-word { display: inline-block; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin: 3px; font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
 .tb-recap-list.buzzed .tb-recap-word { border-color: #ff6b6b; }
 .tb-recap-word i { font-weight: 600; color: var(--muted); }
 

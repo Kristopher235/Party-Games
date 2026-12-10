@@ -20,7 +20,7 @@
 /* ================================================================ TV (Party base) */
 .qn-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23); gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.4); position: relative; overflow: hidden;
   background: radial-gradient(60% 70% at 40% 45%, #0c2a44, #071120 70%), #071120; }
-.qn-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; }
+.qn-main { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .qn-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); text-align: center; }
 .qn-big { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 4); line-height: 1.05; }
 .qn-q { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 3); line-height: 1.15; text-align: center; max-width: calc(var(--u) * 62); }
@@ -38,6 +38,9 @@
 .qn-opt.right .qn-letter { background: #062b16; color: #2fd27a; }
 .qn-text { overflow-wrap: anywhere; }
 .qn-res { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .4); }
+.qn-res.many { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .4); }
+.qn-res.many .qn-rrow { min-width: 0; font-size: calc(var(--u) * 1.3); padding: calc(var(--u) * .25) calc(var(--u) * .5); }
+.qn-res.many .qn-rrow .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .qn-rrow { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .4) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); }
 .qn-rrow.yes { background: rgba(47, 210, 122, .16); }
 .qn-rrow.no { background: rgba(255, 107, 107, .12); }
@@ -48,7 +51,26 @@
 .qn-rrow.no b { color: #ff6b6b; }
 .qn-side { background: rgba(0, 0, 0, .28); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); display: flex; flex-direction: column; gap: calc(var(--u) * .8); min-height: 0; overflow: hidden; }
 .qn-side-h { display: flex; justify-content: space-between; align-items: center; padding: 0 calc(var(--u) * .4); }
-.qn-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
+.qn-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
+/* 9+ players: compact the progress strip to one row of avatars (no
+   names — the side leaderboard still has them) so the question phase fits
+   without scrolling at 1080p. */
+.qn-tv.many .qn-prog-row { gap: calc(var(--u) * .8); margin-top: calc(var(--u) * .6); }
+.qn-tv.many .qn-prog-p { font-size: calc(var(--u) * 1); }
+.qn-tv.many .qn-prog-p .avatar { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); font-size: calc(var(--u) * 1.1); }
+.qn-tv.many .qn-prog-p > span:not(.avatar) { display: none; }
+/* 9+ players: compact the side leaderboard so all 12 rows fit at 1080p. */
+.qn-tv.many .qn-rows { gap: calc(var(--u) * .25); }
+.qn-tv.many .qn-row { font-size: calc(var(--u) * 1.2); padding: calc(var(--u) * .2) calc(var(--u) * .4); }
+.qn-tv.many .qn-row .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
+/* Rows showing this round's gain + rank move carry two extra numbers, so
+   they run compact at any player count — otherwise the name is squeezed
+   to nothing (the "Pl…" wart). */
+.qn-row.mv { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .25) calc(var(--u) * .5); gap: calc(var(--u) * .4); }
+.qn-row.mv .rk { display: none; }
+.qn-tv .qn-row.mv .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
+.qn-row b, .qn-row .rk { flex: none; }
+.qn-row em { font-size: .85em; white-space: nowrap; flex: none; }
 .qn-row { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .45) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); flex: none; }
 .qn-tv .qn-row .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); flex: none; }
 .qn-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -59,7 +81,10 @@
 .qn-ctl .btn { min-height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 1.3); border-radius: calc(var(--u) * 1); }
 
 /* game over */
-.qn-tv.over { grid-template-columns: minmax(0, 1fr); }
+.qn-tv.over { grid-template-columns: minmax(0, 1fr); overflow-y: auto; scrollbar-width: thin; }
+/* 9+ players at game over: two columns so the whole scoreboard fits. */
+.qn-tv.over.many .qn-board { grid-template-columns: 1fr 1fr; width: min(100%, calc(var(--u) * 62)); }
+.qn-board .qn-row { min-width: 0; }
 .qn-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-height: 0; }
 .qn-over h1 { font-family: var(--font-display); font-size: calc(var(--u) * 5); line-height: 1.05; text-align: center; }
 .qn-over-sub { font-weight: 700; font-size: calc(var(--u) * 1.7); color: var(--muted); }

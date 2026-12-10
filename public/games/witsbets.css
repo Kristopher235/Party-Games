@@ -39,6 +39,8 @@
 /* 9+ players at reveal: payouts in two columns so more of them show
    without scrolling (board + 12 payout rows can never all fit at 1080p). */
 .wb-res.many { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .4); }
+/* 5-8 players: two columns, full-size rows. */
+.wb-res.duo { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .4); }
 .wb-res.many .wb-rrow { font-size: calc(var(--u) * 1.2); padding: calc(var(--u) * .25) calc(var(--u) * .5); }
 .wb-res.many .wb-rrow .wb-note { font-size: .8em; }
 .wb-res.many .wb-rrow .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
@@ -95,6 +97,14 @@
 .wb-tv .wb-row .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); flex: none; }
 .wb-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-row b { font-family: var(--font-display); font-size: 1.2em; color: #4ade80; min-width: 1.4em; text-align: right; white-space: nowrap; }
+.wb-row b, .wb-row .rk { flex: none; }
+.wb-row em { font-size: .85em; white-space: nowrap; flex: none; }
+/* Rows showing this round's gain + rank move carry two extra numbers, so
+   they run compact at any player count — otherwise the name is squeezed
+   to nothing (the "Pl…" wart). */
+.wb-row.mv { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .25) calc(var(--u) * .5); gap: calc(var(--u) * .4); }
+.wb-row.mv .rk { display: none; }
+.wb-tv .wb-row.mv .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .wb-row .rk { font-family: var(--font-display); font-weight: 800; color: var(--muted); min-width: 1.2em; }
 .wb-ctl { display: flex; flex-direction: column; gap: calc(var(--u) * .6); }
 .wb-ctl:empty { display: none; }
@@ -106,6 +116,7 @@
 .wb-over h1 { font-family: var(--font-display); font-size: calc(var(--u) * 5); line-height: 1.05; text-align: center; }
 .wb-over-sub { font-weight: 700; font-size: calc(var(--u) * 1.7); color: var(--muted); }
 .wb-scoreboard { width: calc(var(--u) * 44); display: grid; gap: calc(var(--u) * .5) calc(var(--u) * 2); margin-top: calc(var(--u) * .6); }
+.wb-scoreboard .wb-row { min-width: 0; }
 .wb-scoreboard .wb-row { background: rgba(0, 0, 0, .22); padding: calc(var(--u) * .35) calc(var(--u) * 1); }
 /* 9+ players at game over: two columns + compact rows so the whole
    scoreboard fits. */

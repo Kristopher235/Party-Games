@@ -29,7 +29,7 @@
 /* ================================================================ TV (Party base) */
 .jo-tv { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 23); gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.4); position: relative; overflow: hidden;
   background: radial-gradient(60% 70% at 40% 45%, #4d3a08, #171204 70%), #171204; }
-.jo-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; }
+.jo-main { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(var(--u) * 1.4); min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .jo-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); text-align: center; }
 .jo-said { display: flex; align-items: center; gap: calc(var(--u) * 1.1); font-size: calc(var(--u) * 2.4); font-weight: 700; }
 .jo-said b { font-weight: 900; }
@@ -42,7 +42,7 @@
 .jo-tv .jo-timer { font-size: calc(var(--u) * 2); background: rgba(0, 0, 0, .35); padding: calc(var(--u) * .15) calc(var(--u) * 1.1); }
 .jo-tv .jo-chip { font-size: calc(var(--u) * 2.2); padding: calc(var(--u) * .8) calc(var(--u) * 1.6); }
 .jo-tv .jo-chip.big { font-size: calc(var(--u) * 3); padding: calc(var(--u) * 1) calc(var(--u) * 2); }
-.jo-word { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1.05; }
+.jo-word { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1.05; overflow-wrap: anywhere; }
 .jo-verdict { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.4); text-align: center; }
 .jo-verdict.yes { color: #2fd27a; }
 .jo-verdict.no { color: #ff6b6b; }
@@ -51,7 +51,18 @@
 .jo-confirm { display: flex; gap: calc(var(--u) * 1.6); }
 .jo-side { background: rgba(0, 0, 0, .28); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.4); display: flex; flex-direction: column; gap: calc(var(--u) * .8); min-height: 0; overflow: hidden; }
 .jo-side-h { display: flex; justify-content: space-between; align-items: center; padding: 0 calc(var(--u) * .4); }
-.jo-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
+.jo-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: calc(var(--u) * .45); }
+/* 9+ players: compact the progress strip to one row of avatars (no
+   names — the side leaderboard still has them) so the clue phase fits
+   without scrolling at 1080p. */
+.jo-tv.many .jo-prog-row { gap: calc(var(--u) * .8); margin-top: calc(var(--u) * .6); }
+.jo-tv.many .jo-prog-p { font-size: calc(var(--u) * 1); }
+.jo-tv.many .jo-prog-p .avatar { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); font-size: calc(var(--u) * 1.1); }
+.jo-tv.many .jo-prog-p > span:not(.avatar) { display: none; }
+/* 9+ players: compact the side leaderboard so all 12 rows fit at 1080p. */
+.jo-tv.many .jo-rows { gap: calc(var(--u) * .25); }
+.jo-tv.many .jo-row { font-size: calc(var(--u) * 1.2); padding: calc(var(--u) * .2) calc(var(--u) * .4); }
+.jo-tv.many .jo-row .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
 .jo-row { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .45) calc(var(--u) * .6); border-radius: calc(var(--u) * 1); flex: none; }
 .jo-tv .jo-row .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); flex: none; }
 .jo-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -61,7 +72,14 @@
 .jo-ctl .btn { min-height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 1.3); border-radius: calc(var(--u) * 1); }
 
 /* game over */
-.jo-tv.over { grid-template-columns: minmax(0, 1fr); }
+.jo-tv.over { grid-template-columns: minmax(0, 1fr); overflow-y: auto; scrollbar-width: thin; }
+/* 9+ players at game over: two columns + compact rows so the whole
+   scoreboard fits instead of the stats and buttons clipping off. */
+.jo-tv.over.many .jo-board { grid-template-columns: 1fr 1fr; width: min(100%, calc(var(--u) * 62)); }
+.jo-tv.over.many .jo-board .jo-row { font-size: calc(var(--u) * 1.25); padding: calc(var(--u) * .25) calc(var(--u) * .6); }
+.jo-tv.over.many .jo-board .jo-row .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); }
+.jo-board .jo-row { min-width: 0; }
+.jo-row b { flex: none; }
 .jo-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); min-height: 0; }
 .jo-over h1 { font-family: var(--font-display); font-size: calc(var(--u) * 5); line-height: 1.05; text-align: center; }
 .jo-over-sub { font-weight: 700; font-size: calc(var(--u) * 1.7); color: var(--muted); }

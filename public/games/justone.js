@@ -54,7 +54,8 @@
     const teamBoard = v.teams ? '<div class="jo-board">' + v.teams.map((t) =>
       '<div class="jo-row"><span class="nm">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('') + '</div>' : '';
     const big = v.teams ? v.teams.map((t) => t.name + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
-    return '<div class="jo-tv over"><div class="jo-over">' +
+    const many = !v.teams && (v.scores || []).length > 8;
+    return '<div class="jo-tv over' + (many ? ' many' : '') + '"><div class="jo-over">' +
       '<div class="jo-mark">1</div>' +
       '<div class="jo-k">Game over</div>' +
       '<h1>' + esc(big) + '</h1>' +
@@ -103,7 +104,7 @@
         clueChips(v.shown, '') + cancelledList(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next round ›</button>' : '';
     }
-    api.render(el, '<div class="jo-tv"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
+    api.render(el, '<div class="jo-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
       '<aside class="jo-side"><div class="jo-side-h"><span class="jo-k">Round ' + v.round + ' / ' + v.rounds + '</span><span class="jo-k sc">' + (v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' · ') : 'Team ' + v.score) + '</span></div>' +
       '<div class="jo-rows">' + sideRows(v) + '</div><div class="jo-ctl">' + ctl + '</div></aside></div>');
   }

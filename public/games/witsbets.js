@@ -8,15 +8,17 @@
   // red down, grey dash for no change. Null move (round 1) shows nothing.
   function moveChip(s, big) {
     if (!s || s.move === null || s.move === undefined) return '';
-    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
-    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
-    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
-    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+    const fs = big ? 'calc(var(--u) * 1.4)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u2013</span>';
   }
-  // Chips gained or lost this round, signed.
+  // Chips gained or lost this round, signed. (No 🪙 here: the chips column
+  // in the same row already carries it, and the extra glyph squeezes the
+  // name to nothing on the side leaderboard.)
   function gainedHtml(s) {
     if (!s.gained) return '';
-    return '<em style="color:' + (s.gained > 0 ? '#2fd27a' : '#ff5b6e') + ';font-weight:800">' + (s.gained > 0 ? '+' : '') + s.gained + ' 🪙</em>';
+    return '<em style="color:' + (s.gained > 0 ? '#2fd27a' : '#ff5b6e') + ';font-weight:800">' + (s.gained > 0 ? '+' : '') + s.gained + '</em>';
   }
 
   function art() {
@@ -43,7 +45,7 @@
 
   function scoreRows(v) {
     const showMove = v.phase === 'reveal' || v.phase === 'over';
-    return v.scores.map((s) => '<div class="wb-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.chips + ' 🪙</b></div>').join('');
+    return v.scores.map((s) => '<div class="wb-row' + (showMove ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.chips + ' 🪙</b></div>').join('');
   }
 
   // The sorted guess board. winnerIdx highlights the winning slot at reveal.
@@ -65,6 +67,9 @@
 
   function payoutRows(v) {
     const many = (v.scores || []).length > 8;
+    // 5-8 players: two columns (without the compact sizing) so the payouts
+    // fit under the board at 1080p instead of scrolling off the TV.
+    const duo = !many && (v.scores || []).length > 4;
     const rows = (v.scores || []).map((s) => {
       const d = (v.deltas || {})[s.id] || 0;
       const p = (v.payouts || []).find((x) => x.id === s.id);
@@ -75,7 +80,7 @@
       return '<div class="wb-rrow ' + (d > 0 ? 'yes' : d < 0 ? 'no' : '') + '">' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' +
         '<span class="wb-note">' + note + '</span><b>' + txt + '</b></div>';
     }).join('');
-    return '<div class="wb-res' + (many ? ' many' : '') + '">' + rows + '</div>';
+    return '<div class="wb-res' + (many ? ' many' : duo ? ' duo' : '') + '">' + rows + '</div>';
   }
 
   // Game-over stats (server-computed in v.stats) plus the one best-moment line.

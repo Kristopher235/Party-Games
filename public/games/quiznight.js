@@ -10,10 +10,10 @@
   // red down, grey dash for no change. Null move (round 1) shows nothing.
   function moveChip(s, big) {
     if (!s || s.move === null || s.move === undefined) return '';
-    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
-    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
-    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
-    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+    const fs = big ? 'calc(var(--u) * 1.4)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u2013</span>';
   }
   // Points gained this round, signed (the final-round bet can lose points).
   function gainedHtml(s) {
@@ -35,7 +35,7 @@
   }
   function scoreRows(v) {
     const showMove = v.phase === 'reveal' || v.phase === 'over';
-    return v.scores.map((s) => '<div class="qn-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
+    return v.scores.map((s) => '<div class="qn-row' + (showMove ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
   }
 
   function optionGrid(v, revealed) {
@@ -56,7 +56,10 @@
 
   function resultRows(v) {
     if (!v.answered || !v.answered.length) return '<p class="qn-none">Nobody answered.</p>';
-    return '<div class="qn-res">' + v.answered.map((a) => {
+    // 5+ answers: two columns, like Wits & Bets payouts — otherwise the
+    // result list alone is taller than the TV at 1080p.
+    const many = v.answered.length > 4;
+    return '<div class="qn-res' + (many ? ' many' : '') + '">' + v.answered.map((a) => {
       const pts = a.pts === null || a.pts === undefined ? '' : (a.pts > 0 ? ' +' + a.pts : a.pts < 0 ? ' ' + a.pts : ' +0');
       return '<div class="qn-rrow ' + (a.correct ? 'yes' : 'no') + '">' + PG.avatar(a) + '<span class="nm">' + esc(a.name) + '</span>' +
         '<span class="qn-pick">' + LETTERS[a.choice] + '</span><b>' + pts + '</b></div>';
@@ -74,7 +77,8 @@
   function overHtml(v, api) {
     const win = v.winners && v.winners.length === 1 ? v.scores.find((s) => s.id === v.winners[0]) : null;
     const me = api.me && v.scores.find((s) => s.id === api.me.id);
-    return '<div class="qn-tv over"><div class="qn-over">' +
+    const many = (v.scores || []).length > 8;
+    return '<div class="qn-tv over' + (many ? ' many' : '') + '"><div class="qn-over">' +
       '<div class="qn-k">Game over</div>' +
       '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
       (me ? '<div class="qn-over-sub">You scored ' + me.score + ' points</div>' : '') +
@@ -109,7 +113,7 @@
       main = optionGrid(v, true) + fastestHtml(v) + resultRows(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next question ›</button>' : '';
     }
-    api.render(el, '<div class="qn-tv"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
+    api.render(el, '<div class="qn-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
       '<aside class="qn-side"><div class="qn-side-h"><span class="qn-k">Round ' + v.round + ' / ' + v.rounds + '</span></div>' +
       '<div class="qn-rows">' + scoreRows(v) + '</div><div class="qn-ctl">' + ctl + '</div></aside></div>');
   }

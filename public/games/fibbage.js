@@ -14,10 +14,10 @@
   // red down, grey dash for no change. Null move (round 1) shows nothing.
   function moveChip(s, big) {
     if (!s || s.move === null || s.move === undefined) return '';
-    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
-    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
-    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
-    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+    const fs = big ? 'calc(var(--u) * 1.4)' : '15px';
+    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25bc' + (-s.move) + '</span>';
+    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u2013</span>';
   }
 
   // Stock lines for the "Random" button (same pools the test bots use).
@@ -83,11 +83,12 @@
   }
   function scoreRows(v) {
     const showMove = v.phase === 'reveal' || v.phase === 'over';
-    return v.scores.map((s) => '<div class="fb-row"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
+    return v.scores.map((s) => '<div class="fb-row' + (showMove ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') + '<b>' + s.score + '</b></div>').join('');
   }
   function answerCards(v) {
     if (!v.choices || !v.choices.length) return '<p class="fb-none">No answers yet.</p>';
-    return '<div class="fb-answers">' + v.choices.map((a, i) =>
+    const many = v.choices.length > 6;
+    return '<div class="fb-answers' + (many ? ' many' : '') + '">' + v.choices.map((a, i) =>
       '<div class="fb-ans' + (a.truth ? ' truth' : '') + (a.starPick ? ' star-pick' : '') + '">' +
       '<span class="fb-letter">' + (letters[i] || '?') + '</span>' +
       '<span class="fb-text">“' + esc(a.text) + '”</span>' +
@@ -157,7 +158,8 @@
     if (v.phase === 'over') {
       const wins = (v.winners || []);
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
-      api.render(el, '<div class="fb-tv over"><div class="fb-over">' +
+      const many = (v.scores || []).length > 8;
+      api.render(el, '<div class="fb-tv over' + (many ? ' many' : '') + '"><div class="fb-over">' +
         '<div class="fb-mark">🔍</div><div class="fb-k">Game over</div>' +
         '<h1>' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' with ' + winScore + ' point' + (winScore === 1 ? '' : 's') : 'No points scored') + '</h1>' +
         '<div class="fb-board">' + scoreRows(v) + '</div>' + bestLieHtml(v) + statsHtml(v) +
@@ -189,7 +191,7 @@
       main = promptHtml(v, true) + answerCards(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next round ›</button>' : '';
     }
-    api.render(el, '<div class="fb-tv"><main class="fb-main"><div class="fb-head">' + head + '</div><div class="fb-dev">' + main + '</div></main>' +
+    api.render(el, '<div class="fb-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="fb-main"><div class="fb-head">' + head + '</div><div class="fb-dev">' + main + '</div></main>' +
       '<aside class="fb-side"><div class="fb-side-h"><span class="fb-k">Round ' + v.round + ' / ' + v.rounds + '</span></div>' +
       '<div class="fb-rows">' + scoreRows(v) + '</div><div class="fb-ctl">' + ctl + '</div></aside></div>');
   }

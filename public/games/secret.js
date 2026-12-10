@@ -327,7 +327,7 @@
       '<p class="sd-over-why">' + esc(v.winReason) + '</p>' +
       '<div class="sd-end-seats">' + seats + '</div>' +
       statsHtml(v) +
-      '<div class="sd-over-hist"><div class="sd-over-hist-k">GOVERNMENT HISTORY</div><div class="sd-hists over" style="flex-wrap:wrap;justify-content:center;overflow:visible;max-width:960px">' + historyHtml(v, 99) + '</div></div>' +
+      '<div class="sd-over-hist"><div class="sd-over-hist-k">GOVERNMENT HISTORY</div><div class="sd-hists over" style="flex-wrap:wrap;justify-content:center;overflow:visible;max-width:1500px">' + historyHtml(v, 99) + '</div></div>' +
       (api.isController ? '<div class="sd-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
@@ -368,7 +368,7 @@
         : '<button class="btn btn-ghost btn-sm" data-act="forceSkip" data-confirm="Skip this step? Someone may be stuck.">Skip step</button>') + '</div>' : '';
     api.render(el, '<div class="sd-tv sd-skin-themed phase-' + v.phase + '">' +
       '<header class="sd-top"><div class="sd-logo"><span>' + esc(up(t.name)) + '</span></div>' +
-      '<div class="sd-hists">' + historyHtml(v, 7) + '</div></header>' +
+      '<div class="sd-hists">' + historyHtml(v, 6) + '</div></header>' +
       '<main class="sd-main">' + boards(v, api) +
       '<section class="sd-stage tone-' + st.tone + (isFresh ? ' sd-in' : '') + '">' +
       '<div class="sd-kicker">' + st.kicker + '</div><div class="sd-head">' + st.head + '</div>' +

@@ -63,6 +63,19 @@
 }
 .cn-center { display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); min-width: 0; justify-content: center; }
 .cn-tv .cn-board { gap: calc(var(--u) * 0.9); }
+/* The board is width-driven (cards keep a fixed aspect ratio), so on a 16:9
+   screen the board + banner + log can run past the bottom edge - the last-clue
+   bar in clue phase, and the stats + log + last-clue stack in over phase.
+   Cap the board width so the whole column fits; the over screen carries the
+   most chrome, so it gets the tighter cap. */
+.cn-tv.phase-clue .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 45); }
+.cn-tv.phase-over .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 41); }
+/* On the game-over screen the stats already show the best clue, so the
+   "Red goes first." log line is redundant there; hiding it is what lets the
+   last-clue recap fit on screen. */
+.cn-tv.phase-over .cn-logline { display: none; }
+/* Very long clue words shrink in the last-clue bar, as they already do in the log. */
+.cn-lastclue .cn-lc-clue b.xlong { font-size: calc(var(--u) * 1.4); }
 .cn-side { border-radius: calc(var(--u) * 1.6); padding: calc(var(--u) * 1.4); display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); min-height: 0; min-width: 0; transition: box-shadow .3s, transform .3s, filter .3s; position: relative; }
 .cn-side.red { background: linear-gradient(180deg, rgba(232,68,58,.28), rgba(232,68,58,.08)); border: 2px solid rgba(232,68,58,.45); }
 .cn-side.blue { background: linear-gradient(180deg, rgba(47,125,225,.28), rgba(47,125,225,.08)); border: 2px solid rgba(47,125,225,.45); }
