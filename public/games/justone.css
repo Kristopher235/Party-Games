@@ -152,3 +152,36 @@ body.skin-themed .jo-side { background: #fdf3d0; color: #241a05; box-shadow: 0 0
 body.skin-themed .jo-side .jo-k { color: #8a5f00; }
 body.skin-themed .jo-row b { color: #241a05; }
 body.skin-themed .jo-board .jo-row { background: #fdf3d0; color: #241a05; box-shadow: 0 calc(var(--u) * .3) 0 #8a5f00; }
+
+/* ================================================================ LOOK PASS (Dec 2026): single-clue identity.
+   Teal = correct / guessed. Sticky-note clues, game-card word, giant faint "1". */
+.jo-tv { --jo-teal: #2ec4b6; }
+.jo-tv > * { position: relative; z-index: 1; }
+.jo-tv::before { content: '1'; position: absolute; z-index: 0; left: 4%; top: 50%; transform: translateY(-50%); font-family: var(--font-display); font-weight: 900;
+  font-size: calc(var(--u) * 58); line-height: 1; color: rgba(255, 183, 3, .07); pointer-events: none; animation: jo-breathe 6s ease-in-out infinite; }
+.jo-tv::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255, 255, 255, .05) 1.5px, transparent 1.6px); background-size: calc(var(--u) * 2.2) calc(var(--u) * 2.2); }
+@keyframes jo-breathe { 0%, 100% { transform: translateY(-50%) scale(1); } 50% { transform: translateY(-50%) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .jo-tv::before { animation: none; } }
+.jo-chip { border-radius: 4px; background: #fff3a8; color: #2b2300; box-shadow: 0 4px 0 rgba(0, 0, 0, .3), 0 8px 14px rgba(0, 0, 0, .25); transform: rotate(-1.6deg); }
+.jo-chip:nth-child(3n+2) { background: #ffc9de; transform: rotate(1.4deg); }
+.jo-chip:nth-child(3n) { background: #b8f0e4; transform: rotate(-.6deg); }
+.jo-cx-word { position: relative; text-decoration: none; color: #ff8c8c; }
+.jo-cx-word::after { content: ''; position: absolute; left: -4%; right: -4%; top: 52%; height: 3px; background: #e5484d; border-radius: 2px; transform: rotate(-8deg); }
+.jo-verdict.yes, .jo-prog b { color: var(--jo-teal, #2ec4b6); }
+.jo-prog-p.done .avatar::after { background: #2ec4b6; }
+.jo-word { background: #fff6dc; color: #2b1d00; border: calc(var(--u) * .3) solid #7a4d00; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * .6) calc(var(--u) * 2.4); position: relative; box-shadow: 0 calc(var(--u) * .5) 0 #7a4d00; }
+.jo-word::before, .jo-wordcard::before { content: '1'; position: absolute; left: 8px; top: 4px; font-family: var(--font-display); font-weight: 900; font-size: .38em; color: #2ec4b6; }
+.jo-wordcard { position: relative; border: 3px solid #7a4d00; background: #fff6dc; box-shadow: 0 4px 0 #7a4d00; }
+.jo-wordcard::before { font-size: 16px; left: 10px; top: 6px; }
+.jo-pcard { border-top: 4px solid #2ec4b6; }
+.jo-role span { background: rgba(46, 196, 182, .18); color: #2ec4b6; }
+body.skin-clean .jo-tv::before { color: rgba(25, 28, 60, .05); }
+body.skin-clean .jo-tv::after { display: none; }
+body.skin-clean .jo-chip { box-shadow: 0 2px 4px rgba(25, 28, 60, .15); border: 0; color: #171a2e; }
+body.skin-clean .jo-word { border-color: #d5d9e3; box-shadow: none; background: #fff; }
+body.skin-clean .jo-wordcard { border: 1px solid #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); background: #fff; }
+body.skin-clean .jo-cx-word { color: #b4424a; }
+body.skin-clean .jo-role span { background: #e3f7f4; color: #0f8a7f; }
+body.skin-clean .jo-verdict.yes, body.skin-clean .jo-prog b { color: #0f8a7f; }
+body.skin-themed .jo-wordcard { background: #fff6dc; color: #241a05; border-color: #8a5f00; box-shadow: 0 4px 0 #8a5f00; }

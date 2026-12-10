@@ -7,7 +7,7 @@
   const doneCount = (v) => (v.givers || []).filter((g) => g.done).length;
 
   function art() {
-    return '<div class="jo-art"><span>1</span></div>';
+    return '<div class="jo-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Just One"><g transform="rotate(-8 60 60)"><rect x="26" y="14" width="68" height="92" rx="9" fill="#fff6dc" stroke="#7a4d00" stroke-width="4"/><rect x="26" y="14" width="68" height="16" rx="9" fill="#2ec4b6"/><path d="M52 50 L66 42 V86" fill="none" stroke="#ffb703" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><text x="33" y="27" font-size="11" font-weight="800" fill="#fff" font-family="sans-serif">1</text></g></svg></div>';
   }
 
   // Per-player progress row (Quiplash-style): avatar + name per clue-giver,
