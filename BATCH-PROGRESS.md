@@ -22,3 +22,12 @@ Next session: take 3b one game at a time, then 4, commit and push after each.
 - Catan 3D decision: kept as an opt-in TV toggle (default off). three.js r160 is now served locally from public/vendor (Kris OK'd), unpkg is only a backup.
 - [x] Phone score fold (tv rooms), host nudge (60s), Catan VP bars, Wavelength score bars (pushed). Dropped by Kris: game-night leaderboard, Codenames two-word list. Muse also edits this repo: always git pull --rebase before pushing.
 - [ ] Still open: JS-only animations (needle spring, odometer, Taboo time bar/card slide, robber slide, trade swap, badge handoff, crown slide), Wavelength leaver stall.
+
+## Dec 10 feedback round
+- [x] 1 Refresh bug: PG.render now patches the DOM (morph) instead of innerHTML, so nodes/animations persist. Taboo buzz note only shows if fresh (<3 s) and fades itself.
+- [x] 2 (name only) Just One -> Mind Match (display name, emoji, tagline, mood name). Palette NOT done yet.
+- [x] 5 (phone only) Wits & Bets bet screen fits: guess list scrolls in its own box, chips + Place pinned. Felt/chips board look NOT done yet.
+- [x] 6 (scoring only) Quiz Night full 200 within 3 s. Spotlight cleanup NOT done yet.
+- [x] 3 (code only) Fibbage voter letters + chips, one stamp, star-pick label, game-over +gained removed.
+- [x] 8 Game over slow reveal (fx.js stage()) for TV screens with score rows.
+- [ ] THEMES + LOGOS (Opus): Mind Match palette + new logo, Fibbage midnight indigo, Taboo purple gradient + centered logo + small buzz flash done, Wits & Bets felt/chips, Quiz Night spotlight cleanup, Codenames logo, Taboo + Fibbage logos.
