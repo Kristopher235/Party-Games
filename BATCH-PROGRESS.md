@@ -14,3 +14,4 @@ Commit and push after each item so a usage cutoff loses nothing. Do not touch Mo
 Next session: take 3b one game at a time, then 4, commit and push after each.
 - [x] 3b-1 count-up + rank slide (fx.js), anims for 5 newer games (committed)
 - [x] 3b-2 anims for older 6 games via CSS (committed). Untested visually; JS-only ones skipped: Wavelength needle spring (CSS transition added), average odometer, time bar, Catan robber slide (only transition), trade swap, badge handoff
+- [x] 4a safety quip collision, hub narrow-screen default phones-only, Secret per-theme emblems (committed, theme art not visually checked)

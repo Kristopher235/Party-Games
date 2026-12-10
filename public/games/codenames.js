@@ -166,7 +166,7 @@
     const why = v.winReason.replace(/\s*\w+ wins!?$/i, '');
     return '<div class="cn-banner ' + v.winner + ' over-banner"><div class="cn-ob-text"><div class="cn-banner-small">' + esc(why.toUpperCase()) + '</div>' +
       '<div class="cn-banner-big">' + TEAM[v.winner] + ' team wins!</div></div>' +
-      (isController ? '<div class="cn-ob-btns"><button class="btn btn-primary" data-core="rematch">Play again</button><button class="btn btn-ghost" data-core="lobby">Lobby</button></div>' : '') + '</div>';
+      (isController ? '<div class="cn-ob-btns"><button class="btn btn-primary" data-core="rematch">Play again, same teams</button><button class="btn btn-ghost" data-core="rematch" data-fresh="1">New teams</button><button class="btn btn-ghost" data-core="lobby">Pick teams (lobby)</button></div>' : '') + '</div>';
   }
   // Game-over stats (server-computed in v.stats) plus the one best-moment line.
   function statsHtml(v) {
@@ -247,7 +247,7 @@
     const m = v.me.mark;
     const c = m !== null && m !== undefined ? v.board[m] : null;
     return '<div class="cn-guessbar">' +
-      (c && !c.revealed ? '<button class="btn btn-primary btn-big grow" data-act="reveal" data-index="' + m + '">Reveal ' + esc(c.word) + '</button>'
+      (c && !c.revealed ? '<button class="btn btn-primary btn-big grow" data-act="reveal" data-index="' + m + '" data-confirm="Reveal ' + esc(c.word) + '? This flips the card for everyone.">Reveal ' + esc(c.word) + '</button>'
         : '<div class="cn-guesshint grow">Tap a word to point at it. Tap Reveal to guess.</div>') +
       '<button class="btn btn-ghost" data-act="pass"' + (v.guessesMade < 1 ? ' disabled' : '') + '>End turn</button></div>';
   }
@@ -278,7 +278,7 @@
     if (v.phase === 'over') {
       body += '<div class="cn-ph-over ' + v.winner + '"><div class="t">' + TEAM[v.winner].toUpperCase() + ' WINS</div><p>' + esc(v.winReason) + '</p>' +
         (v.me && v.me.team === v.winner ? '<div class="cn-you-won">🎉 Your team won!</div>' : '') + '</div>' + statsHtml(v) +
-        (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="rematch">Same teams</button><button class="btn btn-ghost grow" data-core="rematch" data-fresh="1">New teams</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (clueing) {
       body += clueForm(v);
     } else {

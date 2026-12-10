@@ -909,7 +909,7 @@
   ['tv-game', 'phone-game'].forEach((id) => {
     $(id).addEventListener('click', (e) => {
       const c = e.target.closest('[data-core]');
-      if (c) { socket.emit('room:' + c.dataset.core); return; }
+      if (c) { socket.emit('room:' + c.dataset.core, c.dataset.fresh ? { fresh: true } : undefined); return; }
       const a = e.target.closest('[data-act]');
       if (!a || a.disabled) return;
       if (a.tagName === 'FORM') return;

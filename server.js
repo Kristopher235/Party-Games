@@ -584,10 +584,11 @@ io.on('connection', (socket) => {
 
   // Rematch: same room, same players, same lobby settings, straight into a
   // new game. Team games keep their teams (setup gets the finished game).
-  socket.on('room:rematch', guard(() => {
+  socket.on('room:rematch', guard((opts) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'playing') return;
-    startGame(room, actor, room.state);
+    // { fresh: true } = new teams (Codenames shows both choices); otherwise team games keep their teams.
+    startGame(room, actor, opts && opts.fresh ? null : room.state);
   }));
 
   socket.on('room:lobby', guard(() => {
