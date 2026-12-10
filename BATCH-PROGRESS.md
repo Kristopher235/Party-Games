@@ -31,3 +31,4 @@ Next session: take 3b one game at a time, then 4, commit and push after each.
 - [x] 3 (code only) Fibbage voter letters + chips, one stamp, star-pick label, game-over +gained removed.
 - [x] 8 Game over slow reveal (fx.js stage()) for TV screens with score rows.
 - [ ] THEMES + LOGOS (Opus): Mind Match palette + new logo, Fibbage midnight indigo, Taboo purple gradient + centered logo + small buzz flash done, Wits & Bets felt/chips, Quiz Night spotlight cleanup, Codenames logo, Taboo + Fibbage logos.
+- [x] Themes + logos pass (Opus, Dec 10): Mind Match palette + two-minds logo, Fibbage midnight indigo + logo, Taboo purple gradient + centered logo, Codenames logo, Wits & Bets felt spots + live chips, Quiz Night single-spotlight stage. Quiz Night full points now within 1 s (Kris).

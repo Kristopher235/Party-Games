@@ -211,3 +211,20 @@ body.skin-themed .qn-qcard { background: #0c1b3d; color: #fff; }
 .qn-bet:active, .qn-bet:focus { transform: scale(1.06); }
 .qn-board .qn-row:first-child, .qn-rows .qn-row:first-child { animation: qnCrown 1.6s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) { .qn-tv *, .qn-ph * { animation: none !important; } }
+
+/* ================================================================ STAGE CLEANUP (Dec 10 2026)
+   One intentional stage: a single spotlight cone from the top lands on the question, a soft lit floor
+   under the answers, no busy rays. Navy + gold throughout; the side panel matches the stage. */
+body:not(.skin-clean) .qn-tv { background:
+  radial-gradient(46% 38% at 50% 34%, rgba(255, 230, 160, .16), transparent 70%),
+  radial-gradient(70% 22% at 50% 102%, rgba(255, 213, 74, .14), transparent 70%),
+  linear-gradient(#0b1a38, #060d1d 75%); }
+body:not(.skin-clean) .qn-tv::before { opacity: 1; background:
+  conic-gradient(from 160deg at 50% -6%, transparent 0deg, rgba(255, 236, 180, .10) 14deg, rgba(255, 236, 180, .16) 20deg, rgba(255, 236, 180, .10) 26deg, transparent 40deg); }
+body:not(.skin-clean) .qn-q { background: linear-gradient(#10224a, #0a1632); border-width: calc(var(--u) * .25);
+  box-shadow: 0 0 0 calc(var(--u) * .5) rgba(255, 213, 74, .12), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .5); }
+body:not(.skin-clean) .qn-side { background: rgba(11, 26, 56, .92); color: #fff; border: calc(var(--u) * .2) solid rgba(255, 213, 74, .45); box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .45); }
+body:not(.skin-clean) .qn-side .qn-row { background: rgba(255, 255, 255, .05); color: #fff; }
+body:not(.skin-clean) .qn-side .qn-row b { color: #ffd54a; }
+body:not(.skin-clean) .qn-side .qn-k { color: #ffd54a; }
+body:not(.skin-clean) .qn-opt { border-radius: calc(var(--u) * 1); }
