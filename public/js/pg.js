@@ -40,6 +40,12 @@ window.PG = (function () {
     const bn = b.getAttributeNames();
     bn.forEach((n) => {
       if (keepOpen && n === 'open') return;
+      if (n === 'class') { // keep classes added by fx.js (fx-*) when the game re-renders
+        const keep = [...a.classList].filter((c) => c.indexOf('fx-') === 0);
+        const want = (b.getAttribute('class') || '').split(/\s+/).filter(Boolean).concat(keep).join(' ');
+        if (a.getAttribute('class') !== want) a.setAttribute('class', want);
+        return;
+      }
       if (a.getAttribute(n) !== b.getAttribute(n)) a.setAttribute(n, b.getAttribute(n));
     });
     a.getAttributeNames().forEach((n) => {

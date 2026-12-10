@@ -37,14 +37,42 @@
     const tv = document.querySelector('.tv-root.view.active, .tv-root.active');
     // A class token that IS "over" or ends in "-over" (phase-over, cn-over). Not "ch-overlay" or "tb-over-btns".
     const over = tv && [...tv.querySelectorAll('[class]')].some((e) => [...e.classList].some((c) => c === 'over' || /-over$/.test(c)));
-    if (over && !shown) { shown = true; burst(); }
+    document.body.classList.toggle('fx-over', !!over);
+    if (over && !shown) { shown = true; if (!stage(tv)) burst(); }
     else if (!over) shown = false;
   };
+
+  // Game over, slow reveal: standings appear from last place up to first, then the winner headline
+  // pops in big (with the confetti). Phones and reduced-motion users get everything at once.
+  function stage(tv) {
+    if (reduce) return false;
+    const rows = [...tv.querySelectorAll(ROWS_SEL)].filter((r) => r.querySelector('b'));
+    if (rows.length < 2) return false;
+    const head = tv.querySelector('h1, [class*="over-title"], .ch-drum .t');
+    rows.forEach((r) => r.classList.add('fx-wait'));
+    if (head) head.classList.add('fx-wait');
+    const gap = rows.length > 8 ? 380 : 800;
+    const live = () => document.body.classList.contains('fx-over');
+    let i = rows.length - 1;
+    (function next() {
+      if (!live()) { rows.forEach((r) => r.classList.remove('fx-wait')); if (head) head.classList.remove('fx-wait'); return; }
+      if (i >= 0) {
+        const r = rows[i--];
+        r.classList.remove('fx-wait'); r.classList.add('fx-rise');
+        setTimeout(next, gap);
+      } else setTimeout(() => {
+        if (head) { head.classList.remove('fx-wait'); head.classList.add('fx-bigwin'); }
+        burst();
+      }, 500);
+    })();
+    return true;
+  }
   let pending = false;
   new MutationObserver(() => { if (pending) return; pending = true; setTimeout(() => { pending = false; check(); }, 120); })
     .observe(document.body, { childList: true, subtree: true });
 
   // ---- TV scoreboards: score count-up and rank slide (FLIP), keyed by player name.
+  const ROWS_SEL = '.jo-row, .qn-row, .wb-row, .tb-row, .fb-row, .wl-row, .player-row, .ch-row, .qp-row';
   const ROWS = '.tv-root .jo-row, .tv-root .qn-row, .tv-root .wb-row, .tv-root .tb-row, .tv-root .fb-row, .tv-root .wl-row, .tv-root .player-row, .tv-root .ch-row, .tv-root .qp-row';
   const lastVal = new Map(), lastTop = new Map();
   let busy = false;

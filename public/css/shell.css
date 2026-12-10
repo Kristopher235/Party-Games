@@ -209,3 +209,15 @@ body.hub-night .test-fab { background: #f6ecd0; color: #2a1c05; }
 .fx-fold summary { cursor: pointer; font-weight: 800; padding: 10px 0; color: var(--muted); list-style: none; }
 .fx-fold summary::before { content: '▸ '; } .fx-fold[open] summary::before { content: '▾ '; }
 .fx-fold[open] { padding-bottom: 8px; }
+
+/* Game over slow reveal (fx.js): rows wait, rise one by one from last place, headline lands big. */
+.fx-wait { opacity: 0 !important; transform: translateY(14px) scale(.96); }
+.fx-rise { animation: fxRise .6s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes fxRise { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
+.fx-bigwin { animation: fxBigWin 1.1s cubic-bezier(.2, 1.4, .35, 1) both; }
+@keyframes fxBigWin { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
+/* last round's change markers do not belong on the final standings */
+body.fx-over .tv-root.active .fb-row em, body.fx-over .tv-root.active .qn-row em, body.fx-over .tv-root.active .wb-row em,
+body.fx-over .tv-root.active .wl-row em, body.fx-over .tv-root.active .qp-row em, body.fx-over .tv-root.active .jo-row em, body.fx-over .tv-root.active .tb-row em,
+body.fx-over .tv-root.active [style*="min-width:1.9em"] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .fx-wait { opacity: 1 !important; transform: none; } }
