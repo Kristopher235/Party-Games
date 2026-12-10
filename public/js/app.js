@@ -375,6 +375,11 @@
     if (S.role === 'screen' && view) {
       if (S.prevView && view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
       else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('whoosh');
+      // Turn chime (TV only; phones stay silent): whoever is up changed inside the same phase.
+      else if (S.prevView && view.phase === S.prevView.phase) {
+        const tk = (x) => [x.turn, x.turnTeam, x.current, x.presidentId, x.giverId].join('|');
+        if (tk(view) !== tk(S.prevView) && tk(view) !== '||||') SFX.play('ding');
+      }
       // Music follows the game and phase: a game can give music(view) -> mood name, or a fixed mood.
       const def = PG.games[gameId] || {};
       let mood = def.mood || 'chill';

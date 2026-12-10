@@ -15,3 +15,6 @@ Next session: take 3b one game at a time, then 4, commit and push after each.
 - [x] 3b-1 count-up + rank slide (fx.js), anims for 5 newer games (committed)
 - [x] 3b-2 anims for older 6 games via CSS (committed). Untested visually; JS-only ones skipped: Wavelength needle spring (CSS transition added), average odometer, time bar, Catan robber slide (only transition), trade swap, badge handoff
 - [x] 4a safety quip collision, hub narrow-screen default phones-only, Secret per-theme emblems (committed, theme art not visually checked)
+- [x] 4b Codenames rematch (same/new teams/lobby), reveal confirm, phone font floor (committed)
+- [x] 4c TV turn chime (ding) in app.js
+- [ ] NOT DONE: score race visuals, host nudge, game-night leaderboard (needs a talk), phone clutter popup, Codenames two-word list (no verified source), Wavelength leaver stall, Chameleon reveal rework (Opus high), Catan setup/3D decision (Opus high), per-game JS-only animations (needle spring, odometer, time bar, robber slide, trade swap, badge handoff, Taboo card slide, Quiz leader crown slide)

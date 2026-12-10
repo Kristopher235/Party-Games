@@ -106,6 +106,7 @@ PG.register('<id>', {
 - Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
 - Catan has a "Confirm placements" setting (default on): preview, then big green confirm for setup, roads, settlements and robber. Chameleon confirms votes. Wavelength refuses clues with numbers or spectrum words.
+- Shared game feel lives in `public/js/fx.js` (tap pop, haptic, TV confetti, score count-up, rank slide); per-game animations are CSS at the bottom of each game's CSS file. TV plays a turn chime when whoever is up changes. Progress notes for the Dec 10 batch: `BATCH-PROGRESS.md`.
 - Tests: `npm test` (core), `node test/secret.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.
 
 ## Parked: Luke's Big Boss (Dec 2026)
