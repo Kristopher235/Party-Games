@@ -6,8 +6,20 @@
   const timer = (v) => (v.timerEnds ? '<span class="jo-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const doneCount = (v) => (v.givers || []).filter((g) => g.done).length;
 
+  // Logo: two heads facing each other, one shared thought bubble between them (two minds, one match).
   function art() {
-    return '<div class="jo-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Mind Match"><g transform="rotate(-8 60 60)"><rect x="26" y="14" width="68" height="92" rx="9" fill="#fff6dc" stroke="#7a4d00" stroke-width="4"/><rect x="26" y="14" width="68" height="16" rx="9" fill="#2ec4b6"/><path d="M52 50 L66 42 V86" fill="none" stroke="#ffb703" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><text x="33" y="27" font-size="11" font-weight="800" fill="#fff" font-family="sans-serif">1</text></g></svg></div>';
+    return '<div class="jo-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Mind Match">' +
+      '<defs><linearGradient id="joBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFC7"/><stop offset="1" stop-color="#FCE2A8"/></linearGradient></defs>' +
+      '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#joBg)" stroke="#473335" stroke-width="4"/>' +
+      // left head (red) facing right
+      '<path transform="translate(-5 0)" d="M14 104 V84 C14 70 20 62 30 59 C24 55 21 49 21 42 C21 30 30 22 41 22 C52 22 60 30 60 41 L64 50 L59 52 L59 58 C59 62 56 64 52 64 L48 64 L48 70 C48 74 51 76 54 78 V104 Z" fill="#B0413E" stroke="#473335" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // right head (teal) facing left
+      '<path transform="translate(5 0)" d="M106 104 V84 C106 70 100 62 90 59 C96 55 99 49 99 42 C99 30 90 22 79 22 C68 22 60 30 60 41 L56 50 L61 52 L61 58 C61 62 64 64 68 64 L72 64 L72 70 C72 74 69 76 66 78 V104 Z" fill="#548687" stroke="#473335" stroke-width="3.5" stroke-linejoin="round"/>' +
+      // shared thought bubble with a spark
+      '<circle cx="60" cy="20" r="11" fill="#FCAA67" stroke="#473335" stroke-width="3"/>' +
+      '<path d="M60 13 L62 18 L67 20 L62 22 L60 27 L58 22 L53 20 L58 18 Z" fill="#FFFFC7"/>' +
+      '<circle cx="45" cy="32" r="3" fill="#FCAA67" stroke="#473335" stroke-width="2"/><circle cx="75" cy="32" r="3" fill="#FCAA67" stroke="#473335" stroke-width="2"/>' +
+      '</svg></div>';
   }
 
   // Per-player progress row (Quiplash-style): avatar + name per clue-giver,
@@ -56,7 +68,7 @@
     const big = v.teams ? v.teams.map((t) => t.name + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
     const many = !v.teams && (v.scores || []).length > 8;
     return '<div class="jo-tv over' + (many ? ' many' : '') + '"><div class="jo-over">' +
-      '<div class="jo-mark">1</div>' +
+      '<div class="jo-mark">' + art() + '</div>' +
       '<div class="jo-k">Game over</div>' +
       '<h1>' + esc(big) + '</h1>' +
       ratingLine(v) +
@@ -84,7 +96,7 @@
     if (v.phase === 'clue') {
       head = '<div class="jo-k">Round ' + v.round + ' of ' + v.rounds + teamTag(v) + '</div>' +
         '<div class="jo-said">' + PG.avatar(g) + '<span><b>' + esc(g.name) + '</b> is guessing</span></div>';
-      main = '<div class="jo-mark">1</div>' +
+      main = '<div class="jo-mark">' + art() + '</div>' +
         '<div class="jo-wait">' + (v.teamsMode ? esc(v.currentTeam || '') + ' is writing clues on their phones.<br>' : 'Everyone else is writing a one-word clue on their phone.<br>') + 'Same clue twice? Both clues vanish.</div>' +
         '<div class="jo-prog"><b>' + doneCount(v) + '</b> of ' + v.givers.length + ' clues in</div>' + giverProgress(v) + timer(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show clues ›</button>' : '';
@@ -119,7 +131,7 @@
     let body = '<div class="jo-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span>' + stripScore + timer(v) + '</div>';
     if (v.phase === 'over') {
       const overBig = v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' — ') : v.score + ' / ' + v.rounds;
-      body += '<div class="jo-pcard"><div class="jo-mark sm">1</div><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
+      body += '<div class="jo-pcard"><div class="jo-mark sm">' + art() + '</div><div class="big">' + overBig + '</div>' + ratingLine(v) + '<p>' + (v.teams ? 'You are on ' + esc(me.team || 'a team') : 'Everyone guessed, everyone clued — one team score.') + '</p></div>' +
         statsHtml(v) +
         (v.teams ? v.teams.map((t) => '<div class="player-row"><span class="name">' + esc(t.name) + '</span><b>' + t.score + '</b></div>').join('')
           : v.scores.map((s) => '<div class="player-row">' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span></div>').join('')) +

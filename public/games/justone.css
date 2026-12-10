@@ -206,3 +206,50 @@ body.skin-themed .jo-wordcard { background: #fff6dc; color: #241a05; border-colo
 .jo-wait, .jo-pcard { animation: joPop .3s both; }
 .jo-tv .jo-k { animation: joUp .45s both; }
 @media (prefers-reduced-motion: reduce) { .jo-tv *, .jo-ph * { animation: none !important; } }
+
+/* ================================================================ MIND MATCH (Dec 10 2026)
+   Kris's palette: cream #FFFFC7, ink #473335, red #B0413E (primary / correct), peach #FCAA67 (highlights),
+   teal #548687 (small use). Warm paper feel. The old "1" motif and all amber are gone. */
+.jo-tv { --jo-teal: #548687; }
+.jo-tv::before, .jo-word::before, .jo-wordcard::before { content: none; display: none; }
+.jo-art span, .jo-mark { color: #B0413E; text-shadow: 0 4px 0 #473335; }
+.jo-k, .jo-prog b, .jo-row b, .jo-strip b { color: #FCAA67; }
+.jo-verdict.yes { color: #B0413E; border-color: #B0413E; }
+.jo-prog-p.done .avatar::after { background: #B0413E; }
+.jo-pcard { border-top-color: #B0413E; }
+.jo-role span { background: rgba(252, 170, 103, .2); color: #FCAA67; }
+.jo-word, .jo-wordcard { background: #FFFFC7; color: #473335; border-color: #473335; box-shadow: 0 calc(var(--u, 10px) * .5) 0 #B0413E; }
+.jo-chip { background: #fff; color: #473335; }
+.jo-chip:nth-child(3n+2) { background: #FCAA67; }
+.jo-chip:nth-child(3n) { background: #d9e8e4; }
+
+body.skin-themed.g-justone {
+  --bg: #FFFFC7; --bg-2: #fbf6c0; --bg-3: #f5ecb2;
+  --panel: rgba(71, 51, 53, .05); --panel-2: rgba(71, 51, 53, .09); --line: rgba(71, 51, 53, .18);
+  --ink: #473335; --muted: #6e5658; --dim: #8f7a7b; --soft: #5a4345;
+  --card: #fffde8; --input-bg: #fffef2; --ghost: rgba(71, 51, 53, .07); --ring: #B0413E;
+  --accent: #B0413E; --accent-dark: #7e2c2a; --accent-ink: #FFFFC7;
+  --tile-bg: #fffde8; --tile-dark: #e9dca0; --tile-ink: #473335;
+  --toast-bg: #473335; --toast-ink: #FFFFC7;
+  --shadow: 0 12px 30px rgba(71, 51, 53, .18);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(252, 170, 103, .28), transparent 70%);
+}
+body.skin-themed .jo-tv { color: #473335; background:
+  radial-gradient(60% 55% at 50% 40%, #FFFFC7, #fbefb5 70%, #f6dfa0),
+  #FFFFC7; }
+body.skin-themed .jo-tv::after { opacity: .7; background-image: radial-gradient(rgba(71, 51, 53, .07) 1.5px, transparent 1.6px); }
+body.skin-themed .jo-k, body.skin-themed .jo-side .jo-k { color: #B0413E; }
+body.skin-themed .jo-prog b, body.skin-themed .jo-row b, body.skin-themed .jo-strip b { color: #B0413E; }
+body.skin-themed .jo-side { background: #fffde8; color: #473335; box-shadow: 0 0 0 calc(var(--u) * .3) #473335, 0 calc(var(--u) * .6) 0 calc(var(--u) * .3) #FCAA67; }
+body.skin-themed .jo-board .jo-row { background: #fffde8; color: #473335; box-shadow: 0 calc(var(--u) * .3) 0 #FCAA67; }
+body.skin-themed .jo-role span { background: #B0413E; color: #FFFFC7; }
+body.skin-themed .jo-wordcard, body.skin-themed .jo-word { background: #fff; color: #473335; border-color: #473335; box-shadow: 0 4px 0 #B0413E; }
+body.skin-themed .jo-pcard { background: #fffde8; color: #473335; border-color: rgba(71, 51, 53, .18); border-top-color: #B0413E; }
+body.skin-themed .jo-chip { color: #473335; box-shadow: 0 3px 0 rgba(71, 51, 53, .35), 0 8px 14px rgba(71, 51, 53, .15); }
+body.skin-themed .jo-cx-word { color: #B0413E; }
+body.skin-themed .jo-verdict.no { color: #548687; }
+body.skin-clean .jo-art span, body.skin-clean .jo-mark { color: #B0413E; }
+body.skin-clean .jo-k { color: #B0413E; }
+.jo-mark { width: calc(var(--u, 10px) * 9); text-shadow: none; }
+.jo-mark .jo-art { width: 100%; }
+.jo-mark.sm { width: 64px; margin: 0 auto; }
