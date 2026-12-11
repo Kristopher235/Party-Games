@@ -307,6 +307,22 @@ for (const n of [2, 4, 6]) {
 
 // Copy rule: no em dashes in any Monopoly text.
 const fs = require('fs'), path = require('path');
+// Test-page bots wait for the TV to finish the dice and the walk before their next move.
+{
+  const players = ['a', 'b', 'c'].map((id, i) => ({ id, name: 'P' + i, color: '#fff', emoji: '😎', connected: true, bot: true }));
+  const settings = {}; mod.settings.forEach((x) => { settings[x.key] = x.default; });
+  const mk = (speed) => (actor) => ({ mode: 'tv', test: true, botSpeed: speed, settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
+  const st = mod.setup(mk(0)(null)); const P = st.turn.pid;
+  mod.actions.roll(st, { id: P, isBot: true }, {}, mk(0)({ id: P }));
+  const moved = st.lastMove && st.lastMove.legs.length > 0;
+  check('pacing: a watchable-speed bot waits for the walk', moved && mod.bot(st, st.turn.pid, mk(700)({ id: st.turn.pid })) === null);
+  check('pacing: a fast test bot does not wait', mod.bot(st, st.turn.pid, mk(40)({ id: st.turn.pid })) !== null);
+  st.lastMove.at = Date.now() - 20000;
+  check('pacing: once the walk is over the bot moves', mod.bot(st, st.turn.pid, mk(700)({ id: st.turn.pid })) !== null);
+  st.lastMove.at = Date.now(); st.motion = 'off';
+  check('pacing: Motion off means no wait', mod.bot(st, st.turn.pid, mk(700)({ id: st.turn.pid })) !== null);
+}
+
 const src = ['games/monopoly.js', 'public/games/monopoly.js', 'games/data/monopoly-themes.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 check('no em dashes in Monopoly copy', src.indexOf('—') < 0);
 

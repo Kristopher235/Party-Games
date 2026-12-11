@@ -1002,8 +1002,8 @@
       }
     });
     return '<div class="mo-debt"><div class="mo-debthead"><span>You owe ' + esc(d.toName) + '</span><b>' + money(d.amt) + '</b></div>' +
-      '<p class="mo-debtwhy">' + esc(d.why.charAt(0).toUpperCase() + d.why.slice(1)) + '. ' + (need ? 'Raise ' + money(need) + ' more by selling houses or mortgaging deeds.' : 'You have enough now.') + '</p>' +
-      '<div class="mo-debtbar ph"><i style="width:' + pct + '%"></i><span>' + money(me.money || 0) + ' of ' + money(d.amt) + '</span></div>' +
+      '<p class="mo-debtwhy">' + esc(d.why.charAt(0).toUpperCase() + d.why.slice(1)) + '. ' + (need ? (opts.length ? 'Sell or mortgage below to raise it.' : 'You have nothing left to sell.') : 'You have enough now.') + '</p>' +
+      '<div class="mo-debtbar ph"><i style="width:' + pct + '%"></i><span>' + money(me.money || 0) + ' of ' + money(d.amt) + (need ? ' · need ' + money(need) + ' more' : '') + '</span></div>' +
       '<button class="btn btn-primary btn-big btn-block" data-act="payDebt"' + (need ? ' disabled' : '') + '>Pay ' + money(d.amt) + '</button></div>' +
       (opts.length ? '<div class="mo-scroll mo-debtlist">' + opts.join('') + '</div>' : '') +
       '<button type="button" class="mo-giveup" data-act="goBankrupt" data-confirm="Declare bankruptcy? You are out, and everything you own goes to ' + esc(d.toName) + '.">Declare bankruptcy</button>';

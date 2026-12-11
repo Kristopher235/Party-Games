@@ -314,6 +314,9 @@ function makeCtx(room, actor) {
   return {
     mode: room.mode,
     test: !!room.test,
+    // Test rooms only: ms between bot moves (0 = bots off). A game may hold its bots until its TV
+    // animation has played, when they run at a watchable pace.
+    botSpeed: room.test ? (room.botSpeed || 0) : 0,
     settings: room.settings[room.gameId] || defaultSettings(room.gameId),
     // bot is exposed so a game can tell a bot-only test room (fast timers
     // are fine there) from a test room with a real human in it (play at

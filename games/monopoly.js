@@ -448,7 +448,7 @@ function payOut(s, pid, creditor, amt, why) {
 // Every token move this turn is kept as legs, so the TV can walk the token
 // along the same path: walk = forward step by step, back = backwards, jump = straight there (jail).
 function startMove(s, pid) {
-  s.lastMove = { pid, from: s.players[pid].pos, to: s.players[pid].pos, seq: (s.lastMove ? s.lastMove.seq : 0) + 1, legs: [] };
+  s.lastMove = { pid, from: s.players[pid].pos, to: s.players[pid].pos, seq: (s.lastMove ? s.lastMove.seq : 0) + 1, legs: [], at: Date.now() };
 }
 function moveTo(s, pid, to, kind) {
   const p = s.players[pid];
@@ -1165,9 +1165,25 @@ function playerLeft(s, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- bot
+// Roughly how long the TV takes to roll the dice and walk the last move (matches the TV's timings).
+function moveShowMs(s) {
+  const lm = s.lastMove;
+  if (!lm || !lm.at || s.motion === 'off') return 0;
+  const q = s.motion === 'quick';
+  let ms = (q ? 620 : 950) + 600;
+  (lm.legs || []).forEach((l) => {
+    if (l.kind === 'jump') { ms += q ? 850 : 1250; return; }
+    const st = l.kind === 'back' ? (l.from - l.to + 40) % 40 : (l.to - l.from + 40) % 40;
+    ms += st * (st > 12 ? Math.max(85, 2600 / st) : 240) * (q ? 0.7 : 1) + 700;
+  });
+  return ms;
+}
 function bot(state, pid, ctx) {
   const p = state.players[pid];
   if (!p || p.bankrupt || state.phase !== 'play') return null;
+  // Bots at a watchable pace (the Test page) wait for the TV to finish the last move, so the
+  // dice and the walk are never cut short by the next bot's move.
+  if (ctx && ctx.botSpeed >= 400 && state.lastMove && Date.now() - state.lastMove.at < moveShowMs(state)) return null;
   // Auction: bid up to what the deed is worth to me, then drop out.
   const au = state.auction;
   if (au) {
