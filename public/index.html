@@ -28,31 +28,26 @@
 
 <!-- HUB: the game list. On a laptop/TV in TV mode, or on a phone for phones only. -->
 <section id="view-hub" class="view">
-  <div class="hub">
-    <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
-    <p class="hub-tag">Pick a game. Everyone plays from their phone.</p>
+  <div class="hub" id="hub" data-layout="sections">
+    <header class="hub-head">
+      <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
+      <p class="hub-tag">Pick a game. Everyone plays from their phone.</p>
+    </header>
     <div id="hub-rejoin"></div>
-    <div class="hub-controls">
-      <div class="seg" role="tablist">
-        <button id="mode-tv" class="on">📺 TV mode</button>
-        <button id="mode-phones">📱 Phones only</button>
-      </div>
-      <p id="mode-note" class="mode-note"></p>
-      <div class="hub-look"><span>This page</span><div class="seg seg-sm" id="hub-style"><button data-hubstyle="party">Party</button><button data-hubstyle="clean">Clean</button><button data-hubstyle="night">Game night</button></div></div>
-      <div class="hub-look"><span>Inside games</span><div class="seg seg-sm" id="hub-skin"><button data-hubskin="themed">Themed</button><button data-hubskin="clean">Clean</button><button data-hubskin="party">Party</button></div></div>
-      <div id="hub-name-wrap" class="hub-name hidden">
-        <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
-        <div id="hub-look" class="look-picker"></div>
-      </div>
-      <p id="hub-error" class="error"></p>
+    <div class="hub-start">
+      <button type="button" class="mode-card" id="mode-tv"><span class="mc-ico" aria-hidden="true">📺</span><span class="mc-txt"><b>TV mode</b><small>This screen is the TV. Everyone plays on their phone.</small></span></button>
+      <button type="button" class="mode-card" id="mode-phones"><span class="mc-ico" aria-hidden="true">📱</span><span class="mc-txt"><b>Phones only</b><small>No TV needed. You host from this phone.</small></span></button>
+      <form class="mode-card join-card" id="hub-join" autocomplete="off"><span class="mc-ico" aria-hidden="true">🔑</span><span class="mc-txt"><b>Have a code?</b>
+        <span class="jc-row"><input id="hub-code" class="input code" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code" autocapitalize="characters" spellcheck="false"><button class="btn btn-primary btn-sm" type="submit">Join</button></span></span></form>
     </div>
-    <div id="hub-tiles" class="tiles"></div>
-    <div class="more-games" id="hub-more">
-      <button type="button" class="more-toggle" id="hub-more-toggle" aria-expanded="false" aria-controls="hub-more-tiles"><span>More games</span><span class="more-sub" id="hub-more-sub">5 newer games - still being polished</span><span class="more-chev" aria-hidden="true">&#9656;</span></button>
-      <div id="hub-more-tiles" class="tiles" hidden></div>
+    <div id="hub-name-wrap" class="hub-name hidden">
+      <input id="hub-name" class="input" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
+      <div id="hub-look" class="look-picker"></div>
     </div>
+    <p id="hub-error" class="error"></p>
+    <div class="hub-bar" id="hub-bar"></div>
+    <div id="hub-sections" class="hub-sections"></div>
     <div class="hub-foot">
-      <a class="btn btn-ghost" href="/join">Joining a game? Enter a code</a>
       <a id="hub-test-link" class="link-btn" href="/test.html">🧪 Test mode: try any game solo with bots</a>
     </div>
   </div>
@@ -69,8 +64,9 @@
       <label class="field"><span>Your name</span>
         <input id="join-name" class="input" type="text" maxlength="16" placeholder="Name" autocomplete="nickname" enterkeyhint="go">
       </label>
-      <div id="join-look" class="look-picker"></div>
+      <div id="join-room"></div>
       <button id="btn-join" class="btn btn-primary btn-big btn-block">PLAY</button>
+      <details class="look-fold" id="join-look-fold"><summary><span id="join-look-now"></span>Pick your look</summary><div id="join-look" class="look-picker"></div></details>
       <p id="join-error" class="error"></p>
       <p id="join-warn" class="error hidden"></p>
       <p class="center"><a class="link-btn" href="/">Start a new game instead</a></p>
@@ -97,7 +93,10 @@
       <div class="tvl-join tvl-tonight hidden" id="tvl-tonight"></div>
     </div>
     <div class="tvl-bottom">
-      <div class="tvl-players" id="tvl-players"></div>
+      <div class="tvl-who">
+        <div class="tvl-count" id="tvl-count"></div>
+        <div class="tvl-strip"><div class="tvl-players" id="tvl-players"></div><div class="tvl-seats" id="tvl-seats"></div></div>
+      </div>
       <div class="tvl-actions">
         <div class="tvl-status" id="tvl-status"></div>
         <div class="row">
@@ -116,17 +115,16 @@
 <section id="view-lobby" class="view">
   <div class="phone">
     <div class="phone-top">
-      <div class="title"><small>ROOM</small><b id="pl-code-top">----</b></div>
+      <button type="button" class="pl-room" id="pl-room" title="Invite friends"><small>ROOM</small><b id="pl-code-top">----</b><span class="pl-room-qr" aria-hidden="true">QR</span></button>
+      <div class="grow" id="pl-hero"></div>
       <button class="icon-btn" data-menu="phone">⋯</button>
     </div>
-    <div class="lobby-hero" id="pl-hero"></div>
     <div id="pl-game"></div>
-    <div id="pl-host"></div>
     <div id="pl-qr"></div>
-    <div id="pl-tonight"></div>
     <div class="section-title"><span>Players</span><span id="pl-count"></span></div>
-    <div id="pl-players"></div>
-    <div id="pl-wait"></div>
+    <div class="pl-grid"><div class="pl-players" id="pl-players"></div><div class="pl-seats" id="pl-seats"></div></div>
+    <div id="pl-tonight"></div>
+    <div id="pl-host"></div>
   </div>
 </section>
 
@@ -151,11 +149,12 @@
 <div id="sheet-root"></div>
 <div id="toast-root" class="toast-root"></div>
 <div id="offline" class="disconnected-bar hidden">Reconnecting...</div>
-<div id="tv-gone" class="disconnected-bar hidden">📺 TV disconnected — the game is still going. Re-open the TV to see the shared screen.</div>
+<div id="tv-gone" class="disconnected-bar hidden">📺 TV disconnected. The game is still going. Re-open the TV to see the shared screen.</div>
 <button id="sound-btn" class="sound-btn hidden" title="Sound on/off">🔊</button>
 <a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
 
 <script src="/js/pg.js"></script>
+<script src="/js/hub.js"></script>
 <script src="/js/sound.js"></script>
 <script src="/games/codenames.js"></script>
 <script src="/games/chameleon.js"></script>

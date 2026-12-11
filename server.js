@@ -42,12 +42,33 @@ fs.readdirSync(path.join(__dirname, 'games'))
     }
   });
 const COMING_SOON = [];
+// Home page sections, in order. A game says where it goes with meta.section
+// (one of these ids); otherwise SECTION_OF below places it, and anything
+// unknown lands in 'party'. A section with no games is never shown, so new
+// sections (like 'cards') can be listed before their games exist.
+const SECTIONS = [
+  { id: 'party', name: 'Party games', emoji: '🎉', blurb: 'Big groups. Quick laughs. Easy to learn.' },
+  { id: 'words', name: 'Words and clues', emoji: '💡', blurb: 'Give clues, guess words, read minds.' },
+  { id: 'hidden', name: 'Hidden roles', emoji: '🕵️', blurb: 'Someone is lying. Find them.' },
+  { id: 'cards', name: 'Card games', emoji: '🃏', blurb: 'Classic card games with a shared table.' },
+  { id: 'board', name: 'Board games', emoji: '🎲', blurb: 'Longer games with a board on the TV.' }
+];
+const SECTION_OF = {
+  quiplash: 'party', fibbage: 'party', quiznight: 'party', witsbets: 'party',
+  codenames: 'words', justone: 'words', taboo: 'words', wavelength: 'words',
+  chameleon: 'hidden', secret: 'hidden', werewolf: 'hidden',
+  cribbage: 'cards', holdem: 'cards', president: 'cards', euchre: 'cards', hearts: 'cards', spoons: 'cards',
+  colonists: 'board', monopoly: 'board'
+};
+// Games that get a "New" ribbon on the home page. A game can also set meta.isNew.
+const NEW_IDS = ['cribbage', 'holdem', 'president', 'werewolf'];
+const sectionOf = (m) => (SECTIONS.some((x) => x.id === m.section) ? m.section : SECTION_OF[m.id] || 'party');
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {
     const ia = GAME_ORDER.indexOf(a), ib = GAME_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   }).filter((id) => GAME_ORDER.includes(id));
-  return ids.map((gid) => Object.assign({}, GAMES[gid].meta, { settings: GAMES[gid].settings || [] }));
+  return ids.map((gid) => { const m = GAMES[gid].meta; return Object.assign({}, m, { section: sectionOf(m), isNew: !!(m.isNew || NEW_IDS.includes(gid)), settings: GAMES[gid].settings || [] }); });
 }
 function defaultSettings(gid) {
   const out = {};
@@ -83,7 +104,7 @@ app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.ht
 app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // Games that live on a friend's own site would go here (hub shows a tile that opens it in a new tab). Empty for now.
 const EXTERNAL = [];
-app.get('/api/games', (req, res) => res.json({ games: publicGameList(), comingSoon: COMING_SOON, external: EXTERNAL, emojis: EMOJIS, colors: COLORS }));
+app.get('/api/games', (req, res) => res.json({ games: publicGameList(), sections: SECTIONS, comingSoon: COMING_SOON, external: EXTERNAL, emojis: EMOJIS, colors: COLORS }));
 
 // QR code that sends phones to /join with the room code filled in.
 // On the live site this is just https://<your-site>/join?room=CODE.
@@ -141,7 +162,9 @@ app.get('/api/room/:code', (req, res) => {
   const room = rooms.get(String(req.params.code || '').trim().toUpperCase());
   if (!room) return res.json({ found: false });
   const g = room.gameId && GAMES[room.gameId] ? GAMES[room.gameId].meta : null;
-  res.json({ found: true, phase: room.phase, game: g ? g.name : null, players: room.players.length });
+  // Who is in, so the join screen can show "Kris, Mom and 2 more are here".
+  const who = room.players.slice(0, 8).map((p) => ({ name: p.name, emoji: p.emoji, color: p.color }));
+  res.json({ found: true, phase: room.phase, game: g ? g.name : null, gameId: g ? g.id : null, players: room.players.length, who });
 });
 
 // ---------------------------------------------------------------- rooms
