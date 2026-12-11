@@ -208,3 +208,5 @@ body.skin-clean .cb-seat.turn { box-shadow: 0 0 0 2px var(--cg-accent); }
 body.skin-clean .cb-tv .cd, body.skin-clean .cb-ph .cd { box-shadow: 0 1px 3px rgba(25, 28, 60, .18), inset 0 0 0 1px rgba(25, 28, 60, .14); }
 body.skin-clean .cb-callout { background: #171a2e; color: #fff; }
 body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
+/* button edge in the table colors, not the default violet */
+.cb-btn { --bd: color-mix(in srgb, var(--cg-felt-2) 70%, #000); }

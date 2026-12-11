@@ -1,0 +1,243 @@
+// President screens. TV = the pile in the middle (each play stacked on the
+// last), every seat with its card count and title, round results and the card
+// swap. Phone = your hand grouped by rank (tap a rank to pick cards), Play and
+// Pass, and the swap pick for the President and Vice President.
+(function () {
+  const esc = PG.esc;
+  const K = window.CARDS;
+  const ORDER = '3456789TJQKA2';
+  const card = (c, cls, attrs) => K.html(c, { cls, attrs });
+  const pl = (v, id) => v.players.find((p) => p.id === id) || { id, name: 'Someone' };
+  const nm = (v, id) => esc(pl(v, id).name);
+  const RN = { 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', T: 'Ten', J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace', 2: 'Two' };
+  const plural = (r) => (r === '6' ? 'Sixes' : RN[r] + 's');
+  function playName(cards) {
+    if (!cards || !cards.length) return '';
+    const r = cards[0][0];
+    if (cards.length === 1) return K.label(cards[0]);
+    return (cards.length === 2 ? 'Pair of ' : cards.length === 3 ? 'Three ' : 'Four ') + plural(r);
+  }
+  const TITLE_ICON = { President: '👑', 'Vice President': '🎩', Citizen: '', 'Vice Scum': '🧹', Scum: '🪣' };
+  const titleTag = (t) => (t ? '<span class="pr-title t-' + t.replace(/\s+/g, '-').toLowerCase() + '">' + (TITLE_ICON[t] ? TITLE_ICON[t] + ' ' : '') + esc(t) + '</span>' : '');
+
+  // Logo: a crown over a fanned four of a kind of 2s on oxblood.
+  function art() {
+    const c = (x, r, s, red) => '<g transform="translate(' + x + ' 46) rotate(' + r + ' 22 70)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#1d1b22" stroke-width="2"/>' +
+      '<text x="7" y="17" font-family="Georgia,serif" font-weight="900" font-size="15" fill="' + (red ? '#c0262d' : '#1d1b22') + '">2</text>' +
+      '<text x="22" y="44" font-size="20" text-anchor="middle" fill="' + (red ? '#c0262d' : '#1d1b22') + '">' + s + '</text></g>';
+    return '<svg viewBox="0 0 200 125" role="img" aria-label="President">' +
+      '<defs><radialGradient id="prArtF" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#7a2530"/><stop offset="1" stop-color="#3A0F14"/></radialGradient></defs>' +
+      '<rect width="200" height="125" fill="url(#prArtF)"/>' +
+      c(50, -24, '♠') + c(66, -8, '♥', true) + c(84, 8, '♣') + c(100, 24, '♦', true) +
+      '<g transform="translate(70 6)"><path d="M4 34 L0 6 L16 20 L30 0 L44 20 L60 6 L56 34 Z" fill="#D4A373" stroke="#5d3c22" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<rect x="4" y="32" width="52" height="8" rx="2" fill="#b8865a" stroke="#5d3c22" stroke-width="2"/>' +
+      '<circle cx="30" cy="22" r="4" fill="#6E1F28"/><circle cx="14" cy="26" r="3" fill="#F6E9D7"/><circle cx="46" cy="26" r="3" fill="#F6E9D7"/></g>' +
+      '</svg>';
+  }
+
+  // ---------------------------------------------------------------- TV bits
+  function seat(v, p) {
+    const turn = v.turn === p.id;
+    const tags = [];
+    if (p.place) tags.push('<span class="pr-tag ok">Out #' + p.place + '</span>');
+    else if (p.passed) tags.push('<span class="pr-tag dim">Pass</span>');
+    if (p.gone) tags.push('<span class="pr-tag warn">Left</span>');
+    else if (!p.connected) tags.push('<span class="pr-tag warn">Away</span>');
+    const backs = p.cards ? K.backs(Math.min(p.cards, 8), 'pr-back') : '';
+    return '<div class="pr-seat' + (turn ? ' turn' : '') + (p.passed ? ' passed' : '') + (p.place ? ' out' : '') + '" style="--pc:' + (p.color || '#888') + '">' +
+      '<div class="pr-seat-cards">' + backs + (p.cards ? '<b class="pr-count">' + p.cards + '</b>' : '') + '</div>' +
+      '<div class="pr-seat-top">' + PG.avatar(p) + '<span class="pr-seat-n">' + esc(p.name) + '</span></div>' +
+      '<div class="pr-seat-tags">' + titleTag(p.title) + tags.join('') + '</div></div>';
+  }
+  function pileArea(v) {
+    const h = v.history || [];
+    const older = h.slice(0, -1).slice(-4);
+    const top = h[h.length - 1];
+    const back = older.map((x, i) => '<div class="pr-old" style="--i:' + (older.length - i) + '">' + x.cards.map((c) => card(c, 'pr-mid')).join('') + '</div>').join('');
+    const cur = top ? '<div class="pr-cur" data-n="' + (v.pile ? v.pile.n : 0) + '">' + top.cards.map((c, i) => card(c, 'pr-big cd-land', ' style="animation-delay:' + (i * 0.06) + 's"')).join('') + '</div>' : '<div class="pr-empty">' + (v.turn ? nm(v, v.turn) + ' leads' : '') + '</div>';
+    const by = top ? '<div class="pr-by">' + PG.avatar(pl(v, top.pid)) + '<span>' + nm(v, top.pid) + ': ' + esc(playName(top.cards)) + '</span></div>' : '';
+    let msg = '';
+    if (v.trickWon) msg = '<div class="pr-won' + (v.trickWon.two ? ' two' : '') + '">' + (v.trickWon.two ? 'A two clears it! ' : 'Everyone passed. ') + nm(v, v.trickWon.pid) + ' takes the pile</div>';
+    else if (v.turn) msg = '<div class="pr-turn">' + nm(v, v.turn) + (v.pile ? ' to beat ' + esc(playName(v.pile.cards).toLowerCase()) : ' to lead: any card or set') + '</div>';
+    return '<div class="pr-pile-area"><div class="pr-pile">' + back + cur + '</div>' + by + msg + '</div>';
+  }
+  function roundArea(v) {
+    const lr = v.lastRound;
+    const rows = lr.order.map((pid, i) => {
+      const p = pl(v, pid);
+      return '<div class="pr-row player-row" style="--pc:' + (p.color || '#888') + '"><span class="pr-place">' + (i + 1) + '</span>' + PG.avatar(p) + '<b>' + esc(p.name) + '</b>' + titleTag(p.title) + '<span class="pr-pts">+' + lr.pts[pid] + '</span><span class="pr-total">' + p.score + '</span></div>';
+    }).join('');
+    return '<div class="pr-round"><div class="pr-round-title">Round ' + v.round + ' of ' + v.rounds + ' results</div><div class="pr-rows">' + rows + '</div>' +
+      (v.round < v.rounds ? '<div class="pr-round-sub">' + (v.players.some((p) => p.title === 'Scum') ? 'Next round the Scum hands over their best cards' : '') + '</div>' : '') + '</div>';
+  }
+  function swapArea(v) {
+    const sw = v.swap;
+    const lines = sw.pairs.map((p) => {
+      const hi = pl(v, p.hi), lo = pl(v, p.lo);
+      return '<div class="pr-swap-line">' +
+        '<div class="pr-swap-who">' + PG.avatar(lo) + '<b>' + esc(lo.name) + '</b>' + titleTag(lo.title) + '</div>' +
+        '<div class="pr-swap-flow"><div class="pr-swap-up">' + K.backs(p.n, 'pr-mid pr-fly') + '<span>best ' + (p.n > 1 ? p.n + ' cards' : 'card') + ' up</span></div>' +
+        '<div class="pr-swap-down' + (p.given ? ' done' : '') + '">' + (p.given ? K.backs(p.n, 'pr-mid pr-fly-back') : '') + '<span>' + (p.given ? 'given back' : esc(hi.name) + ' is picking ' + p.n + ' to give back') + '</span></div></div>' +
+        '<div class="pr-swap-who">' + PG.avatar(hi) + '<b>' + esc(hi.name) + '</b>' + titleTag(hi.title) + '</div></div>';
+    }).join('');
+    return '<div class="pr-swap"><div class="pr-round-title">Card swap</div>' + lines + '</div>';
+  }
+  function overArea(v) {
+    const r = v.result;
+    const rows = r.order.map((pid, i) => {
+      const p = pl(v, pid);
+      const st = (v.stats || []).find((x) => x.id === pid) || {};
+      return '<div class="pr-row player-row' + (r.winners.includes(pid) ? ' win' : '') + '" style="--pc:' + (p.color || '#888') + '"><span class="pr-place">' + (i + 1) + '</span>' + PG.avatar(p) + '<b>' + esc(p.name) + '</b>' +
+        '<span class="pr-stat">' + (st.pres ? '👑 ×' + st.pres : '') + (st.scum ? ' 🪣 ×' + st.scum : '') + '</span><span class="pr-total">' + p.score + '</span></div>';
+    }).join('');
+    return '<div class="pr-over"><div class="pr-over-title">' + r.winners.map((w) => nm(v, w)).join(' and ') + ' win' + (r.winners.length > 1 ? '' : 's') + '!</div><div class="pr-rows">' + rows + '</div></div>';
+  }
+  function standings(v) {
+    return '<div class="pr-stand">' + v.players.slice().sort((a, b) => b.score - a.score).map((p) => '<div class="pr-st" style="--pc:' + (p.color || '#888') + '"><i></i><span>' + esc(p.name) + '</span><b>' + p.score + '</b></div>').join('') + '</div>';
+  }
+  function callout(v) {
+    const e = v.events && v.events[v.events.length - 1];
+    if (!e) return '';
+    return '<div class="pr-callout pr-a' + (e.n % 2) + ' k-' + e.kind + '">' + (e.pid ? PG.avatar(pl(v, e.pid)) + '<b>' + nm(v, e.pid) + '</b> ' : '') + '<span>' + esc(e.text) + '</span></div>';
+  }
+  function awayText(v, myId) {
+    if (!v.away || v.away.pid === myId) return '';
+    const s = Math.max(0, Math.round(((v.away.autoAt || 0) - (v.now || Date.now())) / 1000));
+    return nm(v, v.away.pid) + ' looks away. Playing for them in ' + s + 's.';
+  }
+
+  // ---------------------------------------------------------------- sounds
+  function sounds(v, p, api) {
+    if (!p || p.phase === undefined) return;
+    if (v.round !== p.round) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 650); return; }
+    const pn = p.pile ? p.pile.n : 0, vn = v.pile ? v.pile.n : 0;
+    if (vn && vn !== pn) { api.sfx('cg-play'); if (v.pile.cards.length >= 3) setTimeout(() => api.sfx('reveal'), 200); }
+    const passes = (x) => x.players.filter((q) => q.passed).length;
+    if (passes(v) > passes(p)) api.sfx('pop');
+    if (v.trickWon && !p.trickWon) api.sfx('cg-shuffle');
+    const outs = (x) => x.players.filter((q) => q.place).length;
+    if (outs(v) > outs(p)) setTimeout(() => api.sfx(outs(v) === 1 ? 'cheer' : 'cg-peg'), 300);
+    if (v.phase === 'roundEnd' && p.phase !== 'roundEnd') api.sfx('reveal');
+    if (v.phase === 'swap' && p.phase !== 'swap') api.sfx('cg-deal');
+    if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
+  }
+
+  // ---------------------------------------------------------------- TV
+  function tv(el, v, api) {
+    sounds(v, api.prev, api);
+    let center = '';
+    if (v.phase === 'play') center = pileArea(v);
+    else if (v.phase === 'roundEnd') center = roundArea(v);
+    else if (v.phase === 'swap') center = swapArea(v);
+    else if (v.phase === 'over') center = overArea(v);
+    const away = awayText(v, null);
+    const log = v.log.slice(-5).map((l) => '<div class="pr-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    api.render(el, '<div class="pr-tv ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+      '<div class="pr-top"><div class="pr-titlebar">President<span>Round ' + v.round + ' of ' + v.rounds + (v.twosClear ? ' · twos clear' : '') + '</span></div></div>' +
+      '<div class="pr-main"><div class="pr-center">' + center + callout(v) + '</div>' +
+        '<div class="pr-right">' + standings(v) + '<div class="pr-log">' + log + '</div>' + (away ? '<div class="pr-away">' + away + '</div>' : '') +
+        (v.nextAt && v.phase !== 'over' ? '<div class="pr-next"><span class="pr-next-bar pr-a' + ((v.round + (v.trickWon ? 1 : 0) + (v.phase === 'swap' ? 1 : 0)) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div></div>' +
+      '<div class="pr-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
+    '</div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  let sel = [];
+  let selKey = '';
+  let last = null;
+  function groups(hand) {
+    const g = {};
+    hand.forEach((c) => { (g[c[0]] = g[c[0]] || []).push(c); });
+    return ORDER.split('').filter((r) => g[r]).map((r) => ({ r, cards: g[r] }));
+  }
+  function phone(el, v, api) {
+    last = { el, v, api };
+    const me = v.me || {};
+    const myId = api.me && api.me.id;
+    const key = v.phase + ':' + v.round + ':' + (v.pile ? v.pile.n : 0) + ':' + (me.hand ? me.hand.length : 0) + ':' + (me.myTurn ? 1 : 0);
+    if (key !== selKey) { sel = []; selKey = key; }
+    if (me.hand) sel = sel.filter((c) => me.hand.includes(c));
+    const pm = v.players.find((p) => p.id === myId);
+    const top = '<div class="pr-ph-top">' + (pm ? '<span class="pr-ph-score">' + pm.score + ' pts</span>' + titleTag(pm.title) : '') + '<span class="pr-ph-round">Round ' + v.round + '/' + v.rounds + '</span></div>';
+    let body = '';
+    if (!me.seated) body = '<div class="pr-ph-msg"><b>You are watching</b><span>President seats 8. You\'re in next game.</span></div>';
+    else if (v.phase === 'over') {
+      const won = v.result.winners.includes(myId);
+      body = '<div class="pr-ph-msg big"><b>' + (won ? 'You win!' : 'You finished #' + (v.result.order.indexOf(myId) + 1)) + '</b><span>' + v.result.winners.map((w) => nm(v, w)).join(' and ') + ' had the most points.</span></div>';
+    } else if (v.phase === 'roundEnd') {
+      const i = v.lastRound.order.indexOf(myId);
+      body = '<div class="pr-ph-msg big"><b>' + esc(pm && pm.title ? pm.title : '') + '</b><span>You finished #' + (i + 1) + ' this round: +' + (v.lastRound.pts[myId] || 0) + ' points</span></div>';
+    } else if (v.phase === 'swap') body = swapPhone(v, me);
+    else body = playPhone(v, me);
+    const away = awayText(v, myId);
+    const tbl = api.mode === 'phones' && v.phase === 'play' && v.pile ? '<div class="pr-ph-pile">' + v.pile.cards.map((c) => card(c, 'pr-ph-mini')).join('') + '<span>' + nm(v, v.pile.by) + '</span></div>' : '';
+    api.render(el, '<div class="pr-ph ' + K.tableClass(v) + '">' + top + (away ? '<div class="pr-away ph">' + away + '</div>' : '') + tbl + body + '</div>');
+  }
+  function handGroups(me, opts) {
+    const legalRanks = opts.legal ? new Set(opts.legal.map((x) => x[0])) : null;
+    const gs = groups(me.hand);
+    return '<div class="pr-hand n' + gs.length + '">' + gs.map((g) => {
+      const dim = legalRanks && !legalRanks.has(g.r);
+      return '<div class="pr-grp' + (dim ? ' dim' : '') + (legalRanks && !dim ? ' ok' : '') + '"' + (opts.tap && !dim ? ' data-grp="' + g.r + '"' : '') + ' style="--k:' + g.cards.length + '">' +
+        g.cards.map((c, i) => '<span class="pr-gc" style="--j:' + i + '">' + card(c, sel.includes(c) ? 'cd-sel' : (dim ? 'cd-dim' : '')) + '</span>').join('') +
+        (g.cards.length > 1 ? '<i class="pr-gn">×' + g.cards.length + '</i>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function playPhone(v, me) {
+    if (!me.hand.length) return '<div class="pr-ph-msg"><b>You\'re out!</b><span>Watch the others fight for the bottom.</span></div>';
+    if (!me.myTurn) {
+      const p = v.players.find((x) => x.id === me.id);
+      const msg = v.trickWon ? nm(v, v.trickWon.pid) + ' takes the pile' : p && p.passed ? 'You passed. Wait for the pile to clear.' : v.turn ? nm(v, v.turn) + ' to play' : '';
+      return '<div class="pr-ph-msg"><b>' + msg + '</b>' + (v.pile ? '<span>On the pile: ' + esc(playName(v.pile.cards).toLowerCase()) + '</span>' : '') + '</div>' + handGroups(me, {});
+    }
+    const legal = me.legal || [];
+    const ok = sel.length && legal.some((l) => l.split(',').length === sel.length && l[0] === sel[0][0]);
+    const need = v.pile ? v.pile.cards.length : 0;
+    const head = v.pile ? 'Beat ' + esc(playName(v.pile.cards).toLowerCase()) : 'You lead: any card or set';
+    const sub = !legal.length ? 'Nothing beats it. Pass.' : v.pile ? 'Tap a lit rank to play ' + (need > 1 ? need + ' of them' : 'it') : 'Tap a rank. Tap again to add more of it.';
+    return '<div class="pr-ph-msg turn"><b>' + head + '</b><span>' + sub + '</span></div>' + handGroups(me, { legal, tap: true }) +
+      '<div class="pr-ph-act">' + (me.canPass ? '<button class="btn pr-btn pass" data-act="pass">Pass</button>' : '') +
+      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel).toLowerCase()) : 'Pick cards') + '</button></div>';
+  }
+  function swapPhone(v, me) {
+    const give = me.give, gave = me.gave;
+    if (give && !give.done) {
+      const ok = sel.length === give.n;
+      return '<div class="pr-ph-msg turn"><b>Give ' + give.n + ' card' + (give.n > 1 ? 's' : '') + ' to ' + nm(v, give.to) + '</b><span>You got ' + give.got.map(K.chip).join(' ') + '. Pick ' + (give.n > 1 ? give.n + ' cards' : 'a card') + ' you don\'t want.</span></div>' +
+        handGroups(me, { tap: true }) +
+        '<div class="pr-ph-act"><button class="btn pr-btn play" data-act="give" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Give ' + sel.map(K.label).join(' ') : 'Pick ' + (give.n - sel.length) + ' more') + '</button></div>';
+    }
+    if (gave) {
+      return '<div class="pr-ph-msg"><b>You gave ' + nm(v, gave.to) + ' your best</b><span>' + gave.cards.map(K.chip).join(' ') + (gave.back ? ' · you got back ' + gave.back.map(K.chip).join(' ') : ' · waiting for cards back') + '</span></div>' + handGroups(me, {});
+    }
+    return '<div class="pr-ph-msg"><b>Card swap</b><span>' + (give ? 'Done. Play starts soon.' : 'The top and bottom are trading cards.') + '</span></div>' + handGroups(me, {});
+  }
+  // Tapping a rank group picks cards locally; Play or Give sends them.
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('.pr-ph [data-grp]');
+    if (!g || !last) return;
+    const { v } = last;
+    const me = v.me || {};
+    const r = g.getAttribute('data-grp');
+    const cards = me.hand.filter((c) => c[0] === r);
+    if (v.phase === 'swap' && me.give) {
+      const n = me.give.n;
+      const next = cards.find((c) => !sel.includes(c));
+      if (next) { sel = sel.concat(next); if (sel.length > n) sel = sel.slice(-n); } else sel = sel.filter((c) => c[0] !== r);
+    } else if (v.pile) {
+      const k = v.pile.cards.length;
+      sel = sel.length && sel[0][0] === r ? [] : cards.slice(0, k);
+    } else {
+      if (!sel.length || sel[0][0] !== r) sel = cards.slice(0, 1);
+      else if (sel.length < cards.length) sel = cards.slice(0, sel.length + 1);
+      else sel = [];
+    }
+    phone(last.el, last.v, last.api);
+  });
+
+  PG.register('president', {
+    art, tv, phone,
+    quietPhases: true,
+    music(v) { return v.phase === 'over' ? 'results' : 'chill'; }
+  });
+})();

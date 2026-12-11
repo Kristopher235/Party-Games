@@ -475,7 +475,8 @@ function view(s, viewer, ctx) {
     };
   });
   const out = {
-    phase: s.phase, street: s.street, hand: s.hand, table: s.table,
+    // 'showdown' between hands (the server keeps phase 'play' until the game ends).
+    phase: s.phase === 'play' && sd ? 'showdown' : s.phase, street: s.street, hand: s.hand, table: s.table,
     board: s.board, pot: pot(s), cur: s.cur, sb: s.sb, bb: s.bb, level: s.level, rise: s.rise, length: s.length,
     players, turn: s.turn, turnEnds: s.turnEnds, button: s.button,
     showdown: sd ? { fold: sd.fold, winners: sd.winners, pots: sd.pots } : null,
