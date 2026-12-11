@@ -97,11 +97,77 @@ function cleanSettings(gid, values, current) {
 }
 
 // ---------------------------------------------------------------- http
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+// ---------------------------------------------------------------- fast loading
+// The home page pulls in every game's script and styles (about 2 MB). Three things keep that quick:
+// 1. Text files (js, css, svg, json, html) go out compressed (brotli or gzip, built into Node, no extra package).
+//    A compressed copy is kept in memory, so each file is only squeezed once.
+// 2. index.html links each file as /games/x.js?v=<size-time>. A link with ?v= can be cached by the browser
+//    for a year, because a changed file gets a new ?v=. index.html itself is always checked again.
+// 3. Files without ?v= (three.js, test pages) are cached but checked each time (a quick 304 when unchanged).
+const zlib = require('zlib');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const TEXT_TYPES = { '.js': 'application/javascript; charset=UTF-8', '.mjs': 'application/javascript; charset=UTF-8', '.css': 'text/css; charset=UTF-8', '.html': 'text/html; charset=UTF-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=UTF-8' };
+const ZIPPED = new Map(); // file|enc -> { tag, buf }
+function pickEncoding(req) {
+  const ae = String(req.headers['accept-encoding'] || '');
+  return /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null;
+}
+function squeeze(file, st, body, enc) {
+  const tag = st.size + '-' + st.mtimeMs;
+  const key = file + '|' + enc;
+  const hit = ZIPPED.get(key);
+  if (hit && hit.tag === tag) return hit.buf;
+  const buf = enc === 'br'
+    ? zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length } })
+    : zlib.gzipSync(body, { level: 9 });
+  ZIPPED.set(key, { tag, buf });
+  return buf;
+}
+// Send a text file (or a body built from one), compressed when the browser can take it.
+function sendText(req, res, file, st, body, cache) {
+  const etag = 'W/"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + (body ? '-' + body.length.toString(36) : '') + '"';
+  res.set('Vary', 'Accept-Encoding');
+  res.set('Cache-Control', cache);
+  res.set('ETag', etag);
+  res.type(TEXT_TYPES[path.extname(file)] || 'application/octet-stream');
+  if (req.headers['if-none-match'] === etag) return res.status(304).end();
+  body = body || fs.readFileSync(file);
+  const enc = body.length > 1024 ? pickEncoding(req) : null;
+  if (enc) { res.set('Content-Encoding', enc); body = squeeze(file, st, body, enc); }
+  res.set('Content-Length', body.length);
+  return req.method === 'HEAD' ? res.end() : res.end(body);
+}
+// index.html with ?v= on every local script and style, so browsers can keep them.
+function versioned(html) {
+  return html.replace(/((?:href|src)=")(\/(?:css|js|games|vendor)\/[^"?#]+\.(?:css|js))"/g, (m, pre, url) => {
+    try { const st = fs.statSync(path.join(PUBLIC_DIR, url)); return pre + url + '?v=' + st.size.toString(36) + Math.floor(st.mtimeMs).toString(36) + '"'; }
+    catch (e) { return m; }
+  });
+}
+function sendIndex(req, res) {
+  const file = path.join(PUBLIC_DIR, 'index.html');
+  const st = fs.statSync(file);
+  return sendText(req, res, file, st, Buffer.from(versioned(fs.readFileSync(file, 'utf8'))), 'no-cache');
+}
+app.get(['/', '/index.html', '/join'], sendIndex);
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!TEXT_TYPES[path.extname(req.path)]) return next();
+  let rel;
+  try { rel = decodeURIComponent(req.path); } catch (e) { return next(); }
+  if (rel.split('/').some((s) => s.startsWith('.'))) return next();
+  const file = path.join(PUBLIC_DIR, rel);
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) return next();
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return next();
+    sendText(req, res, file, st, null, req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache');
+  });
+});
+// Phones land on /join from the QR code. Same page; the client sees the path and shows the join screen.
+// Songs and sound effects: kept for a day, so a game night doesn't ask for every file again.
+app.use('/audio', express.static(path.join(PUBLIC_DIR, 'audio'), { maxAge: '1d' }));
+app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
 app.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.size }));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-// Phones land here from the QR code. Same page; the client sees the path and shows the join screen.
-app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 // Games that live on a friend's own site would go here (hub shows a tile that opens it in a new tab). Empty for now.
 const EXTERNAL = [];
 app.get('/api/games', (req, res) => res.json({ games: publicGameList(), sections: SECTIONS, comingSoon: COMING_SOON, external: EXTERNAL, emojis: EMOJIS, colors: COLORS }));

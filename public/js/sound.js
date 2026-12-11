@@ -97,13 +97,25 @@ window.SFX = (function () {
     correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900] };
 
   // ---------------------------------------------------------------- real files
+  // Only the sounds in use get fetched: the shared ones when sound starts, then a game's own sounds
+  // (sfx/<gameId>/..., Secret Hitler's theme sounds sd-*, the card games' cg-*) once that game is picked.
+  // Fetching all 170+ files on the first tap made phones slow.
+  const OWN_SOUNDS = { secret: 'sd-', cribbage: 'cg-', holdem: 'cg-', president: 'cg-' };
+  const isGameSound = (name) => name.includes('/') || /^(sd|cg)-/.test(name);
+  function wanted(name, gid) {
+    if (!isGameSound(name)) return true;
+    if (!gid) return false;
+    return name.startsWith(gid + '/') || (!!OWN_SOUNDS[gid] && name.startsWith(OWN_SOUNDS[gid]));
+  }
+  function fetchSound(name) {
+    if (buffers[name] !== undefined || REMAP[name] || !files.sfx[name]) return;
+    buffers[name] = null;
+    fetch(files.sfx[name]).then((r) => r.arrayBuffer()).then((ab) => ctx.decodeAudioData(ab)).then((b) => { buffers[name] = b; }).catch(() => {});
+  }
+  let preloadId = null; // the game picked in the lobby, so its sounds are ready when it starts
   function loadBuffers() {
     if (!ctx || !filesReady) return;
-    Object.keys(files.sfx).forEach((name) => {
-      if (buffers[name] !== undefined || REMAP[name]) return;
-      buffers[name] = null;
-      fetch(files.sfx[name]).then((r) => r.arrayBuffer()).then((ab) => ctx.decodeAudioData(ab)).then((b) => { buffers[name] = b; }).catch(() => {});
-    });
+    Object.keys(files.sfx).forEach((name) => { if (wanted(name, gameId) || wanted(name, preloadId)) fetchSound(name); });
   }
   const lastPlayed = {};
   let gameId = null;
@@ -127,6 +139,7 @@ window.SFX = (function () {
       src.connect(out); src.start();
       return;
     }
+    if (filesReady) { if (gameId) fetchSound(gameId + '/' + name); fetchSound(name); }
     const fn = SYNTH[name] || SYNTH[ALIAS[name]];
     if (fn) fn(ctx.currentTime + 0.01);
   }
@@ -332,7 +345,8 @@ window.SFX = (function () {
 
   return {
     play, mood: setMood, duck,
-    game: (id) => { gameId = id || null; setGame(gameId); }, // per-game sound voice (sfx/<gameId>/...) and music switch
+    game: (id) => { gameId = id || null; setGame(gameId); loadBuffers(); },
+    preload: (id) => { if ((id || null) === preloadId) return; preloadId = id || null; loadBuffers(); }, // the game picked in the lobby // per-game sound voice (sfx/<gameId>/...) and music switch
     onTrack: (fn) => { onTrack = fn; },     // called with nowPlaying() when a new song starts
     playlist: (m) => usable(m), moods: () => Object.keys(files.moods).concat(Object.keys(MIX)), unlock, setMuted, isMuted: () => muted,
     music: (on) => setMood(on ? 'lobby' : null), // old name

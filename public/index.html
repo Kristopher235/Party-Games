@@ -7,7 +7,10 @@
 <title>Party Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- Fonts load without holding up the page: text shows in the fallback font for a moment, then swaps. -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/shell.css">
 <link rel="stylesheet" href="/games/codenames.css">
@@ -27,7 +30,6 @@
 <link rel="stylesheet" href="/games/cribbage.css">
 <link rel="stylesheet" href="/games/holdem.css">
 <link rel="stylesheet" href="/games/president.css">
-<script src="/socket.io/socket.io.js"></script>
 </head>
 <body class="skin-themed">
 
@@ -158,6 +160,7 @@
 <button id="sound-btn" class="sound-btn hidden" title="Sound on/off">🔊</button>
 <a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
 
+<script src="/socket.io/socket.io.js"></script>
 <script src="/js/pg.js"></script>
 <script src="/js/hub.js"></script>
 <script src="/js/sound.js"></script>

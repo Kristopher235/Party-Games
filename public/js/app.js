@@ -376,6 +376,7 @@
       if (r.players.length > prevCount && r.phase === 'lobby') SFX.play('join');
       if (prevPhase === 'lobby' && r.phase === 'playing') SFX.play('start');
       if (r.phase === 'lobby') { SFX.game(null); SFX.mood('lobby'); }
+      SFX.preload(r.gameId); // fetch the picked game's own sounds while people join
       // Tonight's standings: a finished game (or more, after rematches) just went back to the lobby.
       const done = r.tonight ? r.tonight.games : 0;
       if (r.phase === 'playing' && prevPhase !== 'playing') S.doneAtStart = done;
