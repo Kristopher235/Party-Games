@@ -10,6 +10,7 @@ window.SFX = (function () {
   let muted = localStorage.getItem('pg:mute') === '1';
   let musicVol = typeof saved.music === 'number' ? saved.music : 0.3;
   let sfxVol = typeof saved.sfx === 'number' ? saved.sfx : 0.45;
+  const SFX_TRIM = 0.75; // effects sit under the music, not on top of it
   let files = { sfx: {}, moods: {} };
   const buffers = {};
   let filesReady = false;
@@ -22,9 +23,15 @@ window.SFX = (function () {
       master = ctx.createGain();
       master.gain.value = muted ? 0 : 1;
       master.connect(ctx.destination);
+      // Effects bus: a bit quieter than the slider says, the harsh highs softened, and a gentle limiter so
+      // stacked sounds (a sting, a cheer and a laugh together) don't get loud. Kris found some effects shrill and loud.
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = sfxVol;
-      sfxGain.connect(master);
+      sfxGain.gain.value = sfxVol * SFX_TRIM;
+      const soften = ctx.createBiquadFilter();
+      soften.type = 'highshelf'; soften.frequency.value = 3800; soften.gain.value = -7;
+      const limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -20; limit.knee.value = 12; limit.ratio.value = 4; limit.attack.value = 0.004; limit.release.value = 0.2;
+      sfxGain.connect(soften); soften.connect(limit); limit.connect(master);
       synthMusic = ctx.createGain();
       synthMusic.gain.value = 0;
       synthMusic.connect(master);
@@ -93,6 +100,9 @@ window.SFX = (function () {
   // Old names that now play another sound. Kris disliked the whoosh, so any game still asking
   // for 'whoosh' gets the soft phase chime (or the game's own transition sound) instead.
   const REMAP = { whoosh: 'transition' };
+  // A few single sounds that are brighter or louder than the rest (a pure high tone, a hiss), played quieter.
+  const TAME = { 'sd-vikings-phase': 0.55, 'sd-alien-law': 0.7, 'sd-heroes-phase': 0.7, 'sd-robots-phase': 0.7, 'sd-robots-vote': 0.75, 'sd-alien-bad': 0.7,
+    'fibbage/vote': 0.75, trade: 0.75, score: 0.8, tick: 0.8 };
   // Sounds that duck the music: how far down (0-1) and for how long (ms).
   const DUCK = { win: [0.25, 2600], cheer: [0.3, 2200], reveal: [0.55, 1100], sting: [0.2, 2400], timeup: [0.35, 1300], buzz: [0.4, 900],
     correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900], stamp: [0.5, 1000] };
@@ -130,13 +140,15 @@ window.SFX = (function () {
     lastPlayed[name] = now;
     if (DUCK[name]) duck(DUCK[name][0], DUCK[name][1]);
     // The game's own voice first, then the shared file, then a shared file it stands in for.
-    const b = (gameId && buffers[gameId + '/' + name]) || buffers[name] || (ALIAS[name] && buffers[ALIAS[name]]);
+    const key = (gameId && buffers[gameId + '/' + name] && gameId + '/' + name) || (buffers[name] && name) || (ALIAS[name] && buffers[ALIAS[name]] && ALIAS[name]);
+    const b = key && buffers[key];
     if (b) {
       const src = ctx.createBufferSource();
       src.buffer = b;
       if (opts.rate) src.playbackRate.value = opts.rate;
       let out = sfxGain;
-      if (opts.vol !== undefined) { out = ctx.createGain(); out.gain.value = opts.vol; out.connect(sfxGain); }
+      const vol = (opts.vol !== undefined ? opts.vol : 1) * (TAME[key] || 1);
+      if (vol !== 1) { out = ctx.createGain(); out.gain.value = vol; out.connect(sfxGain); }
       src.connect(out); src.start();
       return;
     }
@@ -195,7 +207,11 @@ window.SFX = (function () {
     return own.concat(picks.filter((u) => !own.includes(u)));
   }
   const FALLBACK = { casefile: 'quirky', tycoon: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby', 'cg-cribbage': 'chill', 'cg-president': 'quirky', 'cg-holdem': 'chill' };
-  let mood = null, current = null, playingMood = null;
+  let mood = null, current = null, playingMood = null, playingGame = null, forceNext = false;
+  // Within one game the song keeps playing across screens: a new mood (Quiplash writing, then voting) only
+  // picks the next song. The music changes right away only at real breaks: a new game, the lobby, game over,
+  // the host changing the theme, or a skip.
+  const steady = (a, b) => !!a && !!b && a !== 'lobby' && b !== 'lobby' && a !== 'results' && b !== 'results';
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).
   let banned = (() => { try { return JSON.parse(localStorage.getItem('pg:musicOff') || '[]'); } catch (e) { return []; } })();
@@ -243,17 +259,21 @@ window.SFX = (function () {
     const m = want();
     if (resumeOnly && current && playingMood === m) { if (current.paused) current.play().catch(() => {}); return; }
     if (playingMood === m && (m === null || (current && !current.paused) || synthTimer)) return;
+    if (!forceNext && current && !current.paused && playingGame === gameNow && steady(playingMood, m)) return; // the next song follows the new mood
+    forceNext = false;
     const src = m ? nextTrack(m) : null;
     if (current) { fadeOut(current); current = null; }
     stopSynth();
-    playingMood = m;
+    playingMood = m; playingGame = gameNow;
     if (!m) return;
     if (!src) { if (m === 'lobby') startSynth(); return; }
     const el = new Audio(src);
     el.volume = 0;
     el.addEventListener('ended', () => {
       if (current !== el) return;
-      const nx = nextTrack(m);
+      const m2 = want() || m;
+      const nx = nextTrack(m2);
+      playingMood = m2;
       if (nx) { el.src = nx; el.play().then(announce).catch(() => {}); }
     });
     current = el;
@@ -261,9 +281,11 @@ window.SFX = (function () {
   }
   let onTrack = null;
   function announce() { if (onTrack) setTimeout(() => { try { onTrack(nowPlaying()); } catch (e) { /* ignore */ } }, 300); }
-  function setMood(m) {
+  // now: change the song right away even inside a game (the host changed the theme).
+  function setMood(m, now) {
     m = m || null;
-    if (m === mood) return;
+    if (m === mood) return; // same playlist (a look change in the same game): the song carries on
+    if (now) forceNext = true;
     mood = m;
     if (!m) bedName = null;
     playMood();
@@ -288,7 +310,7 @@ window.SFX = (function () {
   // Skip to another song in the same mood.
   function skip() {
     if (!want()) return;
-    playingMood = null;
+    playingMood = null; forceNext = true;
     playMood();
   }
   function setBanned(url, off) {
@@ -392,7 +414,7 @@ window.SFX = (function () {
     if (bedGain) bedGain.gain.setTargetAtTime(bedTarget(), ctx.currentTime, 0.1);
     if (synthTimer) synthMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.1);
   }
-  function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol; }
+  function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol * SFX_TRIM; }
 
   return {
     play, mood: setMood, duck, bed: setBed,
