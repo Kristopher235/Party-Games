@@ -419,26 +419,28 @@
     rome: { lib: '#c22f3a', fas: '#2f7d4f', paper: '#f4efe6', ink: '#1b1d24', gold: '#d4af37', rays: '#f4efe6', label: 'CONSUL' },
     witch: { lib: '#4a56d6', fas: '#3fa34d', paper: '#ece4f2', ink: '#0e1410', gold: '#ff9326', rays: '#ff9326', label: 'HEADMASTER' }
   };
+  // Logo (Dec 2026 set): Role envelope. An open secret role envelope with a card from each side inside.
+  // Fills the hub tile like the original six. Colors, emblems follow the room's theme, like before.
   function art(settings) {
     const id = settings && ART[settings.theme] ? settings.theme : 'hitler';
     const a = ART[id];
     const keep = TH;
     TH = id;
     const em = (n) => ((OV[id] && OV[id][n]) || G[n])();
-    const card = (x, y, rot, fill, emblem, label) =>
-      '<g transform="rotate(' + rot + ' ' + (x + 30) + ' ' + (y + 42) + ')">' +
-      '<rect x="' + x + '" y="' + y + '" width="60" height="84" rx="6" fill="' + a.paper + '" stroke="' + a.ink + '" stroke-width="2"/>' +
-      '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="50" height="58" rx="3" fill="' + fill + '"/>' +
-      '<g color="' + a.paper + '" transform="translate(' + (x + 6) + ' ' + (y + 8) + ') scale(.48)">' + emblem + '</g>' +
-      '<text x="' + (x + 30) + '" y="' + (y + 76) + '" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="' + (label.length > 7 ? 9 : 11) + '" text-anchor="middle" fill="' + a.ink + '" letter-spacing="1">' + label + '</text></g>';
-    const libName = id === 'hitler' ? 'LIBERAL' : (THEME_WORDS[id] || [])[0] || 'LIBERAL';
-    const fasName = id === 'hitler' ? 'FASCIST' : (THEME_WORDS[id] || [])[1] || 'FASCIST';
-    const out = '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<g opacity=".18" fill="' + a.rays + '">' + Array.from({ length: 12 }, (_, i) => '<path d="M100 62 L' + (100 + 160 * Math.cos(i * Math.PI / 6)) + ' ' + (62 + 160 * Math.sin(i * Math.PI / 6)) + ' L' + (100 + 160 * Math.cos(i * Math.PI / 6 + 0.22)) + ' ' + (62 + 160 * Math.sin(i * Math.PI / 6 + 0.22)) + ' Z"/>').join('') + '</g>' +
-      card(30, 6, -12, a.lib, em('liberal'), libName) +
-      card(110, 6, 12, a.fas, em('fascist'), fasName) +
-      '<g transform="translate(55 97) rotate(-3 45 12)"><rect width="90" height="24" rx="4" fill="' + a.gold + '" stroke="' + a.ink + '" stroke-width="2.5"/><rect x="4" y="4" width="82" height="16" rx="2" fill="none" stroke="' + a.ink + '" stroke-width="1.2"/>' +
-      '<text x="45" y="17" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="' + (a.label.length > 9 ? 11 : 13) + '" text-anchor="middle" fill="' + a.ink + '" letter-spacing="2">' + a.label + '</text></g></svg>';
+    const card = (x, rot, fill, emblem) =>
+      '<g transform="rotate(' + rot + ' ' + (x + 22) + ' 60)">' +
+      '<rect x="' + x + '" y="16" width="44" height="66" rx="4.4" fill="' + a.paper + '" stroke="' + a.ink + '" stroke-width="2"/>' +
+      '<rect x="' + (x + 4.4) + '" y="20.4" width="35.2" height="55.44" rx="2.64" fill="' + fill + '"/>' +
+      '<g color="' + a.paper + '" transform="translate(' + (x + 6) + ' 32) scale(.32)">' + emblem + '</g></g>';
+    const env = 'M30 62 L100 92 L170 62 V114 H30 Z';
+    const out = '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Secret Hitler">' +
+      '<path d="M30 42 L100 6 L170 42 Z" fill="' + a.paper + '"/><path d="M30 42 L100 6 L170 42 Z" fill="' + a.ink + '" opacity=".22" stroke="' + a.ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<rect x="30" y="42" width="140" height="72" fill="' + a.paper + '"/><rect x="30" y="42" width="140" height="72" fill="' + a.ink + '" opacity=".14" stroke="' + a.ink + '" stroke-width="2.4"/>' +
+      card(52, -8, a.fas, em('fascist')) + card(104, 8, a.lib, em('liberal')) +
+      '<path d="' + env + '" fill="#000" opacity=".2" transform="translate(0 -3)"/>' +
+      '<path d="' + env + '" fill="' + a.paper + '" stroke="' + a.ink + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="92" r="11" fill="' + a.fas + '"/><circle cx="100" cy="92" r="7.5" fill="none" stroke="' + a.paper + '" stroke-opacity=".55" stroke-width="1.6"/>' +
+      '<path d="M61.96 111.12C64.13 111.12 65.37 110.17 65.37 108.49C65.37 107.21 64.60 106.50 62.76 106.17L62.11 106.05C61.28 105.90 60.92 105.69 60.92 105.31C60.92 104.91 61.36 104.62 61.99 104.62C62.66 104.62 63.10 104.97 63.16 105.53H65.21C65.15 103.85 63.95 102.86 61.95 102.86C60.00 102.86 58.68 103.90 58.68 105.42C58.68 106.61 59.51 107.43 61.06 107.72L61.86 107.87C62.76 108.05 63.17 108.27 63.17 108.66C63.17 109.08 62.69 109.36 61.99 109.36C61.18 109.36 60.67 108.98 60.64 108.33H58.53C58.53 110.13 59.75 111.12 61.96 111.12ZM67.03 111.0H73.23V109.10H69.26V107.91H72.92V106.09H69.26V104.88H73.23V102.99H67.03ZM78.53 111.12C80.58 111.12 82.02 109.88 82.25 107.99H80.00C79.86 108.74 79.34 109.19 78.57 109.19C77.48 109.19 76.90 108.40 76.90 107.00C76.90 105.60 77.49 104.80 78.57 104.80C79.34 104.80 79.86 105.25 80.00 106.01H82.25C82.03 104.12 80.58 102.86 78.53 102.86C76.35 102.86 74.64 104.32 74.64 107.00C74.64 109.65 76.35 111.12 78.53 111.12ZM83.76 111.0H86.00V108.49H87.00L88.19 111.0H90.52L89.05 108.01C89.83 107.55 90.27 106.78 90.27 105.79C90.27 104.07 89.07 102.99 87.16 102.99H83.76ZM86.00 106.76V104.81H87.00C87.67 104.81 88.09 105.20 88.09 105.79C88.09 106.37 87.67 106.76 87.00 106.76ZM91.96 111.0H98.16V109.10H94.20V107.91H97.86V106.09H94.20V104.88H98.16V102.99H91.96ZM99.58 104.88H101.86V111.0H104.09V104.88H106.37V102.99H99.58ZM110.79 111.0H113.03V108.49H114.03L115.22 111.0H117.55L116.08 108.01C116.86 107.55 117.30 106.78 117.30 105.79C117.30 104.07 116.10 102.99 114.19 102.99H110.79ZM113.03 106.76V104.81H114.03C114.70 104.81 115.12 105.20 115.12 105.79C115.12 106.37 114.70 106.76 114.03 106.76ZM122.67 111.12C124.84 111.12 126.56 109.67 126.56 107.00C126.56 104.32 124.84 102.86 122.67 102.86C120.48 102.86 118.78 104.32 118.78 107.00C118.78 109.65 120.48 111.12 122.67 111.12ZM122.67 109.19C121.62 109.19 121.03 108.38 121.03 107.00C121.03 105.61 121.62 104.80 122.67 104.80C123.72 104.80 124.30 105.61 124.30 107.00C124.30 108.38 123.72 109.19 122.67 109.19ZM128.08 111.0H133.76V109.10H130.31V102.99H128.08ZM135.29 111.0H141.49V109.10H137.52V107.91H141.18V106.09H137.52V104.88H141.49V102.99H135.29Z" fill="' + a.ink + '"/></svg>';
     TH = keep;
     return out;
   }
