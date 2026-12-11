@@ -63,7 +63,7 @@ const settings = [
     { value: 'lake', label: 'Crater Lake (ring island)' },
     { value: 'small', label: 'Small island (quick, best for 3)' },
     { value: 'large', label: 'Large (5-6 players)' }
-  ], help: 'Up to 4 players on every map except Large, which fits 6.' },
+  ], help: 'Up to 4 players on every map except Large. With 5 or 6 players the game uses Large on its own.' },
   { key: 'discard', label: 'Discard on a 7 when holding more than', type: 'select', default: 7, options: [
     { value: 7, label: '7 cards (standard)' }, { value: 9, label: '9 cards' }, { value: 11, label: '11 cards' }
   ] },
@@ -235,12 +235,14 @@ function dealBoard(def, geo) {
 // ---------------------------------------------------------------- setup
 function setup(ctx) {
   const st = ctx.settings;
-  const def = MAPS[st.map] || MAPS.random;
-  const large = !!def.large;
   const n = ctx.players.length;
+  // 5 or 6 players only fit the Large map: use it instead of stopping the start with an error.
+  const picked = MAPS[st.map] || MAPS.random;
+  const bumped = n > 4 && !picked.large;
+  const def = bumped ? MAPS.large : picked;
+  const large = !!def.large;
   if (n === 2 && !st.allow2) ctx.fail('Catan needs 3 players. Turn on "Allow 2 players" in Settings to play with 2.');
   if (n < 2) ctx.fail('Catan needs at least 2 players.');
-  if (!large && n > 4) ctx.fail('This map fits 4 players. Pick the "Large (5-6 players)" map in Settings.');
   let ids = ctx.players.slice(0, large ? 6 : 4).map((p) => p.id);
   if (st.randomSeats !== false) ids = shuffle(ids);
 
@@ -265,7 +267,7 @@ function setup(ctx) {
   });
   const order = ids.slice();
   const s = {
-    mapId: st.map in MAPS ? st.map : 'random', mapName: def.name, large,
+    mapId: bumped ? 'large' : st.map in MAPS ? st.map : 'random', mapName: def.name, large,
     theme: THEMES[st.theme] ? st.theme : THEME_ALIAS[st.theme] || 'classic',
     target: Number(st.vp) || 10, discardLimit: Number(st.discard) || 7, friendly: !!st.friendly,
     startBoth: st.start === 'both', devOn: st.dev !== false, timerSecs: Number(st.timer) || 0,
@@ -288,6 +290,7 @@ function setup(ctx) {
     winner: null, winReason: '', timerEnds: null
   };
   log(s, (s.theme === 'classic' ? 'The island is ready. ' : 'Welcome to ' + THEMES[s.theme].island + '. ') + ps[order[0]].name + ' places first.', null, 'info');
+  if (bumped) log(s, n + ' players: playing on the Large map so everyone fits.', null, 'info');
   startTimer(s, ctx);
   return s;
 }

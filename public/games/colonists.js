@@ -424,14 +424,14 @@
   }
 
   // ---------------------------------------------------------------- TV
-  function tvPlayer(v, p) {
+  function tvPlayer(v, p, flying) {
     const turn = v.current === p.id && v.phase !== 'over';
     const cls = ['co-pl'];
     if (turn) cls.push('turn');
     if (p.left) cls.push('gone');
     else if (!p.connected) cls.push('away');
     // Keyed by the roll, so the chips pop again on every roll (the DOM patcher would otherwise reuse them).
-    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains" id="co-gn-' + esc(p.id) + '-' + (v.dice ? v.dice.seq : 0) + '">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
+    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains' + (flying ? ' fly' : '') + '" id="co-gn-' + esc(p.id) + '-' + (v.dice ? v.dice.seq : 0) + '">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
     const near = v.phase === 'play' && !p.left && p.vp >= v.target - 1;
     if (near) cls.push('near'); // one point from winning
     const status = p.left ? 'left the game' : !p.connected ? 'away' : turn ? 'their turn' : near ? '1 point to win' : p.colorName;
@@ -528,7 +528,9 @@
         const d = v.dice;
         if (d && d.total !== 7 && v.produced && v.produced.seq === d.seq) {
           const got = v.players.filter((p) => p.gains && Object.keys(p.gains).length).length;
-          for (let i = 0; i < Math.min(got, 3); i++) q.push(['pop', { rate: 1 + i * 0.12, force: true }, at + 760 + i * 130]);
+          // ...when the flying icons land on the player panels (payFly), or with the total when nothing flies.
+          const land = !canFly() ? 760 : document.body.classList.contains('board-3d') ? FLY_AT.d3 + 700 : FLY_AT.d2 + 700;
+          for (let i = 0; i < Math.min(got, 3); i++) q.push(['pop', { rate: 1 + i * 0.12, force: true }, at + land + i * 110]);
         }
         at += 380;
       } else if (nm === 'sting') {
@@ -578,8 +580,10 @@
     const many = v.players.length > 4;
     // 3D board (TV only, Settings toggle): one persistent WebGL canvas from colonists3d.js, re-attached after each render.
     const is3d = document.body.classList.contains('board-3d') && !!window.CO3D && window.CO3D.available();
+    const flying = payFlyReady(v, fresh);
+    tvSeq = v.dice ? v.dice.seq : null;
     const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
-      '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</aside>' +
+      '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p, flying)).join('') + '</aside>' +
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly ' + esc(ROB) + '</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
@@ -590,6 +594,55 @@
       const bc = document.body.classList;
       window.CO3D.render(el.querySelector('#co3d'), v, { skin: bc.contains('skin-clean') ? 'clean' : bc.contains('skin-party') ? 'party' : 'themed', fallback: () => boardSvg(v, { fresh }) });
     }
+    if (flying) payFly(el, v, is3d);
+  }
+
+  // A paying roll: once the big number shows over the island, the resource icons fly from it to each player who collects.
+  // Their +N chips then pop as the icons land (the .fly class delays them, colonists.css).
+  let flySeq = null, tvSeq = null;
+  const canFly = () => typeof Element !== 'undefined' && !!Element.prototype.animate &&
+    !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function payFlyReady(v, fresh) {
+    if (!v.dice || v.phase !== 'play' || v.dice.total === 7 || !v.produced || v.produced.seq !== v.dice.seq) return false;
+    if (!fresh.has('p' + v.dice.seq) || !v.players.some((p) => p.gains && Object.keys(p.gains).length)) return false;
+    return canFly();
+  }
+  const FLY_AT = { d2: 1100, d3: 1900 }; // when the number is up (the .co-rollpop delays in colonists.css, plus a beat)
+  function payFly(el, v, is3d) {
+    if (flySeq === v.dice.seq) return;
+    flySeq = v.dice.seq;
+    const seq = v.dice.seq;
+    setTimeout(() => {
+      if (tvSeq !== seq) return; // the next roll already came
+      const pop = el.querySelector('.co-rollpop b');
+      const rows = el.querySelectorAll('.co-tv-left .co-pl');
+      if (!pop || !rows.length) return;
+      const a = pop.getBoundingClientRect();
+      const sx = a.left + a.width / 2, sy = a.top + a.height / 2;
+      let k = 0;
+      v.players.forEach((p, i) => {
+        const row = rows[i];
+        if (!row || !p.gains) return;
+        const g = row.querySelector('.co-pl-gains') || row;
+        const b = g.getBoundingClientRect();
+        const tx = b.left + Math.min(b.width, 60) / 2, ty = b.top + b.height / 2;
+        let n = 0;
+        RES.forEach((r) => { for (let c = 0; c < Math.min(p.gains[r] || 0, 3) && n < 5; c++, n++, k++) flyIcon(r, sx, sy, tx, ty, i * 110 + n * 70); });
+      });
+    }, document.body.classList.contains('board-3d') && is3d ? FLY_AT.d3 : FLY_AT.d2);
+  }
+  function flyIcon(r, sx, sy, tx, ty, delay) {
+    const s = document.createElement('div');
+    s.className = 'co-fly r-' + r;
+    s.textContent = ICON[r];
+    s.style.left = sx + 'px'; s.style.top = sy + 'px';
+    document.body.appendChild(s);
+    const dx = tx - sx, dy = ty - sy, lift = -Math.max(40, Math.abs(dx) * 0.18);
+    const at = (f, y, sc, o) => ({ transform: 'translate(-50%, -50%) translate(' + (dx * f).toFixed(1) + 'px, ' + (dy * f + y).toFixed(1) + 'px) scale(' + sc + ')', opacity: o });
+    const an = s.animate([at(0, 0, 0.3, 0), at(0.3, lift, 1.25, 1), at(1, 0, 0.65, 0.95)], { duration: 760, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'both' });
+    const done = () => { if (s.parentNode) s.remove(); };
+    an.onfinish = done;
+    setTimeout(done, delay + 1600);
   }
 
   // ---------------------------------------------------------------- phone: local UI state

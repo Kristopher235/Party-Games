@@ -935,3 +935,11 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 .co-winflash { --pc: var(--sun); position: absolute; left: 50%; top: 9%; z-index: 9; display: flex; align-items: center; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 2.6); border-radius: 999px; background: rgba(10, 8, 28, .82); box-shadow: 0 0 0 calc(var(--u) * .3) var(--pc), 0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(0, 0, 0, .5); font-family: var(--font-display); font-weight: 900; font-size: calc(var(--u) * 4); color: #fff; white-space: nowrap; transform: translateX(-50%); animation: coWinFlash 3.6s cubic-bezier(.2, .9, .3, 1.3) both; pointer-events: none; }
 @keyframes coWinFlash { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 12% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 88% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .co-over:not(.ph), .co-over:not(.ph) .co-over-card { animation-delay: 0s; } .co-winflash { display: none; } }
+
+/* A paying roll: resource icons fly from the big number to the players who collect (payFly in colonists.js). */
+.co-fly { position: fixed; z-index: 60; pointer-events: none; display: grid; place-items: center; width: clamp(30px, 3.2vw, 64px); height: clamp(30px, 3.2vw, 64px); border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--rc) 55%, #fff), var(--rc)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 6px 16px rgba(0, 0, 0, .45);
+  font-size: clamp(18px, 1.9vw, 38px); line-height: 1; opacity: 0; will-change: transform, opacity; }
+/* the +N chips wait for the icons to land */
+.co-pl-gains.fly > * { animation-delay: 1.75s; }
+.b3d .co-pl-gains.fly > * { animation-delay: 2.55s; }

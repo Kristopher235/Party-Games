@@ -496,11 +496,11 @@ async function counterChecks() {
 }
 
 async function setupChecks() {
-  // 5 players on a 4-player map: refused. 2 players: refused unless allowed.
+  // 5 players on a 4-player map: the game switches to the Large map by itself. 2 players: refused unless allowed.
   let g = new Game(5, { map: 'random' });
   await g.open();
   g.tv.emit('room:start'); await wait(250);
-  check('5 players need the Large map', g.tv.room.phase === 'lobby' && g.tv.roomErrors.some((m) => /Large/.test(m)), g.tv.roomErrors.join(';'));
+  check('5 players start on the Large map', !!(g.tv.view && g.tv.view.phase === 'setup' && g.tv.view.map.large && g.tv.view.players.length === 5), g.tv.roomErrors.join(';'));
   g.close();
   g = new Game(2, {});
   await g.open();

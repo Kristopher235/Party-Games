@@ -941,7 +941,12 @@ window.CO3D = (function () {
     if (!o) return;
     root.remove(o);
     const shared = new Set(Object.values(geo));
-    o.traverse((c) => { if (c.geometry && !shared.has(c.geometry)) c.geometry.dispose(); });
+    // Free this board's own GPU copies (a new game or theme builds a fresh board). Cached textures stay.
+    const cached = new Set(Object.values(texCache));
+    o.traverse((c) => {
+      if (c.geometry && !shared.has(c.geometry)) c.geometry.dispose();
+      [].concat(c.material || []).forEach((m) => { if (m.map && !cached.has(m.map)) m.map.dispose(); m.dispose(); });
+    });
   }
   function buildBoard(v) {
     ['board', 'tokens', 'ports', 'table'].forEach(clearNamed);
