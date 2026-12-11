@@ -507,3 +507,20 @@ body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-tv, body.skin-clean.g-witsb
 body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-spot.win { border-color: #b08d57; }
 body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-tv, body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-ph { --wa: #0e7490; --odds-bg: #be123c; --odds-ink: #fff; }
 body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; font-size: calc(var(--u) * 4.2); color: #be123c; overflow-wrap: anywhere; }
+
+/* Game over on the TV: tighter stats so Play again stays on screen. */
+.wb-over { gap: calc(var(--u) * .6); }
+.wb-over h1 { font-size: calc(var(--u) * 4.2); }
+.tv-root .wb-over .go-stats { margin-top: calc(var(--u) * .4); gap: calc(var(--u) * .6); }
+.tv-root .wb-over .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * 1.1); }
+.tv-root .wb-over .go-stat .k { font-size: calc(var(--u) * 1.05); }
+.tv-root .wb-over .go-stat .v { font-size: calc(var(--u) * 1.9); }
+.tv-root .wb-over .go-best { font-size: calc(var(--u) * 2); margin-top: calc(var(--u) * .3); }
+.wb-over-btns { margin-top: calc(var(--u) * .6); }
+/* Phone: the "all too high" line wraps instead of cutting off. */
+.wb-tile.th .wb-who, .wb-mat.compact .wb-spot.th .wb-who { white-space: normal; text-overflow: clip; line-height: 1.2; }
+.wb-mat.compact .wb-spot.th .wb-spot-t { flex-direction: column; align-items: flex-start; gap: 0; }
+.wb-tile .wb-val.long { font-size: 14px; }
+.wb-tile .wb-val.xlong { font-size: 12px; }
+.wb-tiles.many .wb-tile .wb-val.long { font-size: 13px; }
+.wb-tiles.many .wb-tile .wb-val.xlong { font-size: 11px; }

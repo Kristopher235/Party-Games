@@ -265,6 +265,8 @@
     if (names.length < 2) return 'Game over';
     return 'A tie! ' + (names.length > 3 ? names.length + ' players' : esc(names.slice(0, -1).join(', ')) + ' and ' + esc(names[names.length - 1])) + ' share first.';
   }
+  // Big numbers shrink on the phone instead of breaking in the middle.
+  function valSize(t) { const n = String(t).length; return n > 12 ? ' xlong' : n > 9 ? ' long' : ''; }
   function overHtml(v, api) {
     const win = v.winners && v.winners.length === 1 ? v.scores.find((s) => s.id === v.winners[0]) : null;
     const many = (v.scores || []).length > 8;
@@ -431,7 +433,7 @@
       const n = v.board.length;
       h += '<div class="wb-tiles' + (n > 8 ? ' many' : '') + '">' + v.board.map((s, i) =>
         '<button type="button" class="wb-tile' + (s.tooHigh ? ' th' : '') + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '">' +
-        '<span class="wb-val">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + s.odds + ':1</span>' +
+        '<span class="wb-val' + valSize(slotLabel(s)) + '">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + s.odds + ':1</span>' +
         '<span class="wb-who">' + (s.tooHigh ? 'Wins if every guess is over' : s.players.map((p) => esc(p.name)).join(', ')) + '</span></button>').join('') + '</div>' +
         '<div class="wb-amounts">' + AMOUNTS.map((a) => '<button type="button" class="wb-amtbtn" data-amount="' + a + '">' + a + '</button>').join('') +
         '<button type="button" class="wb-amtbtn allin" data-allin="1">All in<small>' + selStack + '</small></button></div>' +
