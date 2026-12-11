@@ -379,3 +379,31 @@ body.skin-clean .ww-ph .ww-target.on { color: #111; }
   .ww-verdict.out .ww-reveal { animation: none; }
   .ww-verdict.out .ww-reveal::before { animation: none; opacity: .5; transform: translate(-50%, -50%); }
 }
+
+/* Day: midday slides to dusk with the talk timer. The orb sinks and warms, an evening wash fades in.
+   --dusk-dur and --dusk-at (a negative delay) come from werewolf.js so a reloaded TV keeps the same time of day. */
+.ww-dusk { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ww-bg) 55%, #3d2c6e) 0%, color-mix(in srgb, var(--ww-blood) 35%, #c8577a) 58%, color-mix(in srgb, var(--ww-blood) 30%, #ff9b4d) 92%); }
+.ww-tv.dusking .ww-dusk { animation: wwDusk var(--dusk-dur, 180s) linear var(--dusk-at, 0s) both; }
+.ww-tv.dusk.is-day .ww-dusk { opacity: .88; transition: opacity 1.2s; }
+@keyframes wwDusk { 0% { opacity: 0; } 45% { opacity: .12; } 100% { opacity: .88; } }
+.ww-tv.dusking .ww-orb { animation: wwSunset var(--dusk-dur, 180s) linear var(--dusk-at, 0s) both; }
+.ww-tv.dusk.is-day .ww-orb { top: 58%; background: radial-gradient(circle, #fff1c4, #ff8a3d 70%); box-shadow: 0 0 calc(var(--u) * 10) rgba(255, 120, 50, .7); }
+@keyframes wwSunset {
+  0% { top: 6%; background: radial-gradient(circle, #fff7d6, #ffd75e 60%); box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 214, 94, .7); }
+  60% { top: 30%; }
+  100% { top: 58%; background: radial-gradient(circle, #fff1c4, #ff8a3d 70%); box-shadow: 0 0 calc(var(--u) * 10) rgba(255, 120, 50, .7); }
+}
+.ww-tv.dusk.is-day .ww-sc-win { opacity: .7; }
+
+/* Day recap card: last night's dead and yesterday's vote, with what the game shows of their roles. */
+.ww-recap { display: flex; flex-direction: column; gap: calc(var(--u) * .6); width: min(100%, calc(var(--u) * 60)); padding: calc(var(--u) * 1) calc(var(--u) * 1.4);
+  border-radius: calc(var(--u) * 1.2); background: color-mix(in srgb, var(--ww-card) 85%, transparent); box-shadow: inset 0 0 0 1px var(--ww-line); animation: wwRise .7s .3s both; }
+.ww-recap-row { display: grid; grid-template-columns: calc(var(--u) * 13) 1fr; align-items: center; gap: calc(var(--u) * 1); text-align: left; }
+.ww-recap-row > small { font-weight: 900; letter-spacing: .14em; text-transform: uppercase; font-size: calc(var(--u) * 1.05); color: var(--ww-moon); }
+.ww-recap-row > div { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .6) calc(var(--u) * 1.4); }
+.ww-rc-who { display: inline-flex; align-items: center; gap: calc(var(--u) * .6); }
+.ww-rc-who .avatar { width: calc(var(--u) * 2.8) !important; height: calc(var(--u) * 2.8) !important; font-size: calc(var(--u) * 1.2) !important; filter: grayscale(.6); }
+.ww-rc-who b { font-size: calc(var(--u) * 1.7); }
+.ww-rc-who small { font-weight: 800; font-size: calc(var(--u) * 1.2); color: var(--ww-soft); padding: calc(var(--u) * .15) calc(var(--u) * .7); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ww-line); }
+.ww-rc-none { font-weight: 700; font-size: calc(var(--u) * 1.5); color: var(--ww-soft); }

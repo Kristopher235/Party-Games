@@ -364,6 +364,18 @@ for (let i = 0; i < 8 && g.state.phase !== 'night'; i++) act(g, 'p0', 'forceSkip
   check('night look: minimum night is 20 s', live.pauseMs.minNight === 20000);
 })();
 
+// ---------------------------------------------------------------- day: recap card and dusk sky
+(function dayLook() {
+  if (!ui) return;
+  const g = makeGame(8, { healer: 'off', witch: 'off' });
+  for (let i = 0; i < 8 && g.state.phase !== 'day'; i++) act(g, 'p0', 'forceSkip');
+  const tvv = JSON.parse(JSON.stringify(mod.view(g.state, tvViewer, g.ctx())));
+  const el = {};
+  ui.tv(el, tvv, { prev: null, isController: true, render(e, h) { e.html = h; }, esc, avatar: PG.avatar, sfx() {}, now: Date.now });
+  check('day look: recap card shows last night', /ww-recap/.test(el.html) && /ww-recap-row/.test(el.html));
+  check('day look: the sky turns to dusk with the timer', /dusking/.test(el.html) && /;--dusk-dur:\d+s;--dusk-at:-[\d.]+s;/.test(el.html));
+})();
+
 // ---------------------------------------------------------------- bot games in every theme
 const samples = {};
 let overs = 0, games = 0;

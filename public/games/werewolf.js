@@ -342,7 +342,7 @@
         return '<div class="ww-stage day">' +
           '<div class="ww-kicker">' + esc(up(w.day + ' ' + v.day)) + ' · ' + plural(v.aliveCount, 'player', 'players') + ' left</div>' +
           '<h1 class="ww-head">' + esc(w.talk) + '</h1>' +
-          (last ? '<p class="ww-sub">' + last + '</p>' : '') +
+          (recapCard(v) || (last ? '<p class="ww-sub">' + last + '</p>' : '')) +
           (v.timerEnds ? '<div class="ww-bigtimer">' + timer(v) + '</div>' : '') +
           '<div class="ww-count"><b>' + v.readyCount + '</b> of ' + v.aliveCount + ' ready to vote · more than half starts it</div>' +
           (api.isController ? '<button class="btn btn-primary ww-skip" data-act="startVote">Start the vote</button>' : '') + '</div>';
@@ -361,6 +361,23 @@
           '<h1 class="ww-head">' + esc(v.hunter.name) + ' ' + esc(w.shot) + '</h1><p class="ww-sub">They pick on their phone. ' + timer(v) + '</p></div>';
       default: return '';
     }
+  }
+  // Day recap: who died last night and who went at yesterday's vote, with what the game shows of their role.
+  function recapCard(v) {
+    const t = v.theme, w = t.w;
+    const night = v.history.filter((x) => x.kind === 'night').slice(-1)[0];
+    if (!night) return '';
+    const vote = v.history.filter((x) => x.kind === 'vote' && x.n === v.day - 1 && !x.revote).slice(-1)[0];
+    const nights = v.history.map((x, i) => (x.kind === 'night' ? i : -1)).filter((i) => i >= 0);
+    const shots = v.history.slice(nights.length > 1 ? nights[nights.length - 2] + 1 : 0).filter((x) => x.kind === 'shot' && x.died.length);
+    const who = (id) => { const s = seatOf(v, id); return '<span class="ww-rc-who">' + av(s) + '<b>' + esc(s.name) + '</b><small>' + esc(deadTag(t, s)) + '</small></span>'; };
+    const row = (label, body) => '<div class="ww-recap-row"><small>' + esc(label) + '</small><div>' + body + '</div></div>';
+    // In order: yesterday's vote, any shot, then last night.
+    const out = (vote ? row(w.vote + ' · ' + w.day + ' ' + vote.n, vote.banished ? who(vote.banished) : '<span class="ww-rc-none">' + esc(w.spared) + '</span>') : '') +
+      shots.map((x) => row(roleName(t, 'hunter'), x.died.map(who).join(''))).join('') +
+      row(w.night + ' ' + night.n, night.died.length ? night.died.map(who).join('') :
+        '<span class="ww-rc-none">' + esc(night.peaceful ? 'A quiet first night.' : w.nobody) + (night.saved ? ' Someone was saved.' : '') + '</span>');
+    return '<div class="ww-recap">' + out + '</div>';
   }
   function lastNight(v) {
     const t = v.theme;
@@ -415,6 +432,7 @@
       (api.isController ? '<div class="ww-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
       '</div></div>';
   }
+  let duskKey = null, duskVars = '';
   function tv(el, v, api) {
     TH = v.themeId || 'classic';
     tvSounds(v, api);
@@ -433,8 +451,20 @@
         seatsTv(v, { ready: v.phase === 'roles', voted: v.phase === 'vote', readyVote: v.phase === 'day', mark });
     }
     void night;
-    api.render(el, '<div class="ww-tv th-' + TH + ' ' + sky + ' ph-' + v.phase + (v.phase === 'pause' && v.pause ? ' pz-' + v.pause.kind : '') + '" style="' + style + '">' +
-      '<div class="ww-sky"><div class="ww-orb"></div><div class="ww-stars"></div></div>' + scene(TH) + '<div class="ww-fx"></div>' +
+    // Day: the sky slowly turns from midday to dusk with the talk timer (and stays at dusk for the vote).
+    let dusk = '';
+    if (v.phase === 'day') {
+      const key = v.step;
+      if (duskKey !== key) {
+        duskKey = key;
+        const total = v.discussSecs && v.timerEnds ? v.discussSecs : 240;
+        const left = v.timerEnds ? Math.max(0, (v.timerEnds - v.now) / 1000) : total;
+        duskVars = '--dusk-dur:' + total + 's;--dusk-at:-' + Math.max(0, total - left).toFixed(1) + 's;';
+      }
+      dusk = ' dusking';
+    } else if (v.phase === 'vote' || v.phase === 'hunter' || (v.phase === 'pause' && v.pause && v.pause.kind !== 'dawn')) dusk = ' dusk';
+    api.render(el, '<div class="ww-tv th-' + TH + ' ' + sky + dusk + ' ph-' + v.phase + (v.phase === 'pause' && v.pause ? ' pz-' + v.pause.kind : '') + '" style="' + style + (v.phase === 'day' ? ';' + duskVars : '') + '">' +
+      '<div class="ww-sky"><div class="ww-orb"></div><div class="ww-stars"></div><div class="ww-dusk"></div></div>' + scene(TH) + '<div class="ww-fx"></div>' +
       '<div class="ww-main">' + body + '</div></div>');
   }
 

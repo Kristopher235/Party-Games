@@ -944,6 +944,7 @@ function view(state, viewer, ctx) {
     log: state.log.slice(-14),
     history: state.history.map((h) => ({ kind: h.kind, n: h.n, died: h.died, saved: h.kind === 'night' ? h.saved : undefined, banished: h.banished, tie: h.tie, votes: h.kind === 'vote' && state.showVotes ? h.votes : undefined, by: h.by, peaceful: h.peaceful })),
     timerEnds: state.timerEnds,
+    discussSecs: state.discussSecs,
     nightEnds: state.phase === 'night' ? state.nightEnds : null,
     now: Date.now(),
     mode: ctx.mode
