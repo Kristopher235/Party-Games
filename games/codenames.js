@@ -41,7 +41,7 @@ const settings = [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' },
     { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
   ], help: 'Time for each clue and for each round of guessing. When it runs out, the turn passes.' },
-  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'dossier', tv: true, options: [
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', live: true, default: 'dossier', tv: true, options: [
     { value: 'dossier', label: 'Spy Dossier' }, { value: 'neon', label: 'Neon Safehouse' }, { value: 'blueprint', label: 'Blueprint' }
   ], help: 'Same game, a different look on the TV and phones. Red and blue always stay easy to tell apart.' }
 ];

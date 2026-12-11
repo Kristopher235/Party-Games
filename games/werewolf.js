@@ -188,7 +188,7 @@ THEME_IDS.forEach((id) => {
 
 const autoOpts = (n) => [{ value: 'auto', label: 'Auto (' + n + '+ players)' }, { value: 'on', label: 'Always' }, { value: 'off', label: 'Off' }];
 const settings = [
-  { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', default: 'classic', options: [
+  { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', live: true, default: 'classic', options: [
     { value: 'classic', label: 'Werewolf (Villagers vs Werewolves)' },
     { value: 'lodge', label: 'Yeti Lodge (Skiers vs Yetis)' },
     { value: 'camp', label: 'Camp Slasher (Campers vs Slashers)' },
@@ -999,10 +999,13 @@ function view(state, viewer, ctx) {
   return v;
 }
 
+// The host can switch the theme mid-game (live setting): names and look follow at once.
+function liveSetting(state, key, value) { if (key === 'theme' && THEMES[value]) state.theme = value; return state; }
+
 module.exports = {
   meta, settings, setup,
   actions,
-  view, bot, playerJoined, playerLeft,
+  view, bot, playerJoined, playerLeft, liveSetting,
   // exported for tests
   _test: { roleList, wolfCount, THEMES, endNight, resolveVote, checkWin }
 };

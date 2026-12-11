@@ -63,7 +63,7 @@ function combos(list, k) {
 
 // Table look setting shared by every card game (felt, wood and card backs).
 // The client draws it (public/games/cards.js TABLES); keep the values in step.
-const TABLE_SETTING = { key: 'table', label: 'Table look', type: 'select', options: [
+const TABLE_SETTING = { key: 'table', label: 'Table look', type: 'select', live: true, options: [
   { value: 'sage', label: 'Sage felt and maple' },
   { value: 'midnight', label: 'Midnight and brass' },
   { value: 'oxblood', label: 'Oxblood leather' },

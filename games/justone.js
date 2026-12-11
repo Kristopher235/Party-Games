@@ -40,7 +40,7 @@ const settings = [
   ], help: 'With a time limit the guesser also gets up to 60 seconds to guess. Out of time counts as a pass.' },
   { key: 'customWords', label: 'Your secret words', type: 'words', default: '', maxLength: 4000,
     placeholder: 'Pizza\nGuitar\nKris', help: 'One word per line. Mixed into the pack.' },
-  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'warm', options: [
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', live: true, default: 'warm', options: [
     { value: 'warm', label: 'Warm (cream and red)' },
     { value: 'night', label: 'Night Sky (stars and gold)' },
     { value: 'garden', label: 'Garden (sage and rose)' }

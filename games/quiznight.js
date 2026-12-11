@@ -50,7 +50,7 @@ const settings = [
   { key: 'questionTime', label: 'Time per question', type: 'select', default: 20, options: [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }
   ] },
-  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', default: 'show', options: [
+  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', live: true, default: 'show', options: [
     { value: 'show', label: 'Game Show' },
     { value: 'chalk', label: 'Pub Chalkboard' },
     { value: 'studio', label: 'Studio Lights' }

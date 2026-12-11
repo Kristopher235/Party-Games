@@ -282,7 +282,7 @@ Object.keys(THEMES).forEach((id) => {
 
 // `tv: true` = always shown as a chip on the TV lobby. `short` = the chip label (the sheet keeps the long one).
 const settings = [
-  { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', default: 'hitler', options: [
+  { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', live: true, default: 'hitler', options: [
     { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' },
     { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'pirates', label: 'Secret Kraken (Pirates vs Fish)' },
     { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vampire', label: 'Secret Vampire (Villagers vs Vampires)' },
@@ -1189,4 +1189,7 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, THEME };
+// The host can switch the theme mid-game (live setting): names, words and look follow at once.
+function liveSetting(state, key, value) { if (key === 'theme' && THEMES[value]) state.theme = value; return state; }
+
+module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, liveSetting, THEME };

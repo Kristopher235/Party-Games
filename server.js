@@ -777,6 +777,26 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   }));
 
+  // Live settings: a setting marked `live: true` (a game's look or theme) can change in the middle of a
+  // game, from the TV menu or the host phone. A game whose state holds the theme (names, table) exports
+  // liveSetting(state, key, value, ctx) to follow it. Everyone's screen redraws at once.
+  socket.on('room:live', guard((payload) => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController || room.phase !== 'playing' || !room.gameId || !payload) return;
+    const mod = GAMES[room.gameId];
+    if (!(mod.settings || []).some((s) => s.key === payload.key && s.live)) return;
+    const cur = room.settings[room.gameId] || defaultSettings(room.gameId);
+    const next = cleanSettings(room.gameId, { [payload.key]: payload.value }, cur);
+    if (next[payload.key] === cur[payload.key]) return;
+    room.settings[room.gameId] = next;
+    if (room.state && typeof mod.liveSetting === 'function') {
+      const out = mod.liveSetting(room.state, payload.key, next[payload.key], makeCtx(room, actor));
+      if (out) room.state = out;
+    }
+    broadcastRoom(room);
+    syncGame(room);
+  }));
+
   socket.on('room:start', guard(() => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'lobby') return;

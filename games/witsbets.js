@@ -120,7 +120,7 @@ const settings = [
   ] },
   { key: 'hideBets', label: 'Hide bets until everyone bets', type: 'toggle', default: true,
     help: 'On: the TV only shows who has bet, and all the chips land at the reveal. Off: chips show on the table as people bet.' },
-  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', default: 'felt', options: [
+  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', live: true, default: 'felt', options: [
     { value: 'felt', label: 'Casino Felt' },
     { value: 'monaco', label: 'Monte Carlo' },
     { value: 'vegas', label: 'Vegas Neon' }

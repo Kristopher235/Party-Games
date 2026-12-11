@@ -1110,6 +1110,7 @@
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="players">\u{1f465} Remove a player\u2026</button>');
     }
+    if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) liveDefs().forEach((d) => items.push('<button class="btn btn-ghost btn-block" data-sheet="live:' + esc(d.key) + '">\u{1f3ad} ' + esc(liveTitle(d)) + '</button>'));
     if (kind === 'tv' || kind === 'tv-game' || ((kind === 'phone' || kind === 'phone-game') && isHost())) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
     if (kind === 'phone' || kind === 'phone-game') items.push('<button class="btn btn-red btn-block" data-sheet="leave">Leave room</button>');
@@ -1121,12 +1122,38 @@
       if (v === 'skip') openSkipPlayer();
       if (v === 'skipstep') confirmSheet('Skip this step?', 'Use this when someone is stuck or their phone is away.', 'Skip', 'btn-primary', () => socket.emit('game:action', { type: 'forceSkip' }));
       if (v && v.indexOf('claim:') === 0) { const cl = (S.room.claims || []).find((x) => x.id === v.slice(6)); if (cl) claimSheet(cl); }
+      if (v && v.indexOf('live:') === 0) openLiveSheet(v.slice(5));
       if (v === 'look') openSheet('<h3>Look</h3>' + lookPickerHtml() + '<button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
       if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
       if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
       if (v === 'leave') confirmSheet('Leave the room?', S.room && S.room.phase === 'playing' ? 'You will give up your spot in this game.' : 'You can join again with the code.', 'Leave', 'btn-red', () => socket.emit('room:leave'));
       if (v === 'close') confirmSheet('Close the room on this screen?', 'Phones stay in the room. You can start a new game from the hub.', 'Close', 'btn-red', () => socket.emit('room:leave'));
     });
+  });
+
+  // ---------------------------------------------------------------- live settings (theme mid-game)
+  // A game setting marked `live: true` (its look, theme or table) can change during a game. The TV menu
+  // and the host phone menu list each one; a tap switches it for everyone at once (server room:live),
+  // so the TV behind the sheet is the preview. The sheet stays open until Done.
+  function liveDefs() {
+    const g = meta();
+    return S.room && S.room.phase === 'playing' && g ? (g.settings || []).filter((d) => d.live && d.type === 'select') : [];
+  }
+  function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + d.label.toLowerCase(); }
+  function liveCurrent(d) { const v = (S.room && S.room.settings || {})[d.key]; return v === undefined ? d.default : v; }
+  function openLiveSheet(key) {
+    const d = liveDefs().find((x) => x.key === key);
+    if (!d) return;
+    const cur = liveCurrent(d);
+    openSheet('<h3>' + esc(liveTitle(d)) + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
+      '<div class="live-pick">' + d.options.map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-live="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>' +
+      '<button class="btn btn-primary btn-block" style="margin-top:16px" data-sheet="done">Done</button>', () => {});
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-live]');
+    if (!b || !S.room || !isController()) return;
+    socket.emit('room:live', { key: b.dataset.live, value: b.dataset.val });
+    b.parentElement.querySelectorAll('.live-opt').forEach((x) => x.classList.toggle('on', x === b));
   });
 
   // ---------------------------------------------------------------- game screens

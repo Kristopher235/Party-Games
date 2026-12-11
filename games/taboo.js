@@ -58,7 +58,7 @@ const settings = [
     { value: 'objects', label: 'Objects' },
     { value: 'activities', label: 'Activities' }
   ], help: 'Tick any combination.' },
-  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'classic', options: [
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', live: true, default: 'classic', options: [
     { value: 'classic', label: 'Classic (purple and coral)' },
     { value: 'arcade', label: 'Arcade (pixels and neon)' },
     { value: 'zine', label: 'Zine (paper, tape and marker)' }

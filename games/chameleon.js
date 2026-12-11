@@ -42,7 +42,7 @@ const settings = [
   { key: 'ties', label: 'Tied vote', short: 'Ties', type: 'select', default: 'revote', options: [
     { value: 'revote', label: 'Revote between the tied players' }, { value: 'escape', label: 'The Chameleon escapes' }
   ] },
-  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'jungle', tv: true, options: [
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', live: true, default: 'jungle', tv: true, options: [
     { value: 'jungle', label: 'Jungle Sun' }, { value: 'night', label: 'Night Jungle' }, { value: 'paper', label: 'Paper Craft' }
   ], help: 'Same game, a different look on the TV and phones.' }
 ];

@@ -649,4 +649,7 @@ function view(s, viewer, ctx) {
   return out;
 }
 
-module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, _test: { scoreHand, pegScore, botMove, awayTick, AWAY_MS } };
+// The host can switch the table look mid-game (live setting).
+function liveSetting(state, key, value) { if (key === 'table') state.table = value; return state; }
+
+module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, liveSetting, _test: { scoreHand, pegScore, botMove, awayTick, AWAY_MS } };

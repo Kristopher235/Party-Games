@@ -341,7 +341,7 @@ const settings = [
   { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 60, options: [
     { value: 0, label: 'No limit' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '1 minute' }
   ] },
-  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'retro', options: [
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', live: true, default: 'retro', options: [
     { value: 'retro', label: '70s Retro' }, { value: 'synth', label: 'Synthwave' }, { value: 'scope', label: 'Oscilloscope' }
   ], help: 'Colors and style of the dial, the TV and the phones. Same game.' }
 ];
