@@ -25,6 +25,7 @@ const meta = {
   max: 8,
   color: '#e0363c',
   board3d: true, // Settings shows "3D board on the TV" (public/games/monopoly3d.js)
+  board3dDefault: true, // the TV opens on the 3D board; Settings can switch back to 2D
   board3dHelp: 'Real 3D board. The camera follows each token and the dice roll on the table.',
   howTo: [
     'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',

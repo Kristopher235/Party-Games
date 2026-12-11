@@ -535,6 +535,8 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'lobby' || !GAMES[gameId]) return;
     room.gameId = gameId;
+    // Some games open with the 3D TV board (meta.board3dDefault) until the host picks a board themselves.
+    if (!room.board3dPicked) room.board3d = !!GAMES[gameId].meta.board3dDefault;
     broadcastRoom(room);
   }));
 
@@ -543,7 +545,7 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
     if (SKINS.includes(skin)) room.skin = skin;
-    if (typeof board3d === 'boolean') room.board3d = board3d;
+    if (typeof board3d === 'boolean') { room.board3d = board3d; room.board3dPicked = true; }
     broadcastRoom(room);
   }));
 

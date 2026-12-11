@@ -542,7 +542,7 @@ window.MO3D = (function () {
     boardMesh.receiveShadow = true; boardMesh.castShadow = true;
     boardMesh.name = 'board';
     root.add(boardMesh);
-    // logo plaque: centred, straight, turns to face whichever side the camera is on
+    // logo plaque: centred and straight, reading from the GO side (it stays put while the camera moves)
     logo = new THREE.Group(); logo.name = 'logo';
     const lc = newCanvas(1024, 280), lx = lc.getContext('2d');
     const grd = lx.createLinearGradient(0, 0, 0, 280); grd.addColorStop(0, '#f2392f'); grd.addColorStop(1, '#c4161c');
@@ -660,13 +660,36 @@ window.MO3D = (function () {
   }
 
   // ---------------------------------------------------------------- tokens
-  function badgeTexture(emoji, color) {
+  // Some TV browsers have no colour emoji font. If the emoji draws as nothing (or a grey box),
+  // show the player's first letter instead so the badge never reads as a blank disc.
+  function emojiDrew(x) {
+    try {
+      const d = x.getImageData(30, 30, 68, 68).data;
+      let coloured = 0;
+      for (let k = 0; k < d.length; k += 16) {
+        const r = d[k], g = d[k + 1], b = d[k + 2];
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 40) coloured++;
+      }
+      return coloured > 12;
+    } catch (e) { return true; }
+  }
+  function badgeTexture(emoji, color, name) {
     const cv = newCanvas(128, 128), x = cv.getContext('2d');
-    x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fillStyle = color || '#8b5cff'; x.fill();
-    x.beginPath(); x.arc(64, 64, 48, 0, Math.PI * 2); x.fillStyle = '#fffdf6'; x.fill();
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    if (emoji) { x.font = '62px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(emoji, 64, 70); }
-    else { x.fillStyle = color || '#333'; x.beginPath(); x.arc(64, 64, 22, 0, Math.PI * 2); x.fill(); }
+    const ring = () => {
+      x.clearRect(0, 0, 128, 128);
+      x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fillStyle = color || '#8b5cff'; x.fill();
+      x.beginPath(); x.arc(64, 64, 48, 0, Math.PI * 2); x.fillStyle = '#fffdf6'; x.fill();
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+    };
+    ring();
+    let ok = false;
+    if (emoji) { x.font = '62px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(emoji, 64, 70); ok = emojiDrew(x); }
+    if (!ok) {
+      ring();
+      const letter = String(name || '').trim().charAt(0).toUpperCase();
+      if (letter) { x.fillStyle = color || '#333'; x.font = font(800, 70); x.fillText(letter, 64, 70); }
+      else { x.fillStyle = color || '#333'; x.beginPath(); x.arc(64, 64, 22, 0, Math.PI * 2); x.fill(); }
+    }
     return texture(cv, { noMips: true });
   }
   function makeToken(p) {
@@ -676,7 +699,7 @@ window.MO3D = (function () {
     addMesh(body, geo.pawn, mt);
     addMesh(body, geo.head, mt, 0, 0.6, 0);
     g.add(body);
-    const sm = new THREE.SpriteMaterial({ map: badgeTexture(p.emoji, p.color), depthTest: true, transparent: true });
+    const sm = new THREE.SpriteMaterial({ map: badgeTexture(p.emoji, p.color, p.name), depthTest: true, transparent: true });
     const badge = new THREE.Sprite(sm);
     badge.scale.set(0.46, 0.46, 1);
     badge.position.y = 1.02;
@@ -686,8 +709,8 @@ window.MO3D = (function () {
     return { id: p.id, group: g, body, badge, mat: mt, color: p.color, emoji: p.emoji, cell: p.pos, jail: !!p.inJail, segs: [], busyUntil: 0, end: null, scale: 1, endScale: 1, gone: false };
   }
   function syncTokenLook(t, p) {
-    if (t.color !== p.color) { t.mat.color.set(p.color || '#8b5cff'); t.color = p.color; t.badge.material.map = badgeTexture(p.emoji, p.color); }
-    else if (t.emoji !== p.emoji) { t.badge.material.map = badgeTexture(p.emoji, p.color); }
+    if (t.color !== p.color) { t.mat.color.set(p.color || '#8b5cff'); t.color = p.color; t.badge.material.map = badgeTexture(p.emoji, p.color, p.name); }
+    else if (t.emoji !== p.emoji) { t.badge.material.map = badgeTexture(p.emoji, p.color, p.name); }
     t.emoji = p.emoji;
   }
   function layout(v) {
@@ -1199,8 +1222,6 @@ window.MO3D = (function () {
     }
     updateDice(time);
     updateCard(time);
-    // logo plaque squares up with the camera's side of the table
-    if (logo) logo.rotation.y += angDiff(snapTheta(cam.theta), logo.rotation.y) * (1 - Math.exp(-dt * 2.2));
     updateCamera(time, dt);
     renderer.render(scene, camera);
   }

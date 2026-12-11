@@ -189,6 +189,15 @@ async function codenames({ tv, ps }) {
 }
 
 async function chameleon({ tv, ps }) {
+  tv.emit('room:choose', { gameId: 'monopoly' }); await wait(120);
+  check('Monopoly opens on the 3D TV board', tv.last['room:state'].board3d === true);
+  tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
+  check('a game without a 3D default goes back to 2D', tv.last['room:state'].board3d === false);
+  tv.emit('room:choose', { gameId: 'monopoly' }); await wait(120);
+  tv.emit('room:look', { board3d: false }); await wait(120);
+  tv.emit('room:choose', { gameId: 'chameleon' }); await wait(80);
+  tv.emit('room:choose', { gameId: 'monopoly' }); await wait(120);
+  check('host picking 2D sticks for the room', tv.last['room:state'].board3d === false);
   tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
   tv.emit('room:settings', { values: { discussTime: 0, clueTime: 0 } }); await wait(120);
   check('Chameleon has no clue mode setting (clues work both ways)', !('clueMode' in tv.last['room:state'].settings));
