@@ -919,3 +919,7 @@ body.g-codenames .cn-card.revealed.flip .cn-word { animation: cnStampIn .35s .45
 .cn-tv:has(.cn-card.revealed.assassin)::after { content: 'ASSASSIN'; position: fixed; inset: 0; pointer-events: none; z-index: 40; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Inter', sans-serif; font-weight: 900; font-size: calc(var(--u) * 11); letter-spacing: .08em; color: rgba(255, 225, 215, .92); text-shadow: 0 0 calc(var(--u) * 3) #ff1a1a; background: radial-gradient(ellipse at center, rgba(125, 0, 0, .92), rgba(35, 0, 0, .97)); animation: cnAlarm 1.7s ease-out both; }
 @keyframes cnAlarm { 0% { opacity: 0; } 6% { opacity: 1; } 20% { opacity: .8; } 34% { opacity: 1; } 48% { opacity: .8; } 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cn-tv:has(.cn-card.revealed.assassin)::after { animation: none; opacity: 0; } }
+
+/* Layout pass (Dec 11): the game-over stats already name the best clue, so the extra star line
+   and the last-clue bar drop off the TV and nothing runs past the bottom edge. */
+.cn-tv.phase-over .go-best, .cn-tv.phase-over .cn-lastclue { display: none; }

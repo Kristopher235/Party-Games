@@ -148,7 +148,7 @@
   function spyName(v, team) { const s = v.roster[team].find((p) => p.role === 'spymaster'); return s ? s.name : 'Spymaster'; }
   function spyAway(v, team) { const s = v.roster[team].find((p) => p.role === 'spymaster'); return !!s && s.connected === false; }
   function clueLen(w) { return w.length > 13 ? ' xlong' : w.length > 9 ? ' long' : ''; }
-  function clueLabel(h) { return h.word ? esc(h.word) : '<i class="cn-spoke">🗣️ Said out loud</i>'; }
+  function clueLabel(h) { return h.word ? esc(h.word) : '<i class="cn-spoke">🗣️ Out loud</i>'; }
   function historyHtml(v, team, limit) {
     const items = v.history.filter((h) => !team || h.team === team).slice(-(limit || 99));
     if (!items.length) return '<div class="cn-log-empty">No clues yet</div>';
@@ -308,7 +308,7 @@
   function phoneBanner(v) {
     if (v.phase === 'clue') return '<div class="cn-ph-banner ' + v.turn + '"><span class="cn-ph-dots"><i></i><i></i><i></i></span><span class="t">' + esc(spyName(v, v.turn)) + ' (' + TEAM[v.turn] + ') is thinking</span>' + timer(v) + '</div>';
     if (v.phase === 'guess' && v.clue) {
-      return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w' + (v.clue.word ? clueLen(v.clue.word) : ' spoken') + '">' + (v.clue.word ? esc(v.clue.word) : '🗣️ Said out loud') + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
+      return '<div class="cn-ph-banner ' + v.turn + ' clue"><span class="w' + (v.clue.word ? clueLen(v.clue.word) : ' spoken') + '">' + (v.clue.word ? esc(v.clue.word) : '🗣️ Out loud') + '</span><span class="n">' + esc(v.clue.number) + '</span><small>' + guessPips(v) + '</small>' + timer(v) + '</div>';
     }
     return '';
   }
