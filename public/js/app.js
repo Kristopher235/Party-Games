@@ -848,7 +848,8 @@
     quiznight: ['rounds', 'difficulty', 'category'],
     secret: ['theme'],
     colonists: ['vp', 'map'],
-    justone: ['mode', 'difficulty']
+    justone: ['mode', 'difficulty'],
+    monopoly: ['theme', 'motion', 'pieces', 'length']
   };
   // The "Your ..." textarea for a game's "Only my ..." pack. It sits with its pack select: in the
   // primary section while that pack is picked, under Advanced otherwise.

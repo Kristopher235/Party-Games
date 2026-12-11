@@ -353,13 +353,13 @@
 .mo-tv:has(.mo3d-main) .mo-buystage .mo-deed { display: none; }
 
 /* Game over: a cream sheet on the table. */
-.mo-tv.over { justify-content: center; align-items: center; }
-.mo-over { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .5); max-height: 94%; max-width: 94%; overflow: hidden; padding: calc(var(--u) * 1.8) calc(var(--u) * 3);
+.mo-tv.mo-end { justify-content: center; align-items: center; }
+.mo-endcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * .5); max-height: 94%; max-width: 94%; overflow: hidden; padding: calc(var(--u) * 1.8) calc(var(--u) * 3);
   background: #fbf8ef; color: #2a1a12; border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .5) calc(var(--u) * 1.8) rgba(0,0,0,.45); }
 .mo-logo.small span { font-size: calc(var(--u) * 1.6); }
-.mo-over .mo-logo { border-width: calc(var(--u) * .2); padding: calc(var(--u) * .4) calc(var(--u) * 1.2); }
-.mo-over > .avatar { width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); font-size: calc(var(--u) * 2.2); border: 3px solid #f5b301; margin-top: calc(var(--u) * .5); box-shadow: 0 0 0 calc(var(--u) * .5) rgba(245,179,1,.25); }
-.mo-over h1 { font-family: var(--font-display); font-size: calc(var(--u) * 3.6); line-height: 1.05; text-align: center; }
+.mo-endcard .mo-logo { border-width: calc(var(--u) * .2); padding: calc(var(--u) * .4) calc(var(--u) * 1.2); }
+.mo-endcard > .avatar { width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); font-size: calc(var(--u) * 2.2); border: 3px solid #f5b301; margin-top: calc(var(--u) * .5); box-shadow: 0 0 0 calc(var(--u) * .5) rgba(245,179,1,.25); }
+.mo-endcard h1 { font-family: var(--font-display); font-size: calc(var(--u) * 3.6); line-height: 1.05; text-align: center; }
 .mo-sub { font-weight: 700; font-size: calc(var(--u) * 1.3); color: #7a6347; text-align: center; }
 .mo-final { width: calc(var(--u) * 50); max-width: 100%; display: grid; gap: calc(var(--u) * .4) calc(var(--u) * 1.4); margin-top: calc(var(--u) * .4); }
 .mo-final.wide { grid-template-columns: 1fr 1fr; width: calc(var(--u) * 78); }
@@ -371,17 +371,87 @@
 .mo-row .nm { font-weight: 800; font-size: calc(var(--u) * 1.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; max-width: calc(var(--u) * 14); }
 .mo-row .mo-port { justify-content: flex-end; flex: 1; }
 .mo-row > b { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 1.45); flex: none; min-width: calc(var(--u) * 6); text-align: right; }
-.mo-over .go-stats { margin-top: calc(var(--u) * .5); }
-.mo-over .go-stat { background: #f1ede2; border-color: #e4dccb; color: #2a1a12; }
+.mo-endcard .go-stats { margin-top: calc(var(--u) * .5); }
+.mo-endcard .go-stat { background: #f1ede2; border-color: #e4dccb; color: #2a1a12; }
 .mo-moment { font-weight: 700; font-size: calc(var(--u) * 1.05); color: #7a6347; text-align: center; max-width: calc(var(--u) * 60); }
-.mo-over-btns { display: flex; gap: calc(var(--u) * 1.4); margin-top: calc(var(--u) * .8); }
-.mo-over .btn-ghost { --b: rgba(42,26,18,.05); --t: #2a1a12; box-shadow: inset 0 0 0 2px #d9cdb5; }
+.mo-end-btns { display: flex; gap: calc(var(--u) * 1.4); margin-top: calc(var(--u) * .8); }
+.mo-endcard .btn-ghost { --b: rgba(42,26,18,.05); --t: #2a1a12; box-shadow: inset 0 0 0 2px #d9cdb5; }
 
-@media (prefers-reduced-motion: reduce) {
-  .mo-die[id], .mo-tk[id], .mo-tk.cur, .mo-stagecard[id], .mo-aupill[id], .mo-card.flip, .mo-delta, .mo-total[id], .mo-dice.dbl .mo-total em, .mo-deck.hot[id] { animation: none !important; }
-  .mo-walker { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .mo-aubar i { animation: none; } }
+/* Motion is the host's setting (body[data-motion]): Off stops everything moving, whatever the device says. */
+body[data-motion="off"] .mo-die[id], body[data-motion="off"] .mo-tk[id], body[data-motion="off"] .mo-tk.cur, body[data-motion="off"] .mo-stagecard[id],
+body[data-motion="off"] .mo-aupill[id], body[data-motion="off"] .mo-card.flip, body[data-motion="off"] .mo-delta, body[data-motion="off"] .mo-total[id],
+body[data-motion="off"] .mo-dice.dbl .mo-total em, body[data-motion="off"] .mo-deck.hot[id], body[data-motion="off"] .mo-aubar i { animation: none !important; }
+body[data-motion="off"] .mo-walker, body[data-motion="off"] .mo-flash, body[data-motion="off"] .mo-sold, body[data-motion="off"] .mo-rain { display: none; }
+
+/* Big moments across the board: Go to Jail, bankrupt, jackpot, sold, deal. */
+.mo-flash { position: absolute; left: 0; right: 0; top: 50%; z-index: 8; pointer-events: none; display: flex; justify-content: center; transform: translateY(-50%);
+  animation: moFlash 2.4s cubic-bezier(.2, .8, .2, 1) var(--wd, 0ms) both; }
+.mo-flash span { font-family: var(--font-display); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #fff; font-size: calc(var(--u) * 3.2); line-height: 1;
+  padding: calc(var(--u) * 1) calc(var(--u) * 3); background: #c3121b; box-shadow: 0 calc(var(--u) * .5) calc(var(--u) * 2) rgba(0,0,0,.45), inset 0 0 0 calc(var(--u) * .25) rgba(255,255,255,.85);
+  transform: rotate(-4deg); white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.mo-flash.k-jail span { background: repeating-linear-gradient(90deg, #f7941d 0 calc(var(--u) * 1.6), #1b1b1b calc(var(--u) * 1.6) calc(var(--u) * 2)); text-shadow: 0 calc(var(--u) * .2) 0 #000, 0 0 calc(var(--u) * .6) #000; }
+.mo-flash.k-bankrupt span { background: #1b1b1b; color: #ff5a5f; }
+.mo-flash.k-jackpot span, .mo-flash.k-deal span { background: #1fb25a; }
+.mo-flash.k-sold span { background: #0072bb; }
+@keyframes moFlash { 0% { opacity: 0; transform: translateY(-50%) scale(2.2); } 12% { opacity: 1; transform: translateY(-50%) scale(.94); } 18% { transform: translateY(-50%) scale(1.03); } 22%, 80% { opacity: 1; transform: translateY(-50%) scale(1); } 100% { opacity: 0; transform: translateY(-50%) scale(.9); } }
+/* SOLD stamp on a deed that just got an owner. */
+.mo-sold { position: absolute; left: 50%; top: 50%; z-index: 4; pointer-events: none; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: calc(var(--u) * .95);
+  color: var(--oc); border: max(2px, calc(var(--u) * .16)) solid var(--oc); border-radius: calc(var(--u) * .3); padding: 0 calc(var(--u) * .3); background: rgba(255,255,255,.88);
+  animation: moStamp 2.1s ease-out var(--wd, 0ms) both; }
+@keyframes moStamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2.4); } 14% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(.95); } 20%, 82% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } }
+/* Bills flying between players and the bank. */
+.mo-flybill { position: fixed; z-index: 60; pointer-events: none; min-width: calc(var(--u) * 2.6); height: calc(var(--u) * 1.4); padding: 0 calc(var(--u) * .4); border-radius: calc(var(--u) * .25);
+  display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * .95); color: #17391a;
+  background: linear-gradient(#e7f5df, #c7e6bd); box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .1)) #6f9a68, 0 calc(var(--u) * .25) calc(var(--u) * .6) rgba(0,0,0,.35); will-change: transform; }
+/* Short on cash (TV focus card). */
+.mo-debtcard { flex-direction: column; align-items: stretch; gap: calc(var(--u) * .6); width: 100%; padding: calc(var(--u) * 1) calc(var(--u) * 1.2); border-radius: calc(var(--u) * 1); background: #fff1e6; box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .12)) #f0a36b; }
+.mo-debtline { display: flex; align-items: center; gap: calc(var(--u) * .7); font-size: calc(var(--u) * 1.2); font-weight: 700; }
+.mo-debtline .avatar { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); font-size: calc(var(--u) * 1); flex: none; }
+.mo-debtbar { position: relative; height: calc(var(--u) * 1.7); border-radius: 999px; background: rgba(0,0,0,.08); overflow: hidden; }
+.mo-debtbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #f7941d, #1fb25a); border-radius: 999px; transition: width .6s ease-out; }
+.mo-debtbar span { position: relative; display: grid; place-items: center; height: 100%; font-weight: 800; font-size: calc(var(--u) * .9); }
+
+/* ---------------- The winning moment: board behind, the result card on top. */
+.mo-tv.mo-end .mo-main { position: absolute; left: 0; top: 0; height: 100%; filter: saturate(.85) brightness(.75); }
+.mo-tv.mo-end .mo-main.mo3d-main { position: absolute; left: 0; top: 0; height: 100%; width: 100% !important; flex: none; filter: none; }
+.mo-tv.mo-end .mo-main .mo-flash, .mo-tv.mo-end .mo-main .mo-walker { display: none; }
+.mo-tv.mo-end .mo-endcard { position: relative; z-index: 5; margin: auto; animation: moEndIn .7s cubic-bezier(.2, .9, .3, 1.15) both; }
+.mo-endtop { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.mo-endhead { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .4); }
+.mo-endcard h1 { animation: moPopBig .9s .5s cubic-bezier(.2, 1.4, .35, 1) both; }
+.mo-endcard .mo-sub { animation: moRise .5s .9s ease-out both; }
+.mo-champ { position: relative; width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); flex: none; display: grid; place-items: center; }
+.mo-champtk { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--u) * 4); line-height: 1; background: var(--c);
+  border: calc(var(--u) * .35) solid #fff; box-shadow: 0 0 0 calc(var(--u) * .35) #f5b301, 0 calc(var(--u) * .6) calc(var(--u) * 1.6) rgba(0,0,0,.4); animation: moChamp .8s cubic-bezier(.2, 1.3, .4, 1) both; }
+.mo-crown { position: absolute; top: calc(var(--u) * -3); left: 50%; font-size: calc(var(--u) * 3.6); line-height: 1; z-index: 2; filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .4) rgba(0,0,0,.35));
+  animation: moCrown .8s .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+.mo-endk { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: calc(var(--u) * 1); color: #9a8a74; margin-top: calc(var(--u) * .6); animation: moRise .4s var(--d) ease-out both; }
+.mo-endcard .mo-row { animation: moRowIn .55s var(--d) cubic-bezier(.2, 1.2, .4, 1) both; }
+.mo-endcard .mo-row.first { animation-name: moRowFirst; animation-duration: .8s; }
+.mo-endtail { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); animation: moRise .5s var(--d) ease-out both; }
+.mo-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; z-index: 0; }
+.mo-endcard > :not(.mo-rain) { position: relative; z-index: 1; }
+.mo-rain i { position: absolute; top: -8%; width: calc(var(--u) * .7); height: calc(var(--u) * 1.1); border-radius: calc(var(--u) * .12); opacity: .9; animation: moFall 3s linear infinite both; will-change: transform; }
+.mo-rain i.bill { width: calc(var(--u) * 2.2); height: calc(var(--u) * 1.1); background: linear-gradient(#e7f5df, #c7e6bd); box-shadow: inset 0 0 0 1px #6f9a68; color: #2f6b2a; font-weight: 800; font-size: calc(var(--u) * .7); display: grid; place-items: center; }
+@keyframes moFall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(calc(var(--u) * 70)) rotate(540deg); } }
+@keyframes moEndIn { 0% { opacity: 0; transform: translateY(8%) scale(.9); } 100% { opacity: 1; transform: none; } }
+@keyframes moPopBig { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: none; } }
+@keyframes moRise { 0% { opacity: 0; transform: translateY(calc(var(--u) * 1)); } 100% { opacity: 1; transform: none; } }
+@keyframes moChamp { 0% { opacity: 0; transform: scale(.2) rotate(-30deg); } 100% { opacity: 1; transform: none; } }
+@keyframes moCrown { 0% { opacity: 0; transform: translate(-50%, calc(var(--u) * -6)) rotate(-20deg); } 70% { opacity: 1; transform: translate(-50%, calc(var(--u) * .4)) rotate(6deg); } 100% { opacity: 1; transform: translate(-50%, 0) rotate(-8deg); } }
+@keyframes moRowIn { 0% { opacity: 0; transform: translateX(calc(var(--u) * -3)); } 100% { opacity: 1; transform: none; } }
+@keyframes moRowFirst { 0% { opacity: 0; transform: scale(1.4); } 60% { opacity: 1; transform: scale(.97); } 100% { opacity: 1; transform: none; } }
+body[data-motion="off"] .mo-endcard *, body[data-motion="off"] .mo-tv.mo-end .mo-endcard { animation: none !important; }
+
+/* ---------------- Phone: short on cash. */
+.mo-debt { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #fff1e6; box-shadow: inset 0 0 0 2px #f0a36b; color: #2a1a12; }
+.mo-debthead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 17px; }
+.mo-debthead b { font-family: var(--font-display); font-size: 28px; color: #c3121b; }
+.mo-debtwhy { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.mo-debtbar.ph { height: 26px; }
+.mo-debtbar.ph span { font-size: 13px; }
+.mo-debtlist { max-height: calc(100dvh - 430px); }
+.mo-giveup { align-self: center; font: inherit; font-weight: 700; font-size: 13px; color: #c3121b; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; cursor: pointer; }
 /* ================================================================ phone */
 /* Wallet header + tabs. Everything for the current step fits one screen;
    long lists (deeds, trade builder, players) scroll inside their tab. */
@@ -514,7 +584,7 @@ body.skin-clean .mo-round, body.skin-clean .mo-sk, body.skin-clean .mo-sub { col
 body.skin-clean .mo-logline { color: #8a90a2; }
 body.skin-clean .mo-logline:first-child { color: #171a2e; }
 body.skin-clean .mo-log { border-top-color: #e1e4ec; }
-body.skin-clean .mo-over { background: #fff; color: #171a2e; }
+body.skin-clean .mo-endcard { background: #fff; color: #171a2e; }
 body.skin-clean .mo-row { background: #f4f6fa; }
 body.skin-clean .mo-tabs button.on { box-shadow: none; }
 

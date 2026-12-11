@@ -53,11 +53,19 @@ const settings = [
   { key: 'goBonus', label: 'GO bonus', type: 'toggle', default: false, help: 'House rule: land exactly on GO to collect $400 instead of $200.' },
   { key: 'auction', label: 'Auctions', type: 'toggle', default: true, help: 'Real rule: when a player passes on a deed, everyone bids on it from their phone. Turn off to leave passed deeds with the bank.' },
   { key: 'houseLimit', label: 'Limited houses', type: 'toggle', default: true, help: 'Real rule: the bank has 32 houses and 12 hotels. When they run out, nobody can build until some are sold back.' },
-  { key: 'walk', label: 'Token speed', type: 'select', default: 'normal', options: [
-    { value: 'normal', label: 'Normal' },
-    { value: 'fast', label: 'Fast' }
-  ], help: 'How fast tokens walk around the TV board.' }
+  { key: 'motion', label: 'Motion', tv: true, type: 'select', default: 'full', options: [
+    { value: 'full', label: 'Full · pieces walk, dice roll' },
+    { value: 'quick', label: 'Quick · faster moves' },
+    { value: 'off', label: 'Off · pieces jump straight there' }
+  ], help: 'How much moves on the TV: pieces walking square by square, rolling dice, cards and cash flying. Off is easiest on an old TV.' }
 ];
+
+// Motion on the TV: full, quick or off. Old rooms sent walk: 'fast'.
+function motionOf(set) {
+  const m = set && set.motion;
+  if (m === 'full' || m === 'quick' || m === 'off') return m;
+  return set && set.walk === 'fast' ? 'quick' : 'full';
+}
 
 const START_MONEY = 1500;
 const GO_MONEY = 200;
@@ -181,7 +189,7 @@ function setup(ctx) {
     turnLimit: Number(ctx.settings.length) || 0,
     jackpot: !!ctx.settings.jackpot, goBonus: !!ctx.settings.goBonus,
     useAuction: ctx.settings.auction !== false, houseLimit: ctx.settings.houseLimit !== false,
-    walk: ctx.settings.walk === 'fast' ? 'fast' : 'normal',
+    motion: motionOf(ctx.settings),
     theme: getTheme(ctx.settings.theme).id,
     names: getTheme(ctx.settings.theme).names.slice(),
     pieces: !!ctx.settings.pieces,
@@ -334,14 +342,50 @@ function pruneTrade(s) {
   if (!tr) return;
   if (!s.players[tr.from] || !s.players[tr.to] || s.players[tr.from].bankrupt || s.players[tr.to].bankrupt) s.trade = null;
 }
-function collectDebt(s, pid, creditor, amt, why) {
+// The most cash a player could raise: sell every building, mortgage every deed.
+function maxRaise(s, pid) {
+  let t = s.players[pid].money;
+  ownedProps(s, pid).forEach((i) => {
+    t += (s.houses[i] || 0) * Math.floor((BOARD[i].houseCost || 0) / 2);
+    if (!s.mortgaged[i]) t += mortgageValue(i);
+  });
+  return t;
+}
+// A person at the table (not a bot, phone connected) picks what to sell.
+function picksOwnSales(ctx, pid) {
+  const cp = ctx && ctx.players && ctx.players.find((x) => x.id === pid);
+  return !!cp && !cp.bot && cp.connected !== false;
+}
+// Short on cash: a person gets a 'debt' step to sell houses or mortgage deeds
+// themselves (no auto-mortgage), then pays. Bots and offline phones still sell
+// automatically. then = what happens once the debt is paid. Returns true when
+// paid, false when bankrupt, 'wait' when the player is now choosing.
+function collectDebt(s, pid, creditor, amt, why, ctx, then) {
   const p = s.players[pid];
   if (p.money >= amt) {
     payOut(s, pid, creditor, amt, why);
     return true;
   }
+  if (then && picksOwnSales(ctx, pid) && maxRaise(s, pid) >= amt) {
+    s.debtSeq = (s.debtSeq || 0) + 1;
+    s.debt = { pid, creditor, amt, why, then, seq: s.debtSeq };
+    s.turn.step = 'debt';
+    const to = creditor === 'bank' || creditor === 'pot' ? 'the bank' : nameOf(s, creditor);
+    s.lastEvent = p.name + ' owes ' + to + ' $' + amt + ' and is short. Time to sell or mortgage.';
+    log(s, '⚠️ ' + p.name + ' owes $' + amt + ' (' + why + ') but has $' + p.money + '. They pick what to sell or mortgage.', 'warn');
+    return 'wait';
+  }
   if (!raiseCash(s, pid, amt)) {
-    // Bankrupt: hand over everything left, then the properties.
+    goBroke(s, pid, creditor, why);
+    return false;
+  }
+  payOut(s, pid, creditor, amt, why);
+  return true;
+}
+// Bankrupt: hand over everything left, then the properties.
+function goBroke(s, pid, creditor, why) {
+  const p = s.players[pid];
+  {
     const left = p.money;
     if (left > 0) payOut(s, pid, creditor, left, 'paid what was left');
     p.money = 0;
@@ -358,10 +402,43 @@ function collectDebt(s, pid, creditor, amt, why) {
     if (creditor !== 'bank' && creditor !== 'pot' && s.players[creditor]) {
       log(s, props.length ? p.name + "'s properties go to " + nameOf(s, creditor) + '.' : p.name + ' had no properties to hand over.', 'bankrupt');
     }
-    return false;
   }
-  payOut(s, pid, creditor, amt, why);
-  return true;
+}
+// The debt is settled (paid by the player, or sold off automatically when
+// auto). Then the turn carries on from where the debt stopped it.
+function settleDebt(s, ctx, auto) {
+  const d = s.debt;
+  if (!d) return;
+  s.debt = null;
+  let cred = d.creditor;
+  if (cred !== 'bank' && cred !== 'pot' && (!s.players[cred] || s.players[cred].bankrupt)) cred = 'bank';
+  s.turn.step = 'end';
+  const ok = s.players[d.pid].money >= d.amt || auto ? collectDebt(s, d.pid, cred, d.amt, d.why) : false;
+  if (!ok) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  runThen(s, ctx, d.then);
+}
+function runThen(s, ctx, then) {
+  const pid = s.turn.pid;
+  const p = s.players[pid];
+  if (then.k === 'jail') {
+    p.inJail = false;
+    p.jailTurns = 0;
+    log(s, p.name + ' paid the $50 fine and left ' + jailName(s) + '.', 'jail');
+    movePlayer(s, ctx, then.total, false);
+  } else if (then.k === 'payall') payAllFrom(s, ctx, then.rest, then.amt);
+  else afterLanding(s, ctx);
+}
+// "Pay each player $X": one debt per player, in order, so a short player can stop and sell between them.
+function payAllFrom(s, ctx, list, amt) {
+  const pid = s.turn.pid;
+  for (let k = 0; k < list.length; k++) {
+    const o = list[k];
+    if (!s.players[o] || s.players[o].bankrupt) continue;
+    const r = collectDebt(s, pid, o, amt, 'birthday/pizza payout', ctx, { k: 'payall', rest: list.slice(k + 1), amt });
+    if (r === 'wait') return;
+    if (!r) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  }
+  afterLanding(s, ctx);
 }
 function payOut(s, pid, creditor, amt, why) {
   if (creditor === 'bank') bankTake(s, pid, amt, why);
@@ -401,6 +478,7 @@ function finish(s, ctx, winner, reason) {
   s.winners = winner ? [winner] : [];
   s.winReason = reason;
   s.trade = null;
+  s.debt = null;
   s.turn.pendingBuy = null;
   if (winner) ctx.win([winner]);
   const board = alive(s).concat(s.order.filter((pid) => s.players[pid].bankrupt))
@@ -451,7 +529,9 @@ function resolveLanding(s, ctx, depth) {
     return;
   }
   if (sp.type === 'tax') {
-    if (!collectDebt(s, pid, 'pot', sp.tax, sp.name)) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+    const r = collectDebt(s, pid, 'pot', sp.tax, sp.name, ctx, { k: 'after' });
+    if (r === 'wait') return;
+    if (!r) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
     afterLanding(s, ctx);
     return;
   }
@@ -495,7 +575,9 @@ function resolveLanding(s, ctx, depth) {
     s.turn.cardUtilityMult = false;
     log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' for the utility: 10 × ' + (a + b) + ' = $' + rent + '.', 'roll');
   }
-  if (!collectDebt(s, pid, owner, rent, 'rent on ' + sp.name)) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+  const r = collectDebt(s, pid, owner, rent, 'rent on ' + sp.name, ctx, { k: 'after' });
+  if (r === 'wait') return;
+  if (!r) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
   afterLanding(s, ctx);
 }
 // Step after a landing is fully resolved: doubles roll again, else the
@@ -552,7 +634,9 @@ function applyCard(s, ctx, card, depth) {
       done();
       return;
     case 'pay':
-      if (!collectDebt(s, pid, 'pot', card.amt, 'card fine')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+      const r = collectDebt(s, pid, 'pot', card.amt, 'card fine', ctx, { k: 'after' });
+      if (r === 'wait') return;
+      if (!r) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
       done();
       return;
     case 'collect':
@@ -575,14 +659,7 @@ function applyCard(s, ctx, card, depth) {
       return;
     }
     case 'payall': {
-      const others = alive(s).filter((x) => x !== pid);
-      let ok = true;
-      others.forEach((o) => {
-        if (!ok) return;
-        if (!collectDebt(s, pid, o, card.amt, 'birthday/pizza payout')) ok = false;
-      });
-      if (!ok) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
-      done();
+      payAllFrom(s, ctx, alive(s).filter((x) => x !== pid), card.amt);
       return;
     }
     case 'collectall': {
@@ -632,6 +709,7 @@ function applyCard(s, ctx, card, depth) {
 function endTurn(s, ctx) {
   if (s.phase !== 'play') return;
   if (s.auction) { s.auction = null; if (ctx && ctx.clearTimer) ctx.clearTimer('auction'); }
+  s.debt = null;
   s.turn.pendingBuy = null;
   s.turn.cardDoubleRent = false;
   s.turn.cardUtilityMult = false;
@@ -685,7 +763,9 @@ function rollDice(s, ctx) {
       p.jailTurns += 1;
       log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in ' + jailName(s) + '. No doubles (' + p.jailTurns + '/3).', 'jail');
       if (p.jailTurns >= 3) {
-        if (!collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+        const r = collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls', ctx, { k: 'jail', total });
+        if (r === 'wait') return;
+        if (!r) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
         p.inJail = false;
         p.jailTurns = 0;
         log(s, p.name + ' paid the $50 fine and left ' + jailName(s) + '.', 'jail');
@@ -816,6 +896,7 @@ function autoPlay(s, ctx, pid) {
     if (t.step === 'roll') rollDice(s, ctx);
     else if (t.step === 'buy') declineBuy(s, ctx, pid);
     else if (t.step === 'auction') break;
+    else if (t.step === 'debt') settleDebt(s, ctx, true);
     else endTurn(s, ctx);
   }
   // Mid-auction: pick the turn up again as soon as the auction closes.
@@ -828,6 +909,7 @@ function myTurn(s, actor, ctx, steps) {
   if (steps && !steps.includes(s.turn.step)) {
     if (s.turn.step === 'roll') ctx.fail('Roll the dice first.');
     if (s.turn.step === 'buy') ctx.fail('Buy this property or pass first.');
+    if (s.turn.step === 'debt') ctx.fail('Pay what you owe first: sell houses or mortgage deeds to raise the cash.');
     ctx.fail('You can not do that right now.');
   }
   return s.players[actor.id];
@@ -906,7 +988,7 @@ const actions = {
     if (h + 1 === 5) log(s, '🏨 ' + p.name + ' built a HOTEL on ' + sp.name + '!', 'build');
   },
   sellHouse(s, actor, { space }, ctx) {
-    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end', 'debt']);
     const idx = toInt(space);
     const sp = sq(s, idx);
     if (!sp || sp.type !== 'property') ctx.fail('Pick one of your streets.');
@@ -920,7 +1002,7 @@ const actions = {
     bankPay(s, actor.id, r.back, 'sold a ' + (r.wasHotel ? 'hotel' : 'house') + ' on ' + sp.name + (r.wasHotel && r.to < 4 ? ' (the bank had only ' + r.to + ' house' + (r.to === 1 ? '' : 's') + ' to give back)' : ''));
   },
   mortgage(s, actor, { space }, ctx) {
-    myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    myTurn(s, actor, ctx, ['roll', 'buy', 'end', 'debt']);
     const idx = toInt(space);
     const sp = sq(s, idx);
     if (!sp || !sp.price) ctx.fail('Pick one of your deeds.');
@@ -962,7 +1044,7 @@ const actions = {
   // Trade: offer money and/or properties to another player. Houses on a
   // traded property are sold back automatically at half price first.
   offer(s, actor, payload, ctx) {
-    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
+    const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end', 'debt']);
     const to = payload.to;
     if (!to || to === actor.id || !s.players[to] || s.players[to].bankrupt) ctx.fail('Pick another player to trade with.');
     const giveMoney = Math.max(0, Math.floor(Number(payload.giveMoney) || 0));
@@ -1028,6 +1110,25 @@ const actions = {
     myTurn(s, actor, ctx, ['end']);
     endTurn(s, ctx);
   },
+  // Short on cash: pay once you have raised enough. auto (bots): sell and mortgage for me.
+  payDebt(s, actor, msg, ctx) {
+    const p = myTurn(s, actor, ctx, ['debt']);
+    const d = s.debt;
+    if (!d) ctx.fail('You do not owe anything right now.');
+    if (!(msg && msg.auto) && p.money < d.amt) ctx.fail('You need $' + (d.amt - p.money) + ' more. Sell houses or mortgage deeds first.');
+    settleDebt(s, ctx, !!(msg && msg.auto));
+  },
+  // Give up: everything goes to whoever you owe.
+  goBankrupt(s, actor, msg, ctx) {
+    myTurn(s, actor, ctx, ['debt']);
+    const d = s.debt;
+    if (!d) ctx.fail('You do not owe anything right now.');
+    s.debt = null;
+    let cred = d.creditor;
+    if (cred !== 'bank' && cred !== 'pot' && (!s.players[cred] || s.players[cred].bankrupt)) cred = 'bank';
+    goBroke(s, actor.id, cred, d.why);
+    if (!checkEnd(s, ctx)) endTurn(s, ctx);
+  },
   // Host/TV: push the game along when a turn stalls.
   next(s, actor, msg, ctx) {
     if (!actor.isController || s.phase !== 'play') return;
@@ -1035,6 +1136,8 @@ const actions = {
     const pid = s.turn.pid;
     log(s, nameOf(s, pid) + "'s turn was skipped.", 'warn');
     if (s.turn.pendingBuy) { s.turn.pendingBuy = null; }
+    // A debt is still owed: settle it the automatic way before moving on.
+    if (s.debt) { settleDebt(s, ctx, true); if (s.phase !== 'play' || s.turn.pid !== pid) return; }
     endTurn(s, ctx);
   }
 };
@@ -1092,6 +1195,7 @@ function bot(state, pid, ctx) {
   }
   if (!isTurn(state, pid)) return null;
   const t = state.turn;
+  if (t.step === 'debt') return { type: 'payDebt', auto: true };
   if (t.step === 'roll') {
     if (p.inJail) {
       if (p.jailFree > 0) return { type: 'useJailCard' };
@@ -1210,7 +1314,9 @@ function view(s, viewer, ctx) {
     pendingBuy: s.phase === 'play' ? s.turn.pendingBuy : null,
     auction: s.auction && s.phase === 'play' ? { seq: s.auction.seq, idx: s.auction.idx, high: s.auction.high, leader: s.auction.leader, out: s.auction.out.slice(), bids: s.auction.bids, endsAt: s.auction.endsAt } : null,
     theme: themeView(s),
-    useAuction: s.useAuction !== false, houseLimit: s.houseLimit !== false, stock: bankStock(s), walk: s.walk || 'normal',
+    useAuction: s.useAuction !== false, houseLimit: s.houseLimit !== false, stock: bankStock(s),
+    motion: s.motion || (s.walk === 'fast' ? 'quick' : 'full'), walk: (s.motion || (s.walk === 'fast' ? 'quick' : 'full')) === 'quick' ? 'fast' : 'normal',
+    debt: s.debt && s.phase === 'play' ? { pid: s.debt.pid, amt: s.debt.amt, why: s.debt.why, to: s.debt.creditor, toName: s.debt.creditor === 'bank' || s.debt.creditor === 'pot' ? 'the bank' : nameOf(s, s.debt.creditor), seq: s.debt.seq } : null,
     winners: s.winners, winReason: s.winReason,
     stats: s.stats || null, bestMoment: s.bestMoment || null,
     me: null

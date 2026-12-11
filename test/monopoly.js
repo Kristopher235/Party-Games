@@ -182,10 +182,69 @@ for (const n of [2, 4, 6]) {
   let okNL = true; try { mod.actions.build(s12, { id: H12 }, { space: 1 }, ctxNoLimit({ id: H12 })); } catch (e) { okNL = false; }
   check('houses off: building ignores the bank supply', okNL && s12.houses[1] === 1 && !!s11);
 
-  // Walk speed reaches the screens.
-  const fast = Object.assign({}, settings, { walk: 'fast' });
-  const s13 = mod.setup(Object.assign(ctx(null), { settings: fast }));
-  check('walk: fast speed is in the view', mod.view(s13, { id: 'tv', isScreen: true }, ctx(null)).walk === 'fast');
+  // Motion (full / quick / off) reaches the screens; old rooms with walk: 'fast' read as quick.
+  const vMotion = (set) => mod.view(mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, set) })), { id: 'tv', isScreen: true }, ctx(null));
+  check('motion: full by default', settings.motion === 'full' && vMotion({}).motion === 'full' && vMotion({}).walk === 'normal');
+  check('motion: quick walks fast', vMotion({ motion: 'quick' }).motion === 'quick' && vMotion({ motion: 'quick' }).walk === 'fast');
+  check('motion: off is in the view', vMotion({ motion: 'off' }).motion === 'off');
+  check('motion: old walk fast setting still works', vMotion({ motion: undefined, walk: 'fast' }).motion === 'quick');
+
+  // ---- No auto-mortgage: a person who is short picks what to sell, then pays.
+  const sD = mod.setup(ctx(null)); const DA = sD.turn.pid; const DB = sD.order.find((x) => x !== DA);
+  sD.owner = { 39: DB, 1: DA, 3: DA, 5: DA, 15: DA, 25: DA }; sD.houses = { 39: 2 }; sD.owner[37] = DB;
+  sD.players[DA].money = 300; sD.players[DA].pos = 37; sD.turn.step = 'roll';
+  sD.turn.lastDice = { a: 1, b: 1, total: 2 }; sD.turn.doubles = 0;
+  // roll 1+1 from Park Place onto Boardwalk (rent with 2 houses: $600)
+  const books = (st) => st.order.reduce((a, pid) => a + st.players[pid].money, 0) + st.pot + st.ledger.destroyed - st.ledger.created;
+  const booksD = books(sD);
+  const debtCtx = ctx({ id: DA });
+  sD.lastMove = null;
+  // resolve the landing through the same path a roll uses
+  const resolveVia = () => { sD.turn.step = 'roll'; sD.players[DA].pos = 37; const rnd = Math.random; Math.random = () => 0; try { mod.actions.roll(sD, { id: DA }, {}, debtCtx); } finally { Math.random = rnd; } };
+  resolveVia();
+  check('debt: short on rent stops for the player to choose', sD.turn.step === 'debt' && sD.debt && sD.debt.amt === 600 && sD.debt.creditor === DB, 'step=' + sD.turn.step + ' pos=' + sD.players[DA].pos);
+  check('debt: nothing was mortgaged or sold for them', !Object.keys(sD.mortgaged).length && sD.players[DA].money === 300);
+  check('debt: the view shows the debt', (() => { const v = mod.view(sD, { id: 'tv', isScreen: true }, ctx(null)); return v.debt && v.debt.amt === 600 && v.debt.pid === DA; })());
+  check('debt: no rolling or ending the turn while owing', !act(sD, DA, 'endTurn') && !act(sD, DA, 'roll'));
+  check('debt: paying while short is refused', !act(sD, DA, 'payDebt') && /more/.test(errs[errs.length - 1]));
+  check('debt: building is not allowed while owing', !act(sD, DA, 'build', { space: 1 }));
+  const bBefore = sD.players[DB].money;
+  act(sD, DA, 'mortgage', { space: 1 }); act(sD, DA, 'mortgage', { space: 3 }); act(sD, DA, 'mortgage', { space: 5 });
+  check('debt: the player mortgages what they pick', sD.mortgaged[1] && sD.mortgaged[3] && sD.mortgaged[5] && !sD.mortgaged[15] && sD.players[DA].money === 300 + 30 + 30 + 100);
+  check('debt: still short, still owing', sD.turn.step === 'debt' && !act(sD, DA, 'payDebt'));
+  act(sD, DA, 'mortgage', { space: 15 }); act(sD, DA, 'mortgage', { space: 25 });
+  check('debt: pay once there is enough', act(sD, DA, 'payDebt') && !sD.debt && sD.players[DB].money === bBefore + 600 && ['end', 'roll'].includes(sD.turn.step));
+  check('debt: money reconciles', books(sD) === booksD);
+
+  // Hopeless: nothing to sell covers it, bankrupt right away.
+  const sH = mod.setup(ctx(null)); const HA = sH.turn.pid; const HB = sH.order.find((x) => x !== HA);
+  sH.owner = { 39: HB, 37: HB }; sH.houses = { 39: 5 }; sH.players[HA].money = 100; sH.players[HA].pos = 37;
+  { const rnd = Math.random; Math.random = () => 0; try { mod.actions.roll(sH, { id: HA }, {}, ctx({ id: HA })); } finally { Math.random = rnd; } }
+  check('debt: no way to raise it means bankrupt, no waiting', sH.players[HA].bankrupt && !sH.debt);
+
+  // Give up: everything goes to the player owed.
+  const sG = mod.setup(ctx(null)); const GA = sG.turn.pid; const GB = sG.order.find((x) => x !== GA);
+  sG.owner = { 39: GB, 37: GB, 1: GA, 3: GA }; sG.houses = { 39: 2 }; sG.players[GA].money = 100; sG.players[GA].pos = 37;
+  sG.owner[11] = GA; sG.owner[13] = GA; sG.owner[14] = GA; sG.owner[16] = GA; sG.owner[18] = GA; sG.owner[19] = GA;
+  { const rnd = Math.random; Math.random = () => 0; try { mod.actions.roll(sG, { id: GA }, {}, ctx({ id: GA })); } finally { Math.random = rnd; } }
+  check('debt: a player with deeds gets to choose', sG.turn.step === 'debt');
+  check('debt: declaring bankruptcy hands the deeds to the player owed', act(sG, GA, 'goBankrupt') && sG.players[GA].bankrupt && sG.owner[1] === GB && sG.owner[19] === GB);
+
+  // Bots and offline phones still sell automatically.
+  const botPlayers = players.map((p) => Object.assign({}, p, { bot: true }));
+  const botCtx = (actor) => Object.assign(ctx(actor), { players: botPlayers });
+  const sB = mod.setup(botCtx(null)); const BA = sB.turn.pid; const BB = sB.order.find((x) => x !== BA);
+  sB.owner = { 39: BB, 37: BB, 1: BA, 3: BA, 5: BA }; sB.houses = { 39: 2 }; sB.players[BA].money = 100; sB.players[BA].pos = 37;
+  sB.players[BA].money = 500;
+  { const rnd = Math.random; Math.random = () => 0; try { mod.actions.roll(sB, { id: BA }, {}, botCtx({ id: BA })); } finally { Math.random = rnd; } }
+  check('debt: a bot sells on its own and pays', !sB.debt && sB.turn.step !== 'debt' && !sB.players[BA].bankrupt && Object.keys(sB.mortgaged).length > 0);
+
+  // Host skip settles a debt the automatic way.
+  const sK = mod.setup(ctx(null)); const KA = sK.turn.pid; const KB = sK.order.find((x) => x !== KA);
+  sK.owner = { 39: KB, 37: KB, 1: KA, 3: KA, 5: KA }; sK.houses = { 39: 2 }; sK.players[KA].money = 500; sK.players[KA].pos = 37;
+  { const rnd = Math.random; Math.random = () => 0; try { mod.actions.roll(sK, { id: KA }, {}, ctx({ id: KA })); } finally { Math.random = rnd; } }
+  mod.actions.next(sK, { id: 'tv', isController: true }, {}, ctx({ id: 'tv', isController: true }));
+  check('debt: host skip pays it off and moves on', !sK.debt && sK.turn.pid !== KA && !sK.players[KA].bankrupt);
 
   // Board themes: names and colours change, prices and rules do not.
   const { THEMES } = require('../games/data/monopoly-themes');

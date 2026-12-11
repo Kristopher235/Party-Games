@@ -218,7 +218,7 @@
       '<span class="mo-total" id="' + k + 't">' + (v.dice.a + v.dice.b) + (dbl ? '<em>Doubles!</em>' : '') + '</span></div>';
   }
   function rollFaces(el) {
-    if (!el || !el.querySelectorAll || REDUCED) return;
+    if (!el || !el.querySelectorAll || still()) return;
     el.querySelectorAll('.mo-die[id]').forEach((d) => {
       if (d.__rolled) return;
       d.__rolled = true;
@@ -277,7 +277,15 @@
   // ---------------------------------------------------------------- token walk (TV)
   // The server keeps every move of the turn as legs (walk forward, back, jump to jail).
   // A walker token steps along them cell by cell, then the real token shows at the end.
-  const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Motion is the host's Monopoly setting (full, quick, off), not the device's reduce-motion
+  // switch: a TV or laptop with animations turned off still shows pieces walking unless the host
+  // picks Off. body[data-motion] lets the CSS follow it.
+  let MOTION = 'full';
+  function setMotion(v) {
+    MOTION = v && (v.motion === 'quick' || v.motion === 'off') ? v.motion : v && v.walk === 'fast' ? 'quick' : 'full';
+    if (typeof document !== 'undefined' && document.body && document.body.dataset) document.body.dataset.motion = MOTION;
+  }
+  const still = () => MOTION === 'off';
   const walk = { seen: null, active: null };
   function cellCentre(i) {
     const p = cellPos(i);
@@ -327,8 +335,8 @@
     if (lm && lm.seq !== walk.seen) {
       const fresh = walk.seen !== null && !!api.prev;
       walk.seen = lm.seq;
-      walk.active = fresh && !REDUCED && lm.legs && lm.legs.length && v.phase === 'play'
-        ? { seq: lm.seq, pid: lm.pid, plan: walkPlan(lm, v.walk === 'fast'), t0: Date.now() } : null;
+      walk.active = fresh && !still() && lm.legs && lm.legs.length && (v.phase === 'play' || v.phase === 'over')
+        ? { seq: lm.seq, pid: lm.pid, plan: walkPlan(lm, MOTION === 'quick'), t0: Date.now() } : null;
     }
     if (walk.active && Date.now() - walk.active.t0 > walk.active.plan.total + 600) walk.active = null;
   }
@@ -393,7 +401,7 @@
     const nm = '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + lay.lines.map(esc).join('<br>') + '</span>';
     const content = (across ? nm + icon : icon + nm) +
       '<span class="mo-mid">' + toksHtml + '</span>' + (price ? '<span class="mo-pr">' + price + '</span>' : '');
-    return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + '</div>';
+    return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + soldHtml(sp.i) + '</div>';
   }
   // A corner name as two lines: first word over the rest.
   function cornerWords(name, a, b) {
@@ -425,6 +433,109 @@
   }
 
   // What buying this deed would mean for the set, for the buyer (you = phone wording).
+  // How long until the walking token lands (ms). Anything that happens where it lands waits this long.
+  const walkLeft = () => (walk.active ? Math.max(0, walk.active.plan.total - (Date.now() - walk.active.t0)) : 0);
+
+  // ---------------------------------------------------------------- big moments (TV)
+  // A banner across the board for the moments people should not miss: Go to Jail, bankrupt,
+  // the jackpot, a doubles streak. It waits for the token to land, then plays once.
+  const flash = { seen: 0, list: [] };
+  const FLASH = {
+    jail: (e) => /goes to /.test(e.text) || /three times/.test(e.text),
+    bankrupt: (e) => /is bankrupt/.test(e.text),
+    jackpot: () => true,
+    sold: () => true,
+    deal: () => true
+  };
+  function updateFlash(v, api) {
+    const now = Date.now();
+    flash.list = flash.list.filter((f) => f.until > now);
+    const newest = lastLogId(v);
+    if (!api.prev || !flash.seen) { flash.seen = newest; return; }
+    if (newest === flash.seen) return;
+    const fresh = (v.log || []).filter((e) => e.id > flash.seen);
+    flash.seen = newest;
+    if (still()) return;
+    const hit = fresh.filter((e) => FLASH[e.kind] && FLASH[e.kind](e)).slice(-1)[0];
+    if (!hit) return;
+    const wait = walkLeft() + 150;
+    const text = hit.kind === 'jail' ? (/three times/.test(hit.text) ? 'Three doubles! Off to ' + jw() + '!' : nameOf(v, v.lastMove && v.lastMove.pid) + ' goes to ' + jw() + '!')
+      : hit.kind === 'bankrupt' ? hit.text.replace(/^\S+\s/, '').replace(/ \(.*\)!$/, '!')
+      : hit.kind === 'jackpot' ? 'JACKPOT!' : hit.kind === 'sold' ? 'SOLD!' : 'DEAL!';
+    flash.list.push({ id: hit.id, kind: hit.kind, text, wait, until: now + wait + 2600 });
+  }
+  function nameOf(v, pid) { const p = v.players.find((x) => x.id === pid); return p ? p.name : 'Someone'; }
+  function flashHtml() {
+    if (still()) return '';
+    return flash.list.map((f) => '<div class="mo-flash k-' + f.kind + '" id="mo-fl-' + f.id + '" style="--wd:' + Math.round(f.wait) + 'ms"><span>' + esc(f.text) + '</span></div>').join('');
+  }
+  // SOLD stamps: a deed that just got an owner gets a stamp in the owner's colour, once.
+  const sold = {};
+  let soldK = 0;
+  function updateSold(v, api) {
+    const now = Date.now();
+    Object.keys(sold).forEach((k) => { if (sold[k].until < now) delete sold[k]; });
+    const pb = api.prev && api.prev.board;
+    if (!pb || still()) return;
+    v.board.forEach((sp) => {
+      const was = pb[sp.i];
+      if (!was || !sp.owner || sp.owner === was.owner) return;
+      const o = v.players.find((p) => p.id === sp.owner);
+      const wait = walkLeft();
+      sold[sp.i] = { k: ++soldK, color: o ? o.color : '#c3121b', wait, until: now + wait + 2200 };
+    });
+  }
+  function soldHtml(i) {
+    const s = sold[i];
+    return s ? '<span class="mo-sold" id="mo-sold-' + s.k + '" style="--oc:' + s.color + ';--wd:' + Math.round(s.wait) + 'ms">Sold</span>' : '';
+  }
+  // Cash on the move: bills fly between the player rows (rent, payouts) or to and from the bank
+  // (the middle of the board) once the token lands. Plain transforms, a handful at a time.
+  function flyCash(el, v, prev) {
+    if (still() || !prev || !el || !el.querySelector || !document.body.animate || prev.phase !== 'play') return;
+    const before = {};
+    prev.players.forEach((p) => { before[p.id] = p.money; });
+    const d = v.players.map((p) => ({ id: p.id, d: before[p.id] === undefined ? 0 : p.money - before[p.id] })).filter((x) => x.d);
+    if (!d.length || d.length > 8) return;
+    const pays = d.filter((x) => x.d < 0), gets = d.filter((x) => x.d > 0);
+    const routes = [];
+    pays.forEach((a) => {
+      const k = gets.findIndex((b) => b.d === -a.d);
+      if (k >= 0) { routes.push([a.id, gets[k].id, -a.d]); gets.splice(k, 1); }
+      else if (pays.length === 1 && gets.length > 1 && gets.every((b) => b.d === gets[0].d)) { gets.splice(0).forEach((b) => routes.push([a.id, b.id, b.d])); }
+      else routes.push([a.id, 'bank', -a.d]);
+    });
+    gets.forEach((b) => {
+      const fromPays = pays.length > 1 && pays.every((a) => -a.d === pays[0].d) && b.d === -pays.reduce((t, a) => t + a.d, 0);
+      if (fromPays) { routes.splice(0, routes.length); pays.forEach((a) => routes.push([a.id, b.id, -a.d])); } else routes.push(['bank', b.id, b.d]);
+    });
+    const box = (id) => (id === 'bank' ? el.querySelector('.mo-center, .mo3d-host') : el.querySelector('.mo-pc[data-pid="' + id + '"] .mo-cash'));
+    const wait = walkLeft() + (MOTION === 'quick' ? 150 : 350);
+    routes.slice(0, 6).forEach((r, ri) => {
+      const a = box(r[0]), b = box(r[1]);
+      if (!a || !b) return;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height / 2, x1 = rb.left + rb.width / 2, y1 = rb.top + rb.height / 2;
+      const n = r[2] >= 500 ? 4 : r[2] >= 150 ? 3 : 2;
+      const dur = MOTION === 'quick' ? 650 : 950;
+      for (let k = 0; k < n; k++) {
+        const bill = document.createElement('span');
+        bill.className = 'mo-flybill';
+        if (k === n - 1) bill.textContent = money(r[2]);
+        bill.style.left = x0 + 'px'; bill.style.top = y0 + 'px';
+        document.body.appendChild(bill);
+        const lift = -Math.max(40, Math.abs(x1 - x0) * 0.25) - k * 6;
+        const an = bill.animate([
+          { transform: 'translate(-50%,-50%) scale(.6) rotate(-8deg)', opacity: 0 },
+          { transform: 'translate(calc(-50% + ' + ((x1 - x0) / 2) + 'px), calc(-50% + ' + ((y1 - y0) / 2 + lift) + 'px)) scale(1.1) rotate(6deg)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(calc(-50% + ' + (x1 - x0) + 'px), calc(-50% + ' + (y1 - y0) + 'px)) scale(.8) rotate(0)', opacity: 0.2 }
+        ], { duration: dur, delay: wait + ri * 260 + k * 110, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'both' });
+        an.onfinish = () => bill.remove();
+        an.oncancel = () => bill.remove();
+      }
+    });
+  }
+
   function setNote(v, sp, pid, you) {
     const grp = v.board.filter((x) => groupKey(x) === groupKey(sp));
     const label = groupLabel(groupKey(sp));
@@ -490,6 +601,15 @@
   }
   function focusHtml(v) {
     if (v.auction) return auctionStage(v);
+    if (v.debt) {
+      const who = v.players.find((p) => p.id === v.debt.pid);
+      const have = who ? who.money : 0;
+      const pct = Math.max(4, Math.min(100, Math.round(have / v.debt.amt * 100)));
+      return '<div class="mo-stagecard mo-debtcard' + (walkLeft() ? ' after-walk' : '') + '" id="mo-debt-' + v.debt.seq + '" style="--wd:' + Math.round(walkLeft()) + 'ms">' +
+        '<div class="mo-sk">Short on cash</div><div class="mo-debtline">' + (who ? PG.avatar(who) : '') + '<span><b>' + esc(who ? who.name : '') + '</b> owes <b>' + esc(v.debt.toName) + '</b> ' + money(v.debt.amt) + '</span></div>' +
+        '<div class="mo-debtbar"><i style="width:' + pct + '%"></i><span>' + money(have) + ' of ' + money(v.debt.amt) + '</span></div>' +
+        '<div class="mo-twait">Selling or mortgaging on their phone</div></div>';
+    }
     const cur = v.players.find((p) => p.id === v.current);
     const tr = v.trade;
     const left = walk.active ? Math.max(0, walk.active.plan.total - (Date.now() - walk.active.t0)) : 0;
@@ -535,7 +655,7 @@
       '<div class="mo-center">' + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
       '<div class="mo-cdice">' + diceHtml(v) + '</div>' +
       '<div class="mo-logowrap"><div class="mo-logo"><span>MONOPOLY</span></div>' + (THEME && THEME.sub ? '<div class="mo-edition">' + esc(THEME.sub) + '</div>' : '') + '</div>' + pot +
-      deck('chest', ICON.chest + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + '</div>';
+      deck('chest', ICON.chest + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + flashHtml() + '</div>';
   }
 
   // Side sheet: one row per player. Money changes float a +/- tag once.
@@ -544,7 +664,7 @@
   let fxSeq = 0;
   function trackMoney(v) {
     v.players.forEach((p) => {
-      if (lastMoney[p.id] !== undefined && lastMoney[p.id] !== p.money) moneyFx[p.id] = { d: p.money - lastMoney[p.id], k: ++fxSeq };
+      if (lastMoney[p.id] !== undefined && lastMoney[p.id] !== p.money) moneyFx[p.id] = { d: p.money - lastMoney[p.id], k: ++fxSeq, wait: Math.round(walkLeft() + (still() ? 0 : 900)) };
       lastMoney[p.id] = p.money;
     });
   }
@@ -560,7 +680,7 @@
     const fx = moneyFx[p.id];
     const isCur = p.id === v.current;
     const offline = v.away && v.away.pid === p.id;
-    return '<div class="mo-pc' + (isCur ? ' cur' : '') + (p.bankrupt ? ' out' : '') + '" style="--pc:' + p.color + '">' + PG.avatar(p) +
+    return '<div class="mo-pc' + (isCur ? ' cur' : '') + (p.bankrupt ? ' out' : '') + '" data-pid="' + esc(p.id) + '" style="--pc:' + p.color + '">' + PG.avatar(p) +
       '<span class="mo-pcname-row"><span class="mo-pcname">' + esc(p.name) + '</span>' + (p.piece ? '<span class="mo-piece" title="Token">' + esc(p.piece) + '</span>' : '') +
       (p.inJail ? '<span class="mo-badge jail">' + esc(jw()) + '</span>' : '') +
       (p.jailFree ? '<span class="mo-badge card" title="Get Out of Jail Free">Free card' + (p.jailFree > 1 ? ' ×' + p.jailFree : '') + '</span>' : '') +
@@ -568,7 +688,7 @@
       (p.bankrupt ? '<span class="mo-badge out">Bankrupt</span>' : '') + '</span>' +
       portfolio(v, p) +
       '<span class="mo-cash"><span class="mo-bill">' + money(p.money) + '</span>' +
-      (fx ? '<span class="mo-delta ' + (fx.d > 0 ? 'up' : 'down') + '" id="mo-fx-' + fx.k + '">' + (fx.d > 0 ? '+' : '') + money(fx.d) + '</span>' : '') + '</span></div>';
+      (fx ? '<span class="mo-delta ' + (fx.d > 0 ? 'up' : 'down') + '" id="mo-fx-' + fx.k + '" style="animation-delay:' + fx.wait + 'ms">' + (fx.d > 0 ? '+' : '') + money(fx.d) + '</span>' : '') + '</span></div>';
   }
   function roundText(v) { return 'Round ' + (v.round || 1) + (v.turnLimit ? ' of ' + v.turnLimit : ''); }
   // "Kris’s phone is offline. Safe moves start in about 25s." (the server checks every few seconds).
@@ -581,29 +701,86 @@
   }
 
   // ---------------------------------------------------------------- TV
+  // ---------------------------------------------------------------- the winning moment (TV)
+  // When the game ends the board stays up until the last move has played out (the walk, the
+  // bankruptcy banner). Then the winner's token gets a crown and the standings rise in from last
+  // place to first, with money raining down. Pure CSS timing, so a slow TV only draws it once.
+  const fin = { key: null, t0: 0, hold: 0, timer: null };
+  function finKey(v) { return (v.winners || []).join(',') + '|' + v.turnCount + '|' + lastLogId(v); }
+  function threeBusy() { return document.body.classList.contains('board-3d') && window.MO3D && window.MO3D.busyFor ? window.MO3D.busyFor() : 0; }
+  function holding(el, v, api) {
+    const key = finKey(v);
+    if (fin.key !== key) {
+      const fresh = !!(api.prev && api.prev.phase === 'play');
+      fin.key = key; fin.t0 = Date.now();
+      fin.hold = fresh ? (still() ? 900 : walkLeft() + 2600) : 0;
+      fin.ready = !fresh;
+      if (fin.timer) clearTimeout(fin.timer);
+      if (fresh) {
+        const go = () => {
+          // The 3D board may still be playing the last move: wait for it, then a beat more.
+          const busy = threeBusy();
+          if (busy > 0.2 && Date.now() - fin.t0 < 12000) { fin.timer = setTimeout(go, busy * 1000 + 900); return; }
+          fin.ready = true; fin.timer = null; fin.shown = Date.now();
+          if (api.sfx && !still()) { api.sfx('drumroll'); setTimeout(() => api.sfx('cheer'), 1500); }
+          // through the registered screen, so the 3D board is put back in after the redraw
+          const def = window.PG && PG.games && PG.games.monopoly;
+          (def && def.tv ? def.tv : tv)(el, v, api);
+        };
+        fin.timer = setTimeout(go, fin.hold);
+      }
+    }
+    return !fin.ready;
+  }
+  function confetti() {
+    if (still()) return '';
+    const cols = ['#ffd84d', '#1fb25a', '#ed1b24', '#0072bb', '#f7941d', '#d93a96', '#ffffff'];
+    let h = '<div class="mo-rain" aria-hidden="true">';
+    for (let i = 0; i < 28; i++) {
+      const x = (i * 37) % 100, d = ((i * 53) % 30) / 10, sp = 3.2 + ((i * 29) % 20) / 10;
+      h += (i % 4 === 0 ? '<i class="bill" style="left:' + x + '%;animation-delay:' + d + 's;animation-duration:' + sp + 's">$</i>'
+        : '<i style="left:' + x + '%;background:' + cols[i % cols.length] + ';animation-delay:' + d + 's;animation-duration:' + (sp - 0.6) + 's"></i>');
+    }
+    return h + '</div>';
+  }
+  function endHtml(v, api) {
+    const win = v.winners && v.winners.length === 1 ? v.players.find((p) => p.id === v.winners[0]) : null;
+    const n = v.players.length;
+    const rows = v.players.map((p, i) =>
+      '<div class="mo-row' + (i === 0 ? ' first' : '') + (p.bankrupt ? ' out' : '') + '" style="--d:' + (1.5 + (n - 1 - i) * 0.32).toFixed(2) + 's"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(p) +
+      '<span class="nm">' + esc(p.name) + '</span>' + portfolio(v, p) + '<b>' + money(p.netWorth) + '</b></div>').join('');
+    const after = (1.5 + n * 0.32 + 0.3).toFixed(2) + 's';
+    const token = win ? '<div class="mo-champ" style="--c:' + win.color + '"><span class="mo-crown">👑</span><span class="mo-champtk">' + esc(win.piece || win.emoji || '●') + '</span></div>' : '';
+    return '<div class="mo-endcard">' + confetti() +
+      '<div class="mo-endtop">' + token + '<div class="mo-endhead"><div class="mo-logo small"><span>MONOPOLY</span></div>' +
+      '<h1>' + (win ? esc(win.name) + ' wins!' : 'Game over') + '</h1>' +
+      '<p class="mo-sub">' + esc(v.winReason || '') + '</p></div></div>' +
+      '<div class="mo-endk" style="--d:1.2s">Final standings</div>' +
+      '<div class="mo-final' + (n > 4 ? ' wide' : '') + '">' + rows + '</div>' +
+      '<div class="mo-endtail" style="--d:' + after + '">' +
+      (v.bestMoment && v.bestMoment.indexOf(v.winReason || '\u0000') < 0 ? '<p class="mo-moment">' + esc(v.bestMoment) + '</p>' : '') +
+      (v.stats ? '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' : '') +
+      (api.isController ? '<div class="mo-end-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
+      '</div></div>';
+  }
+
+  // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
     setTheme(v);
-    trackMoney(v);
+    setMotion(v);
     updateWalk(v, api);
+    trackMoney(v);
+    updateFlash(v, api);
+    updateSold(v, api);
     sounds(v, api);
-    if (v.phase === 'over') {
-      const win = v.winners && v.winners.length === 1 ? v.players.find((p) => p.id === v.winners[0]) : null;
-      api.render(el, '<div class="mo-tv over"><div class="mo-over">' +
-        '<div class="mo-logo small"><span>MONOPOLY</span></div>' + (win ? PG.avatar(win) : '') +
-        '<h1>' + (win ? esc(win.name) + ' wins!' : 'Game over') + '</h1>' +
-        '<p class="mo-sub">' + esc(v.winReason || '') + '</p>' +
-        '<div class="mo-final' + (v.players.length > 4 ? ' wide' : '') + '">' + v.players.map((p, i) =>
-          '<div class="mo-row' + (i === 0 ? ' first' : '') + (p.bankrupt ? ' out' : '') + '"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(p) +
-          '<span class="nm">' + esc(p.name) + '</span>' + portfolio(v, p) + '<b>' + money(p.netWorth) + '</b></div>').join('') + '</div>' +
-        (v.bestMoment && v.bestMoment !== v.winReason ? '<p class="mo-moment">' + esc(v.bestMoment) + '</p>' : '') +
-        (v.stats ? '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' : '') +
-        (api.isController ? '<div class="mo-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
-        '</div></div>');
+    if (v.phase === 'over' && !holding(el, v, api)) {
+      // The board stays behind the result (the 3D board slowly circles it).
+      api.render(el, '<div class="mo-tv mo-end' + (still() ? ' still' : '') + '"><main class="mo-main">' + boardHtml(v) + '</main>' + endHtml(v, api) + '</div>');
       return;
     }
     const n = v.players.length;
     const cur = v.players.find((p) => p.id === v.current);
-    const skip = !api.isController || !cur ? '' : v.auction
+    const skip = !api.isController || !cur || v.phase !== 'play' ? '' : v.auction
       ? '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Close the auction now? The top bid wins.">Close auction</button>'
       : '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Skip turn</button>';
     const st = v.stock;
@@ -623,6 +800,7 @@
       '</div></aside></div>');
     startWalk(el);
     rollFaces(el);
+    flyCash(el, v, api.prev);
   }
   // Sound cues from what changed since the last view (TV only).
   // A roll plays the dice at once; what happens where the token lands waits until
@@ -714,6 +892,7 @@
     const me = v.me || {};
     if (!me.props || !me.props.length) return '<div class="mo-pcard"><div class="big">No deeds yet</div><p>Land on a street, railroad or utility nobody owns and buy it.</p></div>';
     const can = me.myTurn && !me.bankrupt && !v.auction;
+    const owing = v.step === 'debt' && me.myTurn;
     const by = {};
     me.props.forEach((i) => { const k = groupKey(v.board[i]); (by[k] = by[k] || []).push(i); });
     let out = can ? '' : '<p class="mo-hint">' + (v.auction ? 'Building waits until the auction is over.' : 'You can build, sell and mortgage on your turn.') + '</p>';
@@ -736,9 +915,9 @@
           const lift = Math.ceil(mv * 1.1);
           let btns = '';
           const noStock = v.houseLimit && v.stock && (h < 4 ? v.stock.houses <= 0 : v.stock.hotels <= 0);
-          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || h >= 5 || noStock || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
+          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || owing || h >= 5 || noStock || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
           if (h) btns += '<button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '"' + (can ? '' : ' disabled') + '>Sell</button>';
-          else if (sp.mortgaged) btns += '<button class="btn btn-ghost btn-sm" data-act="unmortgage" data-space="' + i + '"' + (can && me.money >= lift ? '' : ' disabled') + '>Lift ' + money(lift) + '</button>';
+          else if (sp.mortgaged) btns += '<button class="btn btn-ghost btn-sm" data-act="unmortgage" data-space="' + i + '"' + (can && !owing && me.money >= lift ? '' : ' disabled') + '>Lift ' + money(lift) + '</button>';
           else btns += '<button class="btn btn-ghost btn-sm" data-act="mortgage" data-space="' + i + '" data-confirm="Mortgage ' + esc(sp.name) + ' for ' + money(mv) + '? It charges no rent until you lift it for ' + money(lift) + '."' + (can && !groupHouses ? '' : ' disabled') + '>Mortgage</button>';
           const info = sp.mortgaged ? 'Mortgaged, no rent' : (sp.type === 'utility' ? 'Rent 4× / 10× dice' : 'Rent ' + money(sp.rentNow || 0)) +
             (h ? ' · ' + (h >= 5 ? 'hotel' : h + ' house' + (h > 1 ? 's' : '')) : '') + (setOk && h < 5 ? ' · build ' + money(sp.houseCost) : '');
@@ -799,6 +978,36 @@
       '<span class="mo-pm"><b>' + money(p.money) + '</b><small>worth ' + money(p.netWorth) + '</small></span></div>').join('') +
       '<div class="mo-sec-sm">Latest</div><div class="mo-log ph">' + (v.log || []).slice(-6).reverse().map((e) => '<div class="mo-logline">' + esc(e.text) + '</div>').join('') + '</div></div>';
   }
+  // Short on cash: the player picks what to sell or mortgage (nothing is done for them), then pays.
+  function debtPanel(v) {
+    const me = v.me || {};
+    const d = v.debt;
+    const need = Math.max(0, d.amt - (me.money || 0));
+    const pct = Math.max(4, Math.min(100, Math.round((me.money || 0) / d.amt * 100)));
+    const opts = [];
+    const props = (me.props || []).slice().sort((a, b) => a - b);
+    const withHouses = (k) => v.board.some((x) => groupKey(x) === k && x.houses > 0 && x.owner === me.id);
+    props.forEach((i) => {
+      const sp = v.board[i];
+      const h = sp.houses || 0;
+      if (h) {
+        const back = Math.floor((sp.houseCost || 0) / 2);
+        opts.push('<div class="mo-drow">' + miniDeed(sp) + '<span class="nm">' + esc(sp.name) + '<small>' + (h >= 5 ? 'Hotel' : h + ' house' + (h > 1 ? 's' : '')) + ' · sells back for ' + money(back) + ' each</small></span>' +
+          '<span class="mo-dbtns"><button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '">Sell +' + money(back) + '</button></span></div>');
+      } else if (!sp.mortgaged) {
+        const mv = Math.floor((sp.price || 0) / 2);
+        const blocked = withHouses(groupKey(sp));
+        opts.push('<div class="mo-drow">' + miniDeed(sp) + '<span class="nm">' + esc(sp.name) + '<small>' + (blocked ? 'Sell the houses in this set first' : 'No rent while mortgaged') + '</small></span>' +
+          '<span class="mo-dbtns"><button class="btn btn-ghost btn-sm" data-act="mortgage" data-space="' + i + '"' + (blocked ? ' disabled' : '') + '>Mortgage +' + money(mv) + '</button></span></div>');
+      }
+    });
+    return '<div class="mo-debt"><div class="mo-debthead"><span>You owe ' + esc(d.toName) + '</span><b>' + money(d.amt) + '</b></div>' +
+      '<p class="mo-debtwhy">' + esc(d.why.charAt(0).toUpperCase() + d.why.slice(1)) + '. ' + (need ? 'Raise ' + money(need) + ' more by selling houses or mortgaging deeds.' : 'You have enough now.') + '</p>' +
+      '<div class="mo-debtbar ph"><i style="width:' + pct + '%"></i><span>' + money(me.money || 0) + ' of ' + money(d.amt) + '</span></div>' +
+      '<button class="btn btn-primary btn-big btn-block" data-act="payDebt"' + (need ? ' disabled' : '') + '>Pay ' + money(d.amt) + '</button></div>' +
+      (opts.length ? '<div class="mo-scroll mo-debtlist">' + opts.join('') + '</div>' : '') +
+      '<button type="button" class="mo-giveup" data-act="goBankrupt" data-confirm="Declare bankruptcy? You are out, and everything you own goes to ' + esc(d.toName) + '.">Declare bankruptcy</button>';
+  }
   function playTab(v, api) {
     const me = v.me || {};
     const myId = api.me && api.me.id;
@@ -816,6 +1025,7 @@
       else if (v.dice) out += diceHtml(v, 'ph');
       return out;
     }
+    if (v.step === 'debt' && v.debt) return out + debtPanel(v);
     out += '<div class="mo-yturn">Your turn<small>' + roundText(v) + ' · on ' + esc(v.board[me.pos].name) + '</small></div>';
     if (v.step === 'roll') {
       if (me.inJail) {
@@ -854,6 +1064,7 @@
 
   function phone(el, v, api) {
     setTheme(v);
+    setMotion(v);
     last = { el, v, api };
     const myId = api.me && api.me.id;
     if (v.trade && v.trade.from === myId) resetDraft();
@@ -862,6 +1073,8 @@
     const turnKey = v.current + ':' + v.turnCount;
     if (turnKey !== ui.lastTurnKey) { if (v.current === myId) ui.tab = 'play'; ui.lastTurnKey = turnKey; }
     // An auction pulls everyone to Play, once.
+    const dKey = v.debt && v.debt.pid === myId ? v.debt.seq : null;
+    if (dKey && dKey !== ui.lastDebt) { ui.tab = 'play'; ui.lastDebt = dKey; }
     const auKey = v.auction ? v.auction.seq : null;
     if (auKey && auKey !== ui.lastAu) { ui.tab = 'play'; ui.lastAu = auKey; }
     if (v.phase === 'over') {

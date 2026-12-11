@@ -205,7 +205,9 @@ select.input option { background: var(--bg-2); color: var(--ink); }
 .logo .l1 { display: block; color: var(--sun); text-shadow: 0 6px 0 #b4570e, 0 14px 30px rgba(255, 140, 40, 0.35); }
 .logo .l2 { display: block; color: var(--pink); text-shadow: 0 6px 0 #8f1d4d, 0 14px 30px rgba(255, 79, 139, 0.35); }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* Device "reduce motion" calms every screen, except Monopoly, which has its own Motion setting
+   (Full / Quick / Off) so a TV with animations turned off still shows pieces walking. */
+@media (prefers-reduced-motion: reduce) { body:not(.g-monopoly) *, body:not(.g-monopoly) *::before, body:not(.g-monopoly) *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 
 /* emoji avatars + look picker */
 .avatar.emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }

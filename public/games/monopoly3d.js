@@ -556,6 +556,10 @@ window.MO3D = (function () {
   const houses = {}; // cell -> { group, n }
   const morts = {}; // cell -> mesh
   const pops = []; // floating +$ / -$ sprites
+  const coins = []; // gold coins flying from payer to payee (rent, payouts)
+  let diffed = null; // the last view object diff() saw
+  let MOT = 'full'; // host's Motion setting: full, quick or off
+  let overAt = 0; // when the game-over orbit may start (after the last move plays out)
   const beats = []; // camera beats
   let dice = null, card3d = null;
   let prevV = null, lastV = null, lastOpts = {};
@@ -895,15 +899,17 @@ window.MO3D = (function () {
     return seg.t1;
   }
   function walkSeg(t, fromCell, steps, dir, finalSlot, at, fast) {
+    if (MOT === 'off') { const ci = ((fromCell + dir * steps) % 40 + 40) % 40; return glideSeg(t, finalSlot || Object.assign(centerOf(ci), { s: 1 }), at); }
+    if (MOT === 'quick') fast = true;
     const pts = [];
     for (let k = 1; k <= steps; k++) {
       const ci = ((fromCell + dir * k) % 40 + 40) % 40;
       pts.push(k === steps && finalSlot ? { x: finalSlot.x, z: finalSlot.z, s: finalSlot.s, cell: ci } : Object.assign(centerOf(ci), { s: 1, cell: ci }));
     }
-    const hop = steps > 12 ? Math.max(0.085, 2.6 / steps) : (fast ? 0.16 : 0.24);
+    const hop = (steps > 12 ? Math.max(0.085, 2.6 / steps) : (fast ? 0.16 : 0.24)) * (MOT === 'quick' ? 0.7 : 1);
     return pushSeg(t, { type: 'walk', pts, hop, dur: steps * hop, to: pts[pts.length - 1] }, at);
   }
-  function flySeg(t, slot, at) { return pushSeg(t, { type: 'fly', dur: 1.25, to: slot }, at); }
+  function flySeg(t, slot, at) { return MOT === 'off' ? glideSeg(t, slot, at) : pushSeg(t, { type: 'fly', dur: MOT === 'quick' ? 0.85 : 1.25, to: slot }, at); }
   function glideSeg(t, slot, at) { return pushSeg(t, { type: 'glide', dur: 0.35, to: slot }, at); }
   function pauseSeg(t, dur, at) { return pushSeg(t, { type: 'pause', dur, to: t.end ? { x: t.end.x, z: t.end.z, s: t.endScale } : null }, at); }
 
@@ -957,6 +963,7 @@ window.MO3D = (function () {
     Object.values(toks).forEach((tk) => { tk.segs = []; tk.busyUntil = t; });
     beats.length = 0;
     hud.timers.forEach((id) => clearTimeout(id)); hud.timers = [];
+    hud.flash = null; // its hide timer was just cleared, so it would stick
     if (dice) dice.forEach((d) => { if (d.anim) d.anim.t0 = t - 10; });
   }
 
@@ -965,15 +972,19 @@ window.MO3D = (function () {
     const first = !prevV;
     const lay = layout(v);
     // Bots on fast: when the next move arrives while we are still animating, jump to the end first.
+    // Only a new move does that: a re-draw or a view that moves nobody (a buy, a timer, someone's
+    // phone reconnecting) must let the walk and the dice finish.
     const busy = Object.values(toks).some((tk) => tk.busyUntil > t + 0.6);
-    if (busy && !first) {
+    const moves = !first && (rollKey(v) !== rollKey(prevV) || v.players.some((p) => { const tk = toks[p.id]; return tk && !p.bankrupt && (p.pos !== tk.cell || !!p.inJail !== tk.jail); }));
+    if (busy && moves) {
       flushAll();
       Object.values(toks).forEach((tk) => { if (lay[tk.id]) { tk.end = { x: lay[tk.id].x, z: lay[tk.id].z }; tk.endScale = lay[tk.id].s; } });
     }
     const rk = rollKey(v), rolled = !first && rk && rk !== rollKey(prevV);
     const ck = cardKey(v), carded = !first && ck && ck !== cardKey(prevV);
     let settleAt = t;
-    const DICE_T = 0.95;
+    MOT = v.motion === 'off' || v.motion === 'quick' ? v.motion : v.walk === 'fast' ? 'quick' : 'full';
+    const DICE_T = MOT === 'off' ? 0.05 : MOT === 'quick' ? 0.62 : 0.95;
     if (rolled) {
       throwDice(v.dice, t);
       addBeat('dice', t, DICE_T + 0.1, {});
@@ -1056,7 +1067,9 @@ window.MO3D = (function () {
     const prevMoney = {};
     if (prevV) prevV.players.forEach((p) => { prevMoney[p.id] = p.money; });
     later(() => { syncProps(v, true); }, dueAt);
-    later(() => { moneyPops(v, prevMoney); }, dueAt);
+    later(() => { moneyPops(v, prevMoney); flyCoins(v, prevMoney); }, dueAt);
+    if (v.phase === 'over' && prevV.phase !== 'over') overAt = dueAt + 2.2;
+    bigMoment(v, prevV, dueAt);
     // camera: look at a square that was just bought or built on
     v.board.forEach((sp) => {
       const old = prevV.board[sp.i];
@@ -1165,6 +1178,66 @@ window.MO3D = (function () {
     });
   }
 
+  // Rent and payouts: a little stream of gold coins from the payer's token to the payee's.
+  function flyCoins(v, prevMoney) {
+    if (MOT === 'off') return;
+    const d = v.players.map((p) => ({ id: p.id, d: prevMoney[p.id] == null ? 0 : p.money - prevMoney[p.id] })).filter((x) => x.d);
+    const pays = d.filter((x) => x.d < 0), gets = d.filter((x) => x.d > 0);
+    const routes = [];
+    pays.forEach((a) => {
+      gets.filter((b) => b.d === -a.d || (pays.length === 1 && gets.length > 1)).forEach((b) => routes.push([a.id, b.id, b.d]));
+    });
+    if (pays.length > 1 && gets.length === 1) pays.forEach((a) => routes.push([a.id, gets[0].id, -a.d]));
+    const coinGeo = geo.coin || (geo.coin = new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20));
+    const gold = m('coin', () => shiny('#f5c542'));
+    const t0 = now();
+    routes.slice(0, 6).forEach((r, ri) => {
+      const a = toks[r[0]], b = toks[r[1]];
+      if (!a || !b || a.gone || b.gone) return;
+      const n = r[2] >= 500 ? 7 : r[2] >= 150 ? 5 : 3;
+      for (let k = 0; k < n; k++) {
+        const c = new THREE.Mesh(coinGeo, gold);
+        c.visible = false;
+        root.add(c);
+        coins.push({ mesh: c, a, b, t0: t0 + ri * 0.3 + k * 0.09, dur: MOT === 'quick' ? 0.6 : 0.85, spin: 6 + Math.random() * 6 });
+      }
+    });
+  }
+  function updateCoins(time) {
+    for (let k = coins.length - 1; k >= 0; k--) {
+      const c = coins[k];
+      const f = (time - c.t0) / c.dur;
+      if (f > 1) { root.remove(c.mesh); coins.splice(k, 1); continue; }
+      c.mesh.visible = f >= 0;
+      if (f < 0) continue;
+      const pa = c.a.group.position, pb = c.b.group.position, e = ease(f);
+      c.mesh.position.set(pa.x + (pb.x - pa.x) * e, 0.9 + Math.sin(Math.PI * f) * 1.8, pa.z + (pb.z - pa.z) * e);
+      c.mesh.rotation.set(Math.PI / 2, 0, f * c.spin);
+    }
+  }
+  // Big moments get a banner over the board once the token lands: Go to Jail, bankrupt, jackpot, sold.
+  function bigMoment(v, pv, at) {
+    if (MOT === 'off' || !pv) return;
+    const lastId = (x) => (x.log && x.log.length ? x.log[x.log.length - 1].id : 0);
+    const fresh = (v.log || []).filter((e) => e.id > lastId(pv));
+    const pick = fresh.filter((e) => (e.kind === 'jail' && /goes to |three times/.test(e.text)) || (e.kind === 'bankrupt' && /is bankrupt/.test(e.text)) || e.kind === 'jackpot' || e.kind === 'sold' || e.kind === 'buy').slice(-1)[0];
+    if (!pick) return;
+    const who = v.players.find((p) => p.id === (v.lastMove && v.lastMove.pid)) || v.players.find((p) => p.id === pv.current);
+    const jw = (TH && TH.jailWord) || 'Jail';
+    const text = pick.kind === 'jail' ? (/three times/.test(pick.text) ? 'Three doubles! Off to ' + jw + '!' : (who ? who.name + ' goes to ' + jw + '!' : 'Go to ' + jw + '!'))
+      : pick.kind === 'bankrupt' ? pick.text.replace(/^\S+\s/, '').replace(/ \(.*\)!$/, '!')
+      : pick.kind === 'jackpot' ? 'Jackpot!' : pick.kind === 'buy' ? pick.text.replace(/^\S+\s/, '').replace(/ for \$[\d,]+\.$/, '!') : 'Sold at auction!';
+    later(() => { hud.flash = { text, kind: pick.kind, k: pick.id }; refreshHud(); }, at + (pick.kind === 'jail' ? 0.2 : 0));
+    later(() => { if (hud.flash && hud.flash.k === pick.id) { hud.flash = null; refreshHud(); } }, at + (pick.kind === 'buy' || pick.kind === 'sold' ? 1.6 : 2.6));
+  }
+  // Seconds until every token has finished moving (the TV holds the game-over card until then).
+  function busyFor() {
+    const t = now();
+    let b = 0;
+    Object.values(toks).forEach((tk) => { b = Math.max(b, tk.busyUntil - t); });
+    return Math.max(0, b, overAt - 1.4 - t);
+  }
+
   // ---------------------------------------------------------------- dice + cards
   function diceZone() {
     // in front of the logo, on whichever side the camera is
@@ -1181,7 +1254,8 @@ window.MO3D = (function () {
       const start = { x: land.x + Math.sin(z.th) * 3.4 + right.x * (k ? 0.6 : -0.6), z: land.z + Math.cos(z.th) * 3.4 + right.z * (k ? 0.6 : -0.6) };
       const target = dieTargetQuat(n || 1, Math.random() * Math.PI * 2);
       const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
-      die.anim = { t0: t + k * 0.06, dur: 0.95, start, land, target, axis, spins: 2.5 + Math.random() * 1.5 };
+      die.anim = MOT === 'off' ? { t0: t - 1, dur: 0.01, start: land, land, target, axis, spins: 0 }
+        : { t0: t + k * 0.06, dur: MOT === 'quick' ? 0.62 : 0.95, start, land, target, axis, spins: 2.5 + Math.random() * 1.5 };
       die.mesh.visible = true;
     });
   }
@@ -1284,7 +1358,7 @@ window.MO3D = (function () {
     const curT = v && toks[v.current];
     const curPose = curT ? curT.pose : null;
     const homeCell = curPose && curPose.cell != null ? curPose.cell : (curT ? curT.cell : 0);
-    if (v && v.phase === 'over') {
+    if (v && v.phase === 'over' && time >= overAt) {
       const L = new THREE.Vector3(0, 0, 0);
       return { theta: time * 0.09, pitch: 0.82, dist: fitDist(0, 0.82, L, 0.02) * 0.95, look: L, speed: 1.2, free: true };
     }
@@ -1407,6 +1481,7 @@ window.MO3D = (function () {
       p.sprite.material.opacity = f < 0.75 ? 1 : 1 - (f - 0.75) / 0.25;
     }
     updateDice(time);
+    updateCoins(time);
     updateCard(time);
     updateCamera(time, dt);
     renderer.render(scene, camera);
@@ -1420,7 +1495,7 @@ window.MO3D = (function () {
     const t = now();
     const dt = clamp(t - (lastFrame || t), 0, 0.1);
     // idle, nothing moving: about 30 fps is plenty for the slow sway
-    const calm = Object.values(toks).every((tk) => tk.busyUntil < t) && !beats.some((b) => t < b.t1) && !pops.length && !(card3d && card3d.visible) && !(dice && dice.some((d) => d.anim && t - d.anim.t0 < d.anim.dur));
+    const calm = Object.values(toks).every((tk) => tk.busyUntil < t) && !beats.some((b) => t < b.t1) && !pops.length && !coins.length && !(card3d && card3d.visible) && !(dice && dice.some((d) => d.anim && t - d.anim.t0 < d.anim.dur));
     if (calm && t - lastFrame < 1 / 31) return;
     lastFrame = t;
     adaptQuality(dt, calm);
@@ -1465,12 +1540,13 @@ window.MO3D = (function () {
     const extras = [];
     if (hud.dice) extras.push('<span class="mo3d-chip dice">🎲 ' + hud.dice.a + ' + ' + hud.dice.b + ' = <b>' + (hud.dice.a + hud.dice.b) + '</b>' + (hud.dice.a === hud.dice.b ? ' <em>Doubles!</em>' : '') + '</span>');
     if ((v.jackpot || (v.jackpot === undefined && v.pot > 0)) && v.pot > 0) extras.push('<span class="mo3d-chip pot">Free Parking pot <b>' + money(v.pot) + '</b></span>');
-    if (extras.length) h += '<div class="mo3d-chips">' + extras.join('') + '</div>';
+    if (extras.length && v.phase !== 'over') h += '<div class="mo3d-chips">' + extras.join('') + '</div>';
     if (hud.card) {
       const ch = hud.card.deck === 'chance';
       h += '<div class="mo3d-card ' + (ch ? 'chance' : 'chest') + (hud.cardVisible ? ' show' : '') + '"><div class="mo3d-cardtop">' + esc(deckName(ch ? 'chance' : 'chest')) + '</div><div class="mo3d-cardtxt">' + esc(hud.card.text) + '</div></div>';
     }
-    if (hud.caption) h += '<div class="mo3d-ev"><span>' + esc(hud.caption) + '</span></div>';
+    if (hud.caption && v.phase !== 'over') h += '<div class="mo3d-ev"><span>' + esc(hud.caption) + '</span></div>';
+    if (hud.flash && v.phase === 'play' || hud.flash && hud.flash.kind === 'bankrupt') h += '<div class="mo3d-flash k-' + esc(hud.flash.kind) + '" id="mo3d-fl-' + hud.flash.k + '"><span>' + esc(hud.flash.text) + '</span></div>';
     return h + '</div>';
   }
   function refreshHud() {
@@ -1508,7 +1584,12 @@ window.MO3D = (function () {
     'body.skin-clean .mo3d-msg{color:#5a5f7a}' +
     '@keyframes mo3dIn{from{opacity:0;transform:translateY(calc(var(--u)*-.8))}to{opacity:1;transform:none}}' +
     '@keyframes mo3dUp{from{opacity:0;transform:translateY(calc(var(--u)*.8))}to{opacity:1;transform:none}}' +
-    '@media (prefers-reduced-motion:reduce){.mo3d-card{transition:opacity .2s}.mo3d-chip,.mo3d-ev span{animation:none}}';
+    '.mo3d-flash{position:absolute;left:0;right:0;top:40%;display:flex;justify-content:center;pointer-events:none}' +
+    '.mo3d-flash span{font-family:var(--font-display,inherit);font-weight:800;text-transform:uppercase;color:#fff;font-size:calc(var(--u)*3.4);line-height:1;padding:calc(var(--u)*1) calc(var(--u)*3);background:#c3121b;transform:rotate(-4deg);box-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.5),inset 0 0 0 calc(var(--u)*.25) rgba(255,255,255,.85);white-space:nowrap;animation:mo3dSlam .5s cubic-bezier(.2,.9,.3,1.2) both}' +
+    '.mo3d-flash.k-jail span{background:repeating-linear-gradient(90deg,#f7941d 0 calc(var(--u)*1.6),#1b1b1b calc(var(--u)*1.6) calc(var(--u)*2));text-shadow:0 0 calc(var(--u)*.6) #000,0 calc(var(--u)*.2) 0 #000}' +
+    '.mo3d-flash.k-bankrupt span{background:#1b1b1b;color:#ff5a5f}.mo3d-flash.k-jackpot span{background:#1fb25a}.mo3d-flash.k-buy span,.mo3d-flash.k-sold span{background:#0072bb;font-size:calc(var(--u)*2.4)}' +
+    '@keyframes mo3dSlam{0%{opacity:0;transform:rotate(-4deg) scale(2.2)}70%{opacity:1;transform:rotate(-4deg) scale(.95)}100%{opacity:1;transform:rotate(-4deg) scale(1)}}' +
+    'body[data-motion="off"] .mo3d-card{transition:none}body[data-motion="off"] .mo3d-chip,body[data-motion="off"] .mo3d-ev span{animation:none}';
   if (typeof document !== 'undefined' && document.head && document.createElement) {
     const st = document.createElement('style');
     st.textContent = CSS;
@@ -1552,10 +1633,13 @@ window.MO3D = (function () {
       buildBoard(v, skin);
       syncProps(v, false);
     }
-    prevV = lastV && lastV.board ? lastV : prevV;
-    lastV = v;
-    diff(v);
-    prevV = v;
+    if (v !== diffed) { // the same view drawn again (a banner timer, a resize) is not a new move
+      diffed = v;
+      prevV = lastV && lastV.board && lastV !== v ? lastV : prevV;
+      lastV = v;
+      diff(v);
+      prevV = v;
+    }
     if (renderer.domElement && renderer.domElement.parentNode !== el && el.appendChild) {
       const msg = el.querySelector && el.querySelector('.mo3d-msg'); if (msg) msg.remove();
       el.appendChild(renderer.domElement);
@@ -1578,7 +1662,7 @@ window.MO3D = (function () {
     cell, slots, setAspect(a) { aspect = a; camera.aspect = a; camera.updateProjectionMatrix(); fitCache = {}; }
   };
 
-  return { render, hostHtml, available, detach, preload: load, _test };
+  return { render, hostHtml, available, detach, preload: load, busyFor, _test };
 })();
 
 // ---------------------------------------------------------------- hook into the Monopoly TV screen
@@ -1594,7 +1678,7 @@ window.MO3D = (function () {
     let last = null;
     def.tv = function (el, v, api) {
       last = { el, v, api };
-      const want = document.body.classList.contains('board-3d') && v && v.phase !== 'over' && v.board && window.MO3D.available();
+      const want = document.body.classList.contains('board-3d') && v && v.board && window.MO3D.available();
       if (!want) { window.MO3D.detach(); return orig.call(this, el, v, api); }
       let swapped = false;
       const api2 = Object.assign({}, api, {

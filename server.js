@@ -553,7 +553,7 @@ io.on('connection', (socket) => {
       code, mode: isScreen ? 'tv' : 'phones', phase: 'lobby',
       gameId: GAMES[gameId] ? gameId : null, settings: {}, state: null,
       players: [], screens: [], hostId: null, wins: {}, played: {}, history: [], gamesDone: 0, run: null, timers: {},
-      skin: SKINS.includes(skin) ? skin : 'themed', board3d: false,
+      skin: SKINS.includes(skin) ? skin : 'themed', board3d: !!(GAMES[gameId] && GAMES[gameId].meta && GAMES[gameId].meta.board3dDefault),
       test: !!test, botSpeed: 700, nextBotAt: 0,
       createdAt: Date.now(), lastActive: Date.now(), emptySince: null
     };
