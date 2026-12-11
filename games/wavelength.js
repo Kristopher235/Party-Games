@@ -335,9 +335,15 @@ const settings = [
   { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
     { value: 1, label: 'Once each' }, { value: 2, label: 'Twice each' }, { value: 3, label: 'Three times each' }
   ], help: 'Individual: how many times each player is psychic. Teams: how many times each team is psychic.' },
+  { key: 'clueTime', label: 'Time to give the clue', short: 'Clue time', type: 'select', default: 90, options: [
+    { value: 0, label: 'No limit' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
+  ], help: 'If the psychic runs out of time, their turn is skipped. The host can still tap Clue given.' },
   { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 60, options: [
     { value: 0, label: 'No limit' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '1 minute' }
-  ] }
+  ] },
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'retro', options: [
+    { value: 'retro', label: '70s Retro' }, { value: 'synth', label: 'Synthwave' }, { value: 'scope', label: 'Oscilloscope' }
+  ], help: 'Colors and style of the dial, the TV and the phones. Same game.' }
 ];
 
 // Distance bands (0-100 scale): bullseye 4, then 3, then 2.
@@ -487,6 +493,9 @@ function nextTurn(state, ctx, excludePid) {
   ctx.clearTimer('w');
   state.timerEnds = null;
   state.nextAt = null;
+  // "Time ran out for X" shows only on the turn right after the skip.
+  state.skippedNote = state.skipped || null;
+  state.skipped = null;
   if (state.teamsMode) {
     state.turn += 1;
     if (state.turn >= state.totalTurns) { finish(state, ctx, undefined, excludePid); return; }
@@ -513,6 +522,7 @@ function nextTurn(state, ctx, excludePid) {
     state.rerolls = 0;
     state.result = null;
     state.phase = 'clue';
+    startClue(state, ctx);
     return;
   }
   do { state.turn += 1; } while (state.turn < state.order.length && (state.order[state.turn] === excludePid || !ctx.players.some((p) => p.id === state.order[state.turn])));
@@ -530,6 +540,24 @@ function nextTurn(state, ctx, excludePid) {
   state.rerolls = 0;
   state.result = null;
   state.phase = 'clue';
+  startClue(state, ctx);
+}
+// Clue timer (Time to give the clue). A psychic who never gives a clue
+// (phone on but nobody there) loses that turn, so the room never waits
+// forever. The host's "Clue given" still moves on at any time.
+function startClue(state, ctx) {
+  const secs = Number(ctx.settings.clueTime) || 0;
+  ctx.clearTimer('w');
+  state.timerEnds = null;
+  if (!secs) return;
+  state.timerEnds = Date.now() + secs * 1000;
+  const turn = state.turn;
+  ctx.setTimer('w', secs * 1000, (st, c) => {
+    if (st.phase !== 'clue' || st.turn !== turn) return;
+    st.timerEnds = null;
+    st.skipped = st.names[st.psychic] || 'The psychic';
+    nextTurn(st, c);
+  });
 }
 function guessers(state, ctx) {
   // Team mode: only the guessing team's captain holds the dial.
@@ -785,7 +813,7 @@ function playerLeft(state, pid, ctx) {
       // A teammate takes over the clue; the team keeps its turn.
       const alive = aliveTeams(state, ctx, pid);
       const sub = alive === 'both' ? nextPsychic(state, ctx, state.psychicTeam, pid) : null;
-      if (sub) { state.psychic = sub; state.clue = null; state.spoken = false; state.rerolls = 0; return; }
+      if (sub) { state.psychic = sub; state.clue = null; state.spoken = false; state.rerolls = 0; startClue(state, ctx); return; }
       nextTurn(state, ctx, pid); return;
     }
     // The captain can leave during the clue too: the next member takes the
@@ -821,7 +849,7 @@ function autoSkip(state, pid, ctx) {
   if (state.phase === 'clue' && pid === state.psychic) {
     if (state.teamsMode) {
       const sub = connectedSwap(state, ctx, state.psychicTeam, 'psychicIdx', pid);
-      if (sub) { state.psychic = sub; state.clue = null; state.spoken = false; state.rerolls = 0; return true; }
+      if (sub) { state.psychic = sub; state.clue = null; state.spoken = false; state.rerolls = 0; startClue(state, ctx); return true; }
     }
     nextTurn(state, ctx);
     return true;
@@ -909,6 +937,8 @@ function view(state, viewer, ctx) {
     scores: board,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now(),
+    // The last psychic ran out of clue time (shown during this turn's clue only).
+    skipped: state.phase === 'clue' ? (state.skippedNote || null) : null,
     // Reveal timing: when the dial opened, and when the next turn starts by itself.
     revealAt: state.phase === 'reveal' ? state.revealedAt : null,
     nextAt: state.phase === 'reveal' ? (state.nextAt || null) : null,

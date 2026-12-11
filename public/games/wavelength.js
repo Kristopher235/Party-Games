@@ -179,7 +179,7 @@
   function headHtml(v) {
     const p = v.psychic || {};
     const teamTag = v.teamsMode && v.psychicTeam ? ' · Team ' + v.psychicTeam : '';
-    if (v.phase === 'clue') return '<div class="wl-k">Psychic' + teamTag + '</div><div class="wl-said">' + PG.avatar(p) + '<span><b>' + esc(p.name) + '</b> is thinking of a clue<i class="wl-dots"></i></span></div>';
+    if (v.phase === 'clue') return '<div class="wl-k">' + (v.skipped ? 'Time ran out for ' + esc(v.skipped) + ' · next psychic' : 'Psychic' + teamTag) + '</div><div class="wl-said">' + PG.avatar(p) + '<span><b>' + esc(p.name) + '</b> is thinking of a clue<i class="wl-dots"></i></span></div>';
     if (v.clue) {
       const n = v.clue.length;
       return '<div class="wl-k">' + esc(p.name) + '’s clue</div><div class="wl-clue ' + (n <= 14 ? 'sz-l' : n <= 24 ? 'sz-m' : 'sz-s') + '">“' + esc(v.clue) + '”</div>';
@@ -188,13 +188,13 @@
   }
   function statusHtml(v) {
     if (v.teamsMode) {
-      if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only Team ' + v.psychicTeam + ' can see the target</span>';
+      if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only Team ' + v.psychicTeam + ' can see the target</span>' + timer(v);
       if (v.phase === 'guess') return '<span class="wl-st">Team ' + v.guessingTeam + ' is guessing · Captain <b>' + esc((v.captain && v.captain.name) || '…') + '</b> holds the dial</span>' + timer(v);
       const gp = (v.guesses && v.guesses[0]) ? v.guesses[0].pts : null;
       return '<span class="wl-st rev">' + (gp === null ? 'Team ' + v.guessingTeam + ' made no guess' : 'Team ' + v.guessingTeam + ' <b>+' + gp + '</b>') +
         ' · Team ' + v.psychicTeam + ' (psychic) <b>+' + (v.psychicPts || 0) + '</b></span>';
     }
-    if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only the psychic can see the target</span>';
+    if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only the psychic can see the target</span>' + timer(v);
     if (v.phase === 'guess') return '<span class="wl-st">Turn the dial on your phone · <b>' + locked(v) + '</b> of ' + v.guessers.length + ' locked in</span>' + timer(v);
     // Reveal: plain facts only. Bullseyes already show on the dial (+4 badges)
     // and in the scoreboard (+gained), so no verdict line here.
@@ -536,6 +536,11 @@
     if (watch) spring('ph-watch', watch, deg(v.teamDial === null || v.teamDial === undefined ? 50 : v.teamDial));
   }
 
+  // Looks (the host's Look setting): 70s Retro (default), Synthwave, Oscilloscope.
+  // The shell puts the id on body[data-gtheme]; wavelength.css paints each one.
+  const LOOKS = ['retro', 'synth', 'scope'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'retro');
+
   // mood: the retro 70s playlist. quietPhases: no shell phase chime; tv() plays its own few sounds.
-  PG.register('wavelength', { art, tv, phone, mood: 'retro', quietPhases: true });
+  PG.register('wavelength', { art, tv, phone, mood: 'retro', quietPhases: true, themeOf });
 })();

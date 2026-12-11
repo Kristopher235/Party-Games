@@ -266,5 +266,55 @@ check('locking in plays a vote', sounds.includes('vote'));
 
 check('default guess timer is 60 seconds', mod.settings.find((x) => x.key === 'guessTime').default === 60);
 
+// ---- clue timer: a psychic whose phone is on but who never gives a clue loses the turn
+check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'clueTime').default === 90);
+(function () {
+  const r = makeRoom(4, { clueTime: 90 });
+  const psy = r.state.psychic, turn = r.state.turn;
+  check('clue timer: runs during the clue (90 s)', r.state.phase === 'clue' && r.timers.w && r.timers.w.ms === 90000 && r.state.timerEnds > Date.now());
+  check('clue timer: shown on the TV and the phones', r.view('tv').timerEnds === r.state.timerEnds && r.view('p1').timerEnds === r.state.timerEnds);
+  r.fire('w');
+  check('clue timer: time up skips to the next psychic', r.state.phase === 'clue' && r.state.turn === turn + 1 && r.state.psychic !== psy, r.state.phase + ' ' + r.state.turn);
+  const tvv = r.view('tv');
+  check('clue timer: the next turn says whose time ran out', tvv.skipped === 'Player ' + psy.slice(1), String(tvv.skipped));
+  const el = fakeEl();
+  reg.tv(el, tvv, api(null, true, null));
+  check('clue timer: TV head shows "Time ran out"', /Time ran out for Player/.test(el.kids['wl-head'].html));
+  check('clue timer: the new turn has its own clock', r.timers.w && r.timers.w.ms === 90000);
+  r.act(r.state.psychic, { type: 'clue', text: 'Coffee' });
+  check('clue timer: a clue starts the guess (and drops the note)', r.state.phase === 'guess' && r.view('tv').skipped === null);
+  // The host can still push on before the clock runs out.
+  const r2 = makeRoom(4, { clueTime: 60 });
+  r2.act('tv', { type: 'next' });
+  check('clue timer: host Clue given still moves on', r2.state.phase === 'guess');
+  // No limit: nothing runs.
+  const r3 = makeRoom(4, { clueTime: 0 });
+  check('clue timer: No limit runs no clock', r3.state.phase === 'clue' && !r3.timers.w && r3.state.timerEnds === null);
+  // Teams: the turn passes to the other team.
+  const r4 = makeRoom(6, { mode: 'teams', clueTime: 60 });
+  const team = r4.state.psychicTeam;
+  r4.fire('w');
+  check('clue timer (teams): time up passes the turn to the other team', r4.state.phase === 'clue' && r4.state.psychicTeam !== team);
+})();
+
+// ---- looks: the host's Look setting. Each look plays a whole game with the TV and every phone
+// rendered every step; themeOf names the look (the shell puts it on body[data-gtheme]).
+(function () {
+  const look = mod.settings.find((x) => x.key === 'look');
+  const ids = look ? look.options.map((o) => o.value) : [];
+  check('Look setting: 70s Retro (default), Synthwave, Oscilloscope',
+    !!look && look.type === 'select' && look.default === 'retro' && ids.join(',') === 'retro,synth,scope', JSON.stringify(look));
+  check('themeOf falls back to the default look', typeof reg.themeOf === 'function' && reg.themeOf({}) === 'retro' && reg.themeOf({ look: 'nope' }) === 'retro' && reg.themeOf(null) === 'retro');
+  ids.forEach((id) => {
+    check('look ' + id + ': themeOf returns it', reg.themeOf({ look: id }) === id);
+    const room = playGame(5, { look: id, clueTime: 90 }, 'look ' + id);
+    const el = fakeEl();
+    reg.tv(el, room.view('tv'), api(null, true, null));
+    const ph = fakeEl(); ph.querySelector = () => null;
+    reg.phone(ph, room.view('p1'), api('p1', false, null));
+    check('look ' + id + ': game over TV and phone render cleanly', el.html.length > 100 && ph.html.length > 50 && !/undefined|NaN/.test(el.html + ph.html));
+  });
+})();
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

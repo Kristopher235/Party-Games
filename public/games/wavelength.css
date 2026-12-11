@@ -1,6 +1,6 @@
 /* Wavelength. Base rules = the Party look (dark teal set, neon dial). Clean and Themed (70s retro) below.
    The dial SVG only uses classes; each look sets the --wl-* colors on .wl-dial. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600..900,0..100&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,600..900,0..100&family=Monoton&family=Space+Mono:wght@400;700&display=swap');
 
 /* ================================================================ dial (all looks) */
 .wl-dial {
@@ -384,4 +384,223 @@ body.skin-clean .wl-pay.p4::before { border-color: #3fb5a5; }
 @media (prefers-reduced-motion: reduce) {
   .wl-shutter.open { transform: rotate(180deg); }
   .wl-pay.p4::before { display: none; }
+}
+/* ================================================================ LOOKS (host setting "Look")
+   70s Retro is the default and is everything above. Synthwave and Oscilloscope repaint the TV, the dial
+   and the phones in the Themed and Party skins (Clean keeps its calm white set and only takes the accent).
+   Every rule is scoped to body.g-wavelength[data-gtheme="..."] so nothing leaks to other games.
+   Each look sets the --lk-* variables; one shared rule set below paints with them. */
+body.g-wavelength[data-gtheme="synth"] {
+  --lk-bg: #2a0e4a; --lk-bg2: #1a0630; --lk-fg: #fce8ff; --lk-muted: #d9bfe8;
+  --lk-acc: #ffb347; --lk-acc2: #ff3cac; --lk-ok: #4dffa6; --lk-up: #4dffa6; --lk-down: #ff7a5c; --lk-same: #b9a3c9;
+  --lk-panel: rgba(26, 6, 48, .78); --lk-edge: #ff3cac; --lk-panel-glow: 0 0 0 2px #ff3cac, 0 0 calc(var(--u, 8px) * 2) rgba(255, 60, 172, .45);
+  --lk-row-psy: rgba(255, 60, 172, .2);
+  --lk-chip-bg: #ff3cac; --lk-chip-ink: #1a0630;
+  --lk-card-bg: #fce8ff; --lk-card-ink: #2a0e4a;
+  --lk-spec-l: #ff3cac; --lk-spec-lk: #1a0630; --lk-spec-r: #ffb347; --lk-spec-rk: #1a0630;
+  --lk-font: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --lk-title: 'Monoton', 'Bricolage Grotesque', system-ui, sans-serif;
+  --lk-clue-shadow: 0 0 .18em rgba(255, 60, 172, .9), 0 0 .5em rgba(255, 60, 172, .5);
+}
+body.g-wavelength[data-gtheme="scope"] {
+  --lk-bg: #06140f; --lk-bg2: #030b08; --lk-fg: #c8ffe0; --lk-muted: #8fc9a8;
+  --lk-acc: #39ff88; --lk-acc2: #ffd24a; --lk-ok: #39ff88; --lk-up: #39ff88; --lk-down: #ff6b5a; --lk-same: #7fa592;
+  --lk-panel: rgba(10, 31, 23, .9); --lk-edge: #1e3a2f; --lk-panel-glow: 0 0 0 2px #2c5a46, 0 0 calc(var(--u, 8px) * 1.6) rgba(57, 255, 136, .18);
+  --lk-row-psy: rgba(57, 255, 136, .14);
+  --lk-chip-bg: #39ff88; --lk-chip-ink: #06140f;
+  --lk-card-bg: #0f2a20; --lk-card-ink: #c8ffe0;
+  --lk-spec-l: #39ff88; --lk-spec-lk: #06140f; --lk-spec-r: #4fe3ff; --lk-spec-rk: #06140f;
+  --lk-font: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --lk-title: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --lk-clue-shadow: 0 0 .15em rgba(57, 255, 136, .85), 0 0 .45em rgba(57, 255, 136, .35);
+}
+
+/* ---- shell colors (lobby, sheets, buttons) in Themed and Party */
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) {
+  --bg: #2a0e4a; --bg-2: #34125a; --bg-3: #40186b;
+  --panel: rgba(252, 232, 255, .07); --panel-2: rgba(252, 232, 255, .13); --line: rgba(255, 60, 172, .3);
+  --ink: #fce8ff; --muted: #d9bfe8; --dim: #a98bbd; --soft: #f5d9ff;
+  --card: rgba(252, 232, 255, .08); --input-bg: rgba(10, 2, 20, .4); --ghost: rgba(252, 232, 255, .1); --ring: #ff3cac;
+  --accent: #ff3cac; --accent-dark: #a3166b; --accent-ink: #1a0630;
+  --tile-bg: #ffb347; --tile-dark: #c46f12; --tile-ink: #1a0630;
+  --toast-bg: #fce8ff; --toast-ink: #2a0e4a;
+  --shadow: 0 18px 44px rgba(10, 0, 25, .6);
+  --glow: linear-gradient(to bottom, transparent 55%, rgba(255, 60, 172, .18) 75%, rgba(255, 179, 71, .16)), radial-gradient(40% 30% at 50% 0%, rgba(140, 60, 255, .25), transparent 70%);
+}
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) {
+  --bg: #06140f; --bg-2: #0a1f17; --bg-3: #0f2a20;
+  --panel: rgba(57, 255, 136, .05); --panel-2: rgba(57, 255, 136, .1); --line: rgba(57, 255, 136, .24);
+  --ink: #c8ffe0; --muted: #8fc9a8; --dim: #5f8f75; --soft: #c8ffe0;
+  --card: rgba(57, 255, 136, .06); --input-bg: #030b08; --ghost: rgba(57, 255, 136, .08); --ring: #39ff88;
+  --accent: #39ff88; --accent-dark: #1f9a55; --accent-ink: #06140f;
+  --tile-bg: #39ff88; --tile-dark: #1f9a55; --tile-ink: #06140f;
+  --toast-bg: #39ff88; --toast-ink: #06140f;
+  --shadow: 0 0 0 1px rgba(57, 255, 136, .2), 0 18px 40px rgba(0, 0, 0, .6);
+  --font-display: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --glow: linear-gradient(rgba(30, 58, 47, .55) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(30, 58, 47, .55) 1px, transparent 1px) 0 0 / 28px 28px;
+}
+
+/* ---- the dial */
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-dial {
+  --wl-base: #12031f; --wl-body: #12031f;
+  --wl-face: #1e0838; --wl-rim: #ff3cac; --wl-rim-w: 4px;
+  --wl-b2: #b26bff; --wl-b3: #ff3cac; --wl-b4: #ffb347; --wl-num: #1a0630; --wl-tick: rgba(252, 232, 255, .45);
+  --wl-sh: #34125a; --wl-sh-in: #1a0630; --wl-a1: #ff3cac; --wl-a2: #ffb347; --wl-a3: #b26bff; --wl-a4: #3ee6ff;
+  --wl-needle: #3ee6ff; --wl-needle-edge: #0b5f73; --wl-hub: #ff3cac; --wl-hub2: #fce8ff;
+  --wl-tok-ring: #ff3cac;
+  filter: drop-shadow(0 0 6px rgba(255, 60, 172, .45));
+}
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-dial {
+  --wl-base: #030b08; --wl-body: #030b08;
+  --wl-face: #0a1f17; --wl-rim: #39ff88; --wl-rim-w: 3px;
+  --wl-b2: #ffd24a; --wl-b3: #4fe3ff; --wl-b4: #39ff88; --wl-num: #06140f; --wl-tick: rgba(57, 255, 136, .55);
+  --wl-sh: #0c261c; --wl-sh-in: #06140f; --wl-a1: rgba(57, 255, 136, .55); --wl-a2: rgba(57, 255, 136, .3); --wl-a3: rgba(57, 255, 136, .55); --wl-a4: rgba(57, 255, 136, .3);
+  --wl-needle: #ff5cc8; --wl-needle-edge: #6e1257; --wl-hub: #39ff88; --wl-hub2: #06140f;
+  --wl-tok-ring: #39ff88;
+  filter: drop-shadow(0 0 5px rgba(57, 255, 136, .4));
+}
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-sh-a { stroke-width: 3px; stroke-dasharray: 2 7; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-gn line { stroke-width: 3.5px; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-bn { font-family: var(--lk-font); font-weight: 800; font-variation-settings: normal; }
+
+/* ---- shared paint for both new looks (Themed + Party) */
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv { color: var(--lk-fg); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv > .wl-main,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv > .wl-side,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv > .wl-over { position: relative; z-index: 1; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-k { color: var(--lk-acc); font-family: var(--lk-font); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-clue { font-family: var(--lk-font); font-variation-settings: normal; font-weight: 800; color: var(--lk-fg); letter-spacing: 0; text-shadow: var(--lk-clue-shadow); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-said,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-said b { color: var(--lk-fg); font-family: var(--lk-font); font-variation-settings: normal; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-st { color: var(--lk-fg); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-st.dim { color: var(--lk-muted); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-st b { color: var(--lk-acc); font-family: var(--lk-font); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv .wl-timer { background: var(--lk-chip-bg); color: var(--lk-chip-ink); font-family: var(--lk-font); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-timer.urgent { background: #ff3b4d; color: #fff; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-spec { gap: calc(var(--u, 8px) * 1); box-shadow: none; overflow: visible; border-radius: 0; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-spec span { border-radius: 12px; font-family: var(--lk-font); font-variation-settings: normal; font-weight: 800; background: var(--lk-spec-l); color: var(--lk-spec-lk); border: 0; box-shadow: none; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-spec .r { background: var(--lk-spec-r); color: var(--lk-spec-rk); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-spec i { opacity: .85; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tv .wl-spec span { border-radius: calc(var(--u) * 1.2); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-side { background: var(--lk-panel); color: var(--lk-fg); box-shadow: var(--lk-panel-glow); margin-bottom: 0; border: 0; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-side .wl-k { color: var(--lk-acc); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row { color: var(--lk-fg); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row.psy { background: var(--lk-row-psy); box-shadow: inset 0 0 0 2px var(--lk-acc2); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row b { color: var(--lk-acc); font-family: var(--lk-font); font-variation-settings: normal; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row i,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row .rk { color: var(--lk-muted); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row i.ok,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-row em { color: var(--lk-ok); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-side .avatar,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-board .avatar { box-shadow: 0 0 0 2px var(--lk-bg2); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-race { background: rgba(255, 255, 255, .1); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-race i { box-shadow: 0 0 6px currentColor; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-mv.up { color: var(--lk-up); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-mv.down { color: var(--lk-down); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-mv.same { color: var(--lk-same); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-ctl .btn-ghost { --b: transparent; --t: var(--lk-fg); box-shadow: inset 0 0 0 2px var(--lk-acc2); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-board .wl-row { background: var(--lk-panel); color: var(--lk-fg); box-shadow: inset 0 0 0 1px var(--lk-edge); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-board .wl-row.win { background: var(--lk-row-psy); box-shadow: inset 0 0 0 2px var(--lk-acc); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-over h1 { font-family: var(--lk-title); font-variation-settings: normal; font-weight: 400; color: var(--lk-fg); text-shadow: var(--lk-clue-shadow); letter-spacing: .02em; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-over-sub { color: var(--lk-muted); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tok em { background: var(--lk-bg2); color: var(--lk-fg); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tok em.p4 { background: var(--wl-b4, #ffb347); color: #12031f; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tok em.p3 { background: var(--wl-b3, #ff3cac); color: #12031f; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-tok em.p2 { background: var(--wl-b2, #b26bff); color: #12031f; }
+/* payoff stamp: in the look's own colors */
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-pay span { font-family: var(--lk-title); font-variation-settings: normal; font-weight: 400; background: var(--lk-bg2); color: var(--lk-fg); box-shadow: 0 0 0 .08em var(--lk-acc), 0 0 .5em var(--lk-acc); text-shadow: var(--lk-clue-shadow); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-pay.p4::before { border-color: var(--lk-acc); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-pay.p0 span { box-shadow: 0 0 0 .08em #ff3b4d, 0 0 .5em #ff3b4d; }
+/* phones */
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-strip b,
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-pts { color: var(--lk-acc); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-strip .wl-timer { background: var(--lk-chip-bg); color: var(--lk-chip-ink); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-role span { background: var(--lk-chip-bg); color: var(--lk-chip-ink); font-family: var(--lk-font); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-cluebox { background: var(--lk-card-bg); color: var(--lk-card-ink); font-family: var(--lk-font); font-variation-settings: normal; font-weight: 800; box-shadow: 0 0 0 2px var(--lk-acc2), 0 0 14px rgba(0, 0, 0, .3); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-pcard .big { font-family: var(--lk-font); font-variation-settings: normal; }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-locked { color: var(--lk-ok); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-range { --wl-ui: var(--lk-acc2); }
+body.g-wavelength:is([data-gtheme="synth"], [data-gtheme="scope"]):not(.skin-clean) .wl-hist-row .psy { color: var(--lk-acc); }
+
+/* ---- Synthwave: sunset sky, striped sun and a neon grid floor rolling toward you behind the dial */
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-tv {
+  background:
+    radial-gradient(circle at 38% 60%, transparent 0 calc(var(--u) * 13), rgba(255, 60, 172, .22) calc(var(--u) * 13.5), transparent calc(var(--u) * 26)),
+    linear-gradient(to bottom, #12031f 0%, #2a0e4a 38%, #5a1670 56%, #b02a7a 61%, #2a0e4a 61.2%, #1a0630 100%);
+}
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-tv::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; left: calc(38% - var(--u) * 13); top: calc(61% - var(--u) * 22); width: calc(var(--u) * 26); height: calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 13) calc(var(--u) * 13) 0 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--u) * 1.6), #5a1670 calc(var(--u) * 1.6) calc(var(--u) * 2.2)) 0 calc(var(--u) * 11) / 100% 100% no-repeat, linear-gradient(to bottom, #ffe27a, #ffb347 40%, #ff3cac 85%);
+  opacity: .55;
+}
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-tv::after {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; left: -60%; right: -60%; top: 61%; height: 70%;
+  background-image: linear-gradient(rgba(255, 60, 172, .75) 2px, transparent 2px), linear-gradient(90deg, rgba(255, 60, 172, .6) 2px, transparent 2px);
+  background-size: calc(var(--u) * 6) calc(var(--u) * 4.5);
+  transform: perspective(calc(var(--u) * 18)) rotateX(58deg); transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%); mask-image: linear-gradient(to bottom, transparent, #000 25%);
+  animation: wlGrid 3s linear infinite;
+}
+@keyframes wlGrid { to { background-position: 0 calc(var(--u) * 4.5); } }
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-k { text-shadow: 0 0 .5em rgba(255, 179, 71, .5); }
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-tv.over::before { left: calc(50% - var(--u) * 13); }
+/* the big title only in Monoton (hard to read small) */
+body.g-wavelength[data-gtheme="synth"]:not(.skin-clean) .wl-over h1 { font-size: calc(var(--u) * 5.4); }
+
+/* ---- Oscilloscope: graticule grid, a sweeping trace, scanlines and phosphor glow */
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv {
+  background:
+    linear-gradient(rgba(57, 255, 136, .1) 1px, transparent 1px) 0 0 / calc(var(--u) * 10) calc(var(--u) * 10),
+    linear-gradient(90deg, rgba(57, 255, 136, .1) 1px, transparent 1px) 0 0 / calc(var(--u) * 10) calc(var(--u) * 10),
+    linear-gradient(#1e3a2f 1px, transparent 1px) 0 0 / calc(var(--u) * 2) calc(var(--u) * 2),
+    linear-gradient(90deg, #1e3a2f 1px, transparent 1px) 0 0 / calc(var(--u) * 2) calc(var(--u) * 2),
+    radial-gradient(80% 80% at 40% 50%, #0b2219, #06140f 70%, #030b08);
+  font-family: 'Space Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; top: 0; bottom: 0; left: 0; width: calc(var(--u) * 14);
+  background: linear-gradient(90deg, transparent, rgba(57, 255, 136, .04) 70%, rgba(57, 255, 136, .16) 97%, rgba(200, 255, 224, .35));
+  animation: wlSweep 4.5s linear infinite;
+}
+@keyframes wlSweep { from { transform: translateX(calc(var(--u) * -14)); } to { transform: translateX(100vw); } }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px), radial-gradient(90% 90% at 50% 50%, transparent 60%, rgba(0, 0, 0, .55));
+}
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-k { text-shadow: 0 0 .4em rgba(57, 255, 136, .6); letter-spacing: .14em; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-clue { letter-spacing: -.02em; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-st b, body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-row b { text-shadow: 0 0 .35em rgba(57, 255, 136, .55); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-spec span { box-shadow: 0 0 12px rgba(57, 255, 136, .25); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-cluebox { box-shadow: inset 0 0 0 2px #39ff88, 0 0 14px rgba(57, 255, 136, .25); text-shadow: 0 0 .3em rgba(57, 255, 136, .5); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-over h1 { font-weight: 700; letter-spacing: -.02em; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-pay span { font-weight: 700; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-ph { font-family: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-ph .wl-spec span { font-size: 14.5px; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-ph .wl-spec.sz-m span { font-size: 13px; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-ph .wl-spec.sz-s span { font-size: 12px; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-ph .wl-cluebox { font-size: 21px; }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv .wl-spec span { font-size: calc(var(--u) * 2); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv .wl-spec.sz-m span { font-size: calc(var(--u) * 1.6); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-tv .wl-spec.sz-s span { font-size: calc(var(--u) * 1.3); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-clue.sz-l { font-size: calc(var(--u) * 4); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-clue.sz-m { font-size: calc(var(--u) * 3.1); }
+body.g-wavelength[data-gtheme="scope"]:not(.skin-clean) .wl-clue.sz-s { font-size: calc(var(--u) * 2.2); }
+
+/* ---- Clean skin: stays white and calm; the look only swaps the accent and the needle */
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-dial { --wl-needle: #c2187a; --wl-needle-edge: #c2187a; --wl-hub: #c2187a; --wl-b4: #ff7ac6; --wl-b3: #ffc27a; --wl-b2: #d3b3ff; }
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-st b, body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-strip b,
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-pts, body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-k { color: #b0166f; }
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-row.psy, body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-role span { background: #fde8f4; color: #8e1259; }
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-range { --wl-ui: #c2187a; }
+body.skin-clean.g-wavelength[data-gtheme="synth"] .wl-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-dial { --wl-needle: #0e7a45; --wl-needle-edge: #0e7a45; --wl-hub: #0e7a45; --wl-b4: #5fe39a; --wl-b3: #8fe8f5; --wl-b2: #f5df8a; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-st b, body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-strip b,
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-pts, body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-k { color: #0b6b3c; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-row.psy, body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-role span { background: #e3f7ec; color: #0b5a33; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-range { --wl-ui: #0e7a45; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-tv, body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-ph { font-family: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; }
+body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-clue, body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-over h1 { font-family: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.02em; }
+@media (prefers-reduced-motion: reduce) {
+  body.g-wavelength[data-gtheme="synth"] .wl-tv::after, body.g-wavelength[data-gtheme="scope"] .wl-tv::before { animation: none; }
 }
