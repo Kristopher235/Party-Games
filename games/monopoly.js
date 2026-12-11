@@ -735,6 +735,7 @@ function endTurn(s, ctx) {
       }
       s.turn = { pid: cand, step: 'roll', doubles: 0, lastDice: null, pendingBuy: null };
       s.lastCard = null;
+      s.lastEvent = null;
       // An offer from the player whose turn just started has expired.
       if (s.trade && s.trade.from === cand) s.trade = null;
       pruneTrade(s);
@@ -750,6 +751,8 @@ function rollDice(s, ctx) {
   const b = 1 + Math.floor(Math.random() * 6);
   const total = a + b;
   t.lastDice = { a, b, total };
+  // A new roll starts a new story on the TV caption.
+  s.lastEvent = null;
   s.diceSeq = (s.diceSeq || 0) + 1;
   s.dice = { a, b, total, pid };
   startMove(s, pid);
@@ -933,6 +936,8 @@ const actions = {
     s.owner[idx] = actor.id;
     log(s, '🏠 ' + p.name + ' bought ' + sp.name + ' for $' + sp.price + '.', 'buy');
     s.turn.pendingBuy = null;
+    // The "Buy it?" caption is answered now.
+    s.lastEvent = null;
     afterLanding(s, ctx);
   },
   pass(s, actor, msg, ctx) {
