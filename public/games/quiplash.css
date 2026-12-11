@@ -264,12 +264,29 @@ body.skin-themed .qp-top-row { background: #fff; color: #111; border: calc(var(-
 @keyframes qpPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes qpFloat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
 .qp-bubble.win { animation: qpWin .9s ease-out both; }
-.qp-bubble.rev:not(.win) { transform: scale(.94); opacity: .78; transition: transform .5s, opacity .5s; }
+/* the losing answer steps back (its entrance animation is done, so a new one can shrink it) */
+@keyframes qpLose { from { transform: none; opacity: 1; } to { transform: scale(.94); opacity: .78; } }
+.qp-bubble.rev:not(.win) { animation: qpLose .5s .9s ease-out both; }
 .qp-pick.on { animation: qpPop .3s cubic-bezier(.3, 1.6, .5, 1); }
 .qp-pick:not(.on) { transition: opacity .3s; }
 .qp-lgrid .qp-lcard { animation: qpFlipIn .5s both; }
 .qp-lgrid .qp-lcard:nth-child(2) { animation-delay: .15s; } .qp-lgrid .qp-lcard:nth-child(3) { animation-delay: .3s; } .qp-lgrid .qp-lcard:nth-child(4) { animation-delay: .45s; } .qp-lgrid .qp-lcard:nth-child(n+5) { animation-delay: .6s; }
 .qp-kicker { animation: qpPop .45s cubic-bezier(.3, 1.4, .5, 1) both; }
-.qp-ph-stamp, .qp-stamp { animation: qpPop .35s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* The TV stamp keeps its own slam (qpStamp: centered, tilted, lands after the bars fill).
+   The phone stamp pops in and keeps its tilt. */
+@keyframes qpPhStamp { from { transform: rotate(-4deg) scale(.5); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+.qp-ph-stamp { animation: qpPhStamp .35s cubic-bezier(.3, 1.6, .5, 1) both; }
 .qp-bubble .wins, .qp-row .wins { display: inline-block; animation: qpFloat 1.4s ease-out both; position: relative; }
 @media (prefers-reduced-motion: reduce) { .qp-tv *, .qp-ph * { animation: none !important; } }
+
+/* Last Lash vote on a phone: numbered like the TV cards; 6+ answers go two per row so
+   up to 11 answers fit one screen. */
+.qp-lvlist { display: flex; flex-direction: column; }
+.qp-pick.lv { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 12px 14px; margin-bottom: 9px; border-radius: 16px; }
+.qp-lvn { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 900; background: var(--sun, #ffcf3f); color: #1b1433; }
+.qp-lvlist.many { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qp-lvlist.many .qp-pick.lv { margin: 0; font-size: 14px; line-height: 1.15; padding: 9px 10px; gap: 7px; min-height: 58px; overflow-wrap: anywhere; }
+.qp-lvlist.many .qp-lvn { width: 22px; height: 22px; font-size: 12px; }
+body.skin-clean .qp-lvn { background: #171a2e; color: #fff; }
+body.skin-themed .qp-lvn { background: #111; color: #ffd23f; }
+.qp-hostskip { margin-top: 10px; }

@@ -1,0 +1,135 @@
+// Mind Match (id justone) checks. Plays whole games with the module's bots
+// (co-op and both team modes), renders the TV and every phone from the real
+// views each step, and checks the reveal moves on by itself, sounds fit (no
+// whoosh), the secret word never leaks, and leavers or dropped phones never
+// stall a round or cost the room a round. Run with: node test/justone.js
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const mod = require('../games/justone');
+const { GameError } = require('../games/_util');
+
+let passed = 0, failed = 0;
+function check(name, ok, extra) {
+  if (ok) passed++; else failed++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+}
+
+function makeRoom(n, settings) {
+  const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, color: '#c33', connected: true }));
+  const room = { players, timers: {} };
+  room.ctx = (actor) => ({
+    mode: 'tv', settings: Object.assign({ mode: 'coop', difficulty: 'standard', rounds: 13, clueTime: 0, customWords: '' }, settings || {}),
+    players: room.players.map((p) => Object.assign({}, p)), actor: actor || null,
+    fail(m) { throw new GameError(m); }, win() {},
+    setTimer(key, ms, fn) { room.timers[key] = { fn, ms }; },
+    clearTimer(key) { delete room.timers[key]; }
+  });
+  room.fire = (key) => { const t = room.timers[key]; if (!t) return false; delete room.timers[key]; t.fn(room.state, room.ctx(null)); return true; };
+  room.actor = (pid) => (pid === 'tv' ? { id: 'tv', isScreen: true, isController: true } : { id: pid, isScreen: false, isController: pid === 'p0' });
+  room.act = (pid, msg) => { try { mod.actions[msg.type](room.state, room.actor(pid), msg, room.ctx(room.actor(pid))); return true; } catch (e) { if (e.isGameError) return false; throw e; } };
+  room.leave = (pid) => { mod.playerLeft(room.state, pid, room.ctx(null)); room.players = room.players.filter((p) => p.id !== pid); };
+  room.view = (pid) => JSON.parse(JSON.stringify(mod.view(room.state, pid === 'tv' ? { id: 'tv', isScreen: true, isController: true } : { id: pid, isScreen: false, isHost: pid === 'p0', isController: pid === 'p0' }, room.ctx(null))));
+  room.state = mod.setup(room.ctx(null));
+  return room;
+}
+
+let reg = null;
+const PG = {
+  esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
+  avatar: (p) => (p ? '<span class="avatar">' + PG.esc((p.name || '?')[0]) + '</span>' : ''),
+  register: (id, d) => { reg = d; }
+};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'justone.js'), 'utf8'), { PG, console, setTimeout: (f) => f(), clearTimeout() {} });
+const sounds = [];
+function api(me, isScreen, prev) {
+  let html = '';
+  return { me: me ? { id: me } : null, mode: 'tv', isHost: me === 'p0', isController: isScreen || me === 'p0', prev, sfx: (n) => sounds.push(n), now: () => Date.now(),
+    render: (el, h) => { html = h; el.html = h; }, get html() { return html; } };
+}
+
+function playGame(n, settings, label) {
+  const room = makeRoom(n, settings);
+  let prev = null, renders = 0, errors = 0, steps = 0, reveals = 0, autos = 0, leaks = 0;
+  const draw = () => {
+    const tvv = room.view('tv');
+    const el = {};
+    try { reg.tv(el, tvv, api(null, true, prev)); renders++; } catch (e) { errors++; console.log(e.stack); }
+    // The secret word must never be on the TV before the reveal.
+    if ((tvv.phase === 'clue' || tvv.phase === 'guess' || tvv.phase === 'confirm') && room.state.word && new RegExp('>' + room.state.word + '<', 'i').test(el.html)) leaks++;
+    prev = tvv;
+    room.players.forEach((p) => {
+      const pv = room.view(p.id);
+      const pel = {};
+      try { reg.phone(pel, pv, api(p.id, false, null)); renders++; } catch (e) { errors++; console.log(e.stack); }
+      if (p.id === room.state.guesser && pv.phase !== 'reveal' && pv.phase !== 'over' && room.state.word && pel.html.includes('<b>' + room.state.word + '</b>')) leaks++;
+    });
+  };
+  draw();
+  while (room.state.phase !== 'over' && steps++ < 4000) {
+    let acted = false;
+    for (const p of room.players) {
+      const m = mod.bot(room.state, p.id, room.ctx(room.actor(p.id)));
+      if (!m || (m.type === 'next' && room.state.phase === 'reveal')) continue; // reveals must move on by themselves
+      if (room.act(p.id, m)) { acted = true; break; }
+    }
+    if (!acted && room.state.phase === 'confirm') { room.act('tv', { type: 'confirm', correct: Math.random() < 0.5 ? 1 : 0 }); acted = true; }
+    if (!acted && room.state.phase === 'reveal') { reveals++; if (room.fire('j')) autos++; acted = true; }
+    if (!acted && room.fire('j')) acted = true;
+    if (!acted) break;
+    draw();
+  }
+  check(label + ': game reaches game over', room.state.phase === 'over', 'phase=' + room.state.phase + ' steps=' + steps);
+  check(label + ': TV and phones render every step with no errors', errors === 0 && renders > 20, 'renders=' + renders + ' errors=' + errors);
+  check(label + ': every reveal moved on by itself (' + reveals + ')', reveals > 0 && autos === reveals);
+  check(label + ': the secret word never shows on the TV or the guesser\'s phone early', leaks === 0, 'leaks=' + leaks);
+  check(label + ': all rounds were played', room.state.history.length === room.state.rounds * (room.state.teamsMode ? 2 : 1), room.state.history.length + ' of ' + room.state.rounds);
+  return room;
+}
+playGame(3, { rounds: 7 }, 'co-op 3 players');
+playGame(7, {}, 'co-op 7 players');
+playGame(12, { rounds: 10, clueTime: 60 }, 'co-op 12 players with a clue timer');
+playGame(6, { mode: 'teams-same', rounds: 7 }, 'teams, same word');
+playGame(5, { mode: 'teams-diff', rounds: 7 }, 'teams, different words');
+check('no whoosh in Mind Match sounds', !sounds.includes('whoosh'));
+check('Mind Match sounds: new word, clue in, clues shown, verdict', ['card', 'pop', 'flip'].every((x) => sounds.includes(x)) && (sounds.includes('cheer') || sounds.includes('bad')));
+check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true);
+
+// ---- leavers and dropped phones
+(function () {
+  const r = makeRoom(4, { rounds: 7 });
+  const g = r.state.guesser, round = r.state.round;
+  r.leave(g);
+  check('co-op: guesser leaves mid-round -> same round, new guesser', r.state.round === round && r.state.phase === 'clue' && r.state.guesser !== g && r.players.some((p) => p.id === r.state.guesser));
+  check('co-op: the leaver never comes up as guesser again', !r.state.order.slice(r.state.round - 1).includes(g), JSON.stringify(r.state.order));
+})();
+(function () {
+  const r = makeRoom(4, { rounds: 7 });
+  const givers = r.state.clueGivers.slice();
+  givers.slice(0, -1).forEach((id, i) => r.act(id, { type: 'clue', text: 'Word' + 'abc'[i] }));
+  check('co-op: waiting on the last clue while they are here', r.state.phase === 'clue');
+  r.players.find((p) => p.id === givers[givers.length - 1]).connected = false;
+  r.fire('jpoll');
+  check('co-op: their phone drops -> the check shows the clues', r.state.phase === 'guess', r.state.phase);
+})();
+(function () {
+  const r = makeRoom(4, { rounds: 7 });
+  const givers = r.state.clueGivers.slice();
+  givers.slice(0, -1).forEach((id, i) => r.act(id, { type: 'clue', text: 'Word' + 'abc'[i] }));
+  r.leave(givers[givers.length - 1]);
+  check('co-op: last clue-giver leaves -> clues shown', r.state.phase === 'guess');
+})();
+(function () {
+  // Confirm phase: a typed close guess must not say "said it out loud" on other phones.
+  const r = makeRoom(4, { rounds: 7 });
+  r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdef'[i] }));
+  const word = r.state.word;
+  r.act(r.state.guesser, { type: 'guess', text: word + 's' });
+  const other = r.players.find((p) => p.id !== r.state.guesser && p.id !== 'p0').id;
+  const a = api(other, false, null); const el = {};
+  reg.phone(el, r.view(other), a);
+  check('confirm: a typed close guess shows the guess, not "said it out loud"', r.state.phase === 'confirm' && !/said it out loud/.test(el.html) && el.html.includes(PG.esc(word + 's')), r.state.phase);
+})();
+
+console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
+process.exit(failed ? 1 : 0);

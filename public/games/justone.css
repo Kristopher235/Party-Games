@@ -253,3 +253,14 @@ body.skin-clean .jo-k { color: #B0413E; }
 .jo-mark { width: calc(var(--u, 10px) * 9); text-shadow: none; }
 .jo-mark .jo-art { width: 100%; }
 .jo-mark.sm { width: 64px; margin: 0 auto; }
+
+/* reveal: the Next button fills up until the next round starts by itself */
+.btn.jo-auto { position: relative; overflow: hidden; }
+.btn.jo-auto::after { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .14; transform-origin: left; transform: scaleX(var(--jo-done, 0)); animation: joAuto var(--jo-left, 8s) linear forwards; pointer-events: none; }
+@keyframes joAuto { to { transform: scaleX(1); } }
+/* phone reveal: cancelled clues as small crossed-out notes in one wrapping row */
+.jo-cxmini { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; align-items: baseline; margin-top: 12px; }
+.jo-cxmini .jo-k { font-size: 11px; color: var(--muted); width: 100%; text-align: center; }
+.jo-cxm { font-weight: 800; font-size: 15px; }
+.jo-cxm s { text-decoration-color: #e5484d; text-decoration-thickness: 2px; opacity: .85; }
+.jo-cxm small { color: var(--muted); font-weight: 700; font-size: 12px; }

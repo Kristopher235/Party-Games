@@ -112,7 +112,9 @@
   function sounds(v, p, api) {
     if (!p) return;
     if (v.phase !== p.phase) {
-      if (v.phase === 'vote' || v.phase === 'lastVote') api.sfx('whoosh');
+      // Time ran out on the writing: buzzer first.
+      if ((p.phase === 'answer' || p.phase === 'lastAnswer') && p.timerEnds && v.now >= p.timerEnds - 600) api.sfx('timeup');
+      if (v.phase === 'vote' || v.phase === 'lastVote') api.sfx('flip'); // the answers slam onto the screen
       else if (v.phase === 'reveal' || v.phase === 'lastReveal') {
         const tag = v.matchup && v.matchup.result && v.matchup.result.tag;
         api.sfx(tag === 'quiplash' ? 'cheer' : tag === 'jinx' || tag === 'forfeit' ? 'bad' : 'reveal');
@@ -120,9 +122,11 @@
       else if (v.phase === 'answer' || v.phase === 'lastAnswer') api.sfx('start');
       return;
     }
+    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.index !== p.matchup.index) { api.sfx('flip'); return; }
     if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx('vote');
     if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx('vote');
-    if (v.phase === 'lastReveal' && v.last && p.last && v.last.shown > p.last.shown) api.sfx('pop');
+    // Last Lash reveal: a pop per answer, a cheer when the winner lands.
+    if (v.phase === 'lastReveal' && v.last && p.last && v.last.shown > p.last.shown) api.sfx(v.last.shown >= (v.last.answers || []).length ? 'cheer' : 'pop');
     if ((v.phase === 'answer' || v.phase === 'lastAnswer') && v.progress.done > p.progress.done) api.sfx('pop');
   }
   // A vote only changes the vote count, and a reveal step only reveals
@@ -179,6 +183,10 @@
     if (foot) foot.textContent = lastRevFootText(v);
     return true;
   }
+  // Skipping the writing ends it for everyone, so ask first.
+  function skipConfirm(v) {
+    return v.phase === 'answer' || v.phase === 'lastAnswer' ? ' data-confirm="Stop writing now? Anyone not done gets a blank."' : '';
+  }
   function tvHtml(v, api) {
     let body = '';
     if (v.phase === 'answer') body = tvProgress(v, 'Answer on your phone!', 'Two prompts each. Be funny.');
@@ -187,7 +195,7 @@
     else if (v.phase === 'scores') body = tvScores(v, 'SCORES AFTER ROUND ' + v.round);
     else if (v.phase.startsWith('last')) body = tvLast(v);
     else if (v.phase === 'over') body = tvOver(v, api);
-    const ctl = api.isController && v.phase !== 'over' ? '<button class="btn btn-ghost btn-sm qp-skip" data-act="next">Skip ahead ›</button>' : '';
+    const ctl = api.isController && v.phase !== 'over' ? '<button class="btn btn-ghost btn-sm qp-skip" data-act="next"' + skipConfirm(v) + '>Skip ahead ›</button>' : '';
     return '<div class="qp-tv phase-' + v.phase + '">' + body + ctl + '</div>';
   }
   function tv(el, v, api) {
@@ -258,19 +266,22 @@
           '<textarea class="input" id="qp-last" name="text" data-keep maxlength="80" rows="2" placeholder="Your answer"></textarea>' +
           '<button class="btn btn-primary btn-big btn-block" type="submit">SEND</button><button type="button" class="link-btn" data-act="safety">Stuck? Use a safety quip</button></form>';
     } else if (v.phase === 'lastVote') {
-      const mine = (v.last.answers || []).filter((a) => !(api.me && a.id === api.me.id));
-      body += (remote ? '<div class="qp-pcard small">' + esc(v.last.prompt) + '</div>' : '') + '<div class="qp-pick-t">Vote for your favorite</div>' + mine.map((a) =>
-        '<button class="qp-pick lv' + (me.lastVote === a.id ? ' on' : '') + '" data-act="lastVote" data-pick="' + a.id + '">' + esc(a.text) + '</button>').join('');
+      // Numbered like the cards on the TV, so the room can say "number 4!".
+      const all = v.last.answers || [];
+      const mine = all.map((a, i) => Object.assign({ n: i + 1 }, a)).filter((a) => !(api.me && a.id === api.me.id));
+      body += (remote ? '<div class="qp-pcard small">' + esc(v.last.prompt) + '</div>' : '') + '<div class="qp-pick-t">Vote for your favorite</div>' +
+        '<div class="qp-lvlist' + (mine.length > 5 ? ' many' : '') + '">' + mine.map((a) =>
+        '<button class="qp-pick lv' + (me.lastVote === a.id ? ' on' : '') + '" data-act="lastVote" data-pick="' + a.id + '"><span class="qp-lvn">' + a.n + '</span>' + esc(a.text) + '</button>').join('') + '</div>';
     } else if (v.phase === 'lastReveal') {
       body += remote ? (v.last.answers || []).map((a) => '<div class="player-row' + (a.shown ? ' rev' : '') + '" data-aid="' + a.id + '">' + lrPhoneRowInner(a) + '</div>').join('')
         : '<div class="qp-wait"><div class="e">🎤</div><b>Results on the TV</b></div>';
     }
-    if (api.isHost && v.phase !== 'over') body += '<p class="center"><button class="btn btn-ghost btn-block" data-act="next">Skip ahead ›</button></p>';
+    if (api.isHost && v.phase !== 'over') body += '<p class="center qp-hostskip"><button class="btn btn-ghost btn-block" data-act="next"' + skipConfirm(v) + '>Skip ahead ›</button></p>';
     api.render(el, '<div class="qp-ph">' + body + '</div>');
   }
 
-  // Music: groovier while people write, calm while they read and vote.
-  function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : 'chill'; }
+  // Music: groovy while people write, upbeat game show while they read and vote.
+  function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : 'playful'; }
 
   PG.register('quiplash', { art, tv, phone, music, quietPhases: true });
 })();

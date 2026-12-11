@@ -342,6 +342,13 @@ const settings = [
 // Distance bands (0-100 scale): bullseye 4, then 3, then 2.
 const BANDS = [{ within: 3, pts: 4 }, { within: 9, pts: 3 }, { within: 15, pts: 2 }];
 const pointsFor = (d) => { const b = BANDS.find((x) => d <= x.within); return b ? b.pts : 0; };
+// The reveal moves on by itself: about 2.5 s of dial animation, then about
+// 5 s to look at it. The host or TV can still skip ahead.
+const REVEAL_MS = 8000;
+// While guessing, check now and then for a guesser whose phone dropped, so
+// the round never waits on someone who is gone (the server does not tell
+// games about disconnects, only about players who leave the room).
+const POLL_MS = 3000;
 
 // Psychic scoring: 1 point per player whose guess lands in a scoring zone
 // when there are 5+ players in the room, 2 per scoring player when there
@@ -448,7 +455,9 @@ function drawSpectrum(state) {
 }
 function nextTurn(state, ctx) {
   ctx.clearTimer('w');
+  ctx.clearTimer('wpoll');
   state.timerEnds = null;
+  state.nextAt = null;
   if (state.teamsMode) {
     state.turn += 1;
     if (state.turn >= state.totalTurns) { finish(state, ctx); return; }
@@ -517,6 +526,30 @@ function startGuess(state, ctx) {
   const secs = Number(ctx.settings.guessTime) || 0;
   ctx.clearTimer('w');
   if (secs) { state.timerEnds = Date.now() + secs * 1000; ctx.setTimer('w', secs * 1000, (st, c) => { st.timerEnds = null; reveal(st, c); }); }
+  // Team mode: a captain whose phone dropped can not hold the dial. Hand it
+  // to a teammate who is here, and keep checking while the team aims.
+  if (state.teamsMode) { fixCaptain(state, ctx); poll(state, ctx); }
+}
+const isHere = (ctx, pid) => ctx.players.some((p) => p.id === pid && p.connected);
+function fixCaptain(state, ctx, gonePid) {
+  if (!state.teamsMode || !state.guessingTeam) return;
+  if (state.captain && state.captain !== gonePid && isHere(ctx, state.captain)) return;
+  const next = nextCaptain(state, ctx, state.guessingTeam, gonePid);
+  if (next) { state.captain = next; state.teamDial = state.teamGuess === null || state.teamGuess === undefined ? 50 : state.teamGuess; }
+}
+// Every guesser who is still here has locked in: reveal. Solo only (team
+// mode reveals the moment the captain locks).
+function allLocked(state, ctx, gonePid) {
+  const need = guessers(state, ctx).filter((x) => x !== gonePid && isHere(ctx, x));
+  return need.every((x) => state.guesses[x] !== undefined);
+}
+function poll(state, ctx) {
+  ctx.setTimer('wpoll', POLL_MS, (st, c) => {
+    if (st.phase !== 'guess') return;
+    if (st.teamsMode) fixCaptain(st, c);
+    else if (Object.keys(st.guesses).length && allLocked(st, c)) { reveal(st, c); return; }
+    poll(st, c);
+  });
 }
 function reveal(state, ctx) {
   ctx.clearTimer('w');
@@ -541,8 +574,7 @@ function reveal(state, ctx) {
       guesses: state.teamGuess === null || state.teamGuess === undefined ? [] : [{ pid: state.captain, value: state.teamGuess }],
       avgGuess: state.teamGuess === null || state.teamGuess === undefined ? null : state.teamGuess
     });
-    state.phase = 'reveal';
-    state.revealedAt = Date.now();
+    endReveal(state, ctx);
     return;
   }
   const list = Object.keys(state.guesses).map((pid) => {
@@ -565,8 +597,14 @@ function reveal(state, ctx) {
     guesses: Object.keys(state.guesses).map((pid) => ({ pid, value: state.guesses[pid] })),
     avgGuess
   });
+  endReveal(state, ctx);
+}
+function endReveal(state, ctx) {
+  ctx.clearTimer('wpoll');
   state.phase = 'reveal';
   state.revealedAt = Date.now();
+  state.nextAt = state.revealedAt + REVEAL_MS;
+  ctx.setTimer('w', REVEAL_MS, (st, c) => { if (st.phase === 'reveal') nextTurn(st, c); });
 }
 function finish(state, ctx, winners) {
   state.phase = 'over';
@@ -576,8 +614,11 @@ function finish(state, ctx, winners) {
     const top = Math.max(state.teamScores.A, state.teamScores.B);
     state.winners = TEAM_DEFS.filter((t) => state.teamScores[t.id] === top).flatMap((t) => state.members[t.id].slice());
   } else {
-    const best = Math.max(...Object.values(state.scores));
-    state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
+    // Only players still in the room can win (someone who left keeps their
+    // score in the state, but is not on the board).
+    const here = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid));
+    const best = Math.max(...here.map((pid) => state.scores[pid]));
+    state.winners = here.filter((pid) => state.scores[pid] === best);
   }
   ctx.win(state.winners);
 }
@@ -654,9 +695,10 @@ const actions = {
       reveal(state, ctx);
       return;
     }
+    const first = !Object.keys(state.guesses).length;
     state.guesses[actor.id] = v;
-    const need = guessers(state, ctx).filter((pid) => { const p = ctx.players.find((x) => x.id === pid); return p && p.connected; });
-    if (need.every((pid) => state.guesses[pid] !== undefined)) reveal(state, ctx);
+    if (allLocked(state, ctx)) reveal(state, ctx);
+    else if (first) poll(state, ctx); // from now on, someone is waiting
   },
   unlock(state, actor) {
     // Team mode has nothing to unlock: the captain's lock reveals at once.
@@ -706,26 +748,32 @@ function playerJoined(state, p) {
   }
 }
 function playerLeft(state, pid, ctx) {
+  // The server calls this before it removes the leaver from ctx.players,
+  // so every check here leaves pid out by hand.
   delete state.guesses[pid];
+  if (state.phase === 'over') return;
   if (state.teamsMode) {
-    if (state.phase === 'over') return;
-    if (pid === state.psychic) { nextTurn(state, ctx); return; }
-    if (state.phase === 'guess') {
-      // The captain left mid-guess: the next member takes the dial.
-      if (pid === state.captain) state.captain = nextCaptain(state, ctx, state.guessingTeam, pid);
-      // The whole guessing team is gone: reveal now instead of waiting.
-      const rest = state.members[state.guessingTeam].filter((x) => x !== pid && ctx.players.some((p) => p.id === x && p.connected));
-      if (!rest.length) reveal(state, ctx);
+    if (state.phase === 'clue' && pid === state.psychic) {
+      // Someone else on the psychic team takes over the same card.
+      const next = nextPsychic(state, ctx, state.psychicTeam, pid);
+      if (next) state.psychic = next; else { nextTurn(state, ctx); return; }
+    }
+    if ((state.phase === 'clue' || state.phase === 'guess') && pid === state.captain) {
+      fixCaptain(state, ctx, pid);
+      // Nobody left on the guessing team: the round can not be played.
+      if (state.captain === pid) {
+        state.captain = null;
+        if (state.phase === 'guess') reveal(state, ctx); else nextTurn(state, ctx);
+      }
     }
     return;
   }
-  if (pid === state.psychic && state.phase !== 'over') { nextTurn(state, ctx); return; }
+  // Solo. The psychic left before giving a clue: on to the next turn. Once
+  // the clue is out, the round goes on without them.
+  if (pid === state.psychic && state.phase === 'clue') { nextTurn(state, ctx); return; }
   // Their guess never counts: if everyone left has locked in, reveal now
   // instead of waiting on someone who is gone.
-  if (state.phase === 'guess') {
-    const need = guessers(state, ctx).filter((x) => x !== pid && ctx.players.some((p) => p.id === x && p.connected));
-    if (need.every((x) => state.guesses[x] !== undefined)) reveal(state, ctx);
-  }
+  if (state.phase === 'guess' && allLocked(state, ctx, pid)) reveal(state, ctx);
 }
 
 function view(state, viewer, ctx) {
@@ -797,6 +845,9 @@ function view(state, viewer, ctx) {
     scores: board,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now(),
+    // Reveal timing: when the dial opened, and when the next turn starts by itself.
+    revealAt: state.phase === 'reveal' ? state.revealedAt : null,
+    nextAt: state.phase === 'reveal' ? (state.nextAt || null) : null,
     me: viewer.isScreen ? null : {
       psychic: isPsychic,
       guess: state.teamsMode ? state.teamGuess : (state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null),

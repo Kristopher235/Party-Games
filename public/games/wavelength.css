@@ -303,8 +303,43 @@ body.skin-themed .wl-range { --wl-ui: #d7392b; }
 .wl-row.win { animation: wlBand .5s both; }
 @media (prefers-reduced-motion: reduce) { .wl-tv *, .wl-ph * { animation: none !important; } }
 
-/* score race: bar length is relative to the leader */
-.wl-row { position: relative; flex-wrap: wrap; }
-.wl-race { flex: 1 1 100%; height: calc(var(--u) * .45); border-radius: 999px; background: rgba(0, 0, 0, .22); overflow: hidden; }
-.wl-race i { display: block; height: 100%; border-radius: 999px; background: #ffb347; transition: width .8s cubic-bezier(.3, 1.2, .5, 1); }
-body.skin-clean .wl-race { background: #d5d9e3; } body.skin-clean .wl-race i { background: #5b4cf0; }
+/* score race: a thin bar along the bottom of each row, in the player's color, length
+   relative to the leader. It sits in the row's padding, so it adds no height. */
+.wl-row { position: relative; }
+.wl-race { position: absolute; left: calc(var(--u) * .7); right: calc(var(--u) * .7); bottom: calc(var(--u) * .12); height: calc(var(--u) * .32); border-radius: 999px; background: rgba(0, 0, 0, .25); overflow: hidden; pointer-events: none; }
+.wl-race i { display: block; height: 100%; min-width: calc(var(--u) * .32); border-radius: 999px; background: #ffb347; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .25); transition: width 1s cubic-bezier(.3, 1.25, .5, 1); }
+.wl-rows .wl-row { padding-bottom: calc(var(--u) * .7); }
+/* 9 to 12 players: 12 rows of 3u plus gaps fit the side panel in every look */
+.wl-rows.many { gap: calc(var(--u) * .3); }
+.wl-rows.many .wl-row { padding: calc(var(--u) * .2) calc(var(--u) * .5) calc(var(--u) * .5); }
+.wl-tv .wl-rows.many .wl-row .avatar { width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3); }
+body.skin-clean .wl-race { background: #e6e9f0; }
+body.skin-themed .wl-race { background: rgba(27, 36, 64, .14); }
+body.skin-themed .wl-race i { box-shadow: inset 0 0 0 1px rgba(16, 23, 46, .35); }
+.wl-board .wl-race { display: none; }
+
+/* the dragged needle is moved by a JS spring (wavelength.js), not a CSS transition */
+.wl-red.spr { transition: none; }
+
+/* reveal: the Next button fills up until the next turn starts by itself */
+.wl-ctl .btn.wl-auto, .wl-ph .btn.wl-auto { position: relative; overflow: hidden; }
+.wl-ctl .btn.wl-auto::after, .wl-ph .btn.wl-auto::after { content: ''; position: absolute; left: 0; bottom: 0; height: 100%; width: 100%; background: currentColor; opacity: .14; transform-origin: left; transform: scaleX(var(--wl-done, 0)); animation: wlAuto var(--wl-left, 8s) linear forwards; pointer-events: none; }
+@keyframes wlAuto { to { transform: scaleX(1); } }
+
+/* rank movement chips: green up, red down, grey dash */
+.wl-mv { font-weight: 900; font-size: 15px; min-width: 2.8em; text-align: right; flex: none; }
+.wl-mv.big { font-size: calc(var(--u) * 1.5); }
+.wl-mv.up { color: #2fd27a; } .wl-mv.down { color: #ff5b6e; } .wl-mv.same { color: #b9b3d9; }
+body.skin-clean .wl-mv.up { color: #12a150; } body.skin-clean .wl-mv.down { color: #e5484d; } body.skin-clean .wl-mv.same { color: #8a8fa8; }
+body.skin-themed .wl-side .wl-mv.up, body.skin-themed .wl-board .wl-mv.up { color: #2a7f78; }
+body.skin-themed .wl-side .wl-mv.down, body.skin-themed .wl-board .wl-mv.down { color: #c2361f; }
+body.skin-themed .wl-side .wl-mv.same, body.skin-themed .wl-board .wl-mv.same { color: #8a8170; }
+
+/* game over fits 16:9 with up to 12 players: smaller champion, tighter rows */
+.wl-champ { margin-top: calc(var(--u) * 3.2); }
+.wl-tv .wl-champ-av .avatar { width: calc(var(--u) * 6.5); height: calc(var(--u) * 6.5); font-size: calc(var(--u) * 2.6); }
+.wl-champ-av i { top: calc(var(--u) * -2.8); font-size: calc(var(--u) * 3); }
+.wl-board .wl-row { padding-top: calc(var(--u) * .3); padding-bottom: calc(var(--u) * .3); }
+.wl-board.two { width: calc(var(--u) * 70); }
+/* the side board already waits for the dial (JS shows the new scores after ~2.4 s), so +points pop in at once */
+.wl-rows .wl-row em { animation-delay: 0s; }

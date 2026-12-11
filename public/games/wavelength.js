@@ -47,7 +47,7 @@
         '<line x1="' + CX + '" y1="' + CY + '" x2="' + CX + '" y2="' + (CY - len) + '" stroke="' + esc(n.color || '#888') + '"/></g>';
     });
     if (o.needle !== null && o.needle !== undefined) {
-      s += '<g class="wl-red' + (o.wobble ? ' wobble' : '') + '"' + (o.pick ? ' id="wl-mine"' : '') + ' style="--r:' + rot(o.needle) + 'deg">' +
+      s += '<g class="wl-red' + (o.wobble ? ' wobble' : '') + (o.pick || o.spr ? ' spr' : '') + '"' + (o.pick ? ' id="wl-mine"' : '') + ' style="--r:' + rot(o.needle) + 'deg">' +
         '<path class="wl-nd" d="M' + (CX - 8) + ' ' + CY + ' L' + (CX - 2.5) + ' ' + (CY - R + 14) + ' Q' + CX + ' ' + (CY - R + 8) + ' ' + (CX + 2.5) + ' ' + (CY - R + 14) + ' L' + (CX + 8) + ' ' + CY + ' Z"/></g>';
     }
     s += '<circle class="wl-hub" cx="' + CX + '" cy="' + CY + '" r="17"/><circle class="wl-hub2" cx="' + CX + '" cy="' + CY + '" r="6"/></svg>';
@@ -87,29 +87,68 @@
   // red down, grey dash for no change. Null move (turn 1) shows nothing.
   function moveChip(s, big) {
     if (!s || s.move === null || s.move === undefined) return '';
-    const fs = big ? 'calc(var(--u) * 1.7)' : '15px';
-    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25b2' + s.move + '</span>';
-    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u25bc' + (-s.move) + '</span>';
-    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:2.8em;text-align:right">\u2013</span>';
+    const cls = 'wl-mv' + (big ? ' big' : '');
+    if (s.move > 0) return '<span class="' + cls + ' up">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span class="' + cls + ' down">\u25bc' + (-s.move) + '</span>';
+    return '<span class="' + cls + ' same">\u2013</span>';
   }
 
   // ---------------------------------------------------------------- sound (TV only)
-  // Compare the previous view: clue given -> pop, a guess locked -> vote, reveal -> needle, then cheer (room avg 3+) or ding (2).
+  // Compare the previous view: new card -> card, clue given -> pop, a guess locked -> vote,
+  // reveal -> needle, then cheer (a bullseye), ding (someone scored) or bad (nobody did).
   let heard = null;
+  function best(v) { return Math.max(0, ...(v.guesses || []).map((g) => g.pts || 0)); }
   function sounds(v, api) {
     if (v === heard) return; // same view re-drawn (room update): no repeat
     heard = v;
     const p = api.prev;
     if (!p || !api.sfx || p.turns !== v.turns) return; // first render or a new game
-    if (p.phase === 'clue' && v.phase === 'guess') api.sfx('pop');
+    if (v.phase === 'clue' && (p.phase !== 'clue' || p.turn !== v.turn)) api.sfx('card');
+    else if (v.phase === 'clue' && String(p.spectrum) !== String(v.spectrum)) api.sfx('flip'); // the psychic drew a new card
+    else if (p.phase === 'clue' && v.phase === 'guess') api.sfx('pop');
     else if (p.phase === 'guess' && v.phase === 'guess' && locked(v) > locked(p)) api.sfx('vote');
     else if (p.phase !== 'reveal' && v.phase === 'reveal') {
+      // Ran out of time: the buzzer first.
+      if (p.timerEnds && v.now >= p.timerEnds - 600) api.sfx('timeup');
       api.sfx('needle');
-      const pts = v.psychicPts || 0;
-      const next = pts >= 3 ? 'cheer' : pts === 2 ? 'ding' : null;
-      if (next) setTimeout(() => api.sfx(next), 1900);
+      const b = best(v);
+      const next = b >= 4 ? 'cheer' : b > 0 ? 'ding' : 'bad';
+      setTimeout(() => api.sfx(next), 1900);
     }
   }
+
+  // ---------------------------------------------------------------- needle spring
+  // A little physics for the needles: a damped spring toward the target angle, so a
+  // tap or a drag swings the needle there with a small overshoot (like the real dial).
+  // Runs only in a browser; elsewhere the needle just sits at its angle.
+  const springs = new Map(); // key -> { el, x, v, to }
+  let rafOn = false;
+  const canAnim = typeof requestAnimationFrame === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function spring(key, el, to) {
+    if (!el) return;
+    if (!canAnim) { el.style.setProperty('--r', to.toFixed(1) + 'deg'); return; }
+    let s = springs.get(key);
+    // A new needle (new turn, new screen) starts where it was drawn, not where the old one was.
+    if (!s || (s.el !== el && !(s.el && s.el.isConnected))) {
+      const drawn = parseFloat(el.style.getPropertyValue('--r'));
+      s = { x: Number.isFinite(drawn) ? drawn : to, v: 0 }; springs.set(key, s);
+    }
+    s.el = el; s.to = to;
+    el.style.setProperty('--r', s.x.toFixed(1) + 'deg'); // a re-render reset it: put it back where it was
+    if (!rafOn) { rafOn = true; let t0 = 0; requestAnimationFrame(function step(t) {
+      const dt = Math.min(0.032, t0 ? (t - t0) / 1000 : 0.016); t0 = t;
+      let moving = false;
+      springs.forEach((sp, k) => {
+        if (!sp.el.isConnected) { springs.delete(k); return; }
+        const a = -260 * (sp.x - sp.to) - 20 * sp.v; // stiffness, damping (a little bounce)
+        sp.v += a * dt; sp.x += sp.v * dt;
+        if (Math.abs(sp.x - sp.to) < 0.05 && Math.abs(sp.v) < 0.5) { sp.x = sp.to; sp.v = 0; } else moving = true;
+        sp.el.style.setProperty('--r', sp.x.toFixed(2) + 'deg');
+      });
+      if (moving) requestAnimationFrame(step); else rafOn = false;
+    }); }
+  }
+  const deg = (x) => (clamp(x) - 50) * 1.8;
 
   // ---------------------------------------------------------------- TV
   // A fixed frame; each part re-draws only when its own HTML changes (so the reveal plays once).
@@ -145,18 +184,43 @@
   function teamDot(s) {
     return s.team && s.teamColor ? '<i class="wl-tm" style="background:' + s.teamColor + '" title="' + esc(s.teamName || ('Team ' + s.team)) + '"></i>' : '';
   }
-  function rowsHtml(v) {
-    const rev = v.phase === 'reveal';
-    return v.scores.map((s) => {
+  // The scoreboard, as a race. Rows stay in a fixed DOM order (by player id) and CSS
+  // `order` sorts them by rank, so each player keeps the same row and bar: the bar
+  // grows from that player's old score to the new one, and the row slides to its new
+  // place (FLIP below). For the first moments of a reveal the board still shows the
+  // scores from before the turn (pre), so the dial gets the drama first.
+  function rowsHtml(v, pre) {
+    const rev = v.phase === 'reveal' && !pre;
+    const list = v.scores.map((s) => Object.assign({}, s, pre ? { score: s.score - (s.gained || 0), move: null } : {}));
+    const ranked = list.slice().sort((a, b) => b.score - a.score);
+    const max = Math.max(1, ...list.map((x) => x.score));
+    const byId = list.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return byId.map((s) => {
       const g = v.guessers.find((x) => x.id === s.id);
       const psy = v.psychic && s.id === v.psychic.id;
       let mark = '';
       if (psy) mark = '<i class="psy">🔮</i>';
       else if (v.phase === 'guess' && g) mark = g.locked ? '<i class="ok">✓</i>' : '<i class="wait">…</i>';
-      return '<div class="wl-row' + (psy ? ' psy' : '') + '">' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + mark +
+      const fill = s.teamColor || s.color || '#ffb347';
+      return '<div class="wl-row' + (psy ? ' psy' : '') + '" data-id="' + esc(s.id) + '" style="order:' + ranked.findIndex((x) => x.id === s.id) + '">' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + mark +
         (rev && s.gained ? '<em>+' + s.gained + '</em>' : '') + (rev ? moveChip(s, true) : '') + '<b>' + s.score + '</b>' +
-        '<span class="wl-race"><i style="width:' + Math.round(100 * s.score / Math.max(1, ...v.scores.map((x) => x.score))) + '%"></i></span></div>';
+        '<span class="wl-race"><i style="width:' + Math.round(100 * s.score / max) + '%;background:' + esc(fill) + '"></i></span></div>';
     }).join('');
+  }
+  // FLIP: rows that changed place slide there instead of jumping.
+  function slideRows(box, draw) {
+    const kids = box && box.children ? [...box.children] : null;
+    if (!kids || !kids.length || !kids[0].getBoundingClientRect || !canAnim) { draw(); return; }
+    const before = new Map(kids.map((r) => [r.dataset.id, r.getBoundingClientRect().top]));
+    draw();
+    [...box.children].forEach((r) => {
+      const was = before.get(r.dataset.id);
+      if (was === undefined || !r.animate) return;
+      const dy = was - r.getBoundingClientRect().top;
+      if (Math.abs(dy) < 3) return;
+      r.dataset.fxMoved = '1'; // the shared rank slide (fx.js) leaves this row alone
+      r.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
   }
   // Past turns: spectrum, target vs the room's average guess, and who
   // was psychic. Newest last. limit caps how many rows show. noHead
@@ -180,9 +244,9 @@
   }
   function overHtml(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
-    const two = v.scores.length > 6;
+    const two = v.scores.length > 4; // two or three columns, so the final board always fits the TV
     const rows = v.scores.map((s) => {
-      return '<div class="wl-row' + ((v.winners || []).includes(s.id) ? ' win' : '') + '"><span class="rk">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + (s.gained ? '<em>+' + s.gained + '</em>' : '') + moveChip(s, true) + '<b>' + s.score + '</b></div>';
+      return '<div class="wl-row' + ((v.winners || []).includes(s.id) ? ' win' : '') + '"><span class="rk">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span><b>' + s.score + '</b></div>';
     }).join('');
     // Team mode: the title names the winning team, not every member.
     let title;
@@ -197,7 +261,7 @@
       '<div class="wl-k">Game over</div>' +
       '<div class="wl-champ">' + w.map((x) => '<span class="wl-champ-av">' + PG.avatar(x) + '<i>👑</i></span>').join('') + '</div>' +
       '<h1>' + title + '</h1>' +
-      '<div class="wl-over-sub">' + (w[0] ? w[0].score : 0) + ' points · best mind reader in the room</div>' +
+      '<div class="wl-over-sub">' + (w[0] ? w[0].score : 0) + ' points · ' + (v.teamsMode ? 'best minds in the room' : 'best mind reader in the room') + '</div>' +
       '<div class="wl-board' + (two ? ' two' : '') + (v.scores.length > 8 ? ' three' : '') + '"' + (two ? ' style="grid-template-rows:repeat(' + Math.ceil(v.scores.length / (v.scores.length > 8 ? 3 : 2)) + ',auto)"' : '') + '>' + rows + '</div>' +
       statsHtml(v) +
       (api.isController ? '<div class="wl-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
@@ -205,7 +269,7 @@
   }
   function tv(el, v, api) {
     sounds(v, api);
-    if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
+    if (v.phase === 'over') { clearTimeout(rowsTimer); api.render(el, overHtml(v, api)); return; }
     api.render(el, FRAME);
     const q = (id) => el.querySelector('#' + id);
     const rev = v.phase === 'reveal';
@@ -222,10 +286,38 @@
     api.render(q('wl-dev'), dialBox(o, rev ? v.guesses : live, live ? {} : { swing: true, pts: true }) + spec(v));
     api.render(q('wl-status'), statusHtml(v));
     api.render(q('wl-side-h'), '<span class="wl-k">Turn ' + v.turn + ' of ' + v.turns + '</span><span class="wl-k sc">Score</span>');
-    api.render(q('wl-rows'), rowsHtml(v));
+    drawRows(q('wl-rows'), v, api);
     q('wl-rows').classList.toggle('many', v.scores.length > 8);
     api.render(q('wl-ctl'), api.isController
-      ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (rev ? 'Next turn ›' : v.phase === 'guess' ? 'Reveal now ›' : 'Clue given ›') + '</button>' : '');
+      ? '<button class="btn btn-ghost btn-sm btn-block' + (rev && v.nextAt ? ' wl-auto' : '') + '" data-act="next"' + autoStyle(v, api) + '>' + (rev ? 'Next turn ›' : v.phase === 'guess' ? 'Reveal now ›' : 'Clue given ›') + '</button>' : '');
+    // Team mode: the captain's live needle swings on a spring as they drag.
+    if (live && el.querySelector) { const gn = el.querySelector('.wl-dev .wl-gn'); if (gn) spring('tv-live', gn, deg(live[0].value)); }
+  }
+  // Reveal: a bar fills inside the Next button until the next turn starts by itself.
+  // Worked out once per reveal (a re-draw must not restart or jump the fill).
+  const autoMemo = {};
+  function autoStyle(v, api, where) {
+    if (v.phase !== 'reveal' || !v.nextAt) return '';
+    const m = autoMemo[where || 'tv'];
+    if (m && m.at === v.nextAt) return m.css;
+    const now = api.now ? api.now() : Date.now();
+    const total = Math.max(1, v.nextAt - (v.revealAt || v.nextAt - 8000));
+    const left = Math.max(0, Math.min(total, v.nextAt - now));
+    const css = ' style="--wl-left:' + (left / 1000).toFixed(2) + 's;--wl-done:' + (1 - left / total).toFixed(3) + '"';
+    autoMemo[where || 'tv'] = { at: v.nextAt, css };
+    return css;
+  }
+  // Rows: during the first ~2.4 s of a reveal show the old scores, then the new ones.
+  const DRAMA_MS = 2400;
+  let rowsTimer = null;
+  function drawRows(box, v, api) {
+    if (!box) return;
+    clearTimeout(rowsTimer);
+    const age = v.phase === 'reveal' && v.revealAt ? (api.now ? api.now() : Date.now()) - v.revealAt : Infinity;
+    const pre = age < DRAMA_MS;
+    const put = (html) => { if (box.__html !== html) slideRows(box, () => api.render(box, html)); };
+    put(rowsHtml(v, pre));
+    if (pre) rowsTimer = setTimeout(() => put(rowsHtml(v, false)), DRAMA_MS - age);
   }
 
   // ---------------------------------------------------------------- phone
@@ -239,7 +331,7 @@
   function setMine(val) {
     val = Math.round(clamp(val));
     const g = document.getElementById('wl-mine');
-    if (g) g.style.setProperty('--r', rot(val) + 'deg');
+    if (g) spring('ph-mine', g, deg(val));
     const r = document.getElementById('wl-range');
     if (r && Number(r.value) !== val) r.value = val;
     const h = document.getElementById('wl-val');
@@ -283,7 +375,7 @@
       const rank = v.scores.findIndex((s) => api.me && s.id === api.me.id) + 1;
       const won = api.me && (v.winners || []).includes(api.me.id);
       body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<span class="wl-pts">' + s.score + '</span></div>').join('') +
+        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wl-pts">' + s.score + '</span></div>').join('') +
         (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (me.psychic) {
       body += '<div class="wl-role"><span>🔮 You are the psychic</span></div>';
@@ -304,7 +396,7 @@
       } else {
         body += '<div class="wl-pcard"><div class="big">+' + (v.psychicPts || 0) + ' for ' + (v.teamsMode ? 'Team ' + v.psychicTeam : 'you') + '</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
           dialBox({ target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
-          '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn</button>';
+          '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>';
       }
     } else if (v.phase === 'clue') {
       if (v.teamsMode && me.isPsychicTeam) {
@@ -326,7 +418,7 @@
       } else if (v.teamsMode && !me.isCaptain) {
         // Your captain holds the dial: watch it move live on your phone.
         const dialVal = v.teamDial === null || v.teamDial === undefined ? 50 : v.teamDial;
-        body += clueBox(v) + dialBox({ needle: dialVal, cls: 'set' }) + spec(v) +
+        body += clueBox(v) + dialBox({ needle: dialVal, cls: 'set', spr: true }) + spec(v) +
           '<div class="wl-wait">Your captain <b>' + esc((v.captain && v.captain.name) || '…') + '</b> holds the dial for Team ' + v.guessingTeam + '<i class="wl-dots"></i></div>';
       } else {
       const has = me.guess !== null && me.guess !== undefined;
@@ -346,12 +438,12 @@
         if (me.isPsychicTeam) {
           body += '<div class="wl-pcard"><div class="big">+' + (v.psychicPts || 0) + ' for Team ' + v.psychicTeam + '</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
             dialBox({ target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
-            (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn ›</button>' : '');
+            (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>' : '');
         } else {
           body += '<div class="wl-pcard"><div class="big">' + (teamEntry ? (teamEntry.pts ? '+' + teamEntry.pts + ' points' : '0 points') : 'No guess') + '</div><p>' +
             (teamEntry ? 'Team ' + v.guessingTeam + ' was ' + teamOff + ' off' : 'Your team did not guess this time') + '</p></div>' +
             dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && teamEntry ? teamEntry.value : null }, remote ? v.guesses : null, { pts: true }) + spec(v) +
-            (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn ›</button>' : '');
+            (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>' : '');
         }
       } else {
       const mine = (v.guesses || []).find((g) => api.me && g.id === api.me.id);
@@ -361,7 +453,7 @@
       body += '<div class="wl-pcard"><div class="big">' + (mine ? (mine.pts ? '+' + mine.pts + ' points' : '0 points') : 'Round over') + '</div><p>' +
         (mine ? 'You were ' + off + ' off' : 'You did not guess this time') + '</p></div>' +
         dialBox({ target: v.target, bands: v.bands, needles: remote ? v.guesses : null, needle: !remote && mine ? mine.value : null }, remote ? v.guesses : null, { pts: true }) + spec(v) +
-        (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next" data-act="next">Next turn ›</button>' : '');
+        (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>' : '');
       }
     }
     // Past turns belong on the phone, not the TV: collapsed, so it never
@@ -372,6 +464,9 @@
     // keep the needle and hidden value in step with a slider that survived a re-render
     const r = el.querySelector('#wl-range');
     if (r) setMine(Number(r.value));
+    // Team mode: teammates watch the captain's needle swing on a spring.
+    const watch = v.phase === 'guess' && v.teamsMode && !me.isCaptain && !me.isPsychicTeam && el.querySelector('.wl-red.spr');
+    if (watch) spring('ph-watch', watch, deg(v.teamDial === null || v.teamDial === undefined ? 50 : v.teamDial));
   }
 
   // mood: shell music for this game. quietPhases: no shell whoosh; tv() plays its own few sounds.

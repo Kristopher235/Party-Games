@@ -84,6 +84,7 @@ const SAFETY = ['Nothing. Absolutely nothing.',
   'A haunted vending machine',
   'The raccoon mafia'];
 const REVEAL_MS = 6000;
+const SCORES_MS = 7000; // the scoreboard between rounds moves on by itself
 
 const PACKS = ['classic', 'spicy', 'unhinged', 'custom'];
 function promptPool(s) {
@@ -230,7 +231,7 @@ function nextMatchup(state, ctx) {
 function endRound(state, ctx) {
   state.phase = 'scores';
   state.step += 1;
-  timer(state, ctx, 8, (st, c) => advanceFromScores(st, c));
+  timer(state, ctx, SCORES_MS / 1000, (st, c) => advanceFromScores(st, c));
 }
 function advanceFromScores(state, ctx) {
   if (state.phase !== 'scores') return;
@@ -289,8 +290,10 @@ function finishGame(state, ctx) {
   state.timerEnds = null;
   state.phase = 'over';
   state.step += 1;
-  const best = Math.max(...Object.values(state.scores));
-  state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best && best > 0);
+  // Only players still in the room can win (a leaver's score stays in the state but not on the board).
+  const here = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid));
+  const best = Math.max(0, ...here.map((pid) => state.scores[pid]));
+  state.winners = here.filter((pid) => state.scores[pid] === best && best > 0);
   ctx.win(state.winners);
 }
 

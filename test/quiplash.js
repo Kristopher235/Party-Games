@@ -166,5 +166,70 @@ check('phone scores screen shows the full board', (phHtml.match(/player-row/g) |
 check('phone scores screen shows movement', /▲|▼|–|no change/.test(phHtml));
 check('phone scores screen shows own round gain', /this round/.test(phHtml));
 
+// ---- whole games with the module's bots: 3, 8 and 12 players, rendering the TV
+// and every phone each step (catches runtime errors), every timer fired by hand.
+function botGame(n, settings, label) {
+  const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + i, color: '#c33', connected: true }));
+  const timers = {};
+  const c = { settings: Object.assign({ rounds: 2, lastLash: true, answerTime: 90, voteTime: 20, pack: ['classic'] }, settings || {}), players,
+    fail(m) { throw new GameError(m); }, win() {}, setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } };
+  const st = mod.setup(c);
+  let prev = null, errors = 0, renders = 0, steps = 0;
+  const sounds = [];
+  const draw = () => {
+    const tvv = JSON.parse(JSON.stringify(mod.view(st, { id: 'tv', isScreen: true }, c)));
+    try { render(qp.tv, tvv, { prev, sfx: (x) => sounds.push(x) }); renders++; } catch (e) { errors++; console.log(e.stack); }
+    prev = tvv;
+    players.forEach((p) => {
+      const pv = JSON.parse(JSON.stringify(mod.view(st, { id: p.id, isScreen: false, isHost: p.id === 'b0', isController: p.id === 'b0' }, c)));
+      try { render(qp.phone, pv, { me: { id: p.id }, isHost: p.id === 'b0', isController: p.id === 'b0', mode: n > 8 ? 'phones' : 'tv' }); renders++; } catch (e) { errors++; console.log(e.stack); }
+    });
+  };
+  draw();
+  while (st.phase !== 'over' && steps++ < 3000) {
+    let acted = false;
+    for (const p of players) {
+      const m = mod.bot(st, p.id);
+      if (!m) continue;
+      try { mod.actions[m.type](st, { id: p.id, isScreen: false, isController: p.id === 'b0' }, m, c); acted = true; break; } catch (e) { if (!e.isGameError) throw e; }
+    }
+    if (!acted) { const k = Object.keys(timers)[0]; if (!k) break; const fn = timers[k]; delete timers[k]; fn(st, c); }
+    draw();
+  }
+  check(label + ': reaches game over with bots', st.phase === 'over', 'phase=' + st.phase + ' steps=' + steps);
+  check(label + ': TV and phones render every step with no errors', errors === 0 && renders > 20, 'renders=' + renders + ' errors=' + errors);
+  check(label + ': no whoosh (Kris does not like it)', !sounds.includes('whoosh'), sounds.join(','));
+  check(label + ': answers flip in, votes and reveals make a sound', sounds.includes('flip') && sounds.includes('vote') && (sounds.includes('reveal') || sounds.includes('cheer')));
+  return { st, c, players };
+}
+botGame(3, {}, '3 players');
+botGame(8, { rounds: 3 }, '8 players, 3 rounds');
+const g12 = botGame(12, {}, '12 players (phones only)');
+const lastHtml = render(qp.phone, JSON.parse(JSON.stringify(Object.assign(mod.view(g12.st, { id: 'b1', isScreen: false }, g12.c), { phase: 'lastVote' }))), { me: { id: 'b1' }, mode: 'tv' });
+check('Last Lash phone vote with 11 answers uses the two-per-row list', /qp-lvlist many/.test(lastHtml) && (lastHtml.match(/qp-lvn/g) || []).length === 11);
+
+// A player who left with the top score can not win.
+(function () {
+  const players = PLAYERS.map((p) => Object.assign({}, p));
+  const c = { settings: { rounds: 1, lastLash: false, answerTime: 0, voteTime: 0, pack: ['classic'] }, players, fail(m) { throw new GameError(m); }, win() {}, setTimer() {}, clearTimer() {} };
+  const st = mod.setup(c);
+  st.scores.p3 = 99999; st.scores.p0 = 100000 - 99999;
+  mod.playerLeft(st, 'p3', c);
+  c.players = players.filter((p) => p.id !== 'p3');
+  let guard = 0;
+  while (st.phase !== 'over' && guard++ < 50) mod.actions.next(st, { id: 'p0', isController: true }, {}, c);
+  const v = mod.view(st, { id: 'tv', isScreen: true }, c);
+  check('a player who left can not win', v.phase === 'over' && !(v.winners || []).includes('p3') && (v.winners || []).length > 0, JSON.stringify(v.winners));
+})();
+
+// Skipping the writing asks first (on the TV and the host phone).
+(function () {
+  const c = { settings: { rounds: 1, answerTime: 0, voteTime: 0, pack: ['classic'] }, players: PLAYERS, fail(m) { throw new GameError(m); }, win() {}, setTimer() {}, clearTimer() {} };
+  const st = mod.setup(c);
+  const tvH = render(qp.tv, mod.view(st, { id: 'tv', isScreen: true }, c), {});
+  const phH = render(qp.phone, mod.view(st, { id: 'p0', isScreen: false, isHost: true, isController: true }, c), { me: { id: 'p0' }, isHost: true });
+  check('skip during writing asks to confirm (TV and host phone)', /data-act="next" data-confirm=/.test(tvH) && /data-act="next" data-confirm=/.test(phH));
+})();
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);
