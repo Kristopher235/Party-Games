@@ -32,6 +32,7 @@ window.SFX = (function () {
     }
     if (ctx.state === 'suspended') ctx.resume();
     if (mood && !muted) playMood(true);
+    bedRefresh();
   }
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
 
@@ -263,20 +264,25 @@ window.SFX = (function () {
     m = m || null;
     if (m === mood) return;
     mood = m;
+    if (!m) bedName = null;
     playMood();
+    bedRefresh();
   }
   // Which game the TV is showing (null in the lobby), for the per-game music switch.
   function setGame(g) {
     g = g || null;
     if (g === gameNow) return;
     gameNow = g;
+    if (!g) bedName = null;
     playMood();
+    bedRefresh();
   }
   function setGameMusic(g, on) {
     gamesOff = gamesOff.filter((x) => x !== g);
     if (!on) gamesOff.push(g);
     localStorage.setItem('pg:musicGames', JSON.stringify(gamesOff));
     playMood();
+    bedRefresh();
   }
   // Skip to another song in the same mood.
   function skip() {
@@ -328,6 +334,48 @@ window.SFX = (function () {
     if (mood) playMood();
   }).catch(() => { filesReady = true; });
 
+  // ---------------------------------------------------------------- ambience bed
+  // A quiet room sound that loops under the music (wind and crickets at a Werewolf night). A game names one
+  // with bed(view) -> file name in public/audio/ambience/. It follows the music volume and switch, and stops
+  // when the game or the music stops. Looped in Web Audio so there is no gap at the seam.
+  let bedName = null, bedSrc = null, bedGain = null, bedOn = null;
+  const bedBufs = {};
+  const BED_LEVEL = 0.55;
+  const bedTarget = () => musicVol * BED_LEVEL;
+  function bedStop() {
+    if (!bedSrc) return;
+    const src = bedSrc, g = bedGain;
+    bedSrc = null; bedGain = null; bedOn = null;
+    g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.6);
+    setTimeout(() => { try { src.stop(); } catch (e) { /* already stopped */ } }, 2600);
+  }
+  function bedRefresh() {
+    const name = want() ? bedName : null;
+    if (!ctx || name === bedOn) return;
+    bedStop();
+    if (!name) return;
+    const go = (buf) => {
+      if (!buf || (want() ? bedName : null) !== name || bedOn === name) return;
+      bedOn = name;
+      bedGain = ctx.createGain();
+      bedGain.gain.value = 0.0001;
+      bedGain.connect(master);
+      bedSrc = ctx.createBufferSource();
+      bedSrc.buffer = buf; bedSrc.loop = true;
+      bedSrc.connect(bedGain);
+      bedSrc.start();
+      bedGain.gain.setTargetAtTime(bedTarget(), ctx.currentTime, 1.2);
+    };
+    if (bedBufs[name]) return go(bedBufs[name]);
+    fetch('/audio/ambience/' + encodeURIComponent(name) + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab ? new Promise((res) => ctx.decodeAudioData(ab, res, () => res(null))) : null))
+      .then((buf) => { if (buf) { bedBufs[name] = buf; go(buf); } }).catch(() => {});
+  }
+  function setBed(name) {
+    bedName = name || null;
+    bedRefresh();
+  }
+
   // ---------------------------------------------------------------- volume
   function persist() { localStorage.setItem('pg:sound', JSON.stringify({ music: musicVol, sfx: sfxVol })); }
   function setMuted(m) {
@@ -340,12 +388,13 @@ window.SFX = (function () {
   function setMusicVol(v) {
     musicVol = Math.max(0, Math.min(1, v)); persist();
     if (current) current.volume = musicVol * duckLevel;
+    if (bedGain) bedGain.gain.setTargetAtTime(bedTarget(), ctx.currentTime, 0.1);
     if (synthTimer) synthMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.1);
   }
   function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol; }
 
   return {
-    play, mood: setMood, duck,
+    play, mood: setMood, duck, bed: setBed,
     game: (id) => { gameId = id || null; setGame(gameId); loadBuffers(); },
     preload: (id) => { if ((id || null) === preloadId) return; preloadId = id || null; loadBuffers(); }, // the game picked in the lobby // per-game sound voice (sfx/<gameId>/...) and music switch
     onTrack: (fn) => { onTrack = fn; },     // called with nowPlaying() when a new song starts

@@ -411,6 +411,10 @@
       try { if (def.music) mood = def.music(view) || mood; } catch (e) { /* keep default */ }
       SFX.setGame(gameId);
       SFX.mood(view.phase === 'over' ? 'results' : mood);
+      // A quiet looping room sound under the music, if the game names one (Werewolf nights).
+      let bed = null;
+      try { if (def.bed && view.phase !== 'over') bed = def.bed(view) || null; } catch (e) { /* none */ }
+      SFX.bed(bed);
     }
     S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
     // Host nudge: the same person has been "up" for 60 s, so remind the host they can skip or wait.
