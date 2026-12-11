@@ -96,11 +96,31 @@
       (rev ? (vl[s.id] ? '<i class="fb-vl" title="Voted for ' + vl[s.id] + '">' + vl[s.id] + '</i>' : '') + (s.gained ? '<em class="fb-gain" style="font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') +
       '<b>' + s.score + '</b></div>').join('');
   }
+  // Reveal order: the lies turn over one by one, then the truth (About You: the star's pick) goes last.
+  // One clock for the CSS (--d per card, --dt for the truth) and the TV sounds below.
+  function revealClock(v) {
+    const ch = v.choices || [];
+    let last = ch.findIndex((a) => a.truth);
+    if (last < 0 && v.mode === 'aboutyou') last = ch.findIndex((a) => a.starPick);
+    const rest = ch.map((a, i) => i).filter((i) => i !== last);
+    const step = Math.min(0.7, 3.2 / Math.max(1, rest.length));
+    const d = {};
+    rest.forEach((i, k) => { d[i] = 0.35 + k * step; });
+    const dt = 0.35 + rest.length * step + 0.45;
+    if (last >= 0) d[last] = dt;
+    return { d, dt, last };
+  }
+  function fooledLabel(v, a) {
+    if (a.truth || !a.votes) return '';
+    return '<span class="fb-fooled">' + (v.mode === 'aboutyou' ? a.votes + ' vote' + (a.votes === 1 ? '' : 's') : 'Fooled ' + a.votes) + '</span>';
+  }
   function answerCards(v) {
     if (!v.choices || !v.choices.length) return '<p class="fb-none">No answers yet.</p>';
     const many = v.choices.length > 6;
-    return '<div class="fb-answers' + (many ? ' many' : '') + '">' + v.choices.map((a, i) =>
-      '<div class="fb-ans' + (a.truth ? ' truth' : '') + (a.starPick ? ' star-pick' : '') + '">' +
+    const rev = v.phase === 'reveal';
+    const clk = rev ? revealClock(v) : null;
+    return '<div class="fb-answers' + (many ? ' many' : '') + (rev ? ' rev" style="--dt:' + clk.dt.toFixed(2) + 's' : '') + '">' + v.choices.map((a, i) =>
+      '<div class="fb-ans' + (a.truth ? ' truth' : '') + (a.starPick ? ' star-pick' : '') + '"' + (rev ? ' style="--d:' + clk.d[i].toFixed(2) + 's"' : '') + '>' +
       '<span class="fb-letter">' + (letters[i] || '?') + '</span>' +
       '<span class="fb-text">“' + esc(a.text) + '”</span>' +
       (v.phase === 'reveal' || v.phase === 'over'
@@ -108,9 +128,40 @@
           (a.starPick ? (a.truth ? '' : ' · ') + '\u2605 STAR\u2019S PICK +200' : '') +
           (!a.truth && a.author ? ' · ' : '') + (a.votes || 0) + ' vote' + ((a.votes || 0) === 1 ? '' : 's') +
           (a.pts ? ' · +' + a.pts : '') + '</span>' +
-          ((a.votedBy || []).length ? '<span class="fb-voters">' + a.votedBy.map((p) => '<i class="fb-vchip"><b>' + (letters[i] || '?') + '</b>' + esc(p.name) + '</i>').join('') + '</span>' : '')
+          ((a.votedBy || []).length ? '<span class="fb-voters">' + a.votedBy.map((p) => '<i class="fb-vchip"><b>' + (letters[i] || '?') + '</b>' + esc(p.name) + '</i>').join('') + '</span>' : '') +
+          (rev ? fooledLabel(v, a) : '')
         : '') +
       '</div>').join('') + '</div>';
+  }
+  // TV sounds from Fibbage's own set (audio/sfx/fibbage): the case-file motif when a round or the vote
+  // starts, a typewriter when an answer comes in, cards laid down when voting opens, a pencil tick per
+  // vote, and the reveal on revealClock: a card per lie, a "fooled" stamp when it fooled someone, then
+  // the big stamp on the truth. Once per round and phase; timers die when the phase moves on.
+  let sKey = null, sDone = 0, sVoted = 0;
+  function sounds(v, api) {
+    const key = v.round + '|' + v.phase;
+    const first = sKey !== key;
+    if (first) { sKey = key; sDone = 0; sVoted = 0; }
+    const at = (sec, name, opts) => setTimeout(() => { if (sKey === key) api.sfx(name, opts); }, sec * 1000);
+    if (v.phase === 'write') {
+      const done = (v.writers || []).filter((w) => w.done).length;
+      if (first) api.sfx('transition');
+      else if (done > sDone) api.sfx('type');
+      sDone = done;
+    } else if (v.phase === 'vote') {
+      if (first) {
+        api.sfx('transition');
+        (v.choices || []).slice(0, 8).forEach((a, i) => at(0.5 + i * 0.12, 'card', { force: true, rate: 0.94 + (i % 3) * 0.05, vol: 0.7 }));
+      } else if ((v.voted || 0) > sVoted) api.sfx('vote');
+      sVoted = v.voted || 0;
+    } else if (v.phase === 'reveal' && first) {
+      const clk = revealClock(v);
+      (v.choices || []).forEach((a, i) => {
+        if (i === clk.last) { at(clk.dt, 'card', { force: true }); at(clk.dt + 0.25, 'stamp'); return; }
+        at(clk.d[i], 'card', { force: true, rate: 0.96 + (i % 3) * 0.04 });
+        if (a.votes && !a.truth) at(clk.d[i] + 0.3, v.mode === 'aboutyou' ? 'vote' : 'fooled', { force: true });
+      });
+    }
   }
   // Game-over stats (server-computed in v.stats). The best-moment line is
   // the "Best lie of the night" award above, so none is added here.
@@ -167,6 +218,7 @@
 
   // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
+    if (v.phase !== 'over') sounds(v, api); else sKey = null;
     if (v.phase === 'over') {
       const wins = (v.winners || []);
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
@@ -321,5 +373,6 @@
     if (rb && input) rb.addEventListener('click', () => { input.value = randomLine(v.mode); input.focus(); });
   }
 
-  PG.register('fibbage', { art, tv, phone, mood: 'quirky' });
+  // mood: its own sneaky jazz (music/casefile). quietPhases: tv() plays the phase sounds itself.
+  PG.register('fibbage', { art, tv, phone, mood: 'casefile', quietPhases: true });
 })();

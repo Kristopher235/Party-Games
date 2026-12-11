@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
 /* Fibbage. Base rules = the Party look (dark, amber). */
 .fb-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
 .fb-art span { font-size: 110px; line-height: 1; }
@@ -354,3 +355,118 @@ body.skin-clean .fb-bestlie { background: #fff1ec; color: #171a2e; box-shadow: 0
 .fb-ph .fb-answers:has(> :nth-child(7)) .fb-meta { font-size: 11px; }
 .fb-ph .fb-answers .fb-ans.truth::after { font-size: 12px; top: -10px; right: 8px; }
 .fb-ph:has(.fb-answers > :nth-child(5)) .fb-pcard { padding: 12px; gap: 4px; }
+
+/* ================================================================ LOOK: Case file (Themed, Dec 11 2026)
+   A detective's desk at night, in the teal and terracotta palette. The TV is the desk: the round sits
+   in a case folder (its tab is the round label), the prompt is a typed sheet with a paper clip, answers
+   are evidence cards, and the scores are on a clipboard of suspects. The one big moment is the reveal:
+   the lies turn over one by one with how many they fooled, then the truth gets stamped (fibbage.js sets
+   the clock in --d and --dt). Party and Clean are unchanged. */
+body.skin-themed .fb-tv { background: radial-gradient(46% 58% at 34% 18%, rgba(255, 221, 210, .22), transparent 72%), radial-gradient(120% 95% at 45% 40%, #006D77, #00363C 72%, #001f22), #00363C; }
+body.skin-themed .fb-tv::before { opacity: 1; background-image: repeating-linear-gradient(92deg, rgba(0, 0, 0, .06) 0 2px, transparent 2px 9px), repeating-linear-gradient(88deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 23px);
+  box-shadow: inset 0 0 calc(var(--u) * 12) calc(var(--u) * 3) rgba(0, 0, 0, .5); }
+/* The desk lamp: a warm pool on the folder that flickers now and then. */
+body.skin-themed .fb-tv::after { content: ''; position: absolute; left: 12%; top: -28%; width: 52%; height: 78%; pointer-events: none; z-index: 0;
+  background: radial-gradient(closest-side, rgba(255, 232, 214, .2), transparent); animation: fbLamp 7s infinite; }
+@keyframes fbLamp { 0%, 46%, 49%, 100% { opacity: 1; } 47% { opacity: .7; } 48% { opacity: .95; } 74% { opacity: .88; } }
+
+/* The case folder. Its body is ::after (behind the content), and the round label sits on top as its tab. */
+body.skin-themed .fb-tv:not(.over) .fb-main { padding: calc(var(--u) * 4.4) calc(var(--u) * 2.6) calc(var(--u) * 2); justify-content: flex-start; gap: calc(var(--u) * 1); color: #00363C; }
+body.skin-themed .fb-tv:not(.over) .fb-main::after { content: ''; position: absolute; inset: calc(var(--u) * 2.6) 0 0 0; z-index: -1; pointer-events: none;
+  border-radius: calc(var(--u) * .4) calc(var(--u) * 1.4) calc(var(--u) * 1.2) calc(var(--u) * 1.2);
+  background: linear-gradient(172deg, #F8DFCF, #ECBFA7 70%, #E6B399); box-shadow: 0 calc(var(--u) * 1.8) calc(var(--u) * 3.6) rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .45); }
+body.skin-themed .fb-tv:not(.over) .fb-head .fb-k { position: absolute; left: calc(var(--u) * 2.4); top: 0; height: calc(var(--u) * 2.9); max-width: 72%; box-sizing: border-box;
+  display: flex; align-items: center; padding: 0 calc(var(--u) * 1.6); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: #F8DFCF; border: 0; border-radius: calc(var(--u) * 1) calc(var(--u) * 1) 0 0; transform: none;
+  font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; text-transform: none; letter-spacing: .04em; font-size: calc(var(--u) * 1.3); color: #A54E33; }
+body.skin-themed .fb-tv:not(.over) .fb-head { gap: 0; }
+body.skin-themed .fb-tv:not(.over) .fb-head .fb-hint { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; font-size: calc(var(--u) * 1.5); color: #A54E33; }
+body.skin-themed .fb-tv:not(.over) .fb-main .fb-sub, body.skin-themed .fb-tv:not(.over) .fb-main .fb-wait { color: #4a3026; }
+body.skin-themed .fb-tv:not(.over) .fb-main .fb-prog { color: #4a3026; }
+body.skin-themed .fb-tv:not(.over) .fb-main .fb-prog b { color: #006D77; }
+body.skin-themed .fb-tv:not(.over) .fb-main .fb-starnote { color: #A54E33; }
+body.skin-themed .fb-tv:not(.over) .fb-main .fb-none { color: #4a3026; }
+body.skin-themed .fb-tv .fb-timer { background: #006D77; color: #EDF6F9; box-shadow: 0 2px 0 #00363C; }
+body.skin-themed .fb-tv .fb-prog-p.done .avatar::after { background: #006D77; color: #EDF6F9; }
+
+/* The typed sheet with a paper clip. */
+body.skin-themed .fb-tv .fb-prompt { position: relative; width: 100%; max-width: none; box-sizing: border-box; text-align: left;
+  font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; color: #1d2427;
+  background: #FFF8F1 repeating-linear-gradient(0deg, transparent 0 calc(var(--u) * 2.1), rgba(0, 109, 119, .13) calc(var(--u) * 2.1) calc(var(--u) * 2.2));
+  border: 0; border-radius: 2px; padding: calc(var(--u) * 1.6) calc(var(--u) * 2.8) calc(var(--u) * 1.6) calc(var(--u) * 4.4);
+  transform: rotate(-.7deg); box-shadow: 0 calc(var(--u) * .7) calc(var(--u) * 1.6) rgba(70, 25, 10, .3); }
+body.skin-themed .fb-tv .fb-prompt::before { content: ''; position: absolute; left: calc(var(--u) * 1.6); top: calc(var(--u) * -1); width: calc(var(--u) * 1.2); height: calc(var(--u) * 4.2);
+  border: calc(var(--u) * .28) solid #8fa3a8; border-bottom-color: transparent; border-radius: calc(var(--u) * .7); transform: rotate(-8deg); box-shadow: 1px 1px 0 rgba(0, 0, 0, .15); }
+
+/* Evidence cards. Lies on peach, the truth on pale blue with a teal ring once it is stamped. */
+body.skin-themed .fb-ans { --r: -.7deg; background: #FFDDD2; color: #2a1712; border-radius: .3em; transform: rotate(var(--r));
+  box-shadow: 0 .2em .5em rgba(70, 25, 10, .25), inset 0 1px 0 rgba(255, 255, 255, .6); }
+body.skin-themed .fb-ans:nth-child(even) { --r: .8deg; }
+body.skin-themed .fb-ans:nth-child(3n) { --r: -.25deg; }
+body.skin-themed .fb-ans .fb-text { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; }
+body.skin-themed .fb-tv .fb-answers .fb-text { font-size: .94em; }
+body.skin-themed .fb-letter { background: #E29578; color: #00363C; border-radius: 50%; box-shadow: 0 .12em 0 #A54E33; }
+body.skin-themed .fb-meta { color: #A54E33; font-weight: 700; }
+body.skin-themed .fb-vchip { background: rgba(165, 78, 51, .14); color: #4a2216; }
+body.skin-themed .fb-vchip b { background: #E29578; color: #00363C; }
+body.skin-themed .fb-ans.star-pick { outline: calc(var(--u) * .3) solid #E29578; outline-offset: calc(var(--u) * .15); }
+body.skin-themed .fb-ans.truth { --r: 0deg; background: #EDF6F9; color: #00363C; box-shadow: 0 0 0 .14em #006D77, 0 .5em 1.1em rgba(0, 40, 44, .35); }
+body.skin-themed .fb-ans.truth .fb-letter { background: #006D77; color: #EDF6F9; box-shadow: 0 .12em 0 #00363C; }
+body.skin-themed .fb-ans.truth .fb-meta { color: #006D77; }
+body.skin-themed .fb-ans.truth .fb-vchip { background: rgba(0, 109, 119, .12); color: #00363C; }
+body.skin-themed .fb-ans.truth .fb-vchip b { background: #006D77; color: #EDF6F9; }
+body.skin-themed .fb-ans.truth::after { color: #006D77; border-color: #006D77; background: rgba(237, 246, 249, .92); font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: .1em; }
+/* "Fooled 2" stamp on a lie that got votes (reveal only). Hidden in Party and Clean. */
+.fb-fooled { display: none; }
+body.skin-themed .fb-tv .fb-fooled { display: block; position: absolute; top: -.55em; right: .8em; font-size: .62em; padding: .02em .45em; z-index: 2;
+  font-family: 'Special Elite', 'Courier New', monospace; letter-spacing: .06em; color: #A54E33; border: .13em solid #A54E33; border-radius: .25em;
+  background: rgba(255, 248, 241, .9); transform: rotate(7deg); }
+
+/* The reveal, on the clock fibbage.js writes: each lie lifts and shows who wrote it and who it fooled,
+   then the truth card turns pale blue and gets stamped, and the lies fade back. */
+body.skin-themed .fb-answers.rev .fb-ans { animation: fbExpose .55s var(--d, 0s) both; }
+body.skin-themed .fb-answers.rev .fb-ans .fb-meta, body.skin-themed .fb-answers.rev .fb-ans .fb-voters { animation: fbUp .35s calc(var(--d, 0s) + .15s) both; }
+body.skin-themed .fb-answers.rev .fb-fooled { animation: fbSmack .35s calc(var(--d, 0s) + .3s) both; }
+body.skin-themed .fb-answers.rev .fb-ans.truth { animation: fbTruthCard .7s var(--d, 0s) backwards; }
+body.skin-themed .fb-answers.rev .fb-ans.truth .fb-letter { animation: fbTruthLetter .3s var(--d, 0s) backwards; }
+body.skin-themed .fb-answers.rev .fb-ans.truth .fb-meta, body.skin-themed .fb-answers.rev .fb-ans.truth .fb-voters { animation: fbUp .35s calc(var(--d, 0s) + .4s) both; }
+body.skin-themed .fb-answers.rev .fb-ans.truth::after { animation: fbStamp3 .45s calc(var(--d, 0s) + .25s) both; }
+body.skin-themed .fb-answers.rev:has(.truth) .fb-ans:not(.truth) { transition: opacity .6s var(--dt, 0s), filter .6s var(--dt, 0s); }
+@keyframes fbExpose { 0% { transform: rotate(var(--r)); } 40% { transform: translateY(-.35em) rotate(0) scale(1.04); box-shadow: 0 .6em 1.1em rgba(70, 25, 10, .3); } 100% { transform: rotate(var(--r)); } }
+@keyframes fbSmack { 0% { opacity: 0; transform: scale(2.4) rotate(16deg); } 70% { opacity: 1; transform: scale(.92) rotate(7deg); } 100% { opacity: 1; transform: rotate(7deg); } }
+@keyframes fbTruthCard { 0% { background: #FFDDD2; box-shadow: 0 .2em .5em rgba(70, 25, 10, .25); transform: rotate(-.7deg); }
+  45% { transform: translateY(-.4em) scale(1.06); } 100% { transform: none; } }
+@keyframes fbTruthLetter { from { background: #E29578; box-shadow: 0 .12em 0 #A54E33; } }
+
+/* The suspects clipboard: terracotta board, a metal clamp, cream paper. */
+body.skin-themed .fb-tv:not(.over) .fb-side { position: relative; margin-top: calc(var(--u) * 1.2); background: #FFF8F1; color: #1d2427; border-radius: calc(var(--u) * .4);
+  padding: calc(var(--u) * 3.4) calc(var(--u) * 1.3) calc(var(--u) * 1.3);
+  box-shadow: 0 0 0 calc(var(--u) * 1) #A54E33, 0 0 0 calc(var(--u) * 1.15) #7c3622, 0 calc(var(--u) * 1.8) calc(var(--u) * 3.4) calc(var(--u) * .6) rgba(0, 0, 0, .5); }
+body.skin-themed .fb-tv:not(.over) .fb-side::before { content: ''; position: absolute; left: 50%; top: calc(var(--u) * -1.9); width: calc(var(--u) * 8.4); margin-left: calc(var(--u) * -4.2); height: calc(var(--u) * 3.6);
+  border-radius: calc(var(--u) * .7); background: linear-gradient(#e4ebee, #9aa9ae 60%, #7f8f94); box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .8); }
+body.skin-themed .fb-tv:not(.over) .fb-side .fb-k { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; color: #A54E33; letter-spacing: .14em; }
+body.skin-themed .fb-tv:not(.over) .fb-side .fb-row { padding: calc(var(--u) * .35) 0; border-bottom: 1px dashed rgba(0, 109, 119, .3); }
+body.skin-themed .fb-tv:not(.over) .fb-side .fb-row b { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; color: #006D77; }
+body.skin-themed .fb-tv:not(.over) .fb-side .fb-vl { background: #006D77; color: #EDF6F9; }
+body.skin-themed .fb-tv .fb-side .btn-ghost { --t: #006D77; --b: rgba(0, 109, 119, .08); box-shadow: inset 0 0 0 2px #83C5BE; }
+
+/* Phone: the same paper. Prompt as a clipped sheet, choices as evidence cards. */
+body.skin-themed .fb-ph .fb-promptcard { position: relative; text-align: left; border: 0; border-radius: 3px; transform: rotate(-.6deg); padding: 16px 16px 16px 34px;
+  background: #FFF8F1 repeating-linear-gradient(0deg, transparent 0 23px, rgba(0, 109, 119, .13) 23px 24px); box-shadow: 0 6px 14px rgba(0, 0, 0, .3); }
+body.skin-themed .fb-ph .fb-promptcard::before { content: ''; position: absolute; left: 12px; top: -8px; width: 11px; height: 36px; border: 3px solid #8fa3a8; border-bottom-color: transparent; border-radius: 7px; transform: rotate(-8deg); }
+body.skin-themed .fb-ph .fb-promptcard small { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; letter-spacing: .04em; text-transform: none; color: #A54E33; font-size: 13px; }
+body.skin-themed .fb-ph .fb-promptcard b { font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; color: #1d2427; }
+body.skin-themed .fb-ph .fb-form .input { background: #FFF8F1; color: #1d2427; font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; border-bottom: 3px solid #E29578; }
+body.skin-themed .fb-ph .fb-vote-btn { --r: -.5deg; background: #FFDDD2; color: #2a1712; border: 0; border-radius: 5px; transform: rotate(var(--r)); box-shadow: 0 3px 0 #E29578, 0 7px 14px rgba(0, 0, 0, .28); }
+body.skin-themed .fb-ph .fb-vote-btn:nth-child(even) { --r: .6deg; }
+body.skin-themed .fb-ph .fb-vote-btn .fb-text { color: #2a1712; font-family: 'Special Elite', 'Courier New', monospace; font-weight: 400; }
+body.skin-themed .fb-ph .fb-vote-btn.picked { background: #EDF6F9; outline: 3px solid #006D77; box-shadow: 0 3px 0 #00363C; }
+body.skin-themed .fb-ph .fb-vote-btn.picked .fb-text, body.skin-themed .fb-ph .fb-vote-btn .fb-picked { color: #006D77; }
+body.skin-themed .fb-ph .fb-vote-btn.mine { background: #EDF6F9; opacity: .6; }
+body.skin-themed .fb-ph .fb-vote-btn:active { transform: rotate(0) translateY(2px); box-shadow: 0 1px 0 #E29578; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.skin-themed .fb-tv::after { animation: none; }
+  body.skin-themed .fb-answers.rev .fb-ans, body.skin-themed .fb-answers.rev .fb-ans * { animation: none !important; }
+  body.skin-themed .fb-answers.rev .fb-ans.truth::after, body.skin-themed .fb-answers.rev:has(.truth) .fb-ans:not(.truth) { animation: none !important; transition: none; }
+}

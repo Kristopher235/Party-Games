@@ -94,7 +94,7 @@ window.SFX = (function () {
   const REMAP = { whoosh: 'transition' };
   // Sounds that duck the music: how far down (0-1) and for how long (ms).
   const DUCK = { win: [0.25, 2600], cheer: [0.3, 2200], reveal: [0.55, 1100], sting: [0.2, 2400], timeup: [0.35, 1300], buzz: [0.4, 900],
-    correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900] };
+    correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900], stamp: [0.5, 1000] };
 
   // ---------------------------------------------------------------- real files
   // Only the sounds in use get fetched: the shared ones when sound starts, then a game's own sounds
@@ -181,6 +181,7 @@ window.SFX = (function () {
     jungle: ['quirky/quirky-dog', 'quirky/marty-gots-a-plan', 'playful/sneaky-snitch', 'playful/call-to-adventure'], // Chameleon: sneaky, jungle-ish
     retro: ['writing/groove-grove', 'chill/wallpaper', 'dreamy/dreamy-flashback', 'dreamy/floating-cities'],        // Wavelength: 70s groove, spacey
     cozy: ['chill/gymnopedie-no-1', 'dreamy/dreams-become-real', 'playful/brightly-fancy', 'lobby/carefree'],        // Mind Match: warm, calm
+    casefile: ['quirky/investigations'],                                                                        // Fibbage: its own sneaky jazz (music/casefile) plus one more
   };
   function mixTracks(m) {
     const all = files.moods;
@@ -191,7 +192,7 @@ window.SFX = (function () {
     }).filter(Boolean);
     return own.concat(picks.filter((u) => !own.includes(u)));
   }
-  const FALLBACK = { casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
+  const FALLBACK = { casefile: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
   let mood = null, current = null, playingMood = null;
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).
