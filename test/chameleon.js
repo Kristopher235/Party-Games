@@ -128,6 +128,55 @@ check('TV sounds: clues, votes, card deals, and never the whoosh', sounds.has('c
   check('skipped guess result does not say "guessed undefined"', html.length && !/undefined/.test(html[0]) && /did not guess/.test(html[0]));
 })();
 
+// ---------------------------------------------------------------- the Chameleon's card looks like everyone else's
+// A neighbor glancing at a phone must not be able to tell the Chameleon's card by its color, size or layout.
+(function sameCard() {
+  const players = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: 'P' + id, color: '#fff', connected: true }));
+  const ctx = { mode: 'tv', settings: Object.assign({}, base), players, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} };
+  const st = mod.setup(ctx);
+  const card = (pid) => {
+    const html = [];
+    client.phone({ querySelectorAll: () => [] }, JSON.parse(JSON.stringify(mod.view(st, { id: pid }, ctx))),
+      { me: { id: pid }, mode: 'tv', isController: false, prev: null, now: () => Date.now(), action() {}, toast() {}, sfx() {}, render: (el, h) => html.push(h) });
+    const m = /<button class="ch-peek[\s\S]*?<\/button>/.exec(html[html.length - 1] || '');
+    return m ? m[0] : '';
+  };
+  // the card's shape: every tag and class, with the words taken out
+  const shape = (h) => h.replace(/>[^<]*</g, '><').replace(/>[^<]*$/, '>');
+  const cham = card(st.chameleon), other = card(st.participants.find((p) => p !== st.chameleon));
+  check('the Chameleon and the others get a card with the same tags and classes', cham && other && shape(cham) === shape(other), shape(cham) + ' vs ' + shape(other));
+  check('the Chameleon card has no special class or lizard', cham && !/\bcham\b|ch-liz/.test(cham));
+  check('the Chameleon card still tells them they are the Chameleon', /CHAMELEON/.test(cham) && !/CHAMELEON/.test(other));
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'chameleon.css'), 'utf8');
+  check('no CSS styles the Chameleon card on its own', !/\.ch-mycard-in\.cham|\.ch-liz\b/.test(css));
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'chameleon.js'), 'utf8');
+  check('an open card closes by itself after 6 to 8 s', /PEEK_MS = ([6-8]\d{3})/.test(js));
+})();
+
+// ---------------------------------------------------------------- a first tie says a revote is next
+(function tieRevote() {
+  const players = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: 'P' + id, color: '#fff', connected: true }));
+  const timers = {};
+  const ctx = { mode: 'tv', settings: Object.assign({}, base, { discussTime: 0, ties: 'revote' }), players, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+    setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } };
+  const st = mod.setup(ctx);
+  const host = { id: 'tv', isScreen: true, isController: true };
+  mod.actions.startClues(st, host, {}, ctx);
+  while (st.phase === 'clues') mod.actions.advance(st, host, {}, ctx);
+  if (st.phase === 'discuss') mod.actions.advance(st, host, {}, ctx);
+  const [p1, p2, p3, p4] = st.participants;
+  // two votes each for two players: a tie
+  mod.actions.vote(st, { id: p1 }, { target: p2 }, ctx); mod.actions.vote(st, { id: p2 }, { target: p1 }, ctx);
+  mod.actions.vote(st, { id: p3 }, { target: p2 }, ctx); mod.actions.vote(st, { id: p4 }, { target: p1 }, ctx);
+  const v = mod.view(st, host, ctx);
+  check('a first tie sends revoteNext', st.phase === 'accuse' && v.revoteNext === true);
+  const html = [];
+  client.tv({ querySelectorAll: () => [] }, JSON.parse(JSON.stringify(v)), { me: null, mode: 'tv', isController: true, prev: null, now: () => Date.now(), sfx() {}, render: (el, h) => html.push(h) });
+  check('the TV says vote again, not "nobody is out"', /Vote again/.test(html[0]) && !/Nobody is/.test(html[0]));
+  Object.values(timers).pop()(st, ctx); // the 5 s wait ends: second vote
+  check('the second vote clears revoteNext', st.phase === 'vote' && st.revote && mod.view(st, host, ctx).revoteNext === false);
+})();
+
 // Clue timer: 45 s by default, and the host can still turn it off or pick another time.
 (function clueTimeDefault() {
   const s = mod.settings.find((x) => x.key === 'clueTime');

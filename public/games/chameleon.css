@@ -79,7 +79,7 @@
 .ch-lizard { font-size: 1.15em; flex: none; }
 .ch-bubble { background: #fff; color: #1d1a2e; font-weight: 800; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .2) calc(var(--u) * 1); border-radius: calc(var(--u) * 1) calc(var(--u) * 1) calc(var(--u) * 1) calc(var(--u) * .2); min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .ch-bubble.fresh { animation: chPop .35s cubic-bezier(.2,.9,.3,1.5) both; }
-.ch-bubble.spoken, .ch-bubble.skip { background: rgba(255,255,255,.16); color: var(--muted); font-size: calc(var(--u) * 1.25); }
+.ch-bubble.spoken, .ch-bubble.skip { background: rgba(255,255,255,.16); color: var(--muted); font-size: calc(var(--u) * 1.6); }
 .ch-bubble.typing { display: flex; gap: calc(var(--u) * .35); padding: calc(var(--u) * .55) calc(var(--u) * 1); }
 .ch-bubble.typing i { width: calc(var(--u) * .65); height: calc(var(--u) * .65); border-radius: 50%; background: #999; animation: chDot 1.2s infinite; }
 .ch-bubble.typing i:nth-child(2) { animation-delay: .15s; } .ch-bubble.typing i:nth-child(3) { animation-delay: .3s; }
@@ -103,8 +103,8 @@
 .ch-tv.many .ch-pl.current { transform: none; }
 .ch-tv.many .ch-pl .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); }
 .ch-tv.many .ch-pl-name { font-size: calc(var(--u) * 1.35); gap: calc(var(--u) * .4); }
-.ch-tv.many .ch-bubble { font-size: calc(var(--u) * 1.25); }
-.ch-tv.many .ch-bubble.spoken, .ch-tv.many .ch-bubble.skip { font-size: calc(var(--u) * 1.05); }
+.ch-tv.many .ch-bubble { font-size: calc(var(--u) * 1.6); }
+.ch-tv.many .ch-bubble.spoken, .ch-tv.many .ch-bubble.skip { font-size: calc(var(--u) * 1.35); }
 .ch-tv.many .ch-tag { font-size: calc(var(--u) * .95); padding: calc(var(--u) * .25) calc(var(--u) * .6); }
 .ch-tv.many .ch-votes { min-width: 0; font-size: calc(var(--u) * 1); }
 
@@ -137,11 +137,6 @@
 .ch-mycard-in .w { font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 1; margin: 6px 0; color: #1d1a2e; overflow-wrap: anywhere; }
 .ch-peek.compact .ch-mycard-in .w { font-size: 30px; margin: 4px 0; }
 .ch-mycard-in .s { font-weight: 700; color: #6b6585; }
-.ch-mycard-in.cham { background: linear-gradient(160deg, #3ee08f, #12804f); color: #fff; }
-.ch-mycard-in.cham .k, .ch-mycard-in.cham .s { color: rgba(255,255,255,.9); }
-.ch-mycard-in.cham .w { color: #fff; }
-.ch-liz { font-size: 44px; line-height: 1; }
-.ch-peek.compact .ch-liz { display: none; }
 .ch-peek.compact .ch-mycard-in .s { font-size: 13px; }
 .ch-mycard.watch { padding: 18px; border-radius: 18px; background: var(--panel); text-align: center; color: var(--muted); font-weight: 700; }
 .ch-turn { margin: 10px 0; padding: 14px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
@@ -245,8 +240,6 @@ body.skin-clean .ch-cover { background: #1f9d61; box-shadow: 0 6px 18px rgba(25,
 body.skin-clean .ch-mycard-in { background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(25,28,60,.1); }
 body.skin-clean .ch-mycard-in .k, body.skin-clean .ch-mycard-in .s { color: var(--muted); }
 body.skin-clean .ch-mycard-in .w { color: var(--ink); }
-body.skin-clean .ch-mycard-in.cham { background: #1f9d61; border-color: #1f9d61; }
-body.skin-clean .ch-mycard-in.cham .k, body.skin-clean .ch-mycard-in.cham .s, body.skin-clean .ch-mycard-in.cham .w { color: #fff; }
 body.skin-clean .ch-turn { box-shadow: 0 2px 8px rgba(25,28,60,.06); }
 body.skin-clean .ch-turn.mine { border-color: var(--accent); }
 body.skin-clean .ch-now { background: #fff; border-color: var(--line); box-shadow: 0 2px 8px rgba(25,28,60,.06); }
@@ -360,8 +353,6 @@ body.skin-themed .ch-cover {
 body.skin-themed .ch-mycard-in { background: var(--chl-paper, #fbf2da); color: var(--chl-paper-ink, #22331d); border: 5px solid var(--chl-acc, #ffb020); }
 body.skin-themed .ch-mycard-in .k, body.skin-themed .ch-mycard-in .s { color: var(--chl-paper-muted, #5c6b4c); }
 body.skin-themed .ch-mycard-in .w { color: var(--chl-paper-ink, #22331d); font-family: var(--chl-font, 'Barlow Condensed'), var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
-body.skin-themed .ch-mycard-in.cham { background: linear-gradient(160deg, var(--chl-cover-a, #42c463), var(--chl-cover-b, #167a3b)); border-color: var(--chl-plus, #7dff8a); }
-body.skin-themed .ch-mycard-in.cham .k, body.skin-themed .ch-mycard-in.cham .s, body.skin-themed .ch-mycard-in.cham .w { color: #fff; }
 body.skin-themed .ch-turn.mine { border-color: var(--chl-acc, #ffb020); }
 body.skin-themed .ch-now { background: rgba(255, 176, 32, .12); border-color: rgba(255, 176, 32, .4); }
 body.skin-themed .ch-clue span { color: var(--chl-hi-t, #ffcf3f); }
@@ -398,8 +389,9 @@ body.skin-party .ch-spot-card .who { color: #bdb6e0; }
 @keyframes chPulse { to { transform: scale(1.03); } }
 
 /* ================================================================ audit: whose turn + readable clues on the TV */
-.ch-tv .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 1.85); padding: calc(var(--u) * .15) calc(var(--u) * 1.1); }
-.ch-tv.many .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 1.45); }
+/* clues big enough to read from the couch: 2.4u, 2.1u with 7+ players */
+.ch-tv .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 2.4); line-height: 1.15; padding: calc(var(--u) * .15) calc(var(--u) * 1.1); }
+.ch-tv.many .ch-bubble:not(.spoken):not(.skip):not(.typing) { font-size: calc(var(--u) * 2.1); padding: calc(var(--u) * .1) calc(var(--u) * .8); }
 .ch-tag.turn { background: var(--ch-yellow); color: #3a2a00; }
 body.skin-clean .ch-tag.turn { background: var(--accent); color: #fff; }
 body.skin-themed .ch-tag.turn { background: var(--chl-acc, #ffb020); color: var(--chl-acc-ink, #2a1800); }
@@ -450,7 +442,7 @@ body.skin-clean .ch-pl > .ch-score { background: #f0f1f5; border-radius: 999px; 
 @keyframes chFlashR { 0% { background-color: rgba(229, 72, 77, .6); } 100% { background-color: transparent; } }
 .ch-bar, .ch-votes > * { transform-origin: left center; animation: chGrow .6s both; }
 .ch-votes > *:nth-child(2) { animation-delay: .15s; } .ch-votes > *:nth-child(3) { animation-delay: .3s; } .ch-votes > *:nth-child(n+4) { animation-delay: .45s; }
-.ch-pl.was-ch .ch-liz, .ch-pl.was-ch .ch-lizard { display: inline-block; animation: chBounce .7s both; }
+.ch-pl.was-ch .ch-lizard { display: inline-block; animation: chBounce .7s both; }
 .ch-pl.was-ch { animation: chFlashR 1.4s ease-out; }
 .ch-res.esc { animation: chFlashG 1.4s ease-out; }
 .ch-res.caught { animation: chFlashR 1.4s ease-out; }
@@ -656,7 +648,6 @@ body.skin-themed.g-chameleon[data-gtheme="night"] .ch-cover { background:
     radial-gradient(circle at 50% 100%, transparent 0 8px, rgba(198, 244, 50, .18) 9px 10px, transparent 11px) 10px 6px / 20px 12px,
     linear-gradient(160deg, #1f6f63, #0b3a34); }
 body.skin-themed.g-chameleon[data-gtheme="night"] .ch-mycard-in { border-color: #c6f432; }
-body.skin-themed.g-chameleon[data-gtheme="night"] .ch-mycard-in.cham { background: linear-gradient(160deg, #c2307f, #6e0f39); border-color: #e0469a; }
 body.skin-themed.g-chameleon[data-gtheme="night"] .ch-res.win { color: #0c2420; }
 /* Party and Clean: the font, plus the night table in Party */
 body.skin-party.g-chameleon[data-gtheme="night"] .ch-tv { background: radial-gradient(20% 30% at 86% 10%, rgba(232, 255, 246, .16), transparent 70%), radial-gradient(60% 70% at 30% 40%, #145a52, #061e1c 75%); }
@@ -747,7 +738,6 @@ body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-cover { background:
   box-shadow: inset 0 0 0 5px #4f7a3a, inset 0 0 0 7px rgba(255, 244, 222, .7), 4px 6px 0 rgba(90, 60, 25, .35); }
 body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-mycard-in { border: 0; box-shadow: inset 0 0 0 5px #f2c75c, 4px 6px 0 rgba(90, 60, 25, .35); }
 body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-mycard-in .w { font-weight: 400; }
-body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-mycard-in.cham { background: linear-gradient(160deg, #5a8a42, #34531f); box-shadow: inset 0 0 0 5px #9c3d2e, 4px 6px 0 rgba(90, 60, 25, .35); }
 body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-turn, body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-clue,
 body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-vote-btn, body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-mycard.watch { background: #fff4de; box-shadow: 3px 4px 0 rgba(90, 60, 25, .25); }
 body.skin-themed.g-chameleon[data-gtheme="paper"] .ch-vote-btn.on { background: #fbe6de; }
@@ -762,3 +752,36 @@ body.skin-party.g-chameleon[data-gtheme="paper"] .ch-col { background: #6f9e55; 
 body.skin-party.g-chameleon[data-gtheme="paper"] .ch-row { background: #b5483a; }
 body.g-chameleon[data-gtheme="paper"]:is(.skin-party, .skin-clean) .ch-cell { font-family: 'Patrick Hand', var(--font); font-weight: 400; letter-spacing: .02em; }
 body.g-chameleon[data-gtheme="paper"]:is(.skin-party, .skin-clean) .ch-topic { font-weight: 400; }
+
+/* ================================================================ batch 3: camera push-in, leaf rustle, un-blend reveal */
+/* While clues come in, the camera creeps slowly in on the board. It eases back when the clues end. */
+.ch-tv .ch-left > .ch-grid { transform-origin: 50% 45%; transition: transform 1.2s ease; }
+.ch-tv.phase-clues .ch-left > .ch-grid { transform: scale(1.035); transition: transform 40s cubic-bezier(.3, 0, .5, 1); }
+/* the leaves that frame the themed TV sway while clues are given */
+body.skin-themed .ch-tv.phase-clues::before { transform-origin: 50% 0; animation: chSway 6s ease-in-out infinite alternate; }
+@keyframes chSway { 0% { transform: rotate(0) translateY(0); } 50% { transform: rotate(.35deg) translateY(calc(var(--u) * .15)); } 100% { transform: rotate(-.3deg) translateY(0); } }
+/* the Chameleon un-blends: leaves close over them, then part as their true colors come back */
+@keyframes chUnblend {
+  0% { filter: none; }
+  14% { filter: sepia(1) hue-rotate(55deg) saturate(2.4) brightness(.7) contrast(.9); }
+  45% { filter: sepia(.8) hue-rotate(55deg) saturate(2) brightness(.78); }
+  72% { filter: hue-rotate(160deg) saturate(1.6) brightness(1.05); }
+  100% { filter: none; }
+}
+@keyframes chLeaves {
+  0% { opacity: 0; transform: scale(.55) rotate(-30deg); }
+  16% { opacity: 1; transform: scale(1.02) rotate(0); }
+  45% { opacity: 1; transform: scale(1.05) rotate(6deg); }
+  100% { opacity: 0; transform: scale(1.6) rotate(40deg); }
+}
+.ch-rv-av::after { content: ''; position: absolute; inset: -22%; z-index: 2; pointer-events: none; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath fill='%231f7a45' transform='rotate(0)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%23145c33' transform='rotate(45)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%232f9a55' transform='rotate(90)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%231f7a45' transform='rotate(135)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%23145c33' transform='rotate(180)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%232f9a55' transform='rotate(225)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%231f7a45' transform='rotate(270)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%23145c33' transform='rotate(315)' d='M0 0C-8 -20 -4 -38 0 -46C4 -38 8 -20 0 0Z'/%3E%3Cpath fill='%2335a85e' transform='rotate(22)' d='M0 0C-6 -16 -3 -30 0 -36C3 -30 6 -16 0 0Z'/%3E%3Cpath fill='%2335a85e' transform='rotate(202)' d='M0 0C-6 -16 -3 -30 0 -36C3 -30 6 -16 0 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ch-rv.caught .ch-rv-av { animation: rvDrop .7s calc(200ms + var(--el)) cubic-bezier(.3, 1.5, .5, 1) both, rvWobble .32s calc(1600ms + var(--el)) ease-in-out 8, chUnblend 1.7s calc(4000ms + var(--el)) ease-out both; }
+.ch-rv.caught .ch-rv-av::after { animation: chLeaves 1.7s calc(4000ms + var(--el)) ease-out both; }
+.ch-rv-real .avatar { animation: chUnblend 1.7s calc(5400ms + var(--el)) ease-out both; }
+.ch-pl.was-ch .avatar { animation: chUnblend 1.7s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-tv .ch-left > .ch-grid, .ch-tv.phase-clues .ch-left > .ch-grid { transform: none; transition: none; }
+  body.skin-themed .ch-tv.phase-clues::before { animation: none; }
+  .ch-rv-av::after { display: none; }
+}

@@ -17,12 +17,19 @@
   }
 
   // "tap to peek" card state lives on this phone only
-  let peek = false, peekRound = 0, peekTopic = null;
+  // An open card closes by itself after 7 s, so it is not left face up on the table. Tap to peek again.
+  let peek = false, peekRound = 0, peekTopic = null, peekT = 0;
+  const PEEK_MS = 7000;
+  function setPeek(on) {
+    peek = on;
+    clearTimeout(peekT);
+    if (on) peekT = setTimeout(() => setPeek(false), PEEK_MS);
+    document.querySelectorAll('.ch-peek').forEach((n) => n.classList.toggle('open', peek));
+  }
   document.addEventListener('click', (e) => {
     const c = e.target.closest('.ch-peek');
     if (!c) return;
-    peek = !peek;
-    document.querySelectorAll('.ch-peek').forEach((n) => n.classList.toggle('open', peek));
+    setPeek(!peek);
   });
 
   // After a render: shrink any word that does not fit its square (no mid-word breaks). Sizes are em, so they hold on any TV size.
@@ -94,7 +101,7 @@
       case 'clues': { const nx = nextUp(v); return ['<b>' + esc(pname(v, v.current)) + '</b>, give your clue!', 'One word. Say it out loud or type it.' + (nx ? ' Next up: <b>' + esc(pname(v, nx)) + '</b>' : ' Last clue!')]; }
       case 'discuss': return ['Discuss! Who is the Chameleon?', 'Who gave a weird clue? ' + (v.timerEnds ? 'Voting starts when the time runs out.' : 'Vote when you are ready.')];
       case 'vote': return v.revote ? ['Tie! Vote again', 'Only the tied players can be picked.'] : ['Vote on your phone', 'Who is the Chameleon? You can change your vote until everyone is in.'];
-      case 'accuse': return v.accused ? ['The group accuses...', 'Were they right?'] : ['It\'s a tie...', v.revote ? 'Time for a second vote.' : 'Nobody is voted out.'];
+      case 'accuse': return v.accused ? ['The group accuses...', 'Were they right?'] : ['It\'s a tie...', v.revoteNext ? 'Vote again. Only the tied players can be picked.' : 'Nobody is voted out. The Chameleon slips away.'];
       case 'guess': return ['<b>' + esc(pname(v, v.chameleon)) + '</b> was the Chameleon!', 'One guess at the secret word to escape...'];
       case 'result':
       case 'over': { const o = outcomeText(v); return [o.big, o.small]; }
@@ -141,6 +148,7 @@
       if (fresh) {
         if (fresh.clue.skipped) out.push(['timeup']);
         else out.push(['card', fresh.clue.spoken ? { rate: 0.9 } : undefined]); // the clue lands in the spotlight (the shell chimes the next player)
+        if (v.phase === 'clues') out.push(['rustle', { vol: 0.55, rate: 0.92 + Math.random() * 0.16 }]); // the leaves stir
       }
       if (v.phase === 'discuss') out.push(['transition']);
     } else if (p.phase === 'discuss' && v.phase === 'vote') out.push(['riser', { vol: 0.7 }]);
@@ -264,8 +272,9 @@
     at(RV.q, 'heartbeat');
     at(RV.verdict - 1600, 'drumroll');
     const isCh = v.verdict && v.verdict.isCh;
-    if (isCh) { at(RV.verdict, 'sting'); at(RV.verdict + 400, 'applause', { vol: 0.6 }); }
-    else { at(RV.verdict, 'wrong'); at(RV.real, 'sting', { vol: 0.8 }); }
+    // the un-blend shimmer as the leaves part (4.0 s for the accused, 5.4 s for the real one on a wrong pick)
+    if (isCh) { at(RV.verdict - 200, 'unblend', { vol: 0.7 }); at(RV.verdict, 'sting'); at(RV.verdict + 400, 'applause', { vol: 0.6 }); }
+    else { at(RV.verdict, 'wrong'); at(RV.real, 'sting', { vol: 0.8 }); at(RV.real, 'unblend', { vol: 0.6 }); }
   }
 
   let tvApi = null;
@@ -274,7 +283,7 @@
       if (v.accused && v.verdict) return '<div class="ch-overlay rv">' + revealHtml(v, tvApi) + '</div>';
       return '<div class="ch-overlay"><div class="ch-drum">' + (v.accused
         ? '<div class="k">THE GROUP ACCUSES</div>' + PG.avatar(v.players.find((p) => p.id === v.accused) || {}, { cls: 'ch-big-av' }) + '<div class="t">' + esc(pname(v, v.accused)) + '</div>'
-        : '<div class="k">IT\'S A TIE</div><div class="t">' + (v.revote ? 'Second vote!' : 'Nobody is out') + '</div>') + '</div></div>';
+        : '<div class="k">IT\'S A TIE</div><div class="t">' + (v.revoteNext ? 'Vote again!' : 'Nobody is out') + '</div>') + '</div></div>';
     }
     if (v.phase === 'over') {
       const winScore = v.winners.length ? ((v.scoreboard.find((s) => s.id === v.winners[0]) || {}).score || 0) : 0;
@@ -310,8 +319,9 @@
   // ---------------------------------------------------------------- phone
   function myCard(v, compact) {
     if (!v.me) return '<div class="ch-mycard watch">You are watching this round. You will join next round.</div>';
+    // Every card has the same colors, size and layout, so a neighbor can't spot the Chameleon's card from its look.
     const inner = v.me.chameleon
-      ? '<div class="ch-mycard-in cham"><div class="ch-liz">🦎</div><div class="k">YOU ARE THE</div><div class="w">CHAMELEON</div><div class="s">Topic: <b>' + esc(v.topic.name) + '</b>. Blend in. Nobody knows.</div></div>'
+      ? '<div class="ch-mycard-in"><div class="k">YOU ARE THE</div><div class="w">CHAMELEON</div><div class="s">' + esc(v.topic.name) + ' · blend in</div></div>'
       : '<div class="ch-mycard-in"><div class="k">THE SECRET WORD IS</div><div class="w">' + esc(v.secretWord) + '</div><div class="s">' + esc(v.topic.name) + ' · ' + esc(v.secretCoord) + '</div></div>';
     return '<button class="ch-peek' + (peek ? ' open' : '') + (compact ? ' compact' : '') + '"><div class="ch-cover"><span>' + (compact ? 'Tap to peek at your card' : 'Tap to see your secret card') + '</span><small>Keep it hidden from others</small></div>' + inner + '</button>';
   }
@@ -333,7 +343,8 @@
   // Your clue turn: type the word, or tap "I said it out loud". Same room leans on speaking, phones only on typing.
   function clueTurn(v, api) {
     const room = api.mode === 'tv';
-    const hint = v.me.chameleon ? 'Blend in. Give a word that fits <b>' + esc(v.topic.name) + '</b>.' : 'One word that shows you know the secret word.';
+    // Same hint for everyone, so the screen gives nothing away.
+    const hint = 'One word. Not too obvious, not too vague.';
     return '<div class="ch-turn mine"><div class="t">Your turn!</div><p>' + hint + '</p>' +
       '<form class="ch-type" data-act="clue"><input class="input" id="ch-clue" name="text" data-keep maxlength="24" placeholder="Type your clue" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send">' +
       '<button class="btn btn-primary" type="submit">Send</button></form>' +
@@ -356,9 +367,9 @@
   let peekPhase = null;
   function phone(el, v, api) {
     haptics(v, api);
-    if (v.round !== peekRound || !v.topic || v.topic.name !== peekTopic) { peek = false; peekRound = v.round; peekTopic = v.topic ? v.topic.name : null; }
+    if (v.round !== peekRound || !v.topic || v.topic.name !== peekTopic) { setPeek(false); peekRound = v.round; peekTopic = v.topic ? v.topic.name : null; }
     // The card closes again when the phase moves on, so it is not left face up on the table.
-    if (v.phase !== peekPhase) { peek = false; peekPhase = v.phase; }
+    if (v.phase !== peekPhase) { setPeek(false); peekPhase = v.phase; }
     const me = v.me;
     let body = scoreStrip(v, api);
     // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
@@ -413,7 +424,7 @@
         if (v.accused && v.verdict) { body += '<div class="ch-turn big ch-rv-ph">' + revealHtml(v, api) + '</div>'; break; }
         body += '<div class="ch-turn big"><div class="k">' + (v.accused ? 'THE GROUP ACCUSES' : 'IT\'S A TIE') + '</div>' +
           (v.accused ? PG.avatar(v.players.find((p) => p.id === v.accused) || {}, { cls: 'ch-acc-av' }) : '') +
-          '<div class="t">' + (v.accused ? esc(pname(v, v.accused)) : (v.revote ? 'Second vote coming' : 'Nobody is out')) + '</div></div>';
+          '<div class="t">' + (v.accused ? esc(pname(v, v.accused)) : (v.revoteNext ? 'Vote again next' : 'Nobody is out')) + '</div></div>';
         break;
       case 'guess':
         if (me && me.canGuess) body += '<div class="ch-turn"><div class="t">You got caught!</div><p>Guess the secret word to escape.</p></div>' + grid(v, { cls: 'ph', tap: true });

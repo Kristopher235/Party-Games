@@ -141,6 +141,7 @@ function newRound(state, ctx) {
   state.abstain = {};
   state.candidates = null;
   state.revote = false;
+  state.revoteNext = false;
   state.tally = null;
   state.accused = null;
   state.guess = null;
@@ -201,6 +202,7 @@ function startVote(state, ctx, candidates) {
   state.abstain = {};
   state.candidates = candidates || null;
   state.revote = !!candidates;
+  state.revoteNext = false;
   ctx.clearTimer('phase');
   state.timerEnds = null;
 }
@@ -254,6 +256,7 @@ function tally(state, ctx) {
   if (top.length > 1) {
     if (ctx.settings.ties === 'revote' && !state.revote) {
       state.accused = null;
+      state.revoteNext = true; // screens say "vote again", not "nobody is out"
       setPhaseTimer(state, ctx, 5, (st, c) => startVote(st, c, top));
     } else {
       state.accused = null;
@@ -548,7 +551,7 @@ function view(state, viewer, ctx) {
     order: state.order.filter((pid) => state.participants.includes(pid)),
     current: state.phase === 'clues' ? state.order[state.turn] : null,
     candidates: state.candidates,
-    revote: state.revote,
+    revote: state.revote, revoteNext: !!state.revoteNext,
     votesIn: Object.keys(state.votes).length,
     votersCount: voters(state).filter((pid) => state.votes[pid] || !(state.abstain || {})[pid]).length,
     tally: revealVotes && state.tally ? { counts: state.tally.counts, top: state.tally.top } : null,
