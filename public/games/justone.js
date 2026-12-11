@@ -173,7 +173,7 @@
         '<div class="jo-prog"><b>' + doneCount(v) + '</b> of ' + v.givers.length + ' clues in</div>' + giverProgress(v) + timer(v) + modeNoteHtml(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show clues ›</button>' : '';
     } else if (v.phase === 'guess') {
-      head = '<div class="jo-k">' + esc(g.name) + ' is guessing' + teamTag(v) + '</div><div class="jo-sub">One guess. The clues below are all that survived.' + (cancelledNote(v) ? ' ' + cancelledNote(v) + '.' : '') + '</div>';
+      head = '<div class="jo-k">' + esc(g.name) + ' is guessing' + teamTag(v) + '</div><div class="jo-sub">One guess. The clues below are all that survived.' + (cancelledNote(v) ? ' ' + cancelledNote(v) + '.' : '') + '</div>' + timer(v);
       main = v.sameHidden ? sameHiddenNote(v) : guessChips(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Guesser passes ›</button>' : '';
     } else if (v.phase === 'confirm') {
@@ -192,7 +192,7 @@
     } else if (v.phase === 'reveal') {
       // Staged (CSS delays): the word flips up, the verdict stamps down at about 1 s, then the clues and the cancelled ones.
       head = '<div class="jo-k">The word was</div><div class="jo-word jo-flip">' + esc(v.revealWord || '') + '</div>';
-      main = '<div class="jo-verdict ' + (v.correct ? 'yes' : 'no') + '">' + (v.correct ? '✓ ' + esc(g.name) + ' got it! +1' : v.passed ? '✗ ' + esc(g.name) + ' passed' : '✗ ' + esc(g.name) + ' guessed “' + esc(v.guess || '') + '”') + '</div>' +
+      main = '<div class="jo-verdict ' + (v.correct ? 'yes' : 'no') + '">' + (v.correct ? '✓ ' + esc(g.name) + ' got it! +1' : v.passed ? '✗ ' + esc(g.name) + (v.guess === '(out of time)' ? ' ran out of time' : ' passed') : '✗ ' + esc(g.name) + ' guessed “' + esc(v.guess || '') + '”') + '</div>' +
         lostNote(v) + '<div class="jo-later">' + clueChips(v.shown, '') + cancelledList(v) + '</div>';
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block jo-auto" data-act="next"' + autoStyle(v, api, 'tv') + '>Next round ›</button>' : '';
     }
@@ -302,5 +302,8 @@
   }
 
   // mood: the cozy playlist. quietPhases: no shell phase chime; tv() plays its own sounds.
-  PG.register('justone', { art, tv, phone, mood: 'cozy', quietPhases: true });
+  // Look (host setting): warm (default), night, garden. The shell puts it on body[data-gtheme].
+  const LOOKS = ['warm', 'night', 'garden'];
+  const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'warm');
+  PG.register('justone', { art, tv, phone, mood: 'cozy', quietPhases: true, themeOf });
 })();

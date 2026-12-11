@@ -195,5 +195,58 @@ function drawReveal(r) {
 })();
 check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'clueTime').default === 90);
 
+// Guess phase: with a clue time limit on, the guesser gets a clock too, so one
+// quiet phone never stalls the room. Running out counts as a pass.
+(function () {
+  const r = makeRoom(4, { rounds: 7, clueTime: 90 });
+  toGuess(r);
+  check('guess timer: runs in the guess phase when a time limit is on', r.state.phase === 'guess' && !!r.timers.j && r.timers.j.ms === 60000 && !!r.state.timerEnds);
+  check('guess timer: shown on the TV', /jo-timer/.test((() => { const el = {}; reg.tv(el, r.view('tv'), api(null, true, null)); return el.html; })()));
+  r.fire('j');
+  check('guess timer: running out is a pass (only this card lost)', r.state.phase === 'reveal' && r.state.passed && !r.state.lostNext && r.state.guess === '(out of time)');
+  check('guess timer: TV says they ran out of time', /ran out of time/.test(drawReveal(r)));
+  const r2 = makeRoom(4, { rounds: 7, clueTime: 90 });
+  toGuess(r2);
+  r2.act(r2.state.guesser, { type: 'guess', spoken: true });
+  check('guess timer: stops while the host judges a spoken guess', r2.state.phase === 'confirm' && !r2.timers.j && !r2.state.timerEnds);
+  const r3 = makeRoom(4, { rounds: 7, clueTime: 0 });
+  toGuess(r3);
+  check('guess timer: "No limit" keeps the guess open', r3.state.phase === 'guess' && !r3.timers.j);
+})();
+
+// Looks: the host's "Look" setting. Every look draws the TV and a phone in every
+// phase, themeOf names it (unknown or missing falls back to Warm), and the CSS
+// for each look is scoped to this game.
+(function () {
+  const look = mod.settings.find((x) => x.key === 'look');
+  const ids = look ? look.options.map((o) => o.value) : [];
+  check('looks: setting has warm (default), night, garden', look && look.default === 'warm' && ids.join() === 'warm,night,garden' && look.label === 'Look');
+  check('looks: themeOf falls back to warm', reg.themeOf({}) === 'warm' && reg.themeOf({ look: 'nope' }) === 'warm' && reg.themeOf(undefined) === 'warm');
+  ids.forEach((id) => {
+    const r = makeRoom(5, { rounds: 7, clueTime: 90, look: id });
+    let errs = 0, draws = 0, bad = 0;
+    const drawAll = () => {
+      ['tv', 'p0', 'p1', 'p2', 'p3', 'p4'].forEach((pid) => {
+        const el = {};
+        try {
+          if (pid === 'tv') reg.tv(el, r.view('tv'), api(null, true, null)); else reg.phone(el, r.view(pid), api(pid, false, null));
+          draws++;
+          if (/undefined|NaN|\[object /.test(el.html)) bad++;
+        } catch (e) { errs++; console.log(e.stack); }
+      });
+    };
+    drawAll(); // clue
+    toGuess(r); drawAll(); // guess
+    r.act(r.state.guesser, { type: 'guess', spoken: true }); drawAll(); // confirm
+    r.act('tv', { type: 'confirm', correct: true }); drawAll(); // reveal
+    r.state.round = r.state.rounds; r.fire('j'); drawAll(); // over
+    check('looks: ' + id + ' draws TV and phones in every phase', errs === 0 && bad === 0 && draws === 30 && r.state.phase === 'over', 'draws=' + draws + ' errs=' + errs + ' bad=' + bad);
+    check('looks: themeOf names ' + id, reg.themeOf({ look: id }) === id);
+  });
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'justone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !/g-justone\[data-gtheme="(night|garden)"\]/.test(sel)));
+  check('looks: CSS for night and garden exists and is scoped to Mind Match', /g-justone\[data-gtheme="night"\]/.test(css) && /g-justone\[data-gtheme="garden"\]/.test(css) && !leaks.length, leaks.slice(0, 2).join(' | '));
+})();
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

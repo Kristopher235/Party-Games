@@ -37,9 +37,14 @@ const settings = [
   ] },
   { key: 'clueTime', label: 'Time to write clues', type: 'select', default: 90, options: [
     { value: 0, label: 'No limit' }, { value: 60, label: '60 seconds' }, { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
-  ] },
+  ], help: 'With a time limit the guesser also gets up to 60 seconds to guess. Out of time counts as a pass.' },
   { key: 'customWords', label: 'Your secret words', type: 'words', default: '', maxLength: 4000,
-    placeholder: 'Pizza\nGuitar\nKris', help: 'One word per line. Mixed into the pack.' }
+    placeholder: 'Pizza\nGuitar\nKris', help: 'One word per line. Mixed into the pack.' },
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'warm', options: [
+    { value: 'warm', label: 'Warm (cream and red)' },
+    { value: 'night', label: 'Night Sky (stars and gold)' },
+    { value: 'garden', label: 'Garden (sage and rose)' }
+  ], help: 'Colors and fonts on the TV and phones. Same game.' }
 ];
 
 // Word bank lives in games/data/justone-words.js now — shared with Password.
@@ -48,6 +53,10 @@ const { words: WORDS, hardWords: HARD_WORDS_LIST } = require('./data/justone-wor
 // Reveal screen: about 2 s of staged reveal, then a few seconds to read it
 // (the host can skip sooner).
 const REVEAL_MS = 8000;
+// Guess phase: with a clue time limit on, the guesser gets this long too.
+// Running out counts as a pass (only this card is lost), so one quiet phone
+// never stalls the room. "No limit" keeps the guess open (the host can skip).
+const GUESS_SECS = 60;
 
 function wordPool(s) {
   const custom = String(s.customWords || '').split(/[\n,;]+/).map((x) => x.trim()).filter((x) => x && x.length <= 24 && !/\s/.test(x));
@@ -262,6 +271,10 @@ function finishClues(state, ctx) {
   });
   state.phase = 'guess';
   state.step += 1;
+  const clueSecs = Number(ctx.settings.clueTime) || 0;
+  timer(state, ctx, clueSecs ? Math.min(GUESS_SECS, clueSecs) : 0, (st, c) => {
+    if (st.phase === 'guess') finishGuess(st, c, false, '(out of time)', true);
+  });
 }
 
 // passed: the guesser passed (or never guessed). That loses only this card.
@@ -390,6 +403,7 @@ const actions = {
     if (spoken) {
       // Guesser said it out loud. The room (host/TV) judges it with Correct / Wrong.
       state.guessSpoken = true;
+      ctx.clearTimer('j'); state.timerEnds = null;
       state.phase = 'confirm';
       state.step += 1;
       return;
@@ -402,6 +416,7 @@ const actions = {
     if (isClose(t, state.word)) {
       state.guess = t;
       state.guessSpoken = false;
+      ctx.clearTimer('j'); state.timerEnds = null;
       state.phase = 'confirm';
       state.step += 1;
       return;

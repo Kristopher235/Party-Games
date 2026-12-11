@@ -1,4 +1,5 @@
 /* Just One. Base rules = the Party look (dark, amber). Clean and Themed below. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Baloo+2:wght@600;700;800&display=swap');
 .jo-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
 .jo-art span { font-family: var(--font-display); font-weight: 800; font-size: 120px; line-height: 1; color: #ffb703; text-shadow: 0 6px 0 #7a4d00; }
 .jo-mark { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1; color: #ffb703; text-shadow: 0 calc(var(--u) * .4) 0 #7a4d00; }
@@ -313,3 +314,138 @@ body.skin-clean .jo-verdict.yes, body.skin-clean .jo-verdict.no { color: #fff; b
 @media (prefers-reduced-motion: reduce) { .jo-chip.jo-gone::before, .jo-tv .jo-later .jo-cx-word::after { animation: none !important; } }
 .jo-lost { text-align: center; font-weight: 800; color: var(--muted); margin-top: 6px; }
 .jo-tv .jo-lost { font-size: calc(var(--u) * 1.5); margin-top: calc(var(--u) * .8); animation: joUp .5s 1.2s both; }
+
+/* ================================================================ LOOKS (Dec 11 2026)
+   The host picks a Look in the lobby (setting "look"): Warm = everything above (the default).
+   Night Sky and Garden below, scoped to body.g-justone[data-gtheme]. Each look paints its TV in
+   every skin: Night Sky is dark (Clean gets a light version), Garden is light (Party gets a dark one).
+   Right / wrong stay clearly apart in each look. */
+
+/* ---------------------------------------------------------------- Night Sky: navy, gold stars, lilac */
+body.g-justone[data-gtheme="night"] { --font-display: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif;
+  --accent: #FFE8A3; --accent-dark: #b8964a; --accent-ink: #1E2A4A; }
+body.skin-themed.g-justone[data-gtheme="night"] {
+  --bg: #1E2A4A; --bg-2: #24325a; --bg-3: #2c3b67;
+  --panel: rgba(185, 166, 232, .1); --panel-2: rgba(185, 166, 232, .18); --line: rgba(243, 240, 255, .18);
+  --ink: #F3F0FF; --muted: #c4bde0; --dim: #9a93bb; --soft: #e4defa;
+  --card: rgba(185, 166, 232, .1); --input-bg: rgba(10, 14, 30, .45); --ghost: rgba(185, 166, 232, .14); --ring: #FFE8A3;
+  --tile-bg: #F3F0FF; --tile-dark: #B9A6E8; --tile-ink: #1E2A4A;
+  --toast-bg: #F3F0FF; --toast-ink: #1E2A4A;
+  --shadow: 0 18px 44px rgba(5, 8, 20, .55);
+  --glow: radial-gradient(60% 40% at 85% 0%, rgba(185, 166, 232, .25), transparent 70%), radial-gradient(70% 45% at 50% 110%, rgba(255, 232, 163, .14), transparent 70%);
+  color-scheme: dark;
+}
+body.g-justone[data-gtheme="night"] .jo-tv { --jo-teal: #B9A6E8; color: #F3F0FF;
+  background: radial-gradient(45% 40% at 78% 8%, rgba(185, 166, 232, .3), transparent 70%), radial-gradient(90% 85% at 40% 45%, #2b3b66, #1E2A4A 55%, #121a33), #1E2A4A; }
+/* soft stars, three layers so the field never looks like a grid */
+body.g-justone[data-gtheme="night"] .jo-tv::after { opacity: 1;
+  background-image: radial-gradient(circle, rgba(255, 232, 163, .95) 0 1.6px, rgba(255, 232, 163, .25) 2.6px, transparent 5px),
+    radial-gradient(circle, rgba(243, 240, 255, .8) 0 1px, transparent 2.4px),
+    radial-gradient(circle, rgba(185, 166, 232, .75) 0 1.3px, transparent 3.4px);
+  background-size: calc(var(--u) * 13) calc(var(--u) * 11), calc(var(--u) * 7) calc(var(--u) * 9), calc(var(--u) * 17) calc(var(--u) * 15);
+  background-position: calc(var(--u) * 2) calc(var(--u) * 1), calc(var(--u) * 4) calc(var(--u) * 6), calc(var(--u) * 9) calc(var(--u) * 3);
+  animation: joTwinkle 4.5s ease-in-out infinite alternate; }
+@keyframes joTwinkle { from { opacity: .65; } to { opacity: 1; } }
+/* a crescent moon over the play area */
+body.g-justone[data-gtheme="night"] .jo-tv::before { content: ''; display: block; position: absolute; left: auto; right: calc(var(--u) * 28); top: calc(var(--u) * 3); transform: none; animation: none;
+  width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; font-size: 0; color: transparent;
+  box-shadow: inset calc(var(--u) * -1.7) calc(var(--u) * .9) 0 0 #FFE8A3; filter: drop-shadow(0 0 calc(var(--u) * 1.4) rgba(255, 232, 163, .5)); }
+body.g-justone[data-gtheme="night"] .jo-k, body.g-justone[data-gtheme="night"] .jo-prog b, body.g-justone[data-gtheme="night"] .jo-row b, body.g-justone[data-gtheme="night"] .jo-strip b, body.g-justone[data-gtheme="night"] .jo-side .jo-k { color: #FFE8A3; }
+body.g-justone[data-gtheme="night"] .jo-side { background: rgba(243, 240, 255, .06); color: #F3F0FF; box-shadow: inset 0 0 0 2px rgba(185, 166, 232, .35), 0 0 calc(var(--u) * 3) rgba(185, 166, 232, .12); }
+body.g-justone[data-gtheme="night"] .jo-board .jo-row { background: rgba(243, 240, 255, .08); color: #F3F0FF; box-shadow: inset 0 0 0 1px rgba(185, 166, 232, .3); }
+body.g-justone[data-gtheme="night"] .jo-word, body.g-justone[data-gtheme="night"] .jo-wordcard { background: #F3F0FF; color: #1E2A4A; border-color: #1E2A4A; border-radius: 18px;
+  box-shadow: 0 calc(var(--u, 10px) * .5) 0 #B9A6E8, 0 0 calc(var(--u, 10px) * 2.6) rgba(255, 232, 163, .35); }
+body.g-justone[data-gtheme="night"] .jo-chip { background: #F3F0FF; color: #1E2A4A; border-radius: 14px; box-shadow: 0 4px 0 rgba(10, 14, 30, .55), 0 0 16px rgba(185, 166, 232, .35); }
+body.g-justone[data-gtheme="night"] .jo-chip:nth-child(3n+2) { background: #FFE8A3; }
+body.g-justone[data-gtheme="night"] .jo-chip:nth-child(3n) { background: #B9A6E8; }
+body.g-justone[data-gtheme="night"] .jo-chips .jo-chip.jo-gone { background: #2b3b66; color: #FFE8A3; box-shadow: inset 0 0 0 2px rgba(255, 232, 163, .45); }
+body.g-justone[data-gtheme="night"] .jo-chip.jo-gone::before { color: #FFE8A3; }
+body.g-justone[data-gtheme="night"] .jo-cx-word { color: #d9cdfa; }
+body.g-justone[data-gtheme="night"] .jo-cx-word::after { background: #ff8fa3; }
+body.g-justone[data-gtheme="night"] .jo-cxm s { text-decoration-color: #ff8fa3; }
+body.g-justone[data-gtheme="night"] .jo-verdict.yes { background: #FFE8A3; color: #1E2A4A; border-color: #F3F0FF; box-shadow: 0 calc(var(--u, 10px) * .4) 0 #0f1629, 0 0 calc(var(--u, 10px) * 2.4) rgba(255, 232, 163, .6); }
+body.g-justone[data-gtheme="night"] .jo-verdict.no { background: #4a4470; color: #F3F0FF; border-color: #B9A6E8; box-shadow: 0 calc(var(--u, 10px) * .4) 0 #0f1629; }
+body.g-justone[data-gtheme="night"] .jo-prog-p.done .avatar::after { background: #FFE8A3; color: #1E2A4A; }
+body.g-justone[data-gtheme="night"] .jo-role span { background: #FFE8A3; color: #1E2A4A; }
+body.g-justone[data-gtheme="night"] .jo-pcard { background: var(--card); color: var(--ink); border-color: var(--line); border-top-color: #FFE8A3; }
+body.g-justone[data-gtheme="night"] .jo-tv .jo-timer { background: rgba(185, 166, 232, .22); color: #F3F0FF; }
+body.g-justone[data-gtheme="night"] .jo-timer.urgent, body.g-justone[data-gtheme="night"] .jo-tv .jo-timer.urgent { background: #ff6b8a; color: #1E2A4A; }
+/* Night Sky in Clean: light lilac sky, same notes, deep lilac labels */
+body.skin-clean.g-justone[data-gtheme="night"] { --accent: #5b4bb0; --accent-dark: #3f3389; --accent-ink: #ffffff; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-tv { color: var(--ink); background: radial-gradient(60% 50% at 78% 0%, rgba(185, 166, 232, .35), transparent 70%), #eceaf7; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-tv::before { box-shadow: inset calc(var(--u) * -1.7) calc(var(--u) * .9) 0 0 #B9A6E8; filter: none; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-k, body.skin-clean.g-justone[data-gtheme="night"] .jo-prog b,
+body.skin-clean.g-justone[data-gtheme="night"] .jo-row b, body.skin-clean.g-justone[data-gtheme="night"] .jo-strip b, body.skin-clean.g-justone[data-gtheme="night"] .jo-side .jo-k { color: #5b4bb0; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-side { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(25, 28, 60, .06), 0 8px 24px rgba(25, 28, 60, .06); }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-board .jo-row { background: #fff; color: var(--ink); box-shadow: none; border: 1px solid #d5d9e3; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-chip { box-shadow: 0 2px 4px rgba(25, 28, 60, .15); }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-chips .jo-chip.jo-gone { background: #fff; color: #5b4bb0; box-shadow: none; border: 2px dashed #c9c0ee; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-chip.jo-gone::before { color: #5b4bb0; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-word, body.skin-clean.g-justone[data-gtheme="night"] .jo-wordcard { box-shadow: 0 4px 0 #B9A6E8; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-cx-word { color: #8a3a52; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-tv .jo-timer { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px #d5d9e3; }
+body.skin-clean.g-justone[data-gtheme="night"] .jo-pcard { border-top-color: #5b4bb0; }
+
+/* ---------------------------------------------------------------- Garden: sage, rose, leaves */
+body.g-justone[data-gtheme="garden"] { --font-display: 'Baloo 2', 'Bricolage Grotesque', system-ui, sans-serif;
+  --accent: #4e7d56; --accent-dark: #34573b; --accent-ink: #ffffff; }
+body.skin-themed.g-justone[data-gtheme="garden"] {
+  --bg: #E9F2E3; --bg-2: #f3f8ef; --bg-3: #dde9d5;
+  --panel: rgba(47, 59, 47, .05); --panel-2: rgba(47, 59, 47, .09); --line: rgba(47, 59, 47, .18);
+  --ink: #2F3B2F; --muted: #4f5f4f; --dim: #6a786a; --soft: #3a473a;
+  --card: #f8fbf5; --input-bg: #ffffff; --ghost: rgba(47, 59, 47, .07); --ring: #6E9E75;
+  --tile-bg: #f8fbf5; --tile-dark: #c9dcc2; --tile-ink: #2F3B2F;
+  --toast-bg: #2F3B2F; --toast-ink: #E9F2E3;
+  --shadow: 0 12px 30px rgba(47, 59, 47, .16);
+  --glow: radial-gradient(60% 40% at 10% 0%, rgba(110, 158, 117, .22), transparent 70%), radial-gradient(60% 40% at 100% 100%, rgba(229, 140, 138, .2), transparent 70%);
+  color-scheme: light;
+}
+body.g-justone[data-gtheme="garden"] .jo-tv { --jo-teal: #6E9E75; --muted: #4f5f4f; color: #2F3B2F;
+  background: radial-gradient(60% 55% at 50% 40%, #f6faf2, #E9F2E3 62%, #d4e5cb), #E9F2E3; }
+/* a big leaf in the corner and a scatter of seeds and petals */
+body.g-justone[data-gtheme="garden"] .jo-tv::before { content: ''; display: block; position: absolute; left: calc(var(--u) * -4); top: auto; bottom: calc(var(--u) * -5); transform: rotate(-18deg); animation: joSway 7s ease-in-out infinite alternate;
+  width: calc(var(--u) * 24); height: calc(var(--u) * 24); border-radius: 0 100% 0 100%; font-size: 0; color: transparent;
+  background: linear-gradient(135deg, transparent 49%, rgba(47, 59, 47, .12) 49.5% 50.5%, transparent 51%), linear-gradient(135deg, rgba(110, 158, 117, .3), rgba(110, 158, 117, .14)); }
+@keyframes joSway { from { transform: rotate(-18deg); } to { transform: rotate(-12deg); } }
+body.g-justone[data-gtheme="garden"] .jo-tv::after { opacity: 1;
+  background-image: radial-gradient(ellipse calc(var(--u) * .9) calc(var(--u) * .42) at 50% 50%, rgba(110, 158, 117, .4) 96%, transparent 100%),
+    radial-gradient(ellipse calc(var(--u) * .42) calc(var(--u) * .8) at 50% 50%, rgba(229, 140, 138, .4) 96%, transparent 100%);
+  background-size: calc(var(--u) * 9) calc(var(--u) * 8), calc(var(--u) * 13) calc(var(--u) * 11);
+  background-position: 0 0, calc(var(--u) * 5) calc(var(--u) * 4); }
+body.g-justone[data-gtheme="garden"] .jo-k, body.g-justone[data-gtheme="garden"] .jo-prog b, body.g-justone[data-gtheme="garden"] .jo-row b, body.g-justone[data-gtheme="garden"] .jo-strip b, body.g-justone[data-gtheme="garden"] .jo-side .jo-k { color: #3f6b47; }
+body.g-justone[data-gtheme="garden"] .jo-side { background: #f8fbf5; color: #2F3B2F; box-shadow: 0 0 0 calc(var(--u) * .3) #6E9E75, 0 calc(var(--u) * .6) 0 calc(var(--u) * .3) #E58C8A; }
+body.g-justone[data-gtheme="garden"] .jo-board .jo-row { background: #f8fbf5; color: #2F3B2F; box-shadow: 0 calc(var(--u) * .3) 0 #6E9E75; }
+body.g-justone[data-gtheme="garden"] .jo-word, body.g-justone[data-gtheme="garden"] .jo-wordcard { background: #ffffff; color: #2F3B2F; border-color: #6E9E75; border-radius: 22px 6px 22px 6px; box-shadow: 0 calc(var(--u, 10px) * .5) 0 #E58C8A; }
+/* clue notes as leaves */
+body.g-justone[data-gtheme="garden"] .jo-chip { background: #ffffff; color: #2F3B2F; border-radius: 1.3em 4px 1.3em 4px; box-shadow: 0 3px 0 rgba(47, 59, 47, .28), 0 8px 14px rgba(47, 59, 47, .12); }
+body.g-justone[data-gtheme="garden"] .jo-chip:nth-child(3n+2) { background: #f7d9d8; }
+body.g-justone[data-gtheme="garden"] .jo-chip:nth-child(3n) { background: #d6e7d1; }
+body.g-justone[data-gtheme="garden"] .jo-chips .jo-chip.jo-gone { background: #f8fbf5; color: #b04a48; box-shadow: inset 0 0 0 2px rgba(176, 74, 72, .35); }
+body.g-justone[data-gtheme="garden"] .jo-chip.jo-gone::before { color: #b04a48; }
+body.g-justone[data-gtheme="garden"] .jo-cx-word { color: #9c4a48; }
+body.g-justone[data-gtheme="garden"] .jo-cx-word::after { background: #b04a48; }
+body.g-justone[data-gtheme="garden"] .jo-cxm s { text-decoration-color: #b04a48; }
+body.g-justone[data-gtheme="garden"] .jo-verdict.yes { background: #4e7d56; color: #ffffff; border-color: #ffffff; box-shadow: 0 calc(var(--u, 10px) * .4) 0 #2F3B2F; }
+body.g-justone[data-gtheme="garden"] .jo-verdict.no { background: #b04a48; color: #ffffff; border-color: #ffffff; box-shadow: 0 calc(var(--u, 10px) * .4) 0 #2F3B2F; }
+body.g-justone[data-gtheme="garden"] .jo-prog-p.done .avatar::after { background: #4e7d56; color: #fff; }
+body.g-justone[data-gtheme="garden"] .jo-role span { background: #4e7d56; color: #ffffff; }
+body.g-justone[data-gtheme="garden"] .jo-pcard { background: var(--card); color: var(--ink); border-color: var(--line); border-top-color: #E58C8A; }
+body.g-justone[data-gtheme="garden"] .jo-tv .jo-timer { background: rgba(47, 59, 47, .1); color: #2F3B2F; }
+body.g-justone[data-gtheme="garden"] .jo-timer.urgent, body.g-justone[data-gtheme="garden"] .jo-tv .jo-timer.urgent { background: #b04a48; color: #fff; }
+/* Garden in Clean: same light garden, plain white side panel */
+body.skin-clean.g-justone[data-gtheme="garden"] .jo-tv::after { display: block; }
+body.skin-clean.g-justone[data-gtheme="garden"] .jo-side { background: #fff; box-shadow: 0 1px 3px rgba(25, 28, 60, .06), 0 8px 24px rgba(25, 28, 60, .06); }
+body.skin-clean.g-justone[data-gtheme="garden"] .jo-tv .jo-timer { background: #fff; box-shadow: 0 0 0 1px #d5d9e3; }
+/* Garden in Party: the garden at dusk (dark green), same notes and cards */
+body.skin-party.g-justone[data-gtheme="garden"] { --accent: #E58C8A; --accent-dark: #a85553; --accent-ink: #2F3B2F; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-tv { --muted: #bccdb7; color: #eef5ea; background: radial-gradient(80% 80% at 40% 40%, #34493b, #22302a 60%, #161f18), #1b261e; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-tv::before { background: linear-gradient(135deg, rgba(110, 158, 117, .32), rgba(110, 158, 117, .12)); }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-k, body.skin-party.g-justone[data-gtheme="garden"] .jo-prog b, body.skin-party.g-justone[data-gtheme="garden"] .jo-strip b { color: #a8cfae; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-side { background: rgba(238, 245, 234, .07); color: #eef5ea; box-shadow: inset 0 0 0 2px rgba(110, 158, 117, .45); }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-row b, body.skin-party.g-justone[data-gtheme="garden"] .jo-side .jo-k { color: #a8cfae; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-board .jo-row { background: rgba(238, 245, 234, .08); color: #eef5ea; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-tv .jo-timer { background: rgba(238, 245, 234, .14); color: #eef5ea; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-cx-word { color: #f3b1af; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-cx-word::after { background: #E58C8A; }
+body.skin-party.g-justone[data-gtheme="garden"] .jo-role span { background: #a8cfae; color: #1b261e; }
+@media (prefers-reduced-motion: reduce) { body.g-justone[data-gtheme="night"] .jo-tv::after, body.g-justone[data-gtheme="garden"] .jo-tv::before { animation: none; } }
