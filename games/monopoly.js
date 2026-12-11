@@ -27,6 +27,7 @@ const meta = {
   board3d: true, // Settings shows "3D board on the TV" (public/games/monopoly3d.js)
   board3dDefault: true, // the TV opens on the 3D board; Settings can switch back to 2D
   board3dHelp: 'Real 3D board. The camera follows each token and the dice roll on the table.',
+  liveMotion: true, // the Look sheet can change Motion during a game (setMotion below)
   howTo: [
     'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',
     'Land on an unowned street to buy it. Pass, and everyone bids on it in a quick auction. Land on someone else’s to pay rent. Rent doubles if they own the whole colour set.',
@@ -42,7 +43,6 @@ const settings = [
   { key: 'theme', label: 'Board', tv: true, type: 'select', default: 'classic',
     options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label })),
     help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
-  { key: 'pieces', label: 'Board tokens', type: 'toggle', default: false, help: 'Players move pieces that match the board (a top hat, a golf cart, a reindeer) instead of their own emoji.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },
     { value: 15, label: 'Quick · 15 rounds' },
@@ -192,7 +192,6 @@ function setup(ctx) {
     motion: motionOf(ctx.settings),
     theme: getTheme(ctx.settings.theme).id,
     names: getTheme(ctx.settings.theme).names.slice(),
-    pieces: !!ctx.settings.pieces,
     auction: null, auctionSeq: 0,
     turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
@@ -1132,6 +1131,14 @@ const actions = {
     goBroke(s, actor.id, cred, d.why);
     if (!checkEnd(s, ctx)) endTurn(s, ctx);
   },
+  // Host/TV: change how much moves on the TV (Full, Quick, Off) during a game.
+  setMotion(s, actor, msg, ctx) {
+    if (!actor.isController) return;
+    const m = msg && msg.motion;
+    if (m !== 'full' && m !== 'quick' && m !== 'off') ctx.fail('Pick Full, Quick or Off.');
+    s.motion = m;
+    if (ctx.settings) ctx.settings.motion = m; // Play again keeps it
+  },
   // Host/TV: push the game along when a turn stalls.
   next(s, actor, msg, ctx) {
     if (!actor.isController || s.phase !== 'play') return;
@@ -1306,13 +1313,6 @@ function bot(state, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- view
-// The token a player moves: their emoji, or the board's piece for their seat.
-function pieceOf(s, pid) {
-  if (!s.pieces) return null;
-  const list = getTheme(s.theme).pieces || [];
-  const i = s.order.indexOf(pid);
-  return i >= 0 && list.length ? list[i % list.length] : null;
-}
 function themeView(s) {
   const t = getTheme(s.theme);
   return {
@@ -1327,7 +1327,7 @@ function view(s, viewer, ctx) {
     const p = s.players[pid];
     const cp = ctx.players.find((x) => x.id === pid);
     return {
-      id: pid, name: p.name, color: p.color, emoji: p.emoji, piece: pieceOf(s, pid),
+      id: pid, name: p.name, color: p.color, emoji: p.emoji,
       money: p.money, pos: p.pos, inJail: p.inJail, jailTurns: p.jailTurns,
       jailFree: p.jailFree, rentHoliday: p.rentHoliday, bankrupt: p.bankrupt,
       connected: cp ? cp.connected : false,
@@ -1341,7 +1341,7 @@ function view(s, viewer, ctx) {
     owner: s.owner[i] || null, houses: s.houses[i] || 0, mortgaged: !!s.mortgaged[i],
     rentNow: s.owner[i] && !s.mortgaged[i] ? rentFor(s, i, 7) : null,
     tokens: s.order.filter((pid) => !s.players[pid].bankrupt && s.players[pid].pos === i)
-      .map((pid) => ({ id: pid, emoji: s.players[pid].emoji, piece: pieceOf(s, pid), color: s.players[pid].color, inJail: s.players[pid].inJail }))
+      .map((pid) => ({ id: pid, emoji: s.players[pid].emoji, color: s.players[pid].color, inJail: s.players[pid].inJail }))
   }));
   const v = {
     phase: s.phase, step: s.phase === 'play' ? s.turn.step : null,

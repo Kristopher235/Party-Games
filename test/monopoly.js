@@ -294,15 +294,20 @@ for (const n of [2, 4, 6]) {
   check('cards: classic text is unchanged', mod.cardText(cs, jailCard) === jailCard.text);
   check('theme: Hawley and Fargo-Moorhead are separate boards', THEMES.some((t) => t.id === 'hawley') && THEMES.some((t) => t.id === 'fm') && !THEMES.find((t) => t.id === 'fm').names.some((n) => /Hawley/.test(n)));
   ['lotr', 'starwars', 'parks', 'potter'].forEach((id) => check('theme: ' + id + ' is on the list', THEMES.some((t) => t.id === id)));
-  // Board tokens: off by default; on gives every player the board's own piece.
-  const sp0 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf' }) }));
+  // Board tokens setting is gone: everyone moves their own token on every board.
+  const sp0 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf', pieces: true }) }));
   const vp0 = mod.view(sp0, { id: 'tv', isScreen: true }, ctx(null));
-  check('pieces: off by default', vp0.players.every((p) => !p.piece));
-  const sp1 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf', pieces: true }) }));
-  const vp1 = mod.view(sp1, { id: 'tv', isScreen: true }, ctx(null));
-  const golfPieces = THEMES.find((t) => t.id === 'golf').pieces;
-  check('pieces: on gives each player a golf piece', vp1.players.every((p) => golfPieces.includes(p.piece)) && new Set(vp1.players.map((p) => p.piece)).size === vp1.players.length);
-  THEMES.forEach((t) => check('pieces: ' + t.id + ' has 8 pieces', Array.isArray(t.pieces) && t.pieces.length === 8 && new Set(t.pieces).size === 8));
+  check('tokens: no board-token setting, players keep their own token', !mod.settings.some((x) => x.key === 'pieces') && vp0.players.every((p) => !p.piece && p.emoji));
+  // Motion can change mid-game from the host or TV, not from a player.
+  const mset = Object.assign({}, settings, { motion: 'full' });
+  const sm = mod.setup(Object.assign(ctx(null), { settings: mset }));
+  const pm = Object.keys(sm.players)[0];
+  let pOk = true; try { mod.actions.setMotion(sm, { id: pm, isController: false }, { motion: 'off' }, ctx({ id: pm })); } catch (e) { pOk = false; }
+  const playerBlocked = sm.motion === 'full';
+  mod.actions.setMotion(sm, { id: 'tv', isController: true }, { motion: 'quick' }, Object.assign(ctx({ id: 'tv' }), { settings: mset }));
+  const vm = mod.view(sm, { id: 'tv', isScreen: true }, ctx(null));
+  let badM = false; try { mod.actions.setMotion(sm, { id: 'tv', isController: true }, { motion: 'warp' }, ctx({ id: 'tv' })); } catch (e) { badM = !!e.isGameError; }
+  check('motion: host changes it mid-game, players cannot', pOk && playerBlocked && vm.motion === 'quick' && mset.motion === 'quick' && badM && sm.motion === 'quick');
 }
 
 // Copy rule: no em dashes in any Monopoly text.

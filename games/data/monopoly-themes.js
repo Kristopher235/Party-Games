@@ -11,8 +11,6 @@
 // decks: the names of the two card piles. jailWord / jailIn: the words in
 // the jail corner; jailName: Jail in the log ("goes to the Bunker"). cell / center: the board's paper colours (optional).
 // freeIcon: 'car' (default) or 'flag' for the Free Parking corner.
-// pieces: the board's own token set, used when the host turns on board
-// tokens (each player gets one by seat; their avatar stays everywhere else).
 // stationOne: one railroad space on cards ("Advance to the nearest Cart").
 // cards: the theme's own words for a Chance or Chest card, by the card's id
 // in games/monopoly.js (c1..c16 Chance, k1..k16 Chest). Amounts must match.
@@ -41,7 +39,6 @@ function withNames(map) {
 const THEMES = [
   {
     id: 'classic', label: 'Classic', sub: '', emoji: '🎩', stationOne: 'Railroad',
-    pieces: ['🎩', '🚗', '🐕', '🚢', '👢', '🐈', '🦖', '🦆'],
     blurb: 'The standard board.',
     stationWord: 'railroads',
     decks: { chance: 'Chance', chest: 'Community Chest' }, jailWord: 'Jail',
@@ -50,7 +47,6 @@ const THEMES = [
   },
   {
     id: 'hawley', label: 'Hawley', sub: 'Hawley, Minnesota Edition', emoji: '🤠', stationOne: 'Route',
-    pieces: ['🤠', '⛵', '🚂', '🎣', '🐎', '🏈', '🦆', '🚜'],
     cards: {
       c2: 'Caught tubing the Buffalo River after dark. Go straight to Jail.',
       c3: 'Your truck got stuck on a gravel road. Pay $50 for a tow.',
@@ -67,21 +63,21 @@ const THEMES = [
       k9: 'You found $25 in your snowmobile suit.',
       k10: 'Speeding through town on Main Street. Pay $100.',
       k12: 'Your pie took first at the county fair. Collect $200!',
-      k14: 'Garage sale on Hobart Street. Collect $50.',
+      k14: 'Garage sale in Prairie Hills. Collect $50.',
       k16: 'The Empire Builder blew through and you tried to wave it down. Go to Jail.'
     },
-    blurb: 'Hawley only: Hobart Street and Prairie Hills on the cheap end, the Rodeo Grounds and the Hjemkomst Shipyard at the top.',
+    blurb: 'Real Hawley spots: the Trailer Park and the landfill on the cheap end, Prairie Hills and the Golf Club at the top.',
     stationWord: 'routes',
     cell: '#efe3cc', center: '#e6d3ad',
     names: withNames({
-      1: 'Hobart Street', 3: 'Prairie Hills', 4: 'Lefse Tax',
-      5: 'BNSF Tracks', 6: 'Westgate Park', 8: 'Riverbend Park', 9: 'Lee Lake',
-      11: 'Front Street', 12: 'Hawley Public Utilities', 13: 'Hawley Lanes', 14: 'Hawley Public Library',
-      15: 'Highway 10', 16: 'Hawley Fire Hall', 18: 'Hawley Herald', 19: 'Hawley Community Center',
-      21: 'Rodeo Drive', 23: 'Bluestem Prairie', 24: 'Buffalo River',
-      25: 'Hawley Airport', 26: 'Hawley City Hall', 27: 'Hawley High School', 28: 'Water Tower', 29: 'Buffalo River State Park',
-      31: 'Main Street', 32: 'Hawley Golf Club', 34: 'Rollag Steam Grounds',
-      35: 'Empire Builder', 37: 'Hawley Rodeo Grounds', 38: 'Mosquito Tax', 39: 'Hjemkomst Shipyard'
+      1: 'The Trailer Park', 3: 'Clay County Landfill', 4: 'Lefse Tax',
+      5: 'BNSF Tracks', 6: 'Subway', 8: 'Hot Stuff Pizza', 9: 'Dairy Queen',
+      11: 'Spot Lite Bar', 12: 'Hawley Public Utilities', 13: 'Three Fingers Pub', 14: 'Riverside Inn',
+      15: 'Highway 10', 16: 'Hawley Post Office', 18: 'Hawley Public Library', 19: 'Hawley Community Center',
+      21: "Carl's Lefse", 23: 'Fill Thy Cup', 24: 'Hawley Rodeo Grounds',
+      25: 'Hawley Airport', 26: 'Hawley City Hall', 27: 'Hawley High School', 28: 'Water Tower', 29: 'Bell Bank',
+      31: 'Buffalo River', 32: 'Lee Lake', 34: 'Buffalo River State Park',
+      35: 'Empire Builder', 37: 'Prairie Hills', 38: 'Mosquito Tax', 39: 'Hawley Golf Club'
     }),
     palette: {
       brown: '#7b4f2c', lightblue: '#79b9d9', pink: '#cf6f9b', orange: '#e2832b',
@@ -90,7 +86,6 @@ const THEMES = [
   },
   {
     id: 'fm', label: 'Fargo-Moorhead', sub: 'Fargo-Moorhead Edition', emoji: '🦬', stationOne: 'Route',
-    pieces: ['🦬', '🐉', '🎣', '🏒', '❄️', '🦆', '🌽', '🛷'],
     cards: {
       c2: 'Caught ice fishing without a license. Go straight to Jail.',
       c3: 'Your car got stuck in a snowbank. Pay $50 for a tow.',
@@ -105,18 +100,18 @@ const THEMES = [
       k12: 'Your pie took first at the Red River Valley Fair. Collect $200!',
       k16: 'Parked on the wrong side during a snow emergency. Go to Jail.'
     },
-    blurb: 'Fargo and Moorhead: Dilworth on the cheap end, Broadway and the Fargodome at the top.',
+    blurb: 'Fargo and Moorhead: Dilworth and Carl Ben on the cheap end, Rose Creek and Oxbow at the top.',
     stationWord: 'routes',
     cell: '#d6ecd8', center: '#cde6d0',
     names: withNames({
-      1: 'Dilworth', 3: 'Gooseberry Mound Park', 4: 'Sandbag Duty',
-      5: 'Highway 10', 6: 'Woodlawn Park', 8: 'Oak Grove Park', 9: 'Viking Ship Park',
-      11: 'Center Avenue', 12: 'Moorhead Public Service', 13: 'Village Green', 14: 'Concordia College',
-      15: 'Interstate 94', 16: 'MSUM', 18: 'Rourke Art Museum', 19: 'Hjemkomst Center',
-      21: 'Bonanzaville', 23: 'Red River Zoo', 24: 'Fargo Air Museum',
-      25: 'Hector Airport', 26: 'Island Park', 27: 'Lindenwood Park', 28: 'Red River Water', 29: 'Plains Art Museum',
-      31: 'University Drive', 32: 'NDSU', 34: 'Fargo Theatre',
-      35: 'Great Northern Depot', 37: 'Downtown Broadway', 38: 'Snow Emergency', 39: 'Fargodome'
+      1: 'Dilworth', 3: 'Carl Ben', 4: 'Sandbag Duty',
+      5: 'Highway 10', 6: 'Jefferson', 8: 'Roosevelt', 9: 'Hawthorne',
+      11: 'Moorhead Center Mall', 12: 'Moorhead Public Service', 13: 'West Acres Mall', 14: 'Concordia College',
+      15: 'Interstate 94', 16: 'MSUM', 18: 'NDSU', 19: 'Hjemkomst Center',
+      21: 'Red River Zoo', 23: 'Fargo Air Museum', 24: 'Bonanzaville',
+      25: 'Hector Airport', 26: 'Island Park', 27: 'Fargo Theatre', 28: 'Red River Water', 29: 'Downtown Broadway',
+      31: 'Fargodome', 32: 'Village Green', 34: 'Edgewood',
+      35: 'Great Northern Depot', 37: 'Rose Creek', 38: 'Snow Emergency', 39: 'Oxbow'
     }),
     palette: {
       brown: '#7a5230', lightblue: '#6cb8db', pink: '#d97ca8', orange: '#ee8a24',
@@ -125,7 +120,6 @@ const THEMES = [
   },
   {
     id: 'northpole', label: 'North Pole', sub: 'North Pole Edition', emoji: '🎅', stationOne: 'Line',
-    pieces: ['🎅', '🦌', '⛄', '🎁', '🍪', '🐧', '🎄', '🔔'],
     cards: {
       c2: 'Caught peeking at the presents. Go straight to Jail.',
       c3: 'You forgot the cookies for Santa. Pay $50.',
@@ -159,7 +153,6 @@ const THEMES = [
   },
   {
     id: 'world', label: 'World Tour', sub: 'World Tour Edition', emoji: '🌍', stationOne: 'Route',
-    pieces: ['✈️', '🗽', '🗼', '🧳', '🚂', '🐪', '🗿', '⛵'],
     cards: {
       c2: 'You lost your passport at customs. Go straight to Jail.',
       c3: 'You missed your connecting flight. Pay $50.',
@@ -189,7 +182,6 @@ const THEMES = [
   },
   {
     id: 'space', label: 'Space Race', sub: 'Space Race Edition', emoji: '🚀', stationOne: 'Port',
-    pieces: ['🚀', '👽', '🛸', '🌙', '🪐', '🛰️', '☄️', '🤖'],
     cards: {
       c2: 'Caught joyriding the moon buggy. Go straight to Jail.',
       c3: 'You forgot to refill the oxygen. Pay $50.',
@@ -222,7 +214,6 @@ const THEMES = [
   },
   {
     id: 'lotr', label: 'Lord of the Rings', sub: 'Middle-earth Edition', emoji: '💍', stationOne: 'Route',
-    pieces: ['💍', '🧙', '🏹', '🪓', '🐎', '🦅', '🍄', '🗡️'],
     cards: {
       c1: 'Back to the Shire! Advance to GO. Collect $200.',
       c2: 'Captured by orcs on the road. Go straight to the Dungeon.',
@@ -270,7 +261,6 @@ const THEMES = [
   },
   {
     id: 'starwars', label: 'Star Wars', sub: 'Galaxy Edition', emoji: '🪐', stationOne: 'Lane',
-    pieces: ['🚀', '🤖', '👾', '🌌', '⚔️', '🛸', '🌑', '🐻'],
     cards: {
       c1: 'Jump to hyperspace. Advance to GO. Collect $200.',
       c2: 'Caught smuggling spice. Go straight to Carbonite.',
@@ -318,7 +308,6 @@ const THEMES = [
   },
   {
     id: 'parks', label: 'National Parks', sub: 'National Parks Edition', emoji: '🏞️', stationOne: 'Trail',
-    pieces: ['🐻', '🦌', '🦅', '🥾', '🦬', '🐺', '🌲', '🛶'],
     cards: {
       c1: 'Back to the trailhead. Advance to GO. Collect $200.',
       c2: 'You fed the bears. Go straight to the Bear Cave.',
@@ -366,7 +355,6 @@ const THEMES = [
   },
   {
     id: 'potter', label: 'Harry Potter', sub: 'Wizarding Edition', emoji: '🪄', stationOne: 'Ride',
-    pieces: ['🦉', '🪄', '🧹', '🐈‍⬛', '🐸', '🐍', '🦡', '🦅'],
     cards: {
       c1: 'Floo straight home. Advance to GO. Collect $200.',
       c2: 'Caught using magic in front of Muggles. Go straight to Azkaban.',
@@ -414,7 +402,6 @@ const THEMES = [
   },
   {
     id: 'golf', label: 'Golf Courses', sub: 'Golf Course Edition', emoji: '⛳', stationOne: 'Cart',
-    pieces: ['🏌️', '⛳', '🏆', '🧢', '🏌️‍♀️', '🦆', '🐿️', '🧤'],
     cards: {
       c2: 'Your drive found the deep sand. Go straight to the Bunker.',
       c3: 'You forgot to tip your caddie. Pay $50.',

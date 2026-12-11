@@ -259,8 +259,24 @@
     const g = meta();
     return '<div class="skin-pick">' + SKINS.map((k) =>
       '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
-      (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '');
+      (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '') +
+      liveMotionHtml(g);
   }
+  // Games with meta.liveMotion let the host change Motion on the TV mid-game (game action setMotion).
+  function liveMotionHtml(g) {
+    const cur = S.view && S.view.motion;
+    if (!g || !g.liveMotion || !S.room || S.room.phase !== 'playing' || !cur) return '';
+    const opts = [['full', 'Full'], ['quick', 'Quick'], ['off', 'Off']];
+    return '<div class="field" style="margin-top:12px"><span>Motion on the TV</span></div><div class="seg seg-sm">' +
+      opts.map((o) => '<button type="button" data-live-motion="' + o[0] + '"' + (cur === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
+      '<div class="help" style="margin:6px 0 0">Full walks the pieces and rolls the dice. Quick is faster. Off jumps straight there.</div>';
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-live-motion]');
+    if (!b || !S.room || !isController()) return;
+    socket.emit('game:action', { type: 'setMotion', motion: b.dataset.liveMotion });
+    b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-skin]');
     if (!b || !S.room || !isController()) return;
@@ -939,7 +955,7 @@
     secret: ['theme'],
     colonists: ['vp', 'map'],
     justone: ['mode', 'difficulty'],
-    monopoly: ['theme', 'motion', 'pieces', 'length']
+    monopoly: ['theme', 'motion', 'length']
   };
   // The "Your ..." textarea for a game's "Only my ..." pack. It sits with its pack select: in the
   // primary section while that pack is picked, under Advanced otherwise.
