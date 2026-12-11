@@ -63,12 +63,17 @@
       '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => { if (v === 'yes') onYes(); });
   }
 
-  const meta = () => (S.room && S.room.gameId ? S.byId[S.room.gameId] : null);
+  // A game can dress its lobby info by a setting (Secret Hitler's theme): lobbyMeta(meta, settings) -> meta.
+  const meta = () => {
+    const m = S.room && S.room.gameId ? S.byId[S.room.gameId] : null;
+    const g = m && PG.games[S.room.gameId];
+    return m && g && g.lobbyMeta && S.room.settings ? g.lobbyMeta(m, S.room.settings) : m;
+  };
   const meP = () => (S.room && S.you ? S.room.players.find((p) => p.id === S.you.id) : null);
   const isHost = () => !!(S.room && S.you && S.room.hostId === S.you.id);
   const isController = () => S.role === 'screen' || isHost();
   const hostName = () => { const h = S.room && S.room.players.find((p) => p.isHost); return h ? h.name : ''; };
-  function artOf(gid) { const g = PG.games[gid]; return g && g.art ? g.art() : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>'; }
+  function artOf(gid) { const g = PG.games[gid]; return g && g.art ? g.art(S.room && S.room.gameId === gid ? S.room.settings : null) : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>'; }
 
   // ---------------------------------------------------------------- hub
   function setTvMode(on) {
@@ -217,6 +222,9 @@
     b.classList.add('skin-' + skin);
     if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
+    // A game with looks picked by a setting names the current one, so its CSS can follow it.
+    const gdef = gid && PG.games[gid];
+    b.dataset.gtheme = gdef && gdef.themeOf && S.room ? gdef.themeOf(S.room.settings || {}) || '' : '';
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
     b.classList.toggle('in-lobby', !!(S.room && S.room.phase === 'lobby'));

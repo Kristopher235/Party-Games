@@ -3,77 +3,99 @@
 // policies or get the Dictator elected Chancellor once 3 Fascist policies are down.
 const { shuffle, maxBy } = require('./_util');
 
-// Every player-facing name lives here. Rename the game by editing this object only.
-// The client never hardcodes these: they are sent in every view as `theme`.
 // Every player-facing name lives here. The "Name and words" setting picks one; the client reads view.theme.
-// Add a theme by copying one of these blocks.
+// Same rules in every theme: only the words change (and the look, in public/games/secret.css).
+// Add a theme by copying one of these blocks. `copy` holds the small screen words (stamps, labels);
+// anything left out of `copy` falls back to COPY_DEFAULT.
+const COPY_DEFAULT = {
+  tracker: 'Election tracker', session: 'Legislative session', law: 'New law', elected: 'Elected', rejected: 'Rejected',
+  secret: 'Top secret', role: 'Secret role', party: 'Party membership', chaos: 'Chaos', history: 'Government history',
+  executed: 'executed', out: 'Executed', night: 'Night', round: 'Round', policy: 'Policy', check: 'Investigate', kill: 'Execute'
+};
+const power = (pres, investigate, peek, special, execute) => ({
+  investigate: { name: investigate[0], short: investigate[1], desc: investigate[2] || ('The ' + pres + " secretly sees one player's side.") },
+  peek: { name: peek[0], short: peek[1], desc: peek[2] || ('The ' + pres + ' secretly looks at the next 3 cards.') },
+  special: { name: special[0], short: special[1], desc: special[2] || ('The ' + pres + ' picks the next ' + pres + '.') },
+  execute: { name: execute[0], short: execute[1], desc: execute[2] || ('The ' + pres + ' removes a player from the game.') }
+});
 const THEMES = {
   hitler: {
-  name: 'Secret Hitler', emoji: '🦅', tagline: 'Pass laws. Trust no one. Find Hitler.',
-  liberal: { team: 'Liberals', member: 'Liberal', party: 'Liberal party', policy: 'Liberal policy', policies: 'Liberal policies', color: '#2f63b8' },
-  fascist: { team: 'Fascists', member: 'Fascist', party: 'Fascist party', policy: 'Fascist policy', policies: 'Fascist policies', color: '#c8372d' },
-  leader: 'Hitler', Leader: 'Hitler', leaderName: 'Hitler',
-  president: 'President', chancellor: 'Chancellor', ja: 'Ja!', nein: 'Nein!', government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The President sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The President secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The President picks the next President.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The President removes a player from the game.' }
-  }
-},
+    name: 'Secret Hitler', emoji: '🦅', tagline: 'Pass laws. Trust no one. Find Hitler.',
+    desc: 'A hidden-role game for 5 to 10 players. Liberals and Fascists elect governments and pass policies. One Fascist is secretly Hitler.',
+    liberal: { team: 'Liberals', member: 'Liberal', party: 'Liberal party', policy: 'Liberal policy', policies: 'Liberal policies', color: '#2f6f97' },
+    fascist: { team: 'Fascists', member: 'Fascist', party: 'Fascist party', policy: 'Fascist policy', policies: 'Fascist policies', color: '#c9442b' },
+    leader: 'Hitler', Leader: 'Hitler', leaderName: 'Hitler',
+    president: 'President', chancellor: 'Chancellor', ja: 'Ja!', nein: 'Nein!', government: 'government',
+    powers: power('President', ['Investigate loyalty', 'Investigate'], ['Policy peek', 'Peek'], ['Special election', 'Special election'], ['Execution', 'Execute']),
+    copy: {}
+  },
   mob: {
-  name: 'Secret Mob Boss', emoji: '🎩', tagline: 'Clean up the city. Or own it. Find the Godfather.',
-  liberal: { team: 'Cops', member: 'Cop', party: 'the Police', policy: 'Crackdown', policies: 'Crackdowns', color: '#2f63b8' },
-  fascist: { team: 'Mobsters', member: 'Mobster', party: 'the Mob', policy: 'Racket', policies: 'Rackets', color: '#c8372d' },
-  leader: 'the Godfather', Leader: 'The Godfather', leaderName: 'Godfather',
-  president: 'Mayor', chancellor: 'Police Chief', ja: 'Yeah!', nein: 'Nah!', government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Mayor sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Mayor secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The Mayor picks the next Mayor.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The Mayor removes a player from the game.' }
-  }
-},
+    name: 'Secret Mob Boss', emoji: '🎩', tagline: 'Clean up the city. Or own it. Find the Godfather.',
+    desc: 'Chicago, 1929. Cops and Mobsters fight over City Hall. One Mobster is secretly the Godfather.',
+    liberal: { team: 'Cops', member: 'Cop', party: 'the Police', policy: 'Crackdown', policies: 'Crackdowns', color: '#2e4a7d' },
+    fascist: { team: 'Mobsters', member: 'Mobster', party: 'the Mob', policy: 'Racket', policies: 'Rackets', color: '#8c1c23' },
+    leader: 'the Godfather', Leader: 'The Godfather', leaderName: 'Godfather',
+    president: 'Mayor', chancellor: 'Police Chief', ja: 'Yeah!', nein: 'Nah!', government: 'city hall',
+    powers: power('Mayor', ['Background check', 'Check'], ['Cook the books', 'Books'], ['Call in a favor', 'Favor'],
+      ['Take them for a ride', 'Whack', 'The Mayor takes a player for a ride. They are out of the game.']),
+    copy: { tracker: 'Riot meter', session: 'Back room', law: 'Extra! Extra!', elected: 'Sworn in', rejected: 'Run out of town',
+      secret: 'Confidential', role: 'Your file', party: 'Member card', chaos: 'Riot', history: 'Rap sheet',
+      executed: 'whacked', out: 'Whacked', night: 'Midnight', round: 'Day', policy: 'Order', check: 'Check', kill: 'Whack' }
+  },
   lizard: {
-  name: 'Secret Lizard King', emoji: '🦎', tagline: 'Some of you are not human. One of you is their king.',
-  liberal: { team: 'Humans', member: 'Human', party: 'Team Human', policy: 'Human law', policies: 'Human laws', color: '#2f63b8' },
-  fascist: { team: 'Lizards', member: 'Lizard', party: 'the Lizard People', policy: 'Lizard law', policies: 'Lizard laws', color: '#c8372d' },
-  leader: 'the Lizard King', Leader: 'The Lizard King', leaderName: 'Lizard King',
-  president: 'Captain', chancellor: 'First Mate', ja: 'Aye!', nein: 'Nay!', government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Captain sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Captain secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The Captain picks the next Captain.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The Captain removes a player from the game.' }
-  }
-},
+    name: 'Secret Lizard King', emoji: '🦎', tagline: 'Some of you are not human. One of you is their king.',
+    desc: 'A cruise ship lost at sea. Some of the crew are lizard people. One of them is the Lizard King.',
+    liberal: { team: 'Humans', member: 'Human', party: 'Team Human', policy: 'Human law', policies: 'Human laws', color: '#e4572e' },
+    fascist: { team: 'Lizards', member: 'Lizard', party: 'the Lizard People', policy: 'Lizard law', policies: 'Lizard laws', color: '#5e8f2c' },
+    leader: 'the Lizard King', Leader: 'The Lizard King', leaderName: 'Lizard King',
+    president: 'Captain', chancellor: 'First Mate', ja: 'Aye!', nein: 'Nay!', government: 'crew',
+    powers: power('Captain', ['Temperature check', 'Temp check', 'The Captain checks if one player is cold-blooded.'], ['Spyglass', 'Spyglass'],
+      ['Promote', 'Promote'], ['Walk the plank', 'Plank', 'The Captain makes a player walk the plank. They are out of the game.']),
+    copy: { tracker: 'Mutiny meter', session: "Captain's table", law: 'New ship rule', elected: 'Aye aye', rejected: 'Voted down',
+      secret: 'Classified', role: 'Who you really are', party: 'Blood type', chaos: 'Mutiny', history: "Captain's log",
+      executed: 'sent overboard', out: 'Overboard', night: 'Night watch', round: 'Day', policy: 'Law', check: 'Check', kill: 'Plank' }
+  },
   alien: {
-  name: 'Secret Alien', emoji: '👽', tagline: 'Some of you are not human. One of you is their lord.',
-  liberal: { team: 'Humans', member: 'Human', party: 'Team Earth', policy: 'Earth law', policies: 'Earth laws', color: '#2f63b8' },
-  fascist: { team: 'Aliens', member: 'Alien', party: 'the Aliens', policy: 'Alien law', policies: 'Alien laws', color: '#c8372d' },
-  leader: 'the Alien Lord', Leader: 'The Alien Lord', leaderName: 'Alien Lord',
-  president: 'Commander', chancellor: 'First Officer', ja: 'Affirmative!', nein: 'Negative!', government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Commander sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Commander secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The Commander picks the next Commander.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The Commander removes a player from the game.' }
-  }
-},
+    name: 'Secret Alien', emoji: '👽', tagline: 'Some of you are not human. One of you is their lord.',
+    desc: 'Space Station Liberty, 1957. Aliens have snuck aboard. One of them is the Alien Lord.',
+    liberal: { team: 'Humans', member: 'Human', party: 'Team Earth', policy: 'Earth law', policies: 'Earth laws', color: '#3a86ff' },
+    fascist: { team: 'Aliens', member: 'Alien', party: 'the Aliens', policy: 'Alien law', policies: 'Alien laws', color: '#1fa457' },
+    leader: 'the Alien Lord', Leader: 'The Alien Lord', leaderName: 'Alien Lord',
+    president: 'Commander', chancellor: 'First Officer', ja: 'Affirmative!', nein: 'Negative!', government: 'crew',
+    powers: power('Commander', ['Probe', 'Probe', 'The Commander probes one player to learn their side.'], ['Radar scan', 'Radar'],
+      ['Transfer command', 'Transfer'], ['Airlock', 'Airlock', 'The Commander blasts a player out the airlock. They are out of the game.']),
+    copy: { tracker: 'Alert level', session: 'Command deck', law: 'New directive', elected: 'Cleared', rejected: 'Denied',
+      secret: 'Classified', role: 'Crew file', party: 'DNA scan', chaos: 'Red alert', history: 'Mission log',
+      executed: 'airlocked', out: 'Airlocked', night: 'Lights out', round: 'Cycle', policy: 'Directive', check: 'Probe', kill: 'Airlock' }
+  },
   vikings: {
-  name: 'Vikings vs Packers', emoji: '🏈', tagline: 'Skol! Find the Packers Captain before Green Bay takes over.',
-  liberal: { team: 'Vikings', member: 'Viking', party: 'the Vikings', policy: 'Vikings play', policies: 'Vikings plays', color: '#2f63b8' },
-  fascist: { team: 'Packers', member: 'Packer', party: 'the Packers', policy: 'Packers play', policies: 'Packers plays', color: '#c8372d' },
-  leader: 'the Packers Captain', Leader: 'The Packers Captain', leaderName: 'Packers Captain',
-  president: 'Head Coach', chancellor: 'Quarterback', ja: 'Skol!', nein: 'Nope!', government: 'government',
-  powers: {
-    investigate: { name: 'Investigate loyalty', short: 'Investigate', desc: "The Head Coach sees one player's party card." },
-    peek: { name: 'Policy peek', short: 'Peek', desc: 'The Head Coach secretly looks at the top 3 policies.' },
-    special: { name: 'Special election', short: 'Special election', desc: 'The Head Coach picks the next Head Coach.' },
-    execute: { name: 'Execution', short: 'Execute', desc: 'The Head Coach removes a player from the game.' }
+    name: 'Vikings vs Packers', emoji: '🏈', tagline: 'Skol! Find the Packers Captain before Green Bay takes over.',
+    desc: 'Game day in Minnesota. Packers fans are hiding in the Vikings locker room. One of them is the Packers Captain.',
+    liberal: { team: 'Vikings', member: 'Viking', party: 'the Vikings', policy: 'Vikings play', policies: 'Vikings plays', color: '#4f2683' },
+    fascist: { team: 'Packers', member: 'Packer', party: 'the Packers', policy: 'Packers play', policies: 'Packers plays', color: '#203731' },
+    leader: 'the Packers Captain', Leader: 'The Packers Captain', leaderName: 'Packers Captain',
+    president: 'Head Coach', chancellor: 'Quarterback', ja: 'Skol!', nein: 'Nope!', government: 'team',
+    powers: power('Head Coach', ['Film study', 'Film', "The Head Coach watches one player's tape to learn their team."], ['Scouting report', 'Scout'],
+      ['Hand off the headset', 'Headset'], ['Cut from the team', 'Cut', 'The Head Coach cuts a player. They are out of the game.']),
+    copy: { tracker: 'Delay of game', session: 'Huddle', law: 'Play called', elected: 'Hut hut', rejected: 'Flag on the play',
+      secret: 'Locker room', role: 'Your jersey', party: 'Team card', chaos: 'Fumble', history: 'Drive chart',
+      executed: 'cut', out: 'Cut', night: 'Film room', round: 'Drive', policy: 'Play', check: 'Scout', kill: 'Cut' }
+  },
+  vampire: {
+    name: 'Secret Vampire', emoji: '🧛', tagline: 'Garlic, torches and lies. Find the Vampire Count.',
+    desc: 'A village in the mountains. Vampires walk among the Villagers. One of them is the Vampire Count.',
+    liberal: { team: 'Villagers', member: 'Villager', party: 'the Village', policy: 'Holy ward', policies: 'Holy wards', color: '#c98303' },
+    fascist: { team: 'Vampires', member: 'Vampire', party: 'the Bloodline', policy: 'Blood curse', policies: 'Blood curses', color: '#9b0a1d' },
+    leader: 'the Vampire Count', Leader: 'The Vampire Count', leaderName: 'Vampire Count',
+    president: 'Elder', chancellor: 'Hunter', ja: 'Enter!', nein: 'Begone!', government: 'council',
+    powers: power('Elder', ['Check for bite marks', 'Bite check', "The Elder checks one player's neck to learn their side."], ['Read the tarot', 'Tarot'],
+      ['Name an heir', 'Heir'], ['Stake', 'Stake', 'The Elder drives a stake. That player is out of the game.']),
+    copy: { tracker: 'Fear meter', session: 'Midnight council', law: 'Decree', elected: 'Welcomed', rejected: 'Turned away',
+      secret: 'Sealed', role: 'True nature', party: 'Bloodline', chaos: 'Panic', history: 'Village records',
+      executed: 'staked', out: 'Staked', night: 'Nightfall', round: 'Night', policy: 'Decree', check: 'Inspect', kill: 'Stake' }
   }
-}
 };
+Object.keys(THEMES).forEach((id) => { THEMES[id].id = id; THEMES[id].copy = Object.assign({}, COPY_DEFAULT, THEMES[id].copy); });
 const THEME = THEMES.hitler; // names used in the lobby (how-to text, setting labels)
 const TT = (state) => THEMES[state && state.theme] || THEME;
 
@@ -92,16 +114,32 @@ const meta = {
     'The ' + THEME.president + ' draws 3 policies and passes 2. The ' + THEME.chancellor + ' enacts 1.',
     THEME.liberal.team + ' win with 5 ' + THEME.liberal.member + ' policies or by executing ' + THEME.leader + '.',
     THEME.fascist.team + ' win with 6 ' + THEME.fascist.member + ' policies, or by electing ' + THEME.leader + ' ' + THEME.chancellor + ' after 3.'
-  ]
+  ],
+  // Lobby words per theme: the client swaps the name, tagline and how-to when the "Name and words" setting changes.
+  themes: {}
 };
+Object.keys(THEMES).forEach((id) => {
+  const t = THEMES[id];
+  meta.themes[id] = {
+    name: t.name, emoji: t.emoji, tagline: t.tagline, desc: t.desc,
+    howTo: [
+      'Everyone gets a secret role. Most are ' + t.liberal.team + '. A few are ' + t.fascist.team + ', and one of them is ' + t.leader + '.',
+      'Each round the ' + t.president + ' picks a ' + t.chancellor + '. Everyone votes ' + t.ja + ' or ' + t.nein + ' on their phone.',
+      'The ' + t.president + ' draws 3 cards and passes 2. The ' + t.chancellor + ' plays 1.',
+      t.liberal.team + ' win with 5 ' + t.liberal.policies + ' or by taking out ' + t.leader + '.',
+      t.fascist.team + ' win with 6 ' + t.fascist.policies + ', or by making ' + t.leader + ' ' + t.chancellor + ' after 3.'
+    ]
+  };
+});
 
 // `tv: true` = always shown as a chip on the TV lobby. `short` = the chip label (the sheet keeps the long one).
 const settings = [
-  { key: 'theme', label: 'Name and words', short: 'Name', tv: true, type: 'select', default: 'hitler', options: [
+  { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', default: 'hitler', options: [
     { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' },
     { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' },
-    { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vikings', label: 'Vikings vs Packers' }
-  ], help: 'Same rules, different names on every screen.' },
+    { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vampire', label: 'Secret Vampire (Villagers vs Vampires)' },
+    { value: 'vikings', label: 'Vikings vs Packers' }
+  ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
   { key: 'dictatorKnows', label: THEME.Leader + ' knows the ' + THEME.fascist.team, short: THEME.leaderName + ' knows team', type: 'select', default: 'auto', options: [
@@ -605,9 +643,9 @@ function usePower(state, actor, target, type, ctx) {
   }
   if (type === 'execute') {
     const wasLeader = killPlayer(state, ctx, target);
-    state.log.push(pres + ' executed ' + nameOf(state, target) + '.');
+    state.log.push(pres + ' ' + TT(state).copy.executed + ' ' + nameOf(state, target) + '.');
     if (wasLeader) {
-      startPause(state, ctx, 'execute', { target, leader: true, winner: 'liberal', reason: TT(state).Leader + ' (' + nameOf(state, target) + ') was executed.', how: 'executed' }, 'win');
+      startPause(state, ctx, 'execute', { target, leader: true, winner: 'liberal', reason: TT(state).Leader + ' (' + nameOf(state, target) + ') was ' + TT(state).copy.executed + '.', how: 'executed' }, 'win');
     } else {
       startPause(state, ctx, 'execute', { target, leader: false, party: state.revealDead ? partyOf(state.roles[target]) : null }, 'next');
     }
@@ -815,12 +853,12 @@ function gameOverStats(state) {
   if (failed) stats.push({ label: 'Failed elections', value: String(failed) });
   if (chaos) stats.push({ label: 'Chaos policies', value: String(chaos) });
   if (vetoes) stats.push({ label: 'Vetoes', value: String(vetoes) });
-  if (mostPres && presCount[mostPres] > 1) stats.push({ label: 'Most presidencies', value: name(mostPres) + ' · ' + presCount[mostPres] });
+  if (mostPres && presCount[mostPres] > 1) stats.push({ label: 'Most turns as ' + t.president, value: name(mostPres) + ' · ' + presCount[mostPres] });
   const dictator = state.seats.find((pid) => state.roles[pid] === 'dictator');
   let bestMoment = null;
-  if (state.winHow === 'elected') bestMoment = name(dictator) + ' was elected Chancellor — and was the ' + t.Leader + ' all along.';
-  else if (state.winHow === 'executed') bestMoment = 'The room executed the ' + t.Leader + ' (' + name(dictator) + ').';
-  else if (mostPres && presCount[mostPres] > 1) bestMoment = name(mostPres) + ' ran the table as President ' + presCount[mostPres] + ' times.';
+  if (state.winHow === 'elected') bestMoment = name(dictator) + ' was elected ' + t.chancellor + ' and was ' + t.leader + ' all along.';
+  else if (state.winHow === 'executed') bestMoment = 'The table ' + t.copy.executed + ' ' + t.leader + ' (' + name(dictator) + ').';
+  else if (mostPres && presCount[mostPres] > 1) bestMoment = name(mostPres) + ' ran the table as ' + t.president + ' ' + presCount[mostPres] + ' times.';
   else if (elected) bestMoment = elected + ' government' + (elected === 1 ? '' : 's') + ' formed, ' + failed + ' rejected.';
   return { stats, bestMoment };
 }
@@ -866,6 +904,7 @@ function view(state, viewer, ctx) {
 
   const v = {
     theme: TT(state),
+    themeId: TT(state).id,
     phase: state.phase,
     step: state.step,
     n: state.n,

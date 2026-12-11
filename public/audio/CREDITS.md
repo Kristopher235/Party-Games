@@ -79,3 +79,6 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 
 ## Code
 - public/vendor/three.module.js: three.js r160, MIT license (https://threejs.org), used for the optional 3D Catan board.
+
+## Secret Hitler theme sounds
+- sfx/sd-<theme>-<event>.mp3 (mob, lizard, alien, vikings, vampire; events law, bad, power, reveal, vote, phase): original sounds made from scratch for this project by synthesis (no samples). Free to use, no credit needed.
