@@ -111,3 +111,32 @@ body.skin-party .cg-t-lodge .cd-back-in { background: #8b5cff; }
 .cg-hand.fan .cg-slot + .cg-slot { margin-left: max(-4vw, -18px); }
 .cg-hand .cg-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .cg-hand .cg-hint { font-size: 11px; font-weight: 800; color: var(--cg-accent); min-height: 13px; text-align: center; line-height: 1.1; max-width: 68px; }
+
+/* ---------------------------------------------------------------- table light
+   .cg-lit: a lamp over the middle of the table, felt fibre and dark corners,
+   drawn behind the cards. .cg-railed: a wooden rail around the felt (TV). */
+.cg-lit { position: relative; isolation: isolate; }
+.cg-lit::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 38%, rgba(255, 238, 205, .16), rgba(255, 238, 205, .05) 45%, transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, .42) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 160px 160px; opacity: 1; }
+.cg-lit .cd:not(.cd-glow):not(.cd-sel) { box-shadow: 0 calc(var(--cw) * .06) calc(var(--cw) * .14) rgba(0, 0, 0, .4), 0 calc(var(--cw) * .01) calc(var(--cw) * .02) rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.cg-railed { --rail: calc(var(--u, 8px) * .85); }
+.cg-railed::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6; padding: var(--rail);
+  background:
+    repeating-linear-gradient(92deg, rgba(255, 230, 190, .07) 0 2px, transparent 2px 9px, rgba(40, 20, 6, .12) 9px 10px, transparent 10px 17px),
+    linear-gradient(180deg, color-mix(in srgb, var(--cg-wood) 88%, #fff), var(--cg-wood) 30%, var(--cg-wood-2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5); }
+.cg-railed > :first-child { position: relative; }
+.cg-railed.cg-lit::before { inset: var(--rail); box-shadow: inset 0 0 calc(var(--u, 8px) * 2.4) rgba(0, 0, 0, .55), inset 0 calc(var(--u, 8px) * .4) calc(var(--u, 8px) * .6) rgba(0, 0, 0, .45); }
+body.skin-clean .cg-lit::before { display: none; }
+body.skin-clean .cg-railed::after { display: none; }
+body.skin-clean .cg-lit .cd:not(.cd-glow):not(.cd-sel) { box-shadow: 0 1px 3px rgba(25, 28, 60, .18), inset 0 0 0 1px rgba(25, 28, 60, .14); }
+
+/* Game over: the same Play again / Back to lobby pair as every other game. */
+.cg-over-btns { display: flex; gap: calc(var(--u, 8px) * 1.2); justify-content: center; margin-top: calc(var(--u, 8px) * 1); }
+.cg-ph-over { gap: 8px; margin-top: 8px; }
