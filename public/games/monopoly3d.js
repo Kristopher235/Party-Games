@@ -36,6 +36,8 @@ window.MO3D = (function () {
   const W = 1, C = 1.7, S = 9 * W + 2 * C, H = S / 2, CORE = H - C;
   const SIDE_THETA = [0, -Math.PI / 2, Math.PI, Math.PI / 2]; // camera azimuth for bottom, left, top, right
   const GROUP = { brown: '#955436', lightblue: '#aae0fa', pink: '#d93a96', orange: '#f7941d', red: '#ed1b24', yellow: '#fef200', green: '#1fb25a', darkblue: '#0072bb' };
+  // A board theme can rename squares and recolour groups: take a group key or a plain colour.
+  function bandColor(c) { return GROUP[c] || (/^#[0-9a-f]{3,8}$|^(rgb|hsl)a?\(/i.test(String(c || '')) ? c : '#888'); }
   const CHANCE_INK = ['#e5267b', '#1c6fd1', '#f48a1f'];
   const BOARD_BG = '#cfe7d2', LINE = '#1d2320';
 
@@ -284,6 +286,7 @@ window.MO3D = (function () {
     DECKS.forEach((dk) => {
       ctx.save();
       ctx.translate(P(dk.x), P(dk.z));
+      ctx.rotate(-(dk.yaw || 0));
       ctx.setLineDash([0.12 * u, 0.08 * u]);
       ctx.lineWidth = 0.035 * u;
       ctx.strokeStyle = 'rgba(29,35,32,.55)';
@@ -303,28 +306,35 @@ window.MO3D = (function () {
   }
 
   // The MONOPOLY banner, printed flat in the middle of the board, reading from the GO side.
+  // The classic board prints the logo on the diagonal, reading bottom-left to top-right,
+  // between the two card decks (which sit on the other diagonal).
   function paintLogo(ctx, u, P) {
-    const w = 5.5 * u, h = 1.42 * u, r = 0.12 * u;
+    const w = 6.9 * u, h = 1.72 * u, r = 0.14 * u;
     ctx.save();
     ctx.translate(P(0), P(0));
+    ctx.rotate(-Math.PI / 4);
     // soft printed shadow under the banner
     ctx.fillStyle = 'rgba(20,40,24,.16)';
-    roundRect(ctx, -w / 2 + 0.05 * u, -h / 2 + 0.08 * u, w, h, r); ctx.fill();
+    roundRect(ctx, -w / 2 + 0.06 * u, -h / 2 + 0.09 * u, w, h, r); ctx.fill();
     const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
     g.addColorStop(0, '#ee3a2e'); g.addColorStop(0.55, '#d61f22'); g.addColorStop(1, '#b8141a');
     ctx.fillStyle = g;
     roundRect(ctx, -w / 2, -h / 2, w, h, r); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.055 * u;
-    roundRect(ctx, -w / 2 + 0.09 * u, -h / 2 + 0.09 * u, w - 0.18 * u, h - 0.18 * u, r * 0.6); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.06 * u;
+    roundRect(ctx, -w / 2 + 0.11 * u, -h / 2 + 0.11 * u, w - 0.22 * u, h - 0.22 * u, r * 0.6); ctx.stroke();
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.02 * u;
     roundRect(ctx, -w / 2, -h / 2, w, h, r); ctx.stroke();
-    ctx.font = font(800, 1.08 * u); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const word = 'MONOPOLY', ww = ctx.measureText(word).width, sq = Math.min(1, (w - 0.62 * u) / ww);
-    ctx.translate(0, 0.06 * u); ctx.scale(sq, 1);
+    ctx.font = font(800, 1.22 * u); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const word = 'MONOPOLY', mt = ctx.measureText(word), ww = mt.width;
+    const sq = Math.min(1, (w - 0.8 * u) / ww);
+    // Centre the ink itself (cap tops to baseline), not the font's line box.
+    const asc = mt.actualBoundingBoxAscent || 0.72 * 1.22 * u, desc = mt.actualBoundingBoxDescent || 0;
+    const y = (asc - desc) / 2;
+    ctx.scale(sq, 1);
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 0.15 * u; ctx.strokeStyle = '#1b0b0b'; ctx.strokeText(word, 0.035 * u, 0.04 * u);
-    ctx.lineWidth = 0.09 * u; ctx.strokeText(word, 0, 0);
-    ctx.fillStyle = '#ffffff'; ctx.fillText(word, 0, 0);
+    ctx.lineWidth = 0.16 * u; ctx.strokeStyle = '#1b0b0b'; ctx.strokeText(word, 0.04 * u, y + 0.045 * u);
+    ctx.lineWidth = 0.1 * u; ctx.strokeText(word, 0, y);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(word, 0, y);
     ctx.restore();
   }
   // Faint printed-card grain over the whole board (a small tile, repeated: cheap to make).
@@ -355,7 +365,7 @@ window.MO3D = (function () {
     const priceText = sp.price ? money(sp.price) : '';
     const drawPrice = (txt, y) => { ctx.font = font(700, X(0.17)); ctx.fillStyle = LINE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, y == null ? priceY : y); };
     if (sp.type === 'property') {
-      ctx.fillStyle = GROUP[sp.color] || '#888';
+      ctx.fillStyle = bandColor(sp.color);
       ctx.fillRect(-w / 2, -d / 2, w, X(0.38));
       ctx.beginPath(); ctx.moveTo(-w / 2, -d / 2 + X(0.38)); ctx.lineTo(w / 2, -d / 2 + X(0.38)); ctx.stroke();
       const fit = fitText(ctx, sp.name, nameMax, 3, X(0.2), X(0.12), 800);
@@ -363,18 +373,18 @@ window.MO3D = (function () {
       drawPrice(priceText);
     } else if (sp.type === 'chance') {
       const ink = CHANCE_INK[[7, 22, 36].indexOf(sp.i) >= 0 ? [7, 22, 36].indexOf(sp.i) : 0];
-      ctx.font = font(800, X(0.2)); ctx.fillStyle = LINE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('CHANCE', 0, -d / 2 + X(0.2));
+      const fc = fitText(ctx, sp.name || 'Chance', nameMax, 1, X(0.2), X(0.12), 800);
+      drawLines(ctx, fc, 0, -d / 2 + X(0.2), 800, LINE);
       ctx.font = font(800, X(1.22));
       ctx.lineWidth = X(0.05); ctx.strokeStyle = LINE; ctx.lineJoin = 'round';
       ctx.strokeText('?', 0, X(0.16));
       ctx.fillStyle = ink; ctx.fillText('?', 0, X(0.16));
     } else if (sp.type === 'chest') {
-      ctx.font = font(800, X(0.17));
-      drawLines(ctx, { lines: ['COMMUNITY', 'CHEST'], size: X(0.17), sq: Math.min(1, nameMax / ctx.measureText('COMMUNITY').width) }, 0, -d / 2 + X(0.18), 800, LINE);
+      const fh = fitText(ctx, sp.name || 'Community Chest', nameMax, 2, X(0.17), X(0.11), 800);
+      drawLines(ctx, fh, 0, -d / 2 + X(0.18), 800, LINE);
       ctx.save(); ctx.translate(0, X(0.36)); ICON.chest(ctx, u, 1.1); ctx.restore();
     } else if (sp.type === 'tax') {
-      const lux = /lux/i.test(sp.name);
+      const lux = sp.i === 38 || (sp.i !== 4 && /lux/i.test(sp.name));
       const fit = fitText(ctx, sp.name, nameMax, 2, X(0.19), X(0.12), 800);
       drawLines(ctx, fit, 0, -d / 2 + X(0.2), 800, LINE);
       ctx.save(); ctx.translate(0, X(0.12)); (lux ? ICON.ring : ICON.diamond)(ctx, u, 1.25); ctx.restore();
@@ -382,12 +392,14 @@ window.MO3D = (function () {
     } else if (sp.type === 'station') {
       const fit = fitText(ctx, sp.name, nameMax, 2, X(0.17), X(0.11), 800);
       drawLines(ctx, fit, 0, -d / 2 + X(0.2), 800, LINE);
-      ctx.save(); ctx.translate(0, X(0.24)); ICON.train(ctx, u, 1.05); ctx.restore();
+      ctx.save(); ctx.translate(0, X(0.13)); ICON.train(ctx, u, 1.0); ctx.restore();
       drawPrice(priceText);
     } else if (sp.type === 'utility') {
+      // by square, not by name, so renamed themes keep the right picture
+      const water = sp.i === 28 || (sp.i !== 12 && /water/i.test(sp.name));
       const fit = fitText(ctx, sp.name, nameMax, 2, X(0.17), X(0.11), 800);
       drawLines(ctx, fit, 0, -d / 2 + X(0.2), 800, LINE);
-      ctx.save(); ctx.translate(0, X(/water/i.test(sp.name) ? 0.18 : 0.24)); (/water/i.test(sp.name) ? ICON.tap : ICON.bulb)(ctx, u, 1.0); ctx.restore();
+      ctx.save(); ctx.translate(0, X(water ? 0.14 : 0.1)); (water ? ICON.tap : ICON.bulb)(ctx, u, water ? 1.0 : 0.92); ctx.restore();
       drawPrice(priceText);
     } else if (c.corner) {
       paintCorner(ctx, u, c, sp);
@@ -464,8 +476,9 @@ window.MO3D = (function () {
   // Centre pieces: the two decks (straight, not tilted) and where the dice land.
   const DECK_W = 2.0, DECK_D = 1.28;
   const DECKS = [
-    { deck: 'chest', x: -2.75, z: -2.75, label: 'COMMUNITY CHEST', color: '#ffd23f', ink: '#3b2a00' },
-    { deck: 'chance', x: 2.75, z: 2.75, label: 'CHANCE', color: '#f7941d', ink: '#2b1500' }
+    // turned 45 degrees to lie square to the logo, like the printed board
+    { deck: 'chest', x: -2.75, z: -2.75, yaw: Math.PI / 4, label: 'COMMUNITY CHEST', color: '#ffd23f', ink: '#3b2a00' },
+    { deck: 'chance', x: 2.75, z: 2.75, yaw: Math.PI / 4, label: 'CHANCE', color: '#f7941d', ink: '#2b1500' }
   ];
 
   // ---------------------------------------------------------------- three.js scene
@@ -629,12 +642,15 @@ window.MO3D = (function () {
       dx.fillStyle = dk.color; dx.fillRect(0, 0, 512, 330);
       dx.strokeStyle = 'rgba(0,0,0,.55)'; dx.lineWidth = 10; roundRect(dx, 14, 14, 484, 302, 24); dx.stroke();
       dx.fillStyle = dk.ink; dx.textAlign = 'center'; dx.textBaseline = 'middle';
+      const named = (v.board.find((sp) => sp.type === dk.deck) || {}).name || dk.label;
       if (dk.deck === 'chance') {
         dx.font = font(800, 210); dx.fillText('?', 512 - 120, 170);
-        dx.font = font(800, 92); dx.fillText('CHANCE', 200, 170);
+        const f1 = fitText(dx, named, 300, 2, 92, 46, 800);
+        drawLines(dx, f1, 200, 170 - (f1.lines.length - 1) * f1.size * 0.5, 800, dk.ink);
       } else {
-        dx.save(); dx.translate(400, 175); ICON.chest(dx, 260, 0.9); dx.restore();
-        dx.font = font(800, 74); dx.fillText('COMMUNITY', 190, 128); dx.fillText('CHEST', 190, 212);
+        dx.save(); dx.translate(408, 175); ICON.chest(dx, 260, 0.78); dx.restore();
+        const f2 = fitText(dx, named, 250, 2, 74, 40, 800);
+        drawLines(dx, f2, 172, 170 - (f2.lines.length - 1) * f2.size * 0.5, 800, dk.ink);
       }
       const side = std(dk.color, { roughness: 0.7 });
       const paper = std('#f7f2e4', { roughness: 0.9 });
@@ -645,6 +661,7 @@ window.MO3D = (function () {
       const band = addMesh(g, new THREE.BoxGeometry(DECK_W + 0.004, 0.05, DECK_D + 0.004), side, 0, 0.17, 0);
       band.castShadow = false;
       g.position.set(dk.x, 0, dk.z);
+      g.rotation.y = dk.yaw || 0;
       g.userData = dk;
       decks.add(g);
       dk.mesh = g; dk.faceTex = dc;
@@ -936,6 +953,7 @@ window.MO3D = (function () {
         from = land;
         at = end;
         if (carded) cardAt = end + 0.15;
+        if (carded && finalHere) addBeat('card', end + 0.15, 2.2, { deck: v.lastCard.deck }); // a card that pays or charges: still show the draw
         if (!finalHere) { // something moved them on: a card, or Go To Jail
           addBeat('land', end, carded ? 0.6 : 0.9, { cell: land });
           at = pauseSeg(tk, carded ? 2.1 : 0.9, end);
@@ -982,7 +1000,7 @@ window.MO3D = (function () {
     });
     if (carded) {
       const c = v.lastCard;
-      later(() => { hud.card = { deck: c.deck, text: c.text }; hud.cardVisible = true; refreshHud(); liftCard(c.deck); }, cardAt);
+      later(() => { hud.card = { deck: c.deck, text: c.text }; hud.cardVisible = true; refreshHud(); liftCard(c.deck, c.text); }, cardAt);
       later(() => { hud.cardVisible = false; refreshHud(); }, cardAt + 5.2);
     }
     if ((v.lastEvent || '') !== hud.caption) later(() => { hud.caption = v.lastEvent || ''; refreshHud(); }, carded ? cardAt : dueAt);
@@ -1119,7 +1137,22 @@ window.MO3D = (function () {
       if (f >= 1) { die.mesh.quaternion.copy(a.target); die.mesh.position.y = 0.22; }
     });
   }
-  function liftCard(deck) {
+  // The face the card flips over to: the card's own words, so the TV reads like a real draw.
+  let cardBackTex = null;
+  function cardTextTexture(dk, text) {
+    const cv = newCanvas(512, 330), x = cv.getContext('2d');
+    x.fillStyle = '#fbf7ec'; x.fillRect(0, 0, 512, 330);
+    x.fillStyle = dk.color; x.fillRect(0, 0, 512, 62);
+    x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 8; roundRect(x, 10, 10, 492, 310, 20); x.stroke();
+    const named = ((lastV && lastV.board.find((sp) => sp.type === dk.deck)) || {}).name || dk.label;
+    const head = fitText(x, named, 440, 1, 40, 26, 800);
+    drawLines(x, head, 256, 37, 800, dk.ink);
+    const body = fitText(x, String(text || ''), 440, 5, 46, 24, 700);
+    const lh = body.size * 1.08, top = 62 + (268 - lh * body.lines.length) / 2 + lh / 2;
+    drawLines(x, body, 256, top, 700, LINE, 1.08);
+    return cv;
+  }
+  function liftCard(deck, text) {
     const dk = DECKS.find((x) => x.deck === deck);
     if (!dk) return;
     if (!card3d) {
@@ -1129,7 +1162,13 @@ window.MO3D = (function () {
       scene.add(card3d);
     }
     const face = std('#ffffff', { map: texture(dk.faceTex), roughness: 0.6 });
-    card3d.material = [card3d.material[0], card3d.material[0], face, card3d.material[0], card3d.material[0], card3d.material[0]];
+    const oldTex = cardBackTex; cardBackTex = null;
+    let back = card3d.material[0];
+    if (text) { cardBackTex = texture(cardTextTexture(dk, text)); back = std('#ffffff', { map: cardBackTex, roughness: 0.7 }); }
+    const old = card3d.material;
+    card3d.material = [old[0], old[0], face, back, old[0], old[0]];
+    [old[2], old[3]].forEach((mt) => { if (mt && mt !== old[0]) mt.dispose(); });
+    if (oldTex) oldTex.dispose();
     card3d.visible = true;
     card3d.userData = { t0: now(), dk };
   }
@@ -1140,7 +1179,9 @@ window.MO3D = (function () {
     if (f > 3.3) { card3d.visible = false; return; }
     const up = f < 1 ? easeOut(f) : f < 2.6 ? 1 : 1 - ease(clamp((f - 2.6) / 0.7, 0, 1));
     card3d.position.set(dk.x, 0.22 + up * 1.4, dk.z);
-    card3d.rotation.set(0, snapTheta(cam.theta), 0);
+    // leave the deck square to it, then turn to face the camera
+    const face = snapTheta(cam.theta), yaw0 = dk.yaw || 0;
+    card3d.rotation.set(0, yaw0 + angDiff(face, yaw0) * easeOut(clamp(f * 1.4, 0, 1)), 0);
     card3d.rotateX(Math.min(1, f) * Math.PI * (f < 2.6 ? 1 : 1));
   }
 
@@ -1203,7 +1244,11 @@ window.MO3D = (function () {
     if (b && b.kind === 'card') {
       const dk = DECKS.find((x) => x.deck === b.data.deck) || DECKS[0];
       const L = new THREE.Vector3(dk.x * 0.7, 0.8, dk.z * 0.7);
-      return { theta: cam.target != null ? cam.target : 0, pitch: 0.95, dist: 9.5, look: L, speed: 2.4 };
+      // stand on one of the two sides next to the deck (whichever is nearer the camera now), so the card is in view
+      const base = Math.atan2(dk.x, dk.z), cur = cam.target != null ? cam.target : cam.theta;
+      const sides = [snapTheta(base - Math.PI / 4 + 0.01), snapTheta(base + Math.PI / 4 - 0.01)];
+      const theta = Math.abs(angDiff(sides[0], cur)) <= Math.abs(angDiff(sides[1], cur)) ? sides[0] : sides[1];
+      return { theta, pitch: 0.95, dist: 9.5, look: L, speed: 2.4 };
     }
     // home: the current player's side of the table, whole board in view, a gentle sway
     const th = sideTheta(homeCell);
@@ -1436,7 +1481,7 @@ window.MO3D = (function () {
       if (!renderer) init(lastOpts.glCanvas);
     } catch (e) { failed = true; renderer = null; if (lastOpts.onFail) lastOpts.onFail(); return; }
     const skin = lastOpts.skin || skinOf();
-    const key = v.board.map((sp) => sp.name).join('|');
+    const key = v.board.map((sp) => sp.name + '/' + (sp.color || '')).join('|');
     if (key !== built || skin !== skinKey) {
       built = key; skinKey = skin;
       buildBoard(v, skin);
