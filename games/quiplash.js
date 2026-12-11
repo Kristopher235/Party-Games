@@ -35,7 +35,10 @@ const settings = [
   ] },
   { key: 'voteTime', label: 'Time to vote', type: 'select', default: 20, options: [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No limit' }
-  ] }
+  ] },
+  { key: 'look', label: 'Look', type: 'select', default: 'cartoon', options: [
+    { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book' }, { value: 'late', label: 'Late Night TV' }
+  ], help: 'Colors and style of the TV and the phones. Same game.' }
 ];
 
 const SAFETY = ['Nothing. Absolutely nothing.',

@@ -340,5 +340,10 @@
   // Music: groovier while people write, playful game-show feel while they read and vote.
   function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : v.phase === 'scores' ? 'chill' : 'playful'; }
 
-  PG.register('quiplash', { art, tv, phone, music, quietPhases: true });
+  // Looks (the host's Look setting): Cartoon Stage (default), Comic Book, Late Night TV.
+  // The shell puts the id on body[data-gtheme]; quiplash.css paints each one.
+  const LOOKS = ['cartoon', 'comic', 'late'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'cartoon');
+
+  PG.register('quiplash', { art, tv, phone, music, quietPhases: true, themeOf });
 })();

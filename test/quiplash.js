@@ -231,5 +231,24 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
   check('skip during writing asks to confirm (TV and host phone)', /data-act="next" data-confirm=/.test(tvH) && /data-act="next" data-confirm=/.test(phH));
 })();
 
+// Looks: the host's Look setting. Every look plays a whole bot game with the TV and every
+// phone rendered each step, and the client's themeOf names the look (the shell puts it on
+// body[data-gtheme] for quiplash.css). Unknown or missing looks fall back to the default.
+(function () {
+  const look = mod.settings.find((x) => x.key === 'look');
+  const ids = look ? look.options.map((o) => o.value) : [];
+  check('Look setting: Cartoon Stage (default), Comic Book, Late Night TV',
+    !!look && look.type === 'select' && look.default === 'cartoon' && ids.join(',') === 'cartoon,comic,late', JSON.stringify(look));
+  check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'cartoon' && qp.themeOf({ look: 'nope' }) === 'cartoon' && qp.themeOf(null) === 'cartoon');
+  ids.forEach((id) => {
+    check('look ' + id + ': themeOf returns it', qp.themeOf({ look: id }) === id);
+    const g = botGame(5, { look: id }, 'look ' + id);
+    // The finished game's screens, rendered once more, with nothing broken in the text.
+    const tvH = render(qp.tv, JSON.parse(JSON.stringify(mod.view(g.st, { id: 'tv', isScreen: true }, g.c))), {});
+    const phH = render(qp.phone, JSON.parse(JSON.stringify(mod.view(g.st, { id: 'b1', isScreen: false }, g.c))), { me: { id: 'b1' }, isHost: false });
+    check('look ' + id + ': game over TV and phone render cleanly', tvH.length > 100 && phH.length > 50 && !/undefined|NaN/.test(tvH + phH));
+  });
+})();
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);
