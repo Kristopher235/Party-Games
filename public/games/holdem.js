@@ -35,7 +35,11 @@
     const out = [];
     for (let i = 0; i < n; i++) {
       const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
-      out.push({ x: 50 + 46 * Math.cos(a), y: 50 + 43 * Math.sin(a), bx: 50 + 30 * Math.cos(a), by: 50 + 26 * Math.sin(a) });
+      const x = 50 + 46 * Math.cos(a), y = 50 + 43 * Math.sin(a);
+      // Seats at the top and bottom keep their bet beside their cards, so it
+      // never sits on the board or the "to act" line.
+      if (Math.abs(Math.cos(a)) < 0.35) out.push({ x, y, bx: x + 10, by: y + (Math.sin(a) > 0 ? -7 : 7) });
+      else out.push({ x, y, bx: 50 + 30 * Math.cos(a), by: 50 + 26 * Math.sin(a) });
     }
     return out;
   }
@@ -120,10 +124,9 @@
       '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + potText(v) + '</div><div class="he-turn">' + turnName + '</div></div>';
     const log = v.log.slice(-4).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
     api.render(el, '<div class="he-tv ' + K.tableClass(v) + (v.phase === 'over' ? ' over' : '') + '">' +
-      '<div class="he-top"><div class="he-title">Texas Hold\'em<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div><div class="he-play">Play chips only</div></div>' +
+      '<div class="he-top"><div class="he-title">Texas Hold\'em<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
       '<div class="he-room"><div class="he-felt"><div class="he-rail"></div>' + center + '</div>' +
         (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) +
-        callout(v) +
       '</div>' +
       '<div class="he-foot"><div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') +
         (v.nextAt && v.phase !== 'over' ? '<div class="he-next"><span class="he-next-bar he-a' + (v.hand % 2) + (v.board.length % 2 ? 'x' : '') + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +

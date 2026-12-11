@@ -480,7 +480,9 @@ function view(s, viewer, ctx) {
     board: s.board, pot: pot(s), cur: s.cur, sb: s.sb, bb: s.bb, level: s.level, rise: s.rise, length: s.length,
     players, turn: s.turn, turnEnds: s.turnEnds, button: s.button,
     showdown: sd ? { fold: sd.fold, winners: sd.winners, pots: sd.pots } : null,
-    pots: s.phase === 'play' && !sd ? buildPots(s).map((x) => ({ amt: x.amt, n: x.eligible.length })) : [],
+    // Side pots only show once someone is all in. A pot only one player can
+    // win is an unanswered bet, not a side pot, so it is left out.
+    pots: s.phase === 'play' && !sd && s.seats.some((pid) => s.p[pid].allIn && !s.p[pid].folded) ? buildPots(s).filter((x) => x.eligible.length > 1).map((x) => ({ amt: x.amt, n: x.eligible.length })) : [],
     lastAction: s.lastAction,
     events: s.events.slice(-4), log: s.log.slice(-8),
     away: s.away ? { pid: s.away.pid, autoAt: s.away.since + AWAY_MS } : null,

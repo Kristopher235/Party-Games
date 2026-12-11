@@ -62,6 +62,7 @@ check('ace-high straight name', best(['AH', 'KC', 'QD', 'JS', 'TH', '2C', '3D'])
   check('each player has 2 hole cards, all different', s.seats.every((q) => s.p[q].hole.length === 2) && new Set(s.seats.flatMap((q) => s.p[q].hole)).size === 6);
   const tv = JSON.stringify(mod.view(s, TV, f.ctx));
   check('TV view never has hole cards', !s.seats.some((q) => s.p[q].hole.some((c) => tv.includes('"' + c + '"'))));
+  check('blinds alone show one pot, not a side pot', mod.view(s, TV, f.ctx).pots.length === 0);
   const mine = mod.view(s, actor(b), f.ctx);
   const other = mod.view(s, actor(sb), f.ctx);
   check('each phone sees only its own cards', mine.me.hole.join() === s.p[b].hole.join() && !JSON.stringify(other).includes('"' + s.p[b].hole[0] + '"'));
