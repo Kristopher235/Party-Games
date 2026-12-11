@@ -231,7 +231,7 @@
 .cn-ph-title { font-family: var(--font-display); font-size: 28px; text-align: center; margin: 4px 0 14px; }
 .cn-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cn-pick { border: 0; border-radius: 20px; padding: 16px 12px; min-height: 170px; cursor: pointer; text-align: left; color: #fff; display: flex; flex-direction: column; gap: 10px; opacity: .65; transition: transform .15s, opacity .15s; min-width: 0; }
-.cn-pick span { font-family: var(--font-display); font-weight: 800; font-size: 26px; }
+.cn-pick > span { font-family: var(--font-display); font-weight: 800; font-size: 26px; }
 .cn-pick.red { background: linear-gradient(170deg, #ff6a5f, var(--cn-red-d)); } .cn-pick.blue { background: linear-gradient(170deg, #5c9cff, var(--cn-blue-d)); }
 .cn-pick.on { opacity: 1; box-shadow: 0 0 0 4px #fff; transform: scale(1.02); }
 .cn-pick-roster { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -612,11 +612,36 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 .cn-ph-banner, .cn-banner { animation: cnSlide .4s both; }
 @media (prefers-reduced-motion: reduce) { .cn-tv, .cn-tv *, .cn-ph * { animation: none !important; } }
 
-/* ================================================================ POLISH PASS (Dec 11 2026) */
-/* The flip now plays: the later cnFlash rule (.revealed.red etc.) used to override it. */
-.cn-card.revealed.flip { animation: cnFlip .7s cubic-bezier(.3, .7, .3, 1.3) both, cnFlash .6s .35s ease-out; }
-/* The urgent TV timer pulse: own keyframes (a later cnPulse dropped its translateY(-50%), so it jumped). */
+/* ---- polish (Dec 11) ---- */
+/* The TV timer keeps its centering while it pulses (the feel block above redefined cnPulse). */
 .cn-timer.urgent { animation: cnTimerPulse .5s infinite alternate; }
 @keyframes cnTimerPulse { from { transform: translateY(-50%); } to { transform: translateY(-50%) scale(1.08); } }
 .cn-ph-banner .cn-timer.urgent, .cn-clueform .cn-timer.urgent { animation: none; }
+/* A card that was just guessed flips over first, then flashes (the flash used to cancel the flip). */
+.cn-card.revealed.flip { animation: cnFlip .7s cubic-bezier(.3,.7,.3,1.3) both, cnFlash .6s .35s ease-out; }
+/* Phone: number buttons are full-size taps. */
+.cn-num { min-height: 48px; }
+/* Phone guessers: taller cards, easier to hit (the clue panel is not on screen then). */
+.cn-ph.guessing .cn-card { aspect-ratio: 1.25; }
+/* Spymaster phone: cards already played fade back so the agents still to find stand out. */
+.cn-ph.keyview .cn-card.revealed { opacity: .5; filter: saturate(.7); }
+.cn-ph.keyview .cn-card.revealed.assassin { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .cn-card.revealed.flip, .cn-timer.urgent { animation: none !important; } }
+
+/* ---- bug fixes (Dec 11, QA) ---- */
+/* Spymaster clue screen fits a 375x667 phone: flatter cards, no help line on short screens. */
+.cn-ph.clueing .cn-card { aspect-ratio: 1.6; }
+@media (max-height: 760px) {
+  .cn-ph.clueing .cn-cf-help { display: none; }
+  .cn-ph.clueing .cn-cf-step { margin: 6px 0; }
+  .cn-ph.clueing .cn-board { margin: 8px 0; }
+  .cn-ph.clueing .cn-clueform { padding: 10px 12px; }
+}
+/* Team pick with big groups: avatars only, wrapping, so START stays on screen. */
+.cn-pick-roster.many { flex-direction: row; flex-wrap: wrap; gap: 5px; }
+.cn-pick-roster.many .cn-member > span:not(.avatar), .cn-pick-roster.many .cn-member em { display: none; }
+.cn-pick-roster.many .cn-member.spy .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0,0,0,.35); }
+.cn-pick:has(.cn-pick-roster.many) { min-height: 0; }
+/* A player whose phone dropped: dimmed on the TV. */
+.cn-member.away { opacity: .45; }
+.cn-member.away .avatar { filter: grayscale(1); }

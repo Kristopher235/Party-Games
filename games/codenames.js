@@ -316,12 +316,11 @@ const actions = {
   }
 };
 
-// Operatives of the team whose turn it is. If a team has no operatives left, the spymaster guesses.
+// Operatives of the team whose turn it is. Never the Spymaster: they see the key (a team that
+// loses its last guesser gets one moved over, see evenUp).
 function canGuess(state, pid) {
   const seat = state.seats[pid];
-  if (!seat || seat.team !== state.turn) return false;
-  if (seat.role === 'operative') return true;
-  return members(state, seat.team, 'operative').length === 0;
+  return !!seat && seat.team === state.turn && seat.role === 'operative';
 }
 
 function playerJoined(state, p, ctx) {
@@ -346,6 +345,45 @@ function playerLeft(state, pid, ctx) {
     state.seats[next].role = 'spymaster';
     state.log.push((state.names[next] || 'Someone') + ' is the new ' + TEAM_NAME[team] + ' Spymaster.');
   }
+  evenUp(state, team, ctx);
+}
+
+// A team down to just its Spymaster can't play fairly (the Spymaster sees the key). Move one guesser
+// over from the other team, which always has two or more when 4+ players are left. Guessers never saw
+// the key, so nothing secret moves with them. Prefer someone whose phone is connected.
+function evenUp(state, team, ctx) {
+  if (members(state, team, 'operative').length) return;
+  const from = other(team);
+  const ops = members(state, from, 'operative');
+  if (ops.length < 2) return;
+  const online = ops.filter((pid) => { const p = ctx.players.find((x) => x.id === pid); return p && p.connected !== false; });
+  const pid = (online.length ? online : ops)[(online.length ? online : ops).length - 1];
+  state.seats[pid] = { team, role: 'operative' };
+  delete state.marks[pid];
+  state.log.push((state.names[pid] || 'Someone') + ' moved to ' + TEAM_NAME[team] + ' to even the teams.');
+}
+
+// Dead phone (server calls this once a player has been away ~40 s): only acts when the game is waiting
+// on them right now. Same as the host's Skip: the team's turn passes. Never when the other team can't
+// play either (both Spymasters away), so the turn doesn't bounce back and forth.
+function autoSkip(state, pid, ctx) {
+  if (state.phase !== 'clue' && state.phase !== 'guess') return false;
+  const seat = state.seats[pid];
+  if (!seat || seat.team !== state.turn) return false;
+  const online = (id) => { const p = ctx.players.find((x) => x.id === id); return !!p && p.connected !== false; };
+  const nextSpyOnline = members(state, other(state.turn), 'spymaster').some(online);
+  if (state.phase === 'clue') {
+    if (seat.role !== 'spymaster' || !nextSpyOnline) return false;
+    state.log.push(TEAM_NAME[state.turn] + ' Spymaster is away. Turn skipped.');
+    endTurn(state, ctx);
+    return true;
+  }
+  // Guess phase: only when every guesser on the team is away.
+  const guessers = members(state, state.turn, 'operative');
+  if (seat.role !== 'operative' || guessers.some(online) || !nextSpyOnline) return false;
+  state.log.push(TEAM_NAME[state.turn] + ' guessers are away. Turn skipped.');
+  endTurn(state, ctx);
+  return true;
 }
 
 // ---------------------------------------------------------------- test bots
@@ -419,7 +457,7 @@ function gameOverStats(state) {
   });
   if (best && bestFound > 0) {
     const word = best.word ? best.word : 'said out loud';
-    stats.push({ label: 'Best clue', value: '“' + word + ' ' + best.number + '” found ' + bestFound });
+    stats.push({ label: 'Best clue', value: '“' + word + ' ' + best.number + '”, found ' + bestFound });
     bestMoment = '“' + word + ' ' + best.number + '” found ' + bestFound + ' agent' + (bestFound === 1 ? '' : 's') + ' in a single turn.';
   }
   const assassin = state.history.find((h) => (h.guesses || []).some((g) => g.color === 'assassin'));
@@ -479,4 +517,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };

@@ -104,9 +104,18 @@ function drawTopic(state, ctx, excludeName) {
 
 function newRound(state, ctx) {
   const topic = drawTopic(state, ctx);
-  const participants = ctx.players.filter((p) => p.connected !== false).slice(0, meta.max).map((p) => p.id);
+  // More than 10 here (late joiners): whoever sat out last round plays first, the rest are drawn at random.
+  const pickMax = (ids) => {
+    if (ids.length <= meta.max) return ids;
+    const sat = state.satOut || [];
+    const chosen = sat.filter((pid) => ids.includes(pid)).concat(shuffle(ids.filter((pid) => !sat.includes(pid)))).slice(0, meta.max);
+    return ids.filter((pid) => chosen.includes(pid));
+  };
+  const all = ctx.players.map((p) => p.id);
+  const participants = pickMax(ctx.players.filter((p) => p.connected !== false).map((p) => p.id));
   // fall back to everyone if too many are away
-  const people = participants.length >= meta.min ? participants : ctx.players.slice(0, meta.max).map((p) => p.id);
+  const people = participants.length >= meta.min ? participants : pickMax(all);
+  state.satOut = all.filter((pid) => !people.includes(pid));
   people.forEach((pid) => { if (state.scores[pid] === undefined) state.scores[pid] = 0; });
   state.round += 1;
   // Snapshot the standings before this round starts, so the scoreboard
@@ -125,6 +134,7 @@ function newRound(state, ctx) {
   state.clues = {};
   state.ready = {};
   state.votes = {};
+  state.abstain = {};
   state.candidates = null;
   state.revote = false;
   state.tally = null;
@@ -179,12 +189,15 @@ function startDiscuss(state, ctx) {
 function startVote(state, ctx, candidates) {
   state.phase = 'vote';
   state.votes = {};
+  state.abstain = {};
   state.candidates = candidates || null;
   state.revote = !!candidates;
   ctx.clearTimer('phase');
   state.timerEnds = null;
 }
 function voters(state) { return state.participants; }
+// Everyone who can vote has voted (or was counted as done after their phone stayed away).
+function allVoted(state) { return voters(state).every((pid) => state.votes[pid] || (state.abstain || {})[pid]); }
 
 // Standings snapshot [{ id, score }] best first, taken at the start of a
 // round so the next scoreboard can show rank movement vs the previous
@@ -225,7 +238,11 @@ function tally(state, ctx) {
     }
     return;
   }
-  state.accused = top[0];
+  accuse(state, ctx, top[0]);
+}
+function accuse(state, ctx, pid) {
+  state.phase = 'accuse';
+  state.accused = pid;
   // 8 s staged reveal on the TV and phones: accused, drumroll, verdict, (real Chameleon if wrong).
   state.accuseAt = Date.now();
   setPhaseTimer(state, ctx, ACCUSE_SECS, (st, c) => {
@@ -241,8 +258,8 @@ function finishRound(state, ctx, why) {
   const pts = {};
   if (why === 'wrong' || why === 'tie' || why === 'left') {
     state.outcome = why === 'tie' ? 'tie' : why === 'left' ? 'left' : 'escaped';
+    // The Chameleon left: the round is void, nobody scores (free points could end the game unplayed).
     if (why !== 'left') pts[ch] = POINTS.escaped;
-    else state.participants.forEach((pid) => { if (pid !== ch) pts[pid] = POINTS.caughtFailedEach; });
   } else if (why === 'guessed') {
     state.outcome = 'guessed';
     pts[ch] = POINTS.caughtGuessed;
@@ -253,9 +270,11 @@ function finishRound(state, ctx, why) {
   Object.keys(pts).forEach((pid) => { state.scores[pid] = (state.scores[pid] || 0) + pts[pid]; });
   state.roundPoints = pts;
   state.history.push({ round: state.round, topic: state.topic.name, word: state.topic.words[state.secret], chameleon: ch, outcome: state.outcome });
-  const best = Math.max(...Object.values(state.scores));
+  // Only players still in the room can win.
+  const here = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid));
+  const best = here.length ? Math.max(...here.map((pid) => state.scores[pid])) : 0;
   if (best >= state.target) {
-    state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best);
+    state.winners = here.filter((pid) => state.scores[pid] === best);
     state.phase = 'over';
     ctx.win(state.winners);
   } else {
@@ -313,10 +332,11 @@ const actions = {
   vote(state, actor, { target }, ctx) {
     if (state.phase !== 'vote' || !voters(state).includes(actor.id)) return;
     if (target === actor.id) ctx.fail('You can not vote for yourself.');
-    if (!state.participants.includes(target)) return;
+    if (!state.participants.includes(target)) ctx.fail('That player is not in this round.');
     if (state.candidates && !state.candidates.includes(target)) ctx.fail('Pick one of the tied players.');
     state.votes[actor.id] = target;
-    if (voters(state).every((pid) => state.votes[pid])) tally(state, ctx);
+    if (state.abstain) delete state.abstain[actor.id];
+    if (allVoted(state)) tally(state, ctx);
   },
   guess(state, actor, { index }, ctx) {
     if (state.phase !== 'guess' || actor.id !== state.chameleon) return;
@@ -367,8 +387,22 @@ function playerLeft(state, pid, ctx) {
   state.participants = state.participants.filter((x) => x !== pid);
   delete state.votes[pid];
   delete state.ready[pid];
+  if (state.abstain) delete state.abstain[pid];
   Object.keys(state.votes).forEach((v) => { if (state.votes[v] === pid) delete state.votes[v]; });
   if (pid === state.chameleon) { finishRound(state, ctx, 'left'); return; }
+  if (state.candidates && state.candidates.includes(pid)) {
+    state.candidates = state.candidates.filter((x) => x !== pid);
+    // Revote and one of the tied players left: the other one was tied for most votes, so they stand accused.
+    if (state.phase === 'vote' && state.candidates.length === 1 && state.participants.length >= 3) {
+      const only = state.candidates[0];
+      const counts = {};
+      Object.values(state.votes).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+      state.tally = { counts, votes: Object.assign({}, state.votes), top: [only] };
+      accuse(state, ctx, only);
+      return;
+    }
+    if (!state.candidates.length) state.candidates = null;
+  }
   if (state.participants.length < 3) {
     state.outcome = 'short';
     state.phase = 'result';
@@ -380,7 +414,35 @@ function playerLeft(state, pid, ctx) {
   // waiting on someone who is gone.
   if (state.phase === 'reveal' && state.participants.every((x) => state.ready[x])) { startClues(state, ctx); return; }
   if (wasTurn) { state.turn -= 1; nextClue(state, ctx); }
-  if (state.phase === 'vote' && voters(state).every((v) => state.votes[v])) tally(state, ctx);
+  if (state.phase === 'vote' && allVoted(state)) tally(state, ctx);
+}
+
+// Dead phone (server calls this once a player has been away ~40 s). Acts only when the round is
+// waiting on them: their card is counted as seen, their clue is skipped, their vote is left out,
+// or (as the caught Chameleon) their guess is skipped, same as the host's buttons. They keep their seat.
+function autoSkip(state, pid, ctx) {
+  if (!state.participants || !state.participants.includes(pid)) return false;
+  if (state.phase === 'reveal' && !state.ready[pid]) {
+    state.ready[pid] = true;
+    if (state.participants.every((x) => state.ready[x])) startClues(state, ctx);
+    return true;
+  }
+  if (state.phase === 'clues' && state.order[state.turn] === pid && !state.clues[pid]) {
+    state.clues[pid] = { text: '', skipped: true };
+    nextClue(state, ctx);
+    return true;
+  }
+  if (state.phase === 'vote' && !state.votes[pid] && !(state.abstain || {})[pid]) {
+    state.abstain = state.abstain || {};
+    state.abstain[pid] = true;
+    if (allVoted(state)) tally(state, ctx);
+    return true;
+  }
+  if (state.phase === 'guess' && pid === state.chameleon) {
+    finishRound(state, ctx, 'failed');
+    return true;
+  }
+  return false;
 }
 
 // Game-over stats, computed only from the round history the game already
@@ -389,8 +451,8 @@ function playerLeft(state, pid, ctx) {
 // "accusations correct" stat — only room-level caught/escaped counts.)
 function gameOverStats(state) {
   const name = (pid) => state.names[pid] || 'Someone';
-  const rounds = state.history.length;
-  const caught = state.history.filter((h) => h.outcome === 'caught' || h.outcome === 'guessed' || h.outcome === 'left').length;
+  const rounds = state.history.filter((h) => h.outcome !== 'left').length;
+  const caught = state.history.filter((h) => h.outcome === 'caught' || h.outcome === 'guessed').length;
   const escaped = state.history.filter((h) => h.outcome === 'escaped' || h.outcome === 'tie').length;
   const stats = [];
   let bestMoment = null;
@@ -458,7 +520,7 @@ function view(state, viewer, ctx) {
     candidates: state.candidates,
     revote: state.revote,
     votesIn: Object.keys(state.votes).length,
-    votersCount: voters(state).length,
+    votersCount: voters(state).filter((pid) => state.votes[pid] || !(state.abstain || {})[pid]).length,
     tally: revealVotes && state.tally ? { counts: state.tally.counts, top: state.tally.top } : null,
     accused: revealVotes ? state.accused : null,
     // The reveal plays out client-side from accuseAt; the round is decided either way, so everyone may know.
@@ -527,4 +589,4 @@ function bot(state, pid, ctx) {
   }
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };

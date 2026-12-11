@@ -81,7 +81,7 @@ check('bots play every board and guess setting to game over (24 games)', allOver
 check('both teams win some games', wins.red > 0 && wins.blue > 0, JSON.stringify(wins));
 check('the key never shows on the TV or a guesser phone before game over', noLeak);
 check('TV and phone screens draw every view with no undefined/NaN', cleanHtml);
-check('TV plays flips and turn sounds, and never the whoosh', sounds.has('flip') && sounds.has('reveal') && !sounds.has('whoosh'), [...sounds].join(','));
+check('TV plays card drops and turn sounds, and never the whoosh', sounds.has('slide') && sounds.has('reveal') && !sounds.has('whoosh'), [...sounds].join(','));
 
 // Custom words show up (weighted), and a board never repeats a word.
 (function customWords() {

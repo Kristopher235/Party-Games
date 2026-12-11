@@ -62,7 +62,8 @@
     }
     return html + '</div><div class="ch-card-foot"><span>🦎</span> The Chameleon</div></div>';
   }
-  const timer = (v) => (v.timerEnds ? '<span class="ch-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+  // The accuse reveal has its own sound, and the result countdown should not tick.
+  const timer = (v) => (v.timerEnds ? '<span class="ch-timer" data-ends="' + v.timerEnds + '"' + (v.phase === 'accuse' || v.phase === 'result' ? ' data-quiet' : '') + '></span>' : '');
   const pname = (v, id) => { const p = v.players.find((x) => x.id === id); return p ? p.name : 'Someone'; };
   // Rank movement vs the standings at the start of this round: green up,
   // red down, grey dash for no change. Null move (round 1) shows nothing.
@@ -80,8 +81,8 @@
       case 'escaped': return { big: 'The Chameleon escaped!', small: 'You voted out ' + esc(pname(v, v.accused)) + '. ' + esc(ch) + ' was the Chameleon.' };
       case 'tie': return { big: 'Tie vote. The Chameleon slips away!', small: esc(ch) + ' was the Chameleon.' };
       case 'guessed': return { big: 'Caught, but they guessed it!', small: esc(ch) + ' knew the word was ' + esc(v.secretWord) + '.' };
-      case 'caught': return { big: 'Chameleon caught!', small: (v.guess === null || v.guess === undefined ? esc(ch) + ' did not guess in time.' : esc(ch) + ' guessed ' + esc(v.topic.words[v.guess]) + '.') + ' The word was ' + esc(v.secretWord) + '.' };
-      case 'left': return { big: 'The Chameleon ran off!', small: esc(ch) + ' left the game.' };
+      case 'caught': return { big: 'Chameleon caught!', small: (v.guess === null || v.guess === undefined ? esc(ch) + ' did not guess.' : esc(ch) + ' guessed ' + esc(v.topic.words[v.guess]) + '.') + ' The word was ' + esc(v.secretWord) + '.' };
+      case 'left': return { big: 'The Chameleon ran off!', small: esc(ch) + ' left the game. No points this round.' };
       case 'short': return { big: 'Round over', small: 'Not enough players left.' };
       default: return { big: '', small: '' };
     }
@@ -118,43 +119,47 @@
 
   // ---------------------------------------------------------------- TV sound
   // Compare the last view with this one. Never on the first render, at most two sounds per update.
-  let sfxSeen = null, tickKey = null;
+  // The accuse reveal has its own timed score (heartbeat, drumroll, verdict) in drumroll() below.
+  let sfxSeen = null;
   function sounds(v, api) {
     const p = api.prev;
     if (v === sfxSeen) return;
     sfxSeen = v;
-    // Clue clock or discussion clock: a tick for each of the last 5 seconds.
-    if (v.timerEnds && (v.phase === 'clues' || v.phase === 'discuss') && tickKey !== v.timerEnds) {
-      const key = tickKey = v.timerEnds;
-      for (let t = 5; t >= 1; t--) {
-        const ms = v.timerEnds - t * 1000 - api.now();
-        if (ms > 0) setTimeout(() => { if (tickKey === key) api.sfx('tick'); }, ms);
-      }
-    }
-    if (!v.timerEnds || !(v.phase === 'clues' || v.phase === 'discuss')) tickKey = null;
     if (!p) return;
     const out = [];
     const phaseChanged = p.phase !== v.phase;
-    if (p.round !== v.round) out.push('card');
-    else {
-      if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push('card');
-      if ((v.phase === 'clues' || p.phase === 'clues') && clueCount(v) > clueCount(p)) out.push('pop');
-      if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) out.push('vote');
-      if (phaseChanged) {
-        if (p.phase === 'reveal' && v.phase === 'clues') out.push('start');
-        if (v.phase === 'discuss') out.push('ding');
-        if (v.phase === 'vote') out.push('reveal');
-        // Tied vote: a record scratch. A real accusation gets its own drumroll below.
-        if (v.phase === 'accuse' && !v.verdict) out.push('needle');
-        const fromReveal = p.phase === 'accuse' && p.verdict;
-        if (v.phase === 'guess' && !fromReveal) out.push('sting');
-        if ((v.phase === 'result' || v.phase === 'over') && !fromReveal) {
-          if (v.outcome === 'caught') out.push('sting');
-          else if (v.outcome === 'escaped' || v.outcome === 'tie' || v.outcome === 'guessed') out.push('cheer');
-        } else if (v.phase === 'result' && fromReveal) out.push('score');
+    const fromReveal = p.phase === 'accuse' && !!p.verdict;
+    if (p.round !== v.round) out.push(['start']); // new round: new secret cards
+    else if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push(['flip']); // topic rerolled
+    else if (v.phase === 'reveal') {
+      // each player who has seen their card: a soft click, a little higher each time
+      const r = (x) => x.players.filter((q) => q.ready).length;
+      if (r(v) > r(p)) out.push(['lock', { rate: 0.9 + 0.06 * r(v), vol: 0.6 }]);
+    } else if (p.phase === 'reveal' && v.phase === 'clues') out.push(['ding']); // first clue giver is up
+    else if (v.phase === 'clues' || (p.phase === 'clues' && v.phase === 'discuss')) {
+      const fresh = v.players.find((q) => q.clue && !((p.players.find((x) => x.id === q.id) || {}).clue));
+      if (fresh) {
+        if (fresh.clue.skipped) out.push(['timeup']);
+        else out.push(['card', fresh.clue.spoken ? { rate: 0.9 } : undefined]); // the clue lands in the spotlight (the shell chimes the next player)
       }
+      if (v.phase === 'discuss') out.push(['transition']);
+    } else if (p.phase === 'discuss' && v.phase === 'vote') out.push(['riser', { vol: 0.7 }]);
+    else if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) {
+      out.push(['vote', { rate: 0.9 + 0.3 * (v.votesIn / Math.max(1, v.votersCount)) }]); // climbs as the votes come in
+    } else if (p.phase === 'accuse' && !p.verdict && v.phase === 'vote') out.push(['riser', { vol: 0.7 }]); // second vote
+    else if (p.phase === 'vote' && v.phase === 'accuse') {
+      out.push(v.verdict ? ['reveal'] : ['buzz', { vol: 0.6 }]); // someone accused, or a tie
+    } else if (phaseChanged && (v.phase === 'result' || v.phase === 'guess') && !fromReveal) {
+      // the Chameleon's guess, a tie that let them slip away, or someone leaving
+      if (v.outcome === 'guessed') out.push(['correct'], ['applause', { vol: 0.6 }]);
+      else if (v.outcome === 'caught') out.push(['wrong'], ['cheer', { vol: 0.7 }]);
+      else if (v.outcome === 'escaped' || v.outcome === 'tie') out.push(['bad']);
+      else if (v.phase === 'guess') out.push(['sting']);
+    } else if (phaseChanged && v.phase === 'over' && !fromReveal && p.phase === 'guess') {
+      // last round: the guess decides it (the shell plays the game-over reveal after)
+      out.push(v.outcome === 'guessed' ? ['correct'] : ['wrong']);
     }
-    out.slice(0, 2).forEach((s) => api.sfx(s));
+    out.slice(0, 2).forEach((s) => api.sfx(s[0], s[1]));
   }
 
   // ---------------------------------------------------------------- TV
@@ -245,7 +250,9 @@
         : '<div class="ch-rv-real">The real Chameleon was ' + (real ? PG.avatar(real) + '<b>' + esc(real.name) + '</b>' : '<b>someone else</b>') + '</div>') +
       '</div>';
   }
-  // TV drumroll, once per accusation: ticks under the question, then the verdict sting.
+  // TV sound for the accuse reveal, once per accusation, on the same clock as the CSS:
+  // 1.6 s a heartbeat under the question, 2.6 s a drumroll that lands on the 4.2 s verdict.
+  // Caught: a dramatic hit and applause. Wrong pick: a double buzz, then a sting as the real Chameleon steps out.
   let rollKey = null;
   function drumroll(v, api) {
     if (v.phase !== 'accuse' || !v.accused || !v.accuseAt) return;
@@ -253,11 +260,12 @@
     if (rollKey === key) return;
     rollKey = key;
     const el = Math.max(0, api.now() - v.accuseAt);
-    const at = (ms, name) => { if (ms >= el) setTimeout(() => { if (rollKey === key) api.sfx(name); }, ms - el); };
-    for (let t = RV.q; t < RV.verdict - 150; t += 320) at(t, 'tick');
+    const at = (ms, name, opts) => { if (ms >= el) setTimeout(() => { if (rollKey === key) api.sfx(name, opts); }, ms - el); };
+    at(RV.q, 'heartbeat');
+    at(RV.verdict - 1600, 'drumroll');
     const isCh = v.verdict && v.verdict.isCh;
-    at(RV.verdict, isCh ? 'sting' : 'bad');
-    if (!isCh) at(RV.real, 'reveal');
+    if (isCh) { at(RV.verdict, 'sting'); at(RV.verdict + 400, 'applause', { vol: 0.6 }); }
+    else { at(RV.verdict, 'wrong'); at(RV.real, 'sting', { vol: 0.8 }); }
   }
 
   let tvApi = null;
@@ -332,8 +340,25 @@
       '<div class="ch-or"><span>or</span></div>' +
       '<button class="btn btn-ghost btn-block ch-said" data-act="clue" data-spoken="1">🗣️ I said it out loud instead</button></div>';
   }
+  // Phone buzz: your clue turn, you are next, the vote opens, or you got caught and must guess.
+  let hapSeen = null;
+  function haptics(v, api) {
+    const p = api.prev;
+    if (v === hapSeen) return;
+    hapSeen = v;
+    if (!p || !v.me || !p.me || typeof navigator === 'undefined' || !navigator.vibrate) return;
+    const myId = api.me ? api.me.id : null;
+    const until = (x) => (x.current ? x.order.indexOf(myId) - x.order.indexOf(x.current) : -1);
+    if ((v.me.myTurn && !p.me.myTurn) || (v.me.canGuess && !p.me.canGuess)) navigator.vibrate([40, 60, 40]);
+    else if (v.phase === 'vote' && p.phase !== 'vote') navigator.vibrate(60);
+    else if (v.phase === 'clues' && until(v) === 1 && until(p) !== 1) navigator.vibrate(30);
+  }
+  let peekPhase = null;
   function phone(el, v, api) {
+    haptics(v, api);
     if (v.round !== peekRound || !v.topic || v.topic.name !== peekTopic) { peek = false; peekRound = v.round; peekTopic = v.topic ? v.topic.name : null; }
+    // The card closes again when the phase moves on, so it is not left face up on the table.
+    if (v.phase !== peekPhase) { peek = false; peekPhase = v.phase; }
     const me = v.me;
     let body = scoreStrip(v, api);
     // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
@@ -411,7 +436,7 @@
         const myRow = v.scoreboard.find((s) => s.id === myId);
         if (myRow) body += '<div class="ch-myrank"><b>#' + myRow.rank + '</b><span>of ' + v.scoreboard.length + '</span><span class="sep"></span><b>' + myRow.score + '</b><span>pts · first to ' + v.target + '</span>' + moveChip(myRow, false) + '</div>';
         if (v.phase === 'result') {
-          body += '<div class="ch-nextin">Next round in ' + timer(v).replace('ch-timer', 'ch-timer inline') + '</div>';
+          if (v.timerEnds) body += '<div class="ch-nextin">Next round in ' + timer(v).replace('ch-timer', 'ch-timer inline') + '</div>';
           if (api.isHost) body += '<button class="btn btn-ghost btn-block" data-act="nextRound">Next round now</button>';
         } else if (api.isHost) body += '<div class="row"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
         else body += '<div class="wait-note">Play again or pick a new game from ' + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
@@ -427,6 +452,6 @@
     fitCells(el);
   }
 
-  // Music: quirky the whole game (switching moods each vote restarted songs every round).
-  PG.register('chameleon', { art, tv, phone, mood: 'quirky', quietPhases: true });
+  // Music: jungle the whole game (switching moods each vote restarted songs every round).
+  PG.register('chameleon', { art, tv, phone, mood: 'jungle', quietPhases: true });
 })();

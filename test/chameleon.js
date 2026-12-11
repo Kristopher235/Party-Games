@@ -104,7 +104,7 @@ check('the round result moves on by itself after a few seconds', results > 0 && 
 check('the secret word and the Chameleon never leak early', noLeak);
 check('points only go up, by 1 or 2', pointsOk);
 check('TV and phone screens draw every view with no undefined/NaN', cleanHtml);
-check('TV sounds: clues, votes, card deals, and never the whoosh', sounds.has('pop') && sounds.has('vote') && sounds.has('card') && !sounds.has('whoosh'), [...sounds].join(','));
+check('TV sounds: clues, votes, card deals, and never the whoosh', sounds.has('card') && sounds.has('vote') && sounds.has('start') && !sounds.has('whoosh'), [...sounds].join(','));
 
 // ---------------------------------------------------------------- a skipped guess reads right
 (function skippedGuess() {
