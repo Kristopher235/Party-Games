@@ -361,6 +361,7 @@
     S.offlineTimer = setTimeout(() => $('offline').classList.remove('hidden'), 1500);
   });
   socket.on('room:joined', (d) => {
+    if (S.claimWait) { S.claimWait = false; closeSheet(); $('join-error').textContent = ''; }
     S.role = d.role; S.code = d.code; S.you = d.you; S.mode = d.mode; S.wasInRoom = true;
     S.lastEvent = Date.now();
     document.body.classList.toggle('is-tv', d.role === 'screen');
@@ -391,7 +392,50 @@
     if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
     if (prevPhase !== r.phase) closeSheetIfStale();
     route();
+    askClaims(r);
   });
+
+  // ---------------------------------------------------------------- seat claims
+  // Mid-game, a new phone that types an away player's name waits here until the host says it really is them
+  // (their seat may hold a secret role). The phone that owns the seat gets back in by itself.
+  socket.on('room:claimWait', ({ name }) => {
+    S.claimWait = true;
+    $('join-error').textContent = 'Waiting for the host to let you in as ' + name + '...';
+    openSheet('<h3>' + esc(name) + '\'s seat is taken</h3><p class="muted" style="margin-bottom:18px">' + esc(name) + ' is in a game right now. If that is you on a new phone, the host can let you back in. Waiting for the host...</p>' +
+      '<button class="btn btn-ghost btn-block" data-sheet="cancel">Cancel</button>', (v) => {
+      if (v === 'cancel') { S.claimWait = false; $('join-error').textContent = ''; socket.emit('room:claimCancel'); }
+    });
+  });
+  socket.on('room:claimDenied', ({ message }) => {
+    if (!S.claimWait) return;
+    S.claimWait = false; closeSheet();
+    $('join-error').textContent = message || '';
+  });
+  S.claimAsked = {};
+  function claimSheet(cl) {
+    const seat = S.room && S.room.players.find((p) => p.id === cl.pid);
+    S.claimOpen = cl.id;
+    openSheet('<h3 data-claim-sheet>Is this really ' + esc(cl.name) + '?</h3><p class="muted" style="margin-bottom:18px">Someone on a new phone typed ' + esc(cl.name) + '\'s name. ' +
+      'Their seat is in the game, so only say yes if it is ' + esc(cl.name) + ' (for example their phone died).</p>' +
+      (seat ? '<div class="claim-who">' + PG.avatar(seat) + '<b>' + esc(cl.name) + '</b><span class="badge away">away</span></div>' : '') +
+      '<button class="btn btn-primary btn-block" data-sheet="yes">Yes, let them back in</button>' +
+      '<button class="btn btn-ghost btn-block" data-sheet="no-claim">No</button>', (v) => {
+      if (v === 'yes' || v === 'no-claim') socket.emit('room:claimAnswer', { id: cl.id, ok: v === 'yes' });
+    });
+  }
+  function askClaims(r) {
+    const list = (r && r.claims) || [];
+    // someone else (the TV or the host phone) already answered: take this question away
+    if (S.claimOpen && !list.some((cl) => cl.id === S.claimOpen)) {
+      if ($('sheet-root').querySelector('[data-claim-sheet]')) closeSheet();
+      S.claimOpen = null;
+    }
+    if (!isController() || !list.length) return;
+    const fresh = list.find((cl) => !S.claimAsked[cl.id]);
+    if (!fresh || $('sheet-root').innerHTML) return; // never cover a sheet the host is using
+    S.claimAsked[fresh.id] = true;
+    claimSheet(fresh);
+  }
   socket.on('game:view', ({ gameId, view }) => {
     S.prevView = S.viewGame === gameId ? S.view : null;
     if (S.role === 'screen' && view) {
@@ -423,7 +467,7 @@
       const key = view.phase + '|' + who.join('|');
       if (key !== S.nudgeKey) {
         S.nudgeKey = key; clearTimeout(S.nudgeTimer);
-        if (who.length) S.nudgeTimer = setTimeout(() => { toast('Still waiting on this turn. You can skip it from the ⋯ menu.'); if (navigator.vibrate) navigator.vibrate([30, 60, 30]); }, 60000);
+        if (who.length) S.nudgeTimer = setTimeout(() => { toast('Still waiting on this turn. You can skip or remove a stuck player from the ⋯ menu.'); if (navigator.vibrate) navigator.vibrate([30, 60, 30]); }, 60000);
       }
     }
     if (view && view.now) S.clockOffset = view.now - Date.now();
@@ -619,7 +663,6 @@
     PG.render($('tvl-game'), g
       ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p><p>' + esc(g.desc || '') + '</p><div class="tvl-meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' + favStarHtml(g)
       : '<div><h1>Pick a game</h1><p>Click Pick a game below, or pick one on the host phone.</p></div>');
-    $('tvl-how').classList.toggle('many', !!(g && g.howTo && g.howTo.length > 4));
     const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[1]).name;
     PG.render($('tvl-how'), g
       ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings"><span class="chip">Look: <b>' + esc(skinName) + (S.room.board3d && g.board3d ? ' 3D' : '') + '</b></span>' + settingsChips('', 3) + '</div>'
@@ -650,7 +693,36 @@
     $('tvl-change').textContent = g ? 'Change game' : 'Pick a game';
     $('tvl-start').disabled = !st.ok;
     $('tvl-start').textContent = 'START';
+    requestAnimationFrame(fitHow);
   }
+  // How to play on the TV: the biggest text that fits the space left (2.6u down to 1.9u). If the
+  // steps still do not fit, the last ones fold into one line that points to the phone's How to play.
+  function fitHow() {
+    const box = $('tvl-how'); const ol = box && box.querySelector('ol');
+    if (!ol || !box.clientHeight) return;
+    ol.querySelectorAll('li.how-more').forEach((li) => li.remove());
+    const steps = [...ol.children];
+    steps.forEach((li) => { li.hidden = false; });
+    const fits = () => box.scrollHeight <= box.clientHeight + 1;
+    let k = 2.6;
+    for (; k > 1.9; k = Math.round((k - 0.1) * 10) / 10) {
+      box.style.setProperty('--how-fs', 'calc(var(--u) * ' + k + ')');
+      if (fits()) return;
+    }
+    box.style.setProperty('--how-fs', 'calc(var(--u) * 1.9)');
+    if (fits()) return;
+    const more = document.createElement('li');
+    more.className = 'how-more';
+    ol.appendChild(more);
+    for (let n = steps.length - 1; n >= 1; n--) {
+      steps[n].hidden = true;
+      const left = steps.length - n;
+      more.textContent = left + ' more ' + (left === 1 ? 'step' : 'steps') + ' under How to play on your phone.';
+      if (fits()) return;
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.room) fitHow(); });
+  window.addEventListener('resize', () => { if (S.room && $('view-tv-lobby') && $('view-tv-lobby').offsetParent !== null) fitHow(); });
   $('tvl-game').addEventListener('click', (e) => { const fav = e.target.closest('.fav-star'); if (fav) toggleFav(fav.dataset.game); });
   $('tvl-start').onclick = () => socket.emit('room:start');
   $('tvl-change').onclick = () => openGamePicker();
@@ -804,6 +876,16 @@
   }
   // In-game (and lobby) host tool: pick a player to remove. The sheet lists
   // everyone but you; tapping one asks to confirm, then emits room:kick.
+  // Host: skip the turn of a player the game is stuck on (locked phone). Away players are listed first.
+  function openSkipPlayer() {
+    if (!isController() || !S.room) return;
+    const list = S.room.players.slice().sort((a, b) => (a.connected ? 1 : 0) - (b.connected ? 1 : 0));
+    openSheet('<h3>Skip a stuck player</h3><p class="muted" style="margin-bottom:14px">Skips their turn or counts them as done, if the game is waiting on them. They keep their seat.</p>' +
+      list.map((p) => '<button class="btn btn-ghost btn-block" data-sheet="sk:' + p.id + '" style="text-align:left">' + PG.avatar(p) + '<span style="margin-left:8px">' + esc(p.name) + '</span>' + (p.connected ? '' : ' <span class="badge away">away</span>') + '</button>').join('') +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => {
+      if (v && v.indexOf('sk:') === 0) socket.emit('room:skipTurn', { playerId: v.slice(3) });
+    });
+  }
   function openRemovePlayer() {
     if (!isController() || !S.room) return;
     const others = S.room.players.filter((p) => !S.you || p.id !== S.you.id);
@@ -1013,6 +1095,12 @@
     if (!m) return;
     const kind = m.dataset.menu;
     const items = [];
+    if ((kind === 'tv-game' || (kind === 'phone-game' && isHost())) && S.room) {
+      (S.room.claims || []).forEach((cl) => items.push('<button class="btn btn-primary btn-block" data-sheet="claim:' + cl.id + '">Let ' + esc(cl.name) + ' back in?</button>'));
+      const sk = S.room.skip || {};
+      if (sk.player) items.push('<button class="btn btn-ghost btn-block" data-sheet="skip">\u23ed Skip a stuck player\u2026</button>');
+      else if (sk.step) items.push('<button class="btn btn-ghost btn-block" data-sheet="skipstep">\u23ed Skip this step</button>');
+    }
     if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) {
       items.push('<button class="btn btn-ghost btn-block" data-sheet="lobby">Back to lobby</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
@@ -1024,8 +1112,11 @@
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-red btn-block" data-sheet="close">Close room on this screen</button>');
     items.push('<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>');
     openSheet('<h3>Room ' + esc(S.code || '') + '</h3>' + items.join(''), (v) => {
-      if (v === 'lobby') socket.emit('room:lobby');
+      if (v === 'lobby') confirmSheet('Back to the lobby?', S.view && S.view.phase === 'over' ? '' : 'This game ends for everyone. Scores from this game are lost.', 'Back to lobby', 'btn-primary', () => socket.emit('room:lobby'));
       if (v === 'players') openRemovePlayer();
+      if (v === 'skip') openSkipPlayer();
+      if (v === 'skipstep') confirmSheet('Skip this step?', 'Use this when someone is stuck or their phone is away.', 'Skip', 'btn-primary', () => socket.emit('game:action', { type: 'forceSkip' }));
+      if (v && v.indexOf('claim:') === 0) { const cl = (S.room.claims || []).find((x) => x.id === v.slice(6)); if (cl) claimSheet(cl); }
       if (v === 'look') openSheet('<h3>Look</h3>' + lookPickerHtml() + '<button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
       if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
       if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }

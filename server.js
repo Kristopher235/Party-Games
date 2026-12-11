@@ -297,6 +297,10 @@ function roomState(room) {
       isHost: p.id === room.hostId, wins: room.wins[p.id] || 0, played: room.played[p.id] || 0
     }, room.test ? { bot: !!p.bot, botMade: !!p.botMade } : {})),
     screens: room.screens.filter((s) => s.connected).length,
+    // Someone on a new phone asking for an away player's seat mid-game (see seat claims).
+    claims: (room.claims || []).map((c) => ({ id: c.id, pid: c.pid, name: c.name })),
+    // What the host's ⋯ menu can offer for a stuck turn: skip one player's turn (autoSkip), or skip the step (forceSkip).
+    skip: room.gameId && GAMES[room.gameId] ? { player: !!GAMES[room.gameId].autoSkip, step: !!(GAMES[room.gameId].actions && GAMES[room.gameId].actions.forceSkip) } : null,
     // Game night so far: how many games finished in this room, and the latest ones (newest last).
     tonight: { games: room.gamesDone, history: room.history.slice(-12) }
   };
@@ -430,6 +434,7 @@ function passHost(room) {
 function removePlayer(room, pid, reason) {
   const p = getPlayer(room, pid);
   if (!p) return;
+  if (room.claims && room.claims.length) dropClaimsFor(room, pid, 'That seat is gone. Join with another name.');
   clearTimeout(p.holdTimer);
   clearTimeout(p.hostTimer);
   if (room.phase === 'playing' && room.state) {
@@ -471,7 +476,37 @@ function deleteRoom(room) {
   room.players.forEach((p) => { clearTimeout(p.holdTimer); clearTimeout(p.hostTimer); });
   rooms.delete(room.code);
 }
+// ---------------------------------------------------------------- seat claims
+// Mid-game, a seat can hold a secret (a role, a hand of cards). Only the phone that owns it (its saved token)
+// gets it back by itself. Someone on a new phone who types an away player's name is a claim: they wait,
+// and the host (TV or host phone) says whether it really is that person. In the lobby there is nothing
+// secret yet, so a same-name join still takes the away seat straight away.
+const CLAIM_MS = 120000;
+function dropClaim(room, claimId, message) {
+  const c = (room.claims || []).find((x) => x.id === claimId);
+  if (!c) return null;
+  clearTimeout(c.timer);
+  room.claims = room.claims.filter((x) => x !== c);
+  const sock = io.sockets.sockets.get(c.socketId);
+  if (sock && sock.data.claim && sock.data.claim.id === c.id) sock.data.claim = null;
+  if (sock && message) sock.emit('room:claimDenied', { message });
+  broadcastRoom(room);
+  return c;
+}
+function dropClaimsFor(room, pid, message) {
+  (room.claims || []).filter((x) => x.pid === pid).forEach((x) => dropClaim(room, x.id, message));
+}
+function startClaim(socket, room, seat) {
+  dropClaimsFor(room, seat.id, 'Someone else asked for that seat. Try again, or join with another name.');
+  const c = { id: makeId(8), socketId: socket.id, pid: seat.id, name: seat.name, at: Date.now() };
+  c.timer = setTimeout(() => dropClaim(room, c.id, 'The host did not answer. Try again, or join with another name.'), CLAIM_MS);
+  (room.claims = room.claims || []).push(c);
+  socket.data.claim = { code: room.code, id: c.id };
+  socket.emit('room:claimWait', { code: room.code, name: seat.name });
+  broadcastRoom(room);
+}
 function attachPlayer(socket, room, p) {
+  if (room.claims && room.claims.length) dropClaimsFor(room, p.id, p.name + ' is back on their own phone. Join with another name.');
   if (p.socketId && p.socketId !== socket.id) {
     const old = io.sockets.sockets.get(p.socketId);
     if (old && old.data.pid === p.id) { old.emit('room:kicked', { message: 'You joined from another tab or device.' }); old.leave(room.code); old.data.code = null; old.data.pid = null; }
@@ -582,7 +617,12 @@ io.on('connection', (socket) => {
     const n = cleanName(name);
     if (!n) throw new GameError('Type your name.');
     const same = room.players.find((p) => p.name.toLowerCase() === n.toLowerCase());
-    if (same && !same.connected) { if (socket.data.code !== room.code) leaveCurrent(); attachPlayer(socket, room, same); return; }
+    if (same && !same.connected) {
+      if (socket.data.code !== room.code) leaveCurrent();
+      // Mid-game the seat may hold a secret role: a new phone has to be let in by the host.
+      if (room.phase !== 'lobby' && !same.bot) { startClaim(socket, room, same); return; }
+      attachPlayer(socket, room, same); return;
+    }
     if (same) throw new GameError('Someone in this room already has that name. Try another.');
     if (room.players.length >= MAX_PLAYERS) throw new GameError('That room is full.');
     leaveCurrent();
@@ -628,6 +668,44 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || playerId === actor.id) return;
     removePlayer(room, playerId, 'kick');
+  }));
+
+  // Host answers a seat claim: yes, that is really them (they get the seat), or no.
+  socket.on('room:claimAnswer', guard(({ id, ok }) => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController) return;
+    const c = (room.claims || []).find((x) => x.id === id);
+    if (!c) return;
+    const seat = getPlayer(room, c.pid);
+    const sock = io.sockets.sockets.get(c.socketId);
+    if (!ok || !seat || seat.connected || !sock) {
+      dropClaim(room, c.id, !seat ? 'That seat is gone. Join with another name.' : seat.connected ? seat.name + ' is back on their own phone. Join with another name.' : 'The host said no. You can join with another name.');
+      return;
+    }
+    dropClaim(room, c.id, null);
+    attachPlayer(sock, room, seat);
+    sock.emit('room:notice', { message: 'The host let you back into your seat.' });
+  }));
+  socket.on('room:claimCancel', guard(() => {
+    const cl = socket.data.claim;
+    const room = cl && rooms.get(cl.code);
+    if (room) dropClaim(room, cl.id, null);
+  }));
+
+  // Host's ⋯ menu: skip one player's turn when the game is stuck waiting on them (a locked phone).
+  // Uses the game's own autoSkip, so it only acts when the game really is waiting on that player.
+  socket.on('room:skipTurn', guard(({ playerId }) => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController || room.phase !== 'playing' || !room.state) return;
+    const p = getPlayer(room, playerId);
+    const mod = GAMES[room.gameId];
+    if (!p || !mod) return;
+    if (!mod.autoSkip) { socket.emit('room:notice', { message: 'This game moves on by itself when a phone is away. You can also remove the player.' }); return; }
+    let changed = false;
+    try { changed = !!mod.autoSkip(room.state, p.id, makeCtx(room, null)); } catch (e) { if (!e.isGameError) console.error('skipTurn failed', room.gameId, e); }
+    if (!changed) { socket.emit('room:notice', { message: 'Nothing to skip for ' + p.name + ' right now. If others are still playing, try again once only ' + p.name + ' is left.' }); return; }
+    syncGame(room); broadcastRoom(room);
+    io.to(room.code).emit('room:notice', { message: p.name + "'s turn was skipped." });
   }));
 
   socket.on('room:choose', guard(({ gameId }) => {
@@ -745,6 +823,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    if (socket.data.claim) { const cr = rooms.get(socket.data.claim.code); if (cr) dropClaim(cr, socket.data.claim.id, null); }
     const { room, player, screen } = whoIs(socket);
     if (!room) return;
     if (screen) {

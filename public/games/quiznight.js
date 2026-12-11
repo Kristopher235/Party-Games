@@ -212,8 +212,8 @@
         '<div class="qn-prog"><b>' + v.answeredCount + '</b> of ' + v.totalPlayers + ' answered ' + timer(v) + '</div>' +
         progRow(v, (v.answered || []).map((a) => a.id));
       ctl = api.isController
-        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal now ›</button>' +
-          '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">Skip question ›</button>' : '';
+        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="Reveal now? Anyone who has not answered misses this question.">Reveal now ›</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block" data-act="skip" data-confirm="Skip this question? Answers so far are thrown out.">Skip question ›</button>' : '';
     } else if (v.phase === 'reveal' && suspense(v, api)) {
       // Answers are locked: the right one is held back for a moment.
       head = '<div class="qn-k">' + label + '</div>' +
@@ -295,7 +295,7 @@
       const qtext = v.q ? v.q.text : '';
       body += '<div class="qn-qcard' + (qtext.length > 90 ? ' long' : '') + '">' + esc(qtext) + '</div>' + answerButtons(v) +
         '<div class="qn-prog">' + v.answeredCount + ' of ' + v.totalPlayers + ' answered</div>' +
-        (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-sm" data-act="skip">Skip question</button><button class="btn btn-ghost btn-sm" data-act="next">Reveal now</button></div>' : '');
+        (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-sm" data-act="skip" data-confirm="Skip this question? Answers so far are thrown out.">Skip question</button><button class="btn btn-ghost btn-sm" data-act="next" data-confirm="Reveal now? Anyone who has not answered misses this question.">Reveal now</button></div>' : '');
     } else if (sus) {
       body += '<div class="qn-pcard qn-wait-card"><div class="big">' + (me.answered ? 'Answer locked' : 'Time is up') + '</div><p>' + (api.mode === 'phones' ? 'The right answer is…' : 'Eyes on the TV…') + '</p></div>';
     } else if (v.phase === 'reveal') {

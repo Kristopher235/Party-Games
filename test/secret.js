@@ -134,6 +134,17 @@ async function playGame(opts) {
       check('force skip resolves a stuck vote', tv.view.phase !== 'vote');
       continue;
     }
+    // Optional: skip a President who is stuck on the policy pick. No card may be played for them.
+    if (opts.skipPolicy && !skipped && v.phase === 'legPres' && v.tracker < 2) {
+      skipped = true;
+      const before = { lib: v.lib, fas: v.fas, tracker: v.tracker, pres: v.president };
+      act(tv, 'forceSkip');
+      await wait(80);
+      const a = tv.view;
+      check('skipping a stuck President plays no card', a.lib === before.lib && a.fas === before.fas, JSON.stringify(before) + ' -> lib ' + a.lib + ' fas ' + a.fas);
+      check('skipping a stuck President counts as a failed government', a.tracker === before.tracker + 1 && a.phase === 'nominate' && a.president !== before.pres, 'phase ' + a.phase + ' tracker ' + a.tracker);
+      continue;
+    }
     // Optional: remove a player mid-game (counts as executed).
     if (opts.kick && !kicked && v.phase === 'nominate' && v.fas + v.lib >= 1) {
       let target = null;
@@ -382,7 +393,7 @@ async function runAll() {
   const seen = new Set();
   const plan = [
     { n: 5 }, { n: 5 }, { n: 5, settings: { dictatorKnows: 'never' } },
-    { n: 7 }, { n: 7, forceSkip: true }, { n: 7, settings: { dictatorKnows: 'always', powers: 'more', fascistCards: 9, liberalCards: 7 } },
+    { n: 7 }, { n: 7, forceSkip: true }, { n: 6, skipPolicy: true }, { n: 7, settings: { dictatorKnows: 'always', powers: 'more', fascistCards: 9, liberalCards: 7 } },
     { n: 10 }, { n: 10 }, { n: 10, settings: { powers: 'fewer', fascistCards: 12 } },
     { n: 6, settings: { discussTimer: 60 } }, { n: 8 }, { n: 9 },
     { n: 7, kick: 'president' }, { n: 7, kick: 'dictator' }, { n: 5, jaRate: 0.4 }, { n: 8, jaRate: 0.45 }

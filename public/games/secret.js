@@ -2,6 +2,10 @@
 // Every player-facing name comes from view.theme (set in games/secret.js), never hardcoded here.
 (function () {
   const esc = PG.esc;
+  // Host skip: say what it does. The two policy picks are never made for someone; the government is skipped.
+  const skipAsk = (v) => v && (v.phase === 'legPres' || v.phase === 'legChan')
+    ? 'Skip this government? No card is played, and it counts as a failed government.'
+    : v && v.phase === 'vote' ? 'Skip the vote? Missing votes count as no.' : 'Skip this step? Use this if someone is stuck or their phone is away.';
 
   // ---------------------------------------------------------------- art (all original, poster style)
   // 100x100 emblems. Fill uses currentColor so CSS picks the color.
@@ -840,7 +844,7 @@
     const last = v.log.length ? v.log[v.log.length - 1] : '';
     const ctrl = api.isController && v.phase !== 'night'
       ? '<div class="sd-ctrl">' + (v.phase === 'pause' ? '<button class="btn btn-ghost btn-sm" data-act="advance">Continue ›</button>'
-        : '<button class="btn btn-ghost btn-sm" data-act="forceSkip" data-confirm="Skip this step? Someone may be stuck.">Skip step</button>') + '</div>' : '';
+        : '<button class="btn btn-ghost btn-sm" data-act="forceSkip" data-confirm="' + esc(skipAsk(v)) + '">Skip step</button>') + '</div>' : '';
     api.render(el, '<div class="sd-tv sd-skin-themed th-' + TH + ' phase-' + v.phase + '">' + deco() +
       '<header class="sd-top"><div class="sd-logo"><span>' + esc(up(t.name)) + '</span></div>' +
       '<div class="sd-hists">' + historyHtml(v, 6) + '</div></header>' +
@@ -1047,7 +1051,7 @@
         html += miniTracks(v);
       }
     }
-    if (api.isHost && v.phase !== 'pause' && v.phase !== 'night') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="Skip this step? Use this if someone is stuck or away.">Host: skip this step</button></p>';
+    if (api.isHost && v.phase !== 'pause' && v.phase !== 'night') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="' + esc(skipAsk(v)) + '">Host: skip this step</button></p>';
     if (alive && v.phase !== 'roles' && v.phase !== 'night') html += '<div class="sd-dock-space"></div>' + secretPanel(v, true);
     api.render(el, '<div class="sd-ph th-' + TH + (phonesOnly ? ' phones' : '') + '">' + html + '</div>');
   }

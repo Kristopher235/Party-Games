@@ -199,6 +199,23 @@ select.input option { background: var(--bg-2); color: var(--ink); }
 .tv-menu { position: absolute; top: calc(var(--u) * 1.2); right: calc(var(--u) * 1.2); z-index: 20; opacity: 0.25; transition: opacity 0.2s; }
 .tv-menu:hover { opacity: 1; }
 .tv-root .avatar { width: calc(var(--u) * 5); height: calc(var(--u) * 5); font-size: calc(var(--u) * 2); }
+/* TV text is read from the couch, a few metres away. 1u is 1% of the TV frame; under about 2.2u is hard to read.
+   Shared sizes for games to use: --t-min for any text, --t-body for lines people read, --t-key for the line that
+   matters most (whose turn, the question). The shared pieces below (chips, player rows, badges, game-over stats,
+   toasts) use them on the TV. A game's own rule for the same piece still wins (game styles load later). */
+.tv-root { --t-min: calc(var(--u) * 2.2); --t-body: calc(var(--u) * 2.5); --t-key: calc(var(--u) * 3.2); }
+.tv-root .chip { font-size: var(--t-min); padding: calc(var(--u) * 0.5) calc(var(--u) * 1.2); gap: calc(var(--u) * 0.5); }
+.tv-root .badge { font-size: calc(var(--u) * 1.6); padding: calc(var(--u) * 0.2) calc(var(--u) * 0.8); }
+.tv-root .player-row { gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.1); border-radius: calc(var(--u) * 1.4); }
+.tv-root .player-row + .player-row { margin-top: calc(var(--u) * 0.6); }
+.tv-root .player-row .name { font-size: var(--t-body); }
+.tv-root .wins, .tv-root .help { font-size: var(--t-min); }
+.tv-root .go-stats { gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 1.4); max-width: calc(var(--u) * 92); }
+.tv-root .go-stat { padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1.1); }
+.tv-root .go-stat .k { font-size: calc(var(--u) * 1.6); }
+.tv-root .go-stat .v { font-size: var(--t-body); }
+.tv-root .go-best { font-size: calc(var(--u) * 2.8); max-width: calc(var(--u) * 92); margin-top: calc(var(--u) * 1.2); }
+body.is-tv .toast { font-size: calc(min(1vw, 1.7778vh) * 2.4); padding: calc(min(1vw, 1.7778vh) * 1) calc(min(1vw, 1.7778vh) * 1.8); border-radius: calc(min(1vw, 1.7778vh) * 1.2); }
 
 /* ---------- logo ---------- */
 .logo { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.04em; line-height: 0.86; text-align: center; }

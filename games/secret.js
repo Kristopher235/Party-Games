@@ -765,8 +765,16 @@ const actions = {
         state.log.push('Missing votes were counted as ' + TT(state).nein);
         resolveVote(state, ctx);
         break;
-      case 'legPres': actions.discard(state, { id: state.president }, { index: Math.floor(Math.random() * 3) }, ctx); break;
-      case 'legChan': actions.enact(state, { id: state.chancellor }, { index: Math.floor(Math.random() * 2) }, ctx); break;
+      // Never play a card for someone: a random policy could decide the game. The government is skipped
+      // instead: the cards go back on the deck and it counts as a failed government (the tracker moves).
+      case 'legPres':
+      case 'legChan': {
+        const who = nameOf(state, state.phase === 'legPres' ? state.president : state.chancellor);
+        returnHands(state);
+        state.log.push(who + ' was skipped, so this government did not pass a ' + cardWord(TT(state)) + '.');
+        failElection(state, ctx);
+        break;
+      }
       case 'veto': actions.vetoReply(state, { id: state.president }, { accept: false }, ctx); break;
       case 'power': {
         // never act at random: a random Execution could hit the Leader and end the game
@@ -951,8 +959,9 @@ function playerJoined(state, p) {
 
 // Leaving mid-game counts as being executed.
 // A phone that dies (battery, lock screen) freezes the step that waits on it. On the real server a watch
-// looks every 15 s; once the player the game waits on has been gone for 45 s, the step moves on the
-// same way the host's Skip would (powers are skipped, never used at random). Tests' fake rooms have no
+// looks every 15 s; once the player the game waits on has been gone for 45 s, steps that decide nothing
+// move on the same way the host's Skip would (roles, a nomination, a power, a veto). Votes and the two
+// policy picks are never made for an away player: the game waits, and the host can skip from the ⋯ menu. Tests' fake rooms have no
 // connection info, so the watch only runs on the real server. It stops when no person is connected.
 const AWAY_MS = 45000, WATCH_MS = 15000;
 function armAwayWatch(ctx) {
@@ -972,13 +981,8 @@ function watchAway(state, ctx) {
   if (ph === 'roles') {
     const late = aliveIds(state).filter((pid) => !state.ready[pid]);
     if (late.length && late.every(gone)) { late.forEach((pid) => { state.ready[pid] = true; }); afterRoles(state, ctx); }
-  } else if (ph === 'vote') {
-    const missing = aliveIds(state).filter((pid) => state.votes[pid] === undefined);
-    if (missing.length && missing.every(gone)) { missing.forEach(note); actions.forceSkip(state, { isController: true }, {}, ctx); }
-  } else if ((ph === 'nominate' || ph === 'legPres' || ph === 'veto' || ph === 'power') && gone(state.president)) {
+  } else if ((ph === 'nominate' || ph === 'veto' || ph === 'power') && gone(state.president)) {
     note(state.president); actions.forceSkip(state, { isController: true }, {}, ctx);
-  } else if (ph === 'legChan' && gone(state.chancellor)) {
-    note(state.chancellor); actions.forceSkip(state, { isController: true }, {}, ctx);
   }
   armAwayWatch(ctx);
 }

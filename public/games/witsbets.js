@@ -235,7 +235,7 @@
         '<div class="wb-prog"><b>' + v.guessedCount + '</b> of ' + v.totalPlayers + ' guessed ' + timer(v) + '</div>' +
         progRow(v, (v.guesses || []).map((g) => g.id));
       ctl = api.isController
-        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show the board ›</button><button class="btn btn-ghost btn-sm btn-block" data-act="skip">Skip question ›</button>' : '';
+        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="Show the board now? Anyone who has not guessed misses this question.">Show the board ›</button><button class="btn btn-ghost btn-sm btn-block" data-act="skip" data-confirm="Skip this question? Answers so far are thrown out.">Skip question ›</button>' : '';
     } else if (v.phase === 'bet') {
       head = '<div class="wb-k">' + label + '</div><div class="wb-q small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
       main = matHtml(v) +
@@ -384,7 +384,7 @@
         (selOwn < 10 ? '<p class="wb-hint">You have ' + chipTotal(selOwn) + '. You can still bet up to 10 on credit.</p>' : '');
     }
     h += '<div class="wb-foot"><span>' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</span>' +
-      (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="next">Reveal now</button>' : '') + '</div>';
+      (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="next" data-confirm="Reveal now? Anyone still betting runs out of time.">Reveal now</button>' : '') + '</div>';
     return h;
   }
 
@@ -426,7 +426,7 @@
           '<p class="wb-hint">Closest without going over wins. Write the winner: +' + (v.authorBonus || 10) + ' chips. Exact: +' + (v.exactBonus || 25) + '.</p>';
       }
       body += '<div class="wb-foot"><span>' + v.guessedCount + ' of ' + v.totalPlayers + ' guessed</span>' +
-        (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="skip">Skip</button><button class="btn btn-ghost btn-sm" data-act="next">Show board</button>' : '') + '</div>';
+        (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="skip" data-confirm="Skip this question? Answers so far are thrown out.">Skip</button><button class="btn btn-ghost btn-sm" data-act="next" data-confirm="Show the board now? Anyone who has not guessed misses this question.">Show board</button>' : '') + '</div>';
     } else if (v.phase === 'bet') {
       body += betScreen(v, api);
     } else if (sus) {
