@@ -188,3 +188,21 @@ body.skin-clean .he-clock { background: #d5d9e3; }
 body.skin-clean .he-spot { mix-blend-mode: multiply; background: radial-gradient(closest-side, color-mix(in srgb, var(--cg-accent) 14%, transparent), transparent); }
 body.skin-clean .he-allin { color: #fff; }
 body.skin-clean .he-turn, body.skin-clean .he-pot-line { text-shadow: none; }
+
+/* layout pass (Dec 11): the top bar shrinks the title before anything spills under the menu,
+   and the footer never pushes the pot line off the right edge. */
+.he-title { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.he-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.he-callout { flex: 0 1 auto; }
+.he-foot { grid-template-columns: minmax(0, 1fr) auto auto; }
+.he-log { min-width: 0; }
+.he-log-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.he-turn { max-width: calc(var(--u) * 46); overflow: hidden; text-overflow: ellipsis; }
+/* On your turn the hole cards step down a size so the whole action panel fits a small phone. */
+.he-ph:has(.he-ph-act) .he-ph-hole .cd { --cw: min(25vw, 104px); }
+.he-ph:has(.he-ph-act) .he-ph-best { font-size: 18px; }
+/* The hand name and winnings hang under the plate instead of growing the seat,
+   so a seat doesn't jump up at the showdown (the top seat's cards used to run into the title). */
+.he-seat .he-hand-name { position: absolute; top: calc(100% + var(--u) * .2); left: 50%; translate: -50% 0; z-index: 3; }
+.he-seat .he-won { position: absolute; top: calc(100% + var(--u) * 2.6); left: 50%; translate: -50% 0; z-index: 3; }
+.he-seat:not(:has(.he-hand-name)) .he-won { top: calc(100% + var(--u) * .2); }

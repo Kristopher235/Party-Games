@@ -173,7 +173,9 @@ function newHand(s, ctx, first) {
   // Two cards each, one at a time from the left of the button.
   for (let r = 0; r < 2; r++) {
     let q = s.button;
-    for (let k = 0; k < s.seats.length; k++) { q = nextFrom(s, q, (x) => s.p[x].inHand); if (q) s.p[q].hole.push(s.deck.shift()); }
+    // One card per player still in, so busted seats don't hand extra cards around.
+    const dealt = s.seats.filter((x) => s.p[x].inHand).length;
+    for (let k = 0; k < dealt; k++) { q = nextFrom(s, q, (x) => s.p[x].inHand); if (q) s.p[q].hole.push(s.deck.shift()); }
   }
   s.seats.forEach((pid) => { s.p[pid].hole = C.sortHand(s.p[pid].hole); });
   s.cur = Math.max(s.p[sbSeat].bet, s.p[bbSeat].bet);

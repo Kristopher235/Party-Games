@@ -167,7 +167,7 @@ function botGame(n, settings) {
   const f = fakeCtx(mkPlayers(n), settings);
   const s = mod.setup(f.ctx);
   const start = s.seats.length * s.stack;
-  let steps = 0, bad = 0, leak = 0;
+  let steps = 0, bad = 0, leak = 0, extra = 0;
   while (s.phase !== 'over' && steps++ < 60000) {
     const pid = s.turn;
     const m = pid && mod.bot(s, pid, f.ctx);
@@ -175,8 +175,9 @@ function botGame(n, settings) {
     else if (!f.fire('next', s)) break;
     if (s.showdown || s.phase === 'over') { const sum = s.seats.reduce((a, q) => a + s.p[q].chips, 0) + s.seats.filter((q) => s.p[q].out && s.p[q].chips < 0).length; if (sum > start) leak++; }
     if (s.seats.some((q) => s.p[q].chips < 0)) leak++;
+    if (s.seats.some((q) => s.p[q].inHand && s.p[q].hole.length !== 2)) extra++;
   }
-  return { s, steps, bad, leak, wins: f.wins, start };
+  return { s, steps, bad, leak, extra, wins: f.wins, start };
 }
 [[2, {}], [3, {}], [6, {}], [10, { stack: '500', rise: '6' }], [4, { length: '20' }]].forEach(([n, set]) => {
   for (let g = 0; g < 3; g++) {
@@ -184,6 +185,7 @@ function botGame(n, settings) {
     const tag = n + ' players ' + JSON.stringify(set) + ' #' + (g + 1);
     check(tag + ': reaches game over', r.s.phase === 'over' && r.wins.length >= 1, 'steps=' + r.steps + ' hand=' + r.s.hand);
     check(tag + ': no chips created or lost', r.leak === 0 && r.s.seats.filter((q) => !r.s.p[q].out || true).reduce((a, q) => a + r.s.p[q].chips, 0) <= r.start);
+    check(tag + ': everyone in the hand holds exactly 2 cards, even after players bust', r.extra === 0, String(r.extra));
     if (g === 0) check(tag + ': no refused bot moves', r.bad === 0, String(r.bad));
   }
 });
