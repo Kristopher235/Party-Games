@@ -322,8 +322,8 @@
       const winScore = wins.length ? (v.scores.find((s) => s.id === wins[0].id) || {}).score : null;
       body += '<div class="fb-pcard"><div class="fb-mark sm">🔍</div><div class="big">' + (wins.length ? esc(wins.map((w) => w.name).join(' & ')) + (wins.length > 1 ? ' win' : ' wins') + ' · ' + winScore + ' pts' : 'No points scored') + '</div>' +
         '<p>Lies told, truths found. Probably.</p></div>' + bestLieHtml(v) + statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        '<div class="fb-ph-board">' + v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><b>' + s.score + '</b></div>').join('') + '</div>' +
+        (api.isHost ? '<div class="row fb-ph-end"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'write') {
       if (me.star) {
         // About You star: sit this one out, the room is writing about you.
@@ -377,7 +377,7 @@
         answerCards(v) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block fb-next" data-act="next">Next round</button>' : '');
     }
-    api.render(el, '<div class="fb-ph">' + body + '</div>');
+    api.render(el, '<div class="fb-ph' + (v.phase === 'over' ? ' over' : '') + '">' + body + '</div>');
     // Random button fills the write box (client-side only, no server call).
     const rb = el.querySelector('#fb-random');
     const input = el.querySelector('#fb-lie');

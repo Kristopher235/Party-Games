@@ -388,6 +388,13 @@ check('single-category game only draws that category',
   ui.tv(el, tvv, { prev: null, isController: true, render(e, h) { e.html = h; }, esc, avatar: global.PG.avatar, sfx() {}, now: Date.now });
   const faces = (el.html.match(/class="fb-vchip" style="--i:\d+"><span class="avatar"/g) || []).length;
   check('reveal: every vote shows as a face on its answer', g.st.phase === 'reveal' && faces === 2, faces + ' faces');
+  // Game over on the phone: with 6 players the scores sit in the compact two-column board, so they fit one screen.
+  const six = runBotGame(6);
+  const pv = JSON.parse(JSON.stringify(mod.view(six.state, { id: 'p1', isScreen: false, isHost: true, isController: true }, six.ctx(null))));
+  const pel = { querySelector: () => null, querySelectorAll: () => [] };
+  ui.phone(pel, pv, { prev: null, isHost: true, isController: true, render(e, h) { e.html = h; }, esc, avatar: global.PG.avatar, sfx() {}, now: Date.now, act() {} });
+  const rows = ((pel.html || '').match(/<div class="fb-ph-board">([\s\S]*)<\/div>/) || ['', ''])[1].split('class="player-row"').length - 1;
+  check('game over phone: compact score board holds all 6 players', six.state.phase === 'over' && /class="fb-ph over"/.test(pel.html) && rows === 6, rows + ' rows');
 })();
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
