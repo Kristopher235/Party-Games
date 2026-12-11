@@ -6,19 +6,27 @@
   const timer = (v) => (v.timerEnds ? '<span class="jo-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const doneCount = (v) => (v.givers || []).filter((g) => g.done).length;
 
-  // Logo: two heads facing each other, one shared thought bubble between them (two minds, one match).
+  // Logo: two thought bubbles (two minds) overlapping like a Venn diagram;
+  // the shared middle is where the minds match, marked with one spark.
+  // Everything sits well inside the rounded frame, nothing clips.
   function art() {
+    const ink = '#473335';
     return '<div class="jo-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Mind Match">' +
-      '<defs><linearGradient id="joBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFC7"/><stop offset="1" stop-color="#FCE2A8"/></linearGradient></defs>' +
-      '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#joBg)" stroke="#473335" stroke-width="4"/>' +
-      // left head (red) facing right
-      '<path transform="translate(-5 0)" d="M14 104 V84 C14 70 20 62 30 59 C24 55 21 49 21 42 C21 30 30 22 41 22 C52 22 60 30 60 41 L64 50 L59 52 L59 58 C59 62 56 64 52 64 L48 64 L48 70 C48 74 51 76 54 78 V104 Z" fill="#B0413E" stroke="#473335" stroke-width="3.5" stroke-linejoin="round"/>' +
-      // right head (teal) facing left
-      '<path transform="translate(5 0)" d="M106 104 V84 C106 70 100 62 90 59 C96 55 99 49 99 42 C99 30 90 22 79 22 C68 22 60 30 60 41 L56 50 L61 52 L61 58 C61 62 64 64 68 64 L72 64 L72 70 C72 74 69 76 66 78 V104 Z" fill="#548687" stroke="#473335" stroke-width="3.5" stroke-linejoin="round"/>' +
-      // shared thought bubble with a spark
-      '<circle cx="60" cy="20" r="11" fill="#FCAA67" stroke="#473335" stroke-width="3"/>' +
-      '<path d="M60 13 L62 18 L67 20 L62 22 L60 27 L58 22 L53 20 L58 18 Z" fill="#FFFFC7"/>' +
-      '<circle cx="45" cy="32" r="3" fill="#FCAA67" stroke="#473335" stroke-width="2"/><circle cx="75" cy="32" r="3" fill="#FCAA67" stroke="#473335" stroke-width="2"/>' +
+      '<rect x="6" y="6" width="108" height="108" rx="26" fill="#B0413E" stroke="' + ink + '" stroke-width="4"/>' +
+      '<rect x="12" y="12" width="96" height="96" rx="21" fill="none" stroke="#FCAA67" stroke-opacity=".35" stroke-width="2"/>' +
+      // the two minds
+      '<circle cx="46" cy="52" r="26" fill="#FFFFC7"/>' +
+      '<circle cx="74" cy="52" r="26" fill="#FCAA67"/>' +
+      // where they match
+      '<path d="M60 30.1 A26 26 0 0 1 60 73.9 A26 26 0 0 1 60 30.1 Z" fill="#548687"/>' +
+      '<circle cx="46" cy="52" r="26" fill="none" stroke="' + ink + '" stroke-width="3.5"/>' +
+      '<circle cx="74" cy="52" r="26" fill="none" stroke="' + ink + '" stroke-width="3.5"/>' +
+      '<path d="M60 40 Q61.6 50.4 66.5 52 Q61.6 53.6 60 64 Q58.4 53.6 53.5 52 Q58.4 50.4 60 40 Z" fill="#FFFFC7"/>' +
+      // thought-bubble tails, low and outside, so the middle stays clean
+      '<circle cx="29" cy="86" r="4.5" fill="#FFFFC7" stroke="' + ink + '" stroke-width="2.5"/>' +
+      '<circle cx="22" cy="95" r="2.6" fill="#FFFFC7" stroke="' + ink + '" stroke-width="2"/>' +
+      '<circle cx="91" cy="86" r="4.5" fill="#FCAA67" stroke="' + ink + '" stroke-width="2.5"/>' +
+      '<circle cx="98" cy="95" r="2.6" fill="#FCAA67" stroke="' + ink + '" stroke-width="2"/>' +
       '</svg></div>';
   }
 
