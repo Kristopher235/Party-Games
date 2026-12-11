@@ -37,7 +37,8 @@ const settings = [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No limit' }
   ] },
   { key: 'look', label: 'Look', type: 'select', default: 'cartoon', options: [
-    { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book' }, { value: 'late', label: 'Late Night TV' }
+    { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book' }, { value: 'late', label: 'Late Night TV' },
+    { value: 'club', label: 'Comedy Club' }, { value: 'sticker', label: 'Sticker Bomb' }, { value: 'dive', label: 'Dive Bar' }
   ], help: 'Colors and style of the TV and the phones. Same game.' }
 ];
 

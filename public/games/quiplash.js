@@ -2,13 +2,52 @@
 (function () {
   const esc = PG.esc;
 
-  function art() {
+  // Logos. The hub tile shows the default look's logo. In a room, the lobby shows the logo of the room's look.
+  function art(settings) {
+    const look = settings && settings.look;
+    if (look && LOGOS[look]) return LOGOS[look]();
+    return artCartoon();
+  }
+  function artCartoon() {
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
       '<path d="M22 22h80a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12H52l-18 16v-16H22a12 12 0 0 1-12-12V34a12 12 0 0 1 12-12z" fill="#fff"/>' +
       '<path d="M98 44h80a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-12v16l-18-16H98a12 12 0 0 1-12-12V56a12 12 0 0 1 12-12z" fill="#ffcf3f"/>' +
       '<text x="62" y="56" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#ff4f8b">LOL</text>' +
       '<text x="138" y="78" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#1b1433">HA!</text></svg>';
   }
+  // Comedy Club: a vintage mic in a spotlight and a cream cue card.
+  function artClub() {
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M44 0h28l26 125H18z" fill="#f2e8cf" opacity=".14"/>' +
+      '<rect x="49" y="26" width="18" height="30" rx="9" fill="#2a100e" stroke="#f2e8cf" stroke-width="4"/>' +
+      '<path d="M52 36h12M52 44h12" stroke="#f2e8cf" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M45 50a13 13 0 0 0 26 0M58 63v36M44 103h28" fill="none" stroke="#f2e8cf" stroke-width="4" stroke-linecap="round"/>' +
+      '<g transform="rotate(-4 140 58)"><rect x="90" y="26" width="98" height="62" rx="8" fill="#f2e8cf"/>' +
+      '<path d="M100 88l-6 16 22-16z" fill="#f2e8cf"/>' +
+      '<text x="139" y="69" font-family="Barlow Condensed, Anton, sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#9e2a2b">HA HA</text></g>' +
+      '<circle cx="182" cy="22" r="5" fill="#e09f3e"/><circle cx="168" cy="12" r="3" fill="#e09f3e"/></svg>';
+  }
+  // Sticker Bomb: two die-cut speech bubble stickers, coral and aqua, with white borders.
+  function artSticker() {
+    const bub = (x, y, w, h, fill, tail, rot, word, ink) => '<g transform="rotate(' + rot + ' ' + (x + w / 2) + ' ' + (y + h / 2) + ')">' +
+      '<g filter="url(#qpsh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="20" fill="#fff"/>' + tail.replace('F', '#fff') + '</g>' +
+      '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + (w - 12) + '" height="' + (h - 12) + '" rx="15" fill="' + fill + '"/>' +
+      '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 11) + '" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="' + ink + '">' + word + '</text></g>';
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><defs><filter id="qpsh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#16161d" flood-opacity=".35"/></filter></defs>' +
+      bub(12, 16, 100, 58, '#ff5e5b', '<path d="M34 70l-6 22 26-20z" fill="F"/>', -6, 'LOL', '#16161d') +
+      bub(88, 50, 100, 58, '#00cecb', '<path d="M164 104l8 18-26-14z" fill="F"/>', 5, 'OOF', '#16161d') +
+      '<path d="M170 14l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffed66" stroke="#16161d" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+  }
+  // Dive Bar: a neon tube speech bubble and a lightning bolt, glowing tangerine and ice blue.
+  function artDive() {
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><defs><filter id="qpglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
+      '<g filter="url(#qpglow)" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M30 20h106a14 14 0 0 1 14 14v38a14 14 0 0 1-14 14H70l-22 20v-20H30a14 14 0 0 1-14-14V34a14 14 0 0 1 14-14z" stroke="#ef7b45" stroke-width="5"/>' +
+      '<path d="M176 30l-18 32h16l-20 36" stroke="#5eb1bf" stroke-width="5"/></g>' +
+      '<text x="83" y="64" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="32" letter-spacing="2" text-anchor="middle" fill="#fff4ec" filter="url(#qpglow)">QUIP!</text></svg>';
+  }
+  const LOGOS = { cartoon: artCartoon, club: artClub, sticker: artSticker, dive: artDive };
+
   // Countdowns tick on the TV in the last 5 s while people answer or vote; reveals and score screens stay quiet.
   const quietPhase = (v) => v.phase === 'reveal' || v.phase === 'scores' || v.phase === 'lastReveal';
   const timer = (v) => (v.timerEnds ? '<span class="qp-timer" data-ends="' + v.timerEnds + '"' + (quietPhase(v) ? ' data-quiet' : '') + '></span>' : '');
@@ -342,8 +381,8 @@
 
   // Looks (the host's Look setting): Cartoon Stage (default), Comic Book, Late Night TV.
   // The shell puts the id on body[data-gtheme]; quiplash.css paints each one.
-  const LOOKS = ['cartoon', 'comic', 'late'];
+  const LOOKS = ['cartoon', 'comic', 'late', 'club', 'sticker', 'dive'];
   const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'cartoon');
 
-  PG.register('quiplash', { art, tv, phone, music, quietPhases: true, themeOf });
+  PG.register('quiplash', { art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });
 })();

@@ -237,8 +237,9 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
 (function () {
   const look = mod.settings.find((x) => x.key === 'look');
   const ids = look ? look.options.map((o) => o.value) : [];
-  check('Look setting: Cartoon Stage (default), Comic Book, Late Night TV',
-    !!look && look.type === 'select' && look.default === 'cartoon' && ids.join(',') === 'cartoon,comic,late', JSON.stringify(look));
+  check('Look setting: Cartoon Stage (default), Comic Book, Late Night TV, Comedy Club, Sticker Bomb, Dive Bar',
+    !!look && look.type === 'select' && look.default === 'cartoon' && ids.join(',') === 'cartoon,comic,late,club,sticker,dive', JSON.stringify(look));
+  check('logo options: art follows the look, hub (no settings) shows the default', typeof qp.art === 'function' && ['club', 'sticker', 'dive'].every((k) => qp.art({ look: k }) !== qp.art(null) && /<svg/.test(qp.art({ look: k }))) && qp.art({ look: 'comic' }) === qp.art(null));
   check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'cartoon' && qp.themeOf({ look: 'nope' }) === 'cartoon' && qp.themeOf(null) === 'cartoon');
   ids.forEach((id) => {
     check('look ' + id + ': themeOf returns it', qp.themeOf({ look: id }) === id);
