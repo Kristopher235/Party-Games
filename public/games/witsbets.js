@@ -43,6 +43,9 @@
   const fmtUnit = (q) => (q && q.unit ? ' <span class="wb-unit">(' + esc(q.unit) + ')</span>' : '');
   const slotLabel = (s) => (!s ? '?' : s.tooHigh ? 'All too high' : fmtNum(s.value));
   const signed = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + (-n) : '0');
+  // A chip total. Betting on credit can put a player below zero: that shows
+  // as a plain "-10" in red (class wb-neg), never as a broken stack.
+  const chipTotal = (n) => { const c = Math.round(Number(n) || 0); return '<b' + (c < 0 ? ' class="wb-neg"' : '') + '>' + c + '</b>'; };
 
   // Timer bar that drains to the deadline. The style is worked out once per
   // deadline, so re-renders never restart the animation.
@@ -73,7 +76,7 @@
   function scoreRows(scores, showMove) {
     const top = scores.length ? scores[0].chips : 0;
     return scores.map((s) => '<div class="wb-row' + (showMove ? ' mv' : '') + (s.chips === top && top > 0 ? ' lead' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) +
-      '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s) : '') + '<b>' + s.chips + '</b></div>').join('');
+      '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s) : '') + chipTotal(s.chips) + '</div>').join('');
   }
 
   // ---------------------------------------------------------------- the mat
@@ -378,7 +381,7 @@
         '<div class="wb-actrow"><button class="btn btn-ghost wb-pass" data-act="bet">Pass</button>' +
         '<div class="wb-placebox" data-form><input type="hidden" id="wb-placements" name="placements" value="' + esc(JSON.stringify(wbPlacements())) + '">' +
         '<button class="btn btn-primary btn-block" id="wb-place" data-act="bet" disabled>Place bet</button></div></div>' +
-        (selOwn < 10 ? '<p class="wb-hint">You have ' + selOwn + '. You can still bet up to 10 on credit.</p>' : '');
+        (selOwn < 10 ? '<p class="wb-hint">You have ' + chipTotal(selOwn) + '. You can still bet up to 10 on credit.</p>' : '');
     }
     h += '<div class="wb-foot"><span>' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</span>' +
       (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="next">Reveal now</button>' : '') + '</div>';
@@ -398,7 +401,7 @@
     const sus = v.phase === 'reveal' && phHold === v.step && nowOf(api) < phHoldUntil;
     // During the drumroll the strip shows your stack from before the payout (no spoilers).
     const shownChips = (me.chips || 0) - (sus ? (me.delta || 0) + ((me.bet && me.bet.amount) || 0) : 0);
-    let body = '<div class="wb-strip"><span>' + (v.finalRound ? '<b>Final round</b>' : 'Round <b>' + v.round + '</b>/' + v.rounds) + '</span><span><b>' + shownChips + '</b> chips</span>' + timer(v) + '</div>' +
+    let body = '<div class="wb-strip"><span>' + (v.finalRound ? '<b>Final round</b>' : 'Round <b>' + v.round + '</b>/' + v.rounds) + '</span><span>' + chipTotal(shownChips) + ' chips</span>' + timer(v) + '</div>' +
       (v.phase === 'guess' || v.phase === 'bet' ? timerBar(v, api) : '');
     if (v.phase === 'over') {
       // Tied players share a rank, so use the row's rank, not the list position.
@@ -408,9 +411,9 @@
       // The top 3 and you fit one screen; the full list is on the TV.
       const rows = v.scores.filter((s, i) => i < 3 || s.id === meId);
       body += '<div class="wb-pcard"><div class="big">' + (tied ? '🏆 Tied for 1st!' : won ? '🏆 You won!' : 'Game over') + '</div>' +
-        (mine ? '<p>You finished #' + mine.rank + ' with ' + (me.chips || 0) + ' chips</p>' : '') + '</div>' +
+        (mine ? '<p>You finished #' + mine.rank + ' with ' + chipTotal(me.chips) + ' chips</p>' : '') + '</div>' +
         (api.isHost ? '<div class="row wb-over-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
-        rows.map((s) => '<div class="player-row' + (s.id === meId ? ' wb-me' : '') + '"><span class="wb-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.chips + '</b></div>').join('') +
+        rows.map((s) => '<div class="player-row' + (s.id === meId ? ' wb-me' : '') + '"><span class="wb-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + chipTotal(s.chips) + '</div>').join('') +
         statsHtml(v);
     } else if (v.phase === 'guess') {
       body += '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';

@@ -1,6 +1,8 @@
 // Mind Match (formerly Just One): cooperative word guessing. One player guesses, everyone else writes
 // a one-word clue. Identical clues (and clues that ARE the word) are cancelled
 // before the guesser sees them. One guess, one point if right, out of 13 rounds.
+// Official penalty (Cooperative): a wrong guess also throws out the next card.
+// A pass loses only the current card.
 const { shuffle, maxBy } = require('./_util');
 
 const meta = {
@@ -16,7 +18,8 @@ const meta = {
     'One player is the guesser and does not see the secret word.',
     'Everyone else writes one one-word clue on their phone.',
     'If two people write the same clue (plurals count as the same), both clues vanish.',
-    'The guesser gets one guess. Right is a point for the whole team.'
+    'The guesser gets one guess. Right is a point for the whole team.',
+    'A wrong guess loses this card and the next one. Not sure? Pass to lose only this card.'
   ]
 };
 
@@ -32,7 +35,7 @@ const settings = [
   { key: 'rounds', label: 'Rounds', type: 'select', default: 13, options: [
     { value: 7, label: '7 rounds' }, { value: 10, label: '10 rounds' }, { value: 13, label: '13 rounds (standard)' }
   ] },
-  { key: 'clueTime', label: 'Time to write clues', type: 'select', default: 0, options: [
+  { key: 'clueTime', label: 'Time to write clues', type: 'select', default: 90, options: [
     { value: 0, label: 'No limit' }, { value: 60, label: '60 seconds' }, { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
   ] },
   { key: 'customWords', label: 'Your secret words', type: 'words', default: '', maxLength: 4000,
@@ -140,7 +143,7 @@ function setup(ctx, prev) {
     names: {}, colors: {}, scores: {},
     guesser: null, clueGivers: [], word: null,
     clues: {}, shown: [], cancelled: [],
-    guess: null, guessSpoken: false, correct: null,
+    guess: null, guessSpoken: false, correct: null, passed: false, lostNext: false,
     history: [], winners: null, score: 0,
     timerEnds: null, step: 1, revealedAt: 0
   };
@@ -230,6 +233,7 @@ function startRound(state, ctx) {
   state.guess = null;
   state.guessSpoken = false;
   state.correct = null;
+  state.passed = false;
   state.phase = 'clue';
   state.step += 1;
   // A team of one has no clue-givers: skip straight to guessing with no clues.
@@ -260,11 +264,16 @@ function finishClues(state, ctx) {
   state.step += 1;
 }
 
-function finishGuess(state, ctx, correct, guessText) {
+// passed: the guesser passed (or never guessed). That loses only this card.
+// A wrong guess in Cooperative also throws out the next card (official rule),
+// unless this was the last card. Teams keep their turns even.
+function finishGuess(state, ctx, correct, guessText, passed) {
   ctx.clearTimer('j');
   state.timerEnds = null;
   state.guess = guessText;
   state.correct = !!correct;
+  state.passed = !correct && !!passed;
+  state.lostNext = !correct && !passed && !state.teamsMode && state.round < state.rounds;
   if (state.correct) {
     state.score += 1;
     if (state.teamsMode && currentTeam(state)) currentTeam(state).score += 1;
@@ -272,7 +281,7 @@ function finishGuess(state, ctx, correct, guessText) {
   state.history.push({
     round: state.round, guesser: state.guesser, word: state.word,
     shown: state.shown.slice(), cancelled: state.cancelled.slice(),
-    guess: state.guess, correct: state.correct,
+    guess: state.guess, correct: state.correct, passed: state.passed, lostNext: state.lostNext,
     team: state.teamsMode && currentTeam(state) ? currentTeam(state).name : null
   });
   state.phase = 'reveal';
@@ -293,8 +302,11 @@ function nextRound(state, ctx) {
     if (state.teamTurn === 0) { state.teamTurn = 1; startRound(state, ctx); return; }
     state.teamTurn = 0;
   }
-  if (state.round >= state.rounds) finish(state, ctx);
-  else { state.round += 1; startRound(state, ctx); }
+  // A wrong guess threw out the next card: skip its round.
+  const lost = state.lostNext ? 1 : 0;
+  state.lostNext = false;
+  if (state.round + lost >= state.rounds) finish(state, ctx);
+  else { state.round += 1 + lost; startRound(state, ctx); }
 }
 
 function rating(score, rounds) {
@@ -316,6 +328,8 @@ function gameOverStats(state) {
   let bestMoment = null;
   const correct = state.history.filter((h) => h.correct).length;
   if (state.history.length) stats.push({ label: 'Words guessed', value: correct + ' of ' + state.history.length });
+  const lostCards = state.history.filter((h) => h.lostNext).length;
+  if (lostCards) stats.push({ label: 'Cards lost to wrong guesses', value: String(lostCards) });
   const guesserWins = {};
   state.history.forEach((h) => { if (h.correct) guesserWins[h.guesser] = (guesserWins[h.guesser] || 0) + 1; });
   const topGuesser = maxBy(Object.keys(guesserWins), (pid) => guesserWins[pid]);
@@ -404,11 +418,16 @@ const actions = {
     if (!judge) return;
     finishGuess(state, ctx, !!correct, state.guess || '(said out loud)');
   },
+  // The guesser passes: only this card is lost.
+  pass(state, actor, msg, ctx) {
+    if (state.phase !== 'guess' || actor.id !== state.guesser) return;
+    finishGuess(state, ctx, false, '(passed)', true);
+  },
   // host/TV: move on now (skip waiting)
   next(state, actor, msg, ctx) {
     if (!actor.isController) return;
     if (state.phase === 'clue') finishClues(state, ctx);
-    else if (state.phase === 'guess') finishGuess(state, ctx, false, '(gave up)');
+    else if (state.phase === 'guess') finishGuess(state, ctx, false, '(passed)', true);
     else if (state.phase === 'confirm') finishGuess(state, ctx, false, state.guess || '(said out loud)');
     else if (state.phase === 'reveal') nextRound(state, ctx);
   }
@@ -519,6 +538,9 @@ function view(state, viewer, ctx) {
     guess: (state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') && !hideLive ? state.guess : null,
     guessSpoken: !!state.guessSpoken,
     correct: (state.phase === 'reveal' || state.phase === 'over') ? state.correct : null,
+    // Reveal: a pass loses only this card; a wrong guess also loses the next one.
+    passed: state.phase === 'reveal' ? !!state.passed : false,
+    lostNext: state.phase === 'reveal' ? !!state.lostNext : false,
     revealWord: (state.phase === 'reveal' || state.phase === 'over') && !hideLive ? state.word : null,
     modeNote: state.round === 1 ? (state.modeNote || null) : null,
     score: state.score,
@@ -556,7 +578,7 @@ function view(state, viewer, ctx) {
 // A phone that has been away a while. Clue phase: if everyone still connected
 // has written and this player is among the missing, show the clues (they get
 // no clue, as at time-up). Guess phase: if they are the guesser, the round ends
-// as a miss, like the host's "Guesser gave up". Nothing else waits on one phone.
+// as a pass, like the host's "Guesser passes". Nothing else waits on one phone.
 function autoSkip(state, pid, ctx) {
   if (state.phase === 'clue') {
     if (!state.clueGivers.includes(pid) || state.clues[pid] !== undefined) return false;
@@ -565,7 +587,7 @@ function autoSkip(state, pid, ctx) {
     return true;
   }
   if (state.phase === 'guess' && pid === state.guesser) {
-    finishGuess(state, ctx, false, '(no guess)');
+    finishGuess(state, ctx, false, '(no guess)', true);
     return true;
   }
   return false;

@@ -15,7 +15,8 @@ const meta = {
     'The psychic says a clue out loud (or types it) that sits at that spot. "Cold to Hot": coffee = pretty hot.',
     'Everyone else turns the dial on their phone and locks in a guess.',
     'Closer is more points. The psychic scores 1 point per player in a scoring zone (5+ players) or 2 per player (4 or fewer).',
-    'Teams mode: two teams take turns as psychic. One captain per team holds the dial.'
+    'Teams mode: two teams take turns as psychic. One captain per team holds the dial.',
+    'Teams scoring: the guessing team gets the zone points (4, 3 or 2). The psychic\'s team gets 1 less.'
   ]
 };
 
@@ -334,7 +335,7 @@ const settings = [
   { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
     { value: 1, label: 'Once each' }, { value: 2, label: 'Twice each' }, { value: 3, label: 'Three times each' }
   ], help: 'Individual: how many times each player is psychic. Teams: how many times each team is psychic.' },
-  { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 0, options: [
+  { key: 'guessTime', label: 'Time to guess', short: 'Guess time', type: 'select', default: 60, options: [
     { value: 0, label: 'No limit' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '1 minute' }
   ] }
 ];
@@ -351,6 +352,10 @@ const REVEAL_MS = 8000;
 // are 4 or fewer — so the psychic can always reach ~4 points, and clue
 // quality (how many people land in a zone) drives their score.
 function psychicRate(totalPlayers) { return totalPlayers >= 5 ? 1 : 2; }
+// Team mode: the guessing team gets the plain zone points (4/3/2), never
+// scaled by team size. The psychic's team gets 1 less (3/2/1), so it never
+// out-scores the guessers for the same guess, and a clue still pays.
+function teamPsychicPts(bandPts) { return Math.max(0, bandPts - 1); }
 
 const TEAM_DEFS = [
   { id: 'A', name: 'Team A', color: '#f87171' },
@@ -565,14 +570,14 @@ function reveal(state, ctx) {
   const pts = {};
   if (state.teamsMode) {
     // One guess for the whole guessing team, from its captain. The band
-    // points go to every guessing-team member; the psychic team scores
-    // per guessing-team member whose shared guess landed in a zone.
+    // points go to the guessing team; the psychic team gets 1 less.
+    // Neither depends on team size.
     const guessTeam = state.guessingTeam, psyTeam = state.psychicTeam;
     const bandPts = state.teamGuess === null || state.teamGuess === undefined ? 0 : pointsFor(Math.abs(state.teamGuess - state.target));
-    // Only members still in the room score or count toward the psychic bonus.
+    // Only members still in the room score.
     const guessMembers = (state.members[guessTeam] || []).filter((pid) => present(ctx, pid));
     const psyMembers = (state.members[psyTeam] || []).filter((pid) => present(ctx, pid));
-    const psyPts = bandPts > 0 ? psychicRate(ctx.players.length) * guessMembers.length : 0;
+    const psyPts = teamPsychicPts(bandPts);
     guessMembers.forEach((pid) => { pts[pid] = bandPts; state.scores[pid] = (state.scores[pid] || 0) + bandPts; });
     psyMembers.forEach((pid) => { pts[pid] = psyPts; state.scores[pid] = (state.scores[pid] || 0) + psyPts; });
     state.teamScores[guessTeam] += bandPts;

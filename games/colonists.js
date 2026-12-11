@@ -66,7 +66,7 @@ const settings = [
     { value: 'second', label: 'From the 2nd settlement (standard)' }, { value: 'both', label: 'From both settlements' }
   ] },
   { key: 'dev', label: 'Development cards', type: 'toggle', default: true },
-  { key: 'timer', label: 'Turn timer', type: 'select', default: 0, options: [
+  { key: 'timer', label: 'Turn timer', type: 'select', default: 120, options: [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
   ], help: 'When time runs out the turn ends by itself (it rolls first if needed).' },
   { key: 'confirm', label: 'Confirm placements', type: 'toggle', default: true, help: 'Tap a spot, then confirm it.' },

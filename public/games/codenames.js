@@ -126,6 +126,8 @@
   }
   function timer(v) { return v.timerEnds ? '<span class="cn-timer" data-ends="' + v.timerEnds + '"></span>' : ''; }
   function logLine(v) { const l = v.log && v.log.length ? v.log[v.log.length - 1] : ''; return l ? '<div class="cn-logline">' + esc(l) + '</div>' : ''; }
+  // TV callout when a new Spymaster takes over (the old one's phone went away). Replaces the log line.
+  function noticeLine(v) { return v.notice && v.phase !== 'over' ? '<div class="cn-notice ' + v.notice.team + '">🕵️ ' + esc(v.notice.text) + '</div>' : logLine(v); }
   // Last-clue recap on the TV, so late joiners can catch up: the most
   // recent clue (word + number, and which team gave it), plus what it
   // found. Shown between turns and at game over — during a guess the
@@ -254,7 +256,7 @@
     if (v.phase === 'teams') { api.render(el, tvTeams(v)); return; }
     const flip = flipping(v, api.prev);
     api.render(el, '<div class="cn-tv turn-' + v.turn + ' phase-' + v.phase + '">' + tvSide(v, 'red') +
-      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + (v.phase === 'over' ? statsHtml(v) : '') + logLine(v) + lastClueHtml(v) + '</main>' + tvSide(v, 'blue') +
+      '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + (v.phase === 'over' ? statsHtml(v) : '') + noticeLine(v) + lastClueHtml(v) + '</main>' + tvSide(v, 'blue') +
       overlay(v) + '</div>');
   }
 
@@ -340,6 +342,14 @@
     if (v.me.canClue && !was.canClue) navigator.vibrate([40, 60, 40]);
     else if (v.me.canGuess && !was.canGuess) navigator.vibrate(60);
   }
+  // Host only: a team's Spymaster phone is away. Small links to hand the role to a teammate who is here.
+  function spyFix(v) {
+    return ['red', 'blue'].filter((t) => spyAway(v, t)).map((t) => {
+      const ops = v.roster[t].filter((p) => p.role === 'operative' && p.connected !== false).slice(0, 3);
+      if (!ops.length) return '';
+      return '<p class="cn-spyfix">' + TEAM[t] + ' Spymaster is away. ' + ops.map((p) => '<button class="link-btn" data-act="makeSpy" data-pid="' + esc(p.id) + '" data-confirm="Make ' + esc(p.name) + ' the ' + TEAM[t] + ' Spymaster?">Make ' + esc(p.name) + ' Spymaster</button>').join(' ') + '</p>';
+    }).join('');
+  }
   function phone(el, v, api) {
     liveApi = api;
     haptics(v, api);
@@ -363,7 +373,7 @@
     if (!clueing) body += logLine(v); // the clue panel needs the room
     if (v.phase !== 'over' && !clueing) body += whatNow(v);
     if (v.phase !== 'over') body += '<details class="cn-history"><summary>Clue history</summary>' + historyHtml(v) + '</details>';
-    if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';
+    if (api.isHost && (v.phase === 'clue' || v.phase === 'guess')) body += spyFix(v) + '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + TEAM[v.turn] + '\'s turn?">Skip this turn</button></p>';
     body += guessBar(v);
     const keyView = !!(v.me && v.me.role === 'spymaster' && v.phase !== 'over');
     api.render(el, '<div class="cn-ph' + (tap ? ' guessing' : '') + (clueing ? ' clueing' : '') + (keyView ? ' keyview' : '') + '">' + body + '</div>');

@@ -91,6 +91,59 @@ check('TV plays card drops and turn sounds, and never the whoosh', sounds.has('s
   check('10 custom words: most boards use some, and boards never repeat a word', seen >= 20, 'boards with a custom word: ' + seen + '/40');
 })();
 
+// Spymaster phone away: a teammate who is here takes over (autoSkip), the TV says so, and the host
+// can do it by hand. A former Spymaster saw the key, so they don't guess while a teammate can.
+(function spyAway() {
+  const mk = (n) => {
+    const players = 'abcdefgh'.split('').slice(0, n).map((id) => ({ id, name: 'P' + id.toUpperCase(), color: '#fff', connected: true }));
+    const c = { settings: { size: 25, assassins: 1, guessLimit: 'plus1', timer: 60, pack: ['classic'] }, players, timers: {},
+      fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer(k) { c.timers[k] = 1; }, clearTimer(k) { delete c.timers[k]; } };
+    const st = mod.setup(c);
+    st.seats = {};
+    players.forEach((p, i) => { st.seats[p.id] = { team: i < n / 2 ? 'red' : 'blue', role: i === 0 || i === n / 2 ? 'spymaster' : 'operative' }; });
+    mod.actions.begin(st, { id: 'a', isController: true }, {}, c);
+    st.turn = 'red'; st.phase = 'clue';
+    return { st, c, players };
+  };
+  // 6 players: red a (spy), b, c. a's phone goes away.
+  let { st, c, players } = mk(6);
+  players[0].connected = false;
+  const did = mod.autoSkip(st, 'a', c);
+  check('spy away: a teammate here becomes Spymaster', did && st.seats.b.role === 'spymaster' && st.seats.a.role === 'operative', JSON.stringify(st.seats));
+  check('spy away: still Red\'s clue turn, game goes on', st.turn === 'red' && st.phase === 'clue');
+  const tv = mod.view(st, { id: 'tv', isScreen: true, isController: true }, c);
+  check('spy away: TV gets a plain-words notice', tv.notice && /PB is the new Red Spymaster/.test(tv.notice.text) && !/—/.test(tv.notice.text), JSON.stringify(tv.notice));
+  let html = '';
+  client.tv({}, JSON.parse(JSON.stringify(tv)), { prev: null, isController: true, sfx() {}, render: (el, h) => { html = h; } });
+  check('spy away: TV draws the notice', /cn-notice red/.test(html) && /new Red Spymaster/.test(html));
+  mod.actions.clue(st, { id: 'b' }, { spoken: true, number: 2 }, c);
+  players[0].connected = true;
+  check('spy away: the old Spymaster saw the key, so can\'t guess while a teammate can', !mod.view(st, { id: 'a' }, c).me.canGuess && mod.view(st, { id: 'c' }, c).me.canGuess);
+  check('spy away: the notice clears at the next clue', !st.notice);
+  players[0].connected = false;
+  check('spy away: a later tick for the old Spymaster does nothing', !mod.autoSkip(st, 'a', c) && st.seats.b.role === 'spymaster' && st.phase === 'guess');
+
+  // 4 players: promoting red's only guesser would leave nobody fair to guess, so the turn is skipped instead.
+  ({ st, c, players } = mk(4));
+  players[0].connected = false;
+  mod.autoSkip(st, 'a', c);
+  check('spy away, 4 players: no fair swap, turn passes instead', st.seats.a.role === 'spymaster' && st.turn === 'blue', JSON.stringify(st.seats) + ' turn ' + st.turn);
+
+  // Host button: only for a team whose Spymaster is away, only to a teammate who is here.
+  ({ st, c, players } = mk(6));
+  let err = null;
+  try { mod.actions.makeSpy(st, { id: 'a', isController: true }, { pid: 'b' }, c); } catch (e) { err = e.message; }
+  check('host makeSpy: refused while the Spymaster is here', err && st.seats.a.role === 'spymaster');
+  players[0].connected = false;
+  mod.actions.makeSpy(st, { id: 'd', isController: false }, { pid: 'b' }, c);
+  check('host makeSpy: only the host can use it', st.seats.a.role === 'spymaster');
+  const hv = JSON.parse(JSON.stringify(mod.view(st, { id: 'd' }, c)));
+  client.phone({}, hv, { me: { id: 'd' }, isHost: true, isController: true, prev: null, sfx() {}, render: (el, h) => { html = h; } });
+  check('host phone shows "Make X Spymaster" for the away team', /data-act="makeSpy" data-pid="b"/.test(html) && /Red Spymaster is away/.test(html));
+  mod.actions.makeSpy(st, { id: 'd', isController: true }, { pid: 'c' }, c);
+  check('host makeSpy: c is the new Red Spymaster', st.seats.c.role === 'spymaster' && st.seats.a.role === 'operative' && /PC is the new Red Spymaster/.test(st.log[st.log.length - 1]));
+})();
+
 // The game-over copy has no em dashes (house style).
 (function copy() {
   const r = play(combos[0][0], 6, 'tv');

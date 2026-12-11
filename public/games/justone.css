@@ -311,3 +311,5 @@ body.skin-clean .jo-verdict.yes, body.skin-clean .jo-verdict.no { color: #fff; b
 .jo-tv .jo-cancel { margin-top: calc(var(--u) * 1); }
 .jo-tv .jo-cancel .jo-k { font-size: calc(var(--u) * 1.1); }
 @media (prefers-reduced-motion: reduce) { .jo-chip.jo-gone::before, .jo-tv .jo-later .jo-cx-word::after { animation: none !important; } }
+.jo-lost { text-align: center; font-weight: 800; color: var(--muted); margin-top: 6px; }
+.jo-tv .jo-lost { font-size: calc(var(--u) * 1.5); margin-top: calc(var(--u) * .8); animation: joUp .5s 1.2s both; }

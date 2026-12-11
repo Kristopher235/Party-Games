@@ -243,5 +243,28 @@ check('locking in plays a vote', sounds.includes('vote'));
   check('a player who left can not win', v.phase === 'over' && !v.winners.includes('p2') && v.winners.length > 0, JSON.stringify(v.winners));
 })();
 
+(function () {
+  // Teams scoring: the guessing team gets the plain zone points (4/3/2), the
+  // psychic's team gets 1 less, and neither depends on team size.
+  const turn = (r, psyTeam, guess) => {
+    const s = r.state;
+    s.phase = 'clue'; s.psychicTeam = psyTeam; s.guessingTeam = psyTeam === 'A' ? 'B' : 'A';
+    s.psychic = s.members[psyTeam][0]; s.captain = s.members[s.guessingTeam][0]; s.target = 50; s.teamGuess = null;
+    r.act(s.psychic, { type: 'clue', spoken: true });
+    r.act(s.captain, { type: 'guess', value: guess });
+    return Object.assign({}, r.state.result);
+  };
+  const r = makeRoom(5, { mode: 'teams', turns: 3 });
+  r.state.members = { A: ['p0', 'p1', 'p2'], B: ['p3', 'p4'] };
+  r.state.teamOf = { p0: 'A', p1: 'A', p2: 'A', p3: 'B', p4: 'B' };
+  const a = turn(r, 'A', 50), b = turn(r, 'B', 50);
+  check('teams scoring: bullseye pays the guessers 4 and the psychic team 3', a.bandPts === 4 && a.psyPts === 3 && b.bandPts === 4 && b.psyPts === 3, JSON.stringify([a, b]));
+  const c = turn(r, 'A', 58), d = turn(r, 'A', 64), e = turn(r, 'A', 90);
+  check('teams scoring: 3 and 2 point guesses pay the psychic team 2 and 1', c.bandPts === 3 && c.psyPts === 2 && d.bandPts === 2 && d.psyPts === 1, JSON.stringify([c, d]));
+  check('teams scoring: a miss pays nobody', e.bandPts === 0 && e.psyPts === 0, JSON.stringify(e));
+})();
+
+check('default guess timer is 60 seconds', mod.settings.find((x) => x.key === 'guessTime').default === 60);
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

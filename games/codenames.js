@@ -99,6 +99,8 @@ function setup(ctx, prev) {
     history: [],              // { team, word, number, guesses: [{ word, color }] }
     winner: null, winReason: '',
     timerEnds: null, log: [],
+    sawKey: {},               // pid -> true: a guesser who was a Spymaster on this board (saw the key)
+    notice: null,             // TV callout, e.g. a new Spymaster took over (cleared at the next clue or turn)
     teamsSince: Date.now()    // test bots wait a moment before the host bot starts
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; });
@@ -184,6 +186,7 @@ function endTurn(state, ctx) {
   state.guessesLeft = null;
   state.guessesMade = 0;
   state.marks = {};
+  state.notice = null;
   startTimer(state, ctx);
 }
 
@@ -254,6 +257,7 @@ const actions = {
     state.guessesLeft = unlimited || limit === 'unlimited' ? null : (limit === 'exact' ? n : n + 1);
     state.guessesMade = 0;
     state.phase = 'guess';
+    state.notice = null;
     state.history.push({ team: state.turn, word: w || null, number: state.clue.number, guesses: [] });
     startTimer(state, ctx);
   },
@@ -313,14 +317,46 @@ const actions = {
     if (!actor.isController || (state.phase !== 'clue' && state.phase !== 'guess')) return;
     state.log.push(TEAM_NAME[state.turn] + ' turn was skipped.');
     endTurn(state, ctx);
+  },
+  // Host: a team's Spymaster phone is away, so hand the role to a teammate who is here.
+  makeSpy(state, actor, { pid }, ctx) {
+    if (!actor.isController || (state.phase !== 'clue' && state.phase !== 'guess')) return;
+    const seat = state.seats[pid];
+    if (!seat || seat.role !== 'operative' || !isOnline(ctx, pid)) return;
+    if (members(state, seat.team, 'spymaster').some((id) => isOnline(ctx, id))) ctx.fail('That team\'s Spymaster is still here.');
+    promote(state, seat.team, pid, ctx);
   }
 };
 
+const isOnline = (ctx, id) => { const p = ctx.players.find((x) => x.id === id); return !!p && p.connected !== false; };
+
+// Swap roles on a team: pid becomes the Spymaster, the old one (away) becomes a guesser who saw
+// the key. Says so on the TV. A clue turn starts over with a fresh clock for the new Spymaster.
+function promote(state, team, pid, ctx) {
+  const old = members(state, team, 'spymaster');
+  old.forEach((id) => { state.seats[id].role = 'operative'; state.sawKey[id] = true; delete state.marks[id]; });
+  state.seats[pid].role = 'spymaster';
+  delete state.marks[pid];
+  const was = old.length ? (state.names[old[0]] || 'The Spymaster') + '\'s phone is away. ' : '';
+  const msg = was + (state.names[pid] || 'Someone') + ' is the new ' + TEAM_NAME[team] + ' Spymaster.';
+  state.log.push(msg);
+  state.notice = { team, text: msg };
+  if (state.phase === 'clue' && state.turn === team) startTimer(state, ctx);
+  evenUp(state, team, ctx);
+}
+
+// Guessers who never saw the key on this board.
+function cleanOps(state, team) {
+  return members(state, team, 'operative').filter((pid) => !state.sawKey[pid]);
+}
+
 // Operatives of the team whose turn it is. Never the Spymaster: they see the key (a team that
-// loses its last guesser gets one moved over, see evenUp).
+// loses its last guesser gets one moved over, see evenUp). A former Spymaster only guesses when
+// the team has no other guesser left.
 function canGuess(state, pid) {
   const seat = state.seats[pid];
-  return !!seat && seat.team === state.turn && seat.role === 'operative';
+  if (!seat || seat.team !== state.turn || seat.role !== 'operative') return false;
+  return !(state.sawKey && state.sawKey[pid]) || !cleanOps(state, seat.team).length;
 }
 
 function playerJoined(state, p, ctx) {
@@ -341,7 +377,9 @@ function playerLeft(state, pid, ctx) {
     return;
   }
   if (seat.role === 'spymaster') {
-    const next = members(state, team, 'operative')[0];
+    // A former Spymaster (already saw the key) first, then someone whose phone is here.
+    const ops = members(state, team, 'operative');
+    const next = ops.find((id) => state.sawKey[id]) || ops.find((id) => isOnline(ctx, id)) || ops[0];
     state.seats[next].role = 'spymaster';
     state.log.push((state.names[next] || 'Someone') + ' is the new ' + TEAM_NAME[team] + ' Spymaster.');
   }
@@ -352,9 +390,9 @@ function playerLeft(state, pid, ctx) {
 // over from the other team, which always has two or more when 4+ players are left. Guessers never saw
 // the key, so nothing secret moves with them. Prefer someone whose phone is connected.
 function evenUp(state, team, ctx) {
-  if (members(state, team, 'operative').length) return;
+  if (cleanOps(state, team).length) return;
   const from = other(team);
-  const ops = members(state, from, 'operative');
+  const ops = cleanOps(state, from);
   if (ops.length < 2) return;
   const online = ops.filter((pid) => { const p = ctx.players.find((x) => x.id === pid); return p && p.connected !== false; });
   const pid = (online.length ? online : ops)[(online.length ? online : ops).length - 1];
@@ -363,14 +401,25 @@ function evenUp(state, team, ctx) {
   state.log.push((state.names[pid] || 'Someone') + ' moved to ' + TEAM_NAME[team] + ' to even the teams.');
 }
 
-// Dead phone (server calls this once a player has been away ~40 s): only acts when the game is waiting
-// on them right now. Same as the host's Skip: the team's turn passes. Never when the other team can't
-// play either (both Spymasters away), so the turn doesn't bounce back and forth.
+// Dead phone (server calls this once a player has been away ~40 s).
+// Spymaster away: a teammate who is here takes over as Spymaster and the game goes on (any turn).
+// Only when the team still has a fair guesser after the swap (or one can move over), else it falls
+// back to the skip below. Otherwise only acts when the game is waiting on them right now. Same as
+// the host's Skip: the team's turn passes. Never when the other team can't play either (both
+// Spymasters away), so the turn doesn't bounce back and forth.
 function autoSkip(state, pid, ctx) {
   if (state.phase !== 'clue' && state.phase !== 'guess') return false;
   const seat = state.seats[pid];
-  if (!seat || seat.team !== state.turn) return false;
-  const online = (id) => { const p = ctx.players.find((x) => x.id === id); return !!p && p.connected !== false; };
+  if (!seat) return false;
+  const online = (id) => isOnline(ctx, id);
+  if (seat.role === 'spymaster') {
+    const ops = members(state, seat.team, 'operative').filter(online);
+    // A former Spymaster who is back costs no fair guesser; a fresh one needs a guesser left after.
+    const next = ops.find((id) => state.sawKey[id]) ||
+      (cleanOps(state, seat.team).length >= 2 || cleanOps(state, other(seat.team)).length >= 2 ? ops.find((id) => !state.sawKey[id]) : null);
+    if (next) { promote(state, seat.team, next, ctx); return true; }
+  }
+  if (seat.team !== state.turn) return false;
   const nextSpyOnline = members(state, other(state.turn), 'spymaster').some(online);
   if (state.phase === 'clue') {
     if (seat.role !== 'spymaster' || !nextSpyOnline) return false;
@@ -502,6 +551,7 @@ function view(state, viewer, ctx) {
     timerEnds: state.timerEnds,
     now: Date.now(),
     log: state.log.slice(-4),
+    notice: state.notice,
     me: seat ? {
       team: seat.team, role: seat.role,
       canClue: state.phase === 'clue' && seat.team === state.turn && seat.role === 'spymaster',

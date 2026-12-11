@@ -206,6 +206,15 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
   check('late joiner gets a score', s.scores.p9 === 0);
 })();
 
+// ---------------------------------------------------------------- setup: category counts
+(function () {
+  const cat = mod.settings.find((x) => x.key === 'category');
+  const QS = require('../games/data/quiz-questions');
+  const ok = cat.options.every((o) => o.label.endsWith(' (' + QS.filter((q) => q.category === o.value).length + ')'));
+  check('category options show their question counts', ok, cat.options.map((o) => o.label).join(', '));
+  check('category counts are real (every category has questions)', cat.options.every((o) => !/\(0\)$/.test(o.label)));
+})();
+
 // ---------------------------------------------------------------- client render
 check('client rendered every phase', ['bet', 'question', 'reveal', 'over'].every((p) => phasesRendered.has(p)), [...phasesRendered].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', htmlProblems.length === 0, htmlProblems.slice(0, 5).join(' | '));

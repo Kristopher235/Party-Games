@@ -128,5 +128,12 @@ check('TV sounds: clues, votes, card deals, and never the whoosh', sounds.has('c
   check('skipped guess result does not say "guessed undefined"', html.length && !/undefined/.test(html[0]) && /did not guess/.test(html[0]));
 })();
 
+// Clue timer: 45 s by default, and the host can still turn it off or pick another time.
+(function clueTimeDefault() {
+  const s = mod.settings.find((x) => x.key === 'clueTime');
+  const vals = s ? s.options.map((o) => o.value) : [];
+  check('clue timer defaults to 45 s; Off, 30, 45 and 60 are options', s && s.default === 45 && [0, 30, 45, 60].every((v) => vals.includes(v)), s && JSON.stringify(vals));
+})();
+
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
 process.exit(failed ? 1 : 0);

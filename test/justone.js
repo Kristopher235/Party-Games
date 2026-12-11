@@ -83,7 +83,9 @@ function playGame(n, settings, label) {
   check(label + ': TV and phones render every step with no errors', errors === 0 && renders > 20, 'renders=' + renders + ' errors=' + errors);
   check(label + ': every reveal moved on by itself (' + reveals + ')', reveals > 0 && autos === reveals);
   check(label + ': the secret word never shows on the TV or the guesser\'s phone early', leaks === 0, 'leaks=' + leaks);
-  check(label + ': all rounds were played', room.state.history.length === room.state.rounds * (room.state.teamsMode ? 2 : 1), room.state.history.length + ' of ' + room.state.rounds);
+  // Co-op: a wrong guess throws out the next card, so played + lost = rounds.
+  const lostCards = room.state.history.filter((h) => h.lostNext).length;
+  check(label + ': all rounds were played or lost to a wrong guess', room.state.history.length + lostCards === room.state.rounds * (room.state.teamsMode ? 2 : 1), room.state.history.length + ' + ' + lostCards + ' lost of ' + room.state.rounds);
   return room;
 }
 playGame(3, { rounds: 7 }, 'co-op 3 players');
@@ -110,7 +112,8 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
     if (!acted && r.state.phase === 'confirm') acted = r.act('tv', { type: 'confirm', correct: 1 });
     if (!acted && !r.fire('j')) break;
   }
-  check('co-op: the leaver never comes up as guesser again', !again && r.state.phase === 'over' && r.state.history.length === r.state.rounds, r.state.phase + ' ' + r.state.history.length);
+  const lostCards = r.state.history.filter((h) => h.lostNext).length;
+  check('co-op: the leaver never comes up as guesser again', !again && r.state.phase === 'over' && r.state.history.length + lostCards === r.state.rounds, r.state.phase + ' ' + r.state.history.length + ' + ' + lostCards);
 })();
 (function () {
   const r = makeRoom(4, { rounds: 7 });
@@ -140,6 +143,57 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
   reg.phone(el, r.view(other), a);
   check('confirm: a typed close guess shows the guess, not "said it out loud"', r.state.phase === 'confirm' && !/said it out loud/.test(el.html) && el.html.includes(PG.esc(word + 's')), r.state.phase);
 })();
+
+// ---- official penalty: a wrong guess loses this card and the next; a pass loses only this one
+function toGuess(r) { r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdefghijk'[i] })); }
+function drawReveal(r) {
+  const tel = {}; reg.tv(tel, r.view('tv'), api(null, true, null));
+  const pel = {}; reg.phone(pel, r.view('p1'), api('p1', false, null));
+  return tel.html + ' ' + pel.html;
+}
+(function () {
+  const r = makeRoom(4, { rounds: 7 });
+  toGuess(r);
+  r.act(r.state.guesser, { type: 'guess', text: 'Zzzzqx' });
+  check('wrong guess: reveal says the next card is lost too', r.state.phase === 'reveal' && r.state.lostNext && /next card is lost too/.test(drawReveal(r)));
+  r.fire('j');
+  check('wrong guess: the next round is skipped (round 1 -> 3)', r.state.round === 3 && r.state.phase === 'clue', 'round=' + r.state.round);
+  toGuess(r);
+  const notGuesser = r.players.find((p) => p.id !== r.state.guesser).id;
+  r.act(notGuesser, { type: 'pass' });
+  check('pass: only the guesser can pass', r.state.phase === 'guess');
+  r.act(r.state.guesser, { type: 'pass' });
+  check('pass: reveal says only this card is lost', r.state.phase === 'reveal' && r.state.passed && !r.state.lostNext && /only this card is lost/.test(drawReveal(r)));
+  r.fire('j');
+  check('pass: the next round is played (round 3 -> 4)', r.state.round === 4, 'round=' + r.state.round);
+  toGuess(r);
+  r.act('tv', { type: 'next' }); // host: guesser passes
+  check('host "Guesser passes" counts as a pass', r.state.passed && !r.state.lostNext);
+})();
+(function () {
+  // A wrong guess on the last card just ends the game.
+  const r = makeRoom(4, { rounds: 7 });
+  r.state.round = 7;
+  toGuess(r);
+  r.act(r.state.guesser, { type: 'guess', text: 'Zzzzqx' });
+  check('wrong guess on the last card: nothing more to lose', r.state.phase === 'reveal' && !r.state.lostNext);
+  r.fire('j');
+  check('wrong guess on the last card: game over', r.state.phase === 'over');
+  const r2 = makeRoom(4, { rounds: 7 });
+  r2.state.round = 6;
+  toGuess(r2);
+  r2.act(r2.state.guesser, { type: 'guess', text: 'Zzzzqx' });
+  r2.fire('j');
+  check('wrong guess on the second-to-last card: the last card is lost, game over', r2.state.phase === 'over');
+})();
+(function () {
+  // Teams: no card penalty, so each team keeps its turns.
+  const r = makeRoom(6, { mode: 'teams-diff', rounds: 7 });
+  toGuess(r);
+  r.act(r.state.guesser, { type: 'guess', text: 'Zzzzqx' });
+  check('teams: a wrong guess loses no extra turn', r.state.phase === 'reveal' && !r.state.lostNext && !/next card is lost/.test(drawReveal(r)));
+})();
+check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'clueTime').default === 90);
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

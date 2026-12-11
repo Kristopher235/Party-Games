@@ -97,6 +97,11 @@
 .cn-log-empty { color: var(--dim); font-size: calc(var(--u) * 1.1); font-weight: 700; }
 .cn-logline { text-align: center; color: var(--muted); font-weight: 700; font-size: 14px; margin-top: 10px; }
 .cn-tv .cn-logline { font-size: calc(var(--u) * 1.3); margin-top: calc(var(--u) * 1); }
+.cn-notice { align-self: center; text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 1); padding: calc(var(--u) * .5) calc(var(--u) * 1.4); border-radius: 999px; background: rgba(0,0,0,.35); color: #fff; animation: cn-notice-in .5s ease-out; }
+.cn-notice.red { box-shadow: inset 0 0 0 calc(var(--u) * .2) var(--cn-red, #e8443a); }
+.cn-notice.blue { box-shadow: inset 0 0 0 calc(var(--u) * .2) var(--cn-blue, #3a7be8); }
+@keyframes cn-notice-in { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.cn-spyfix { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); margin: 8px 8px 0; line-height: 1.5; }
 .cn-log-item { background: rgba(0,0,0,.28); border-radius: calc(var(--u) * .8); padding: calc(var(--u) * .6) calc(var(--u) * .8); flex: none; }
 .cn-log-clue { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * .6); font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: calc(var(--u) * 1.6); letter-spacing: .03em; }
 .cn-log-clue b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -516,6 +516,13 @@ async function setupChecks() {
   await g.open(); await g.start();
   check('turn timer shows a countdown', g.tv.view.timerEnds > Date.now() + 50000);
   g.close();
+  // timer: 2 minutes by default, and the host can still turn it off
+  const tset = require(path.join(__dirname, '..', 'games', 'colonists.js')).settings.find((x) => x.key === 'timer');
+  check('turn timer defaults to 2 minutes, Off is still an option', tset.default === 120 && tset.options.some((o) => o.value === 0));
+  g = new Game(3, {});
+  await g.open(); await g.start();
+  check('default game shows a 2 minute countdown', g.tv.view.timerEnds > Date.now() + 110000 && g.tv.view.timerEnds <= Date.now() + 120000);
+  g.close();
 }
 
 // Test-page bots (games/colonists.js bot()): drive whole games straight through the module, like the server's bot tick.

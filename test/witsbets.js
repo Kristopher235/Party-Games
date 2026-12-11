@@ -847,6 +847,30 @@ function timedBotGame(n) {
   check('phone bet screen: spots, chips, Place in a data-form, Pass outside it', /class="wb-tile/.test(h) && /data-allin/.test(h) &&
     /<div class="wb-placebox" data-form><input type="hidden" id="wb-placements" name="placements"/.test(h) && /wb-pass" data-act="bet">Pass<\/button><div class="wb-placebox/.test(h));
 })();
+(function negativeRender() {
+  // Below zero after a lost credit bet: TV and phone show a plain red "-10",
+  // not a broken stack, all the way to game over (ranked last).
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 1, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  state.chips.p0 = -10;
+  const neg = /<b class="wb-neg">-10<\/b>/;
+  const ph = render(reg.phone, viewAs(state, 'p0', ctx), { me: { id: 'p0' } }, 'phone/negative');
+  check('negative: phone strip shows -10 in red', neg.test(ph) && !/−10|- 10/.test(ph), (ph.match(/wb-strip.{0,200}/) || [''])[0]);
+  const tvh = render(reg.tv, mod.view(state, { id: 'tv', isScreen: true }, ctx), { isController: true }, 'tv/negative');
+  check('negative: TV leaderboard shows -10 in red', neg.test(tvh));
+  check('negative: positive totals stay plain', /<b>10<\/b>/.test(tvh) && !/class="wb-neg">10</.test(tvh));
+  state.q = { id: 't-negr', category: 'general', question: 'Test?', answer: 100, unit: '' };
+  PLAYERS.forEach((p, i) => mod.actions.guess(state, { id: p.id }, { value: 50 + i * 10 }, ctx));
+  const bh = render(reg.phone, viewAs(state, 'p0', ctx), { me: { id: 'p0' } }, 'phone/negative-bet');
+  check('negative: bet screen says "You have -10" and still offers credit', /You have <b class="wb-neg">-10<\/b>\. You can still bet up to 10 on credit/.test(bh));
+  PLAYERS.forEach((p) => mod.actions.bet(state, { id: p.id }, { placements: [] }, ctx));
+  mod.actions.next(state, { id: 'p0', isController: true }, {}, ctx);
+  check('negative: one-round game ends', state.phase === 'over');
+  const oh = render(reg.phone, viewAs(state, 'p0', ctx), { me: { id: 'p0' } }, 'phone/negative-over');
+  check('negative: game over phone says "#5 with -10 chips"', /You finished #5 with <b class="wb-neg">-10<\/b> chips/.test(oh));
+  const ot = render(reg.tv, mod.view(state, { id: 'tv', isScreen: true }, ctx), { isController: true }, 'tv/negative-over');
+  check('negative: game over TV lists -10 last in red', neg.test(ot) && ot.lastIndexOf('wb-neg') > ot.lastIndexOf('<b>10</b>'));
+})();
 check('client rendered every phase', ['guess', 'bet', 'reveal', 'over'].every((p) => phases.has(p)), [...phases].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', problems.length === 0, problems.slice(0, 5).join(' | '));
 // The reveal sting plays after the drumroll on a timer (stubbed here), so the

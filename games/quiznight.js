@@ -23,6 +23,11 @@ const meta = {
   ]
 };
 
+// The host sees how many questions each category holds, e.g. "Sports (162)",
+// so they know which picks still give a full game.
+const CAT_COUNTS = QUESTIONS.reduce((m, q) => { m[q.category] = (m[q.category] || 0) + 1; return m; }, {});
+function withCount(o) { return { value: o.value, label: o.label + ' (' + (CAT_COUNTS[o.value] || 0) + ')' }; }
+
 const settings = [
   { key: 'rounds', label: 'Rounds', tv: true, type: 'select', default: 10, options: [
     { value: 7, label: '7 rounds' }, { value: 10, label: '10 rounds' }, { value: 15, label: '15 rounds' }
@@ -41,7 +46,7 @@ const settings = [
     { value: 'geography', label: 'Geography' },
     { value: 'music', label: 'Music' },
     { value: 'general', label: 'General' }
-  ], help: 'Tick any combination.' },
+  ].map(withCount), help: 'The number is how many questions each one has. Tick any combination.' },
   { key: 'questionTime', label: 'Time per question', type: 'select', default: 20, options: [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }
   ] }

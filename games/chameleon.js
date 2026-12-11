@@ -28,8 +28,9 @@ const settings = [
   { key: 'customTopics', label: 'Your topics', type: 'words', default: '', maxLength: 4000,
     placeholder: 'Pizza Toppings: Pepperoni, Mushroom, Olives, Ham, Pineapple, Onion, Peppers, Sausage',
     help: 'One topic per line: Topic name, a colon, then 8 to 16 words separated by commas.' },
-  { key: 'clueTime', label: 'Time per clue', short: 'Clue time', type: 'select', default: 0, options: [
-    { value: 0, label: 'No limit' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }
+  { key: 'clueTime', label: 'Time per clue', short: 'Clue time', type: 'select', default: 45, options: [
+    { value: 0, label: 'No limit' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' },
+    { value: 60, label: '1 minute' }
   ] },
   { key: 'discussTime', label: 'Discussion before voting', short: 'Discussion', type: 'select', default: 60, options: [
     { value: 0, label: 'Host starts the vote' }, { value: 30, label: '30 seconds' }, { value: 60, label: '1 minute' },
