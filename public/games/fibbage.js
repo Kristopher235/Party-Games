@@ -15,9 +15,9 @@
   function moveChip(s, big) {
     if (!s || s.move === null || s.move === undefined) return '';
     const fs = big ? 'calc(var(--u) * 1.4)' : '15px';
-    if (s.move > 0) return '<span style="color:#2fd27a;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25b2' + s.move + '</span>';
-    if (s.move < 0) return '<span style="color:#ff5b6e;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25bc' + (-s.move) + '</span>';
-    return '<span style="color:#b9b3d9;font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u2013</span>';
+    if (s.move > 0) return '<span class="fb-up" style="font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25b2' + s.move + '</span>';
+    if (s.move < 0) return '<span class="fb-down" style="font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u25bc' + (-s.move) + '</span>';
+    return '<span class="fb-same" style="font-weight:900;font-size:' + fs + ';min-width:1.9em;text-align:right;flex:none;white-space:nowrap">\u2013</span>';
   }
 
   // Stock lines for the "Random" button (same pools the test bots use).
@@ -72,19 +72,19 @@
     return list[Math.floor(Math.random() * list.length)];
   }
 
-  // Logo: a case file at night. Cream index card with typed lines, a coral FIB stamp, a periwinkle magnifier.
+  // Logo: a case file on a teal desk. Pale index card with typed lines, a terracotta FIB stamp, a light teal magnifier.
   function art() {
     return '<div class="fb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Fibbage">' +
-      '<defs><radialGradient id="fbNight" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#3a3a8c"/><stop offset="1" stop-color="#23235A"/></radialGradient></defs>' +
+      '<defs><radialGradient id="fbNight" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#0b828d"/><stop offset="1" stop-color="#004A52"/></radialGradient></defs>' +
       '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#fbNight)"/>' +
-      '<circle cx="92" cy="24" r="7" fill="#FFF6E5" opacity=".9"/><circle cx="95" cy="22" r="6" fill="#2e2e74"/>' +
-      '<g transform="rotate(-7 56 58)"><rect x="20" y="30" width="66" height="52" rx="4" fill="#FFF6E5"/>' +
-      '<rect x="20" y="30" width="66" height="9" rx="4" fill="#7C7CE4"/>' +
-      '<g stroke="#23235A" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M28 50h40"/><path d="M28 59h48"/><path d="M28 68h30"/></g></g>' +
-      '<g transform="rotate(-14 62 72)"><rect x="40" y="62" width="44" height="20" rx="4" fill="none" stroke="#FF6B5B" stroke-width="4"/>' +
-      '<text x="62" y="77.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="14" fill="#FF6B5B" letter-spacing="2">FIB</text></g>' +
-      '<circle cx="84" cy="80" r="13" fill="rgba(124,124,228,.25)" stroke="#7C7CE4" stroke-width="5"/>' +
-      '<path d="M93 90 L104 101" stroke="#7C7CE4" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="92" cy="24" r="7" fill="#FFDDD2" opacity=".9"/><circle cx="95" cy="22" r="6" fill="#00646d"/>' +
+      '<g transform="rotate(-7 56 58)"><rect x="20" y="30" width="66" height="52" rx="4" fill="#EDF6F9"/>' +
+      '<rect x="20" y="30" width="66" height="9" rx="4" fill="#83C5BE"/>' +
+      '<g stroke="#006D77" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M28 50h40"/><path d="M28 59h48"/><path d="M28 68h30"/></g></g>' +
+      '<g transform="rotate(-14 62 72)"><rect x="40" y="62" width="44" height="20" rx="4" fill="#FFDDD2" stroke="#E29578" stroke-width="4"/>' +
+      '<text x="62" y="77.5" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="14" fill="#A54E33" letter-spacing="2">FIB</text></g>' +
+      '<circle cx="84" cy="80" r="13" fill="rgba(131,197,190,.3)" stroke="#83C5BE" stroke-width="5"/>' +
+      '<path d="M93 90 L104 101" stroke="#83C5BE" stroke-width="8" stroke-linecap="round"/>' +
       '</svg></div>';
   }
 
@@ -103,7 +103,7 @@
     const rev = v.phase === 'reveal';
     const vl = rev ? voteLetters(v) : {};
     return v.scores.map((s) => '<div class="fb-row' + (rev ? ' mv' : '') + '"><span class="rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' +
-      (rev ? (vl[s.id] ? '<i class="fb-vl" title="Voted for ' + vl[s.id] + '">' + vl[s.id] + '</i>' : '') + (s.gained ? '<em style="color:#2fd27a;font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') +
+      (rev ? (vl[s.id] ? '<i class="fb-vl" title="Voted for ' + vl[s.id] + '">' + vl[s.id] + '</i>' : '') + (s.gained ? '<em class="fb-gain" style="font-weight:800">+' + s.gained + '</em>' : '') + moveChip(s, true) : '') +
       '<b>' + s.score + '</b></div>').join('');
   }
   function answerCards(v) {
