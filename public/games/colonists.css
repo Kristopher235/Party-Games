@@ -232,6 +232,8 @@ line.co-under { stroke-width: 26; }
 .co-tv-right:has(> .co-trade) .co-status { padding: calc(var(--u) * .9) calc(var(--u) * 1.2); }
 .co-tv-right:has(> .co-trade) .co-status-big { font-size: calc(var(--u) * 2); }
 .co-tv-right:has(> .co-trade) .co-skip { margin-top: calc(var(--u) * .3); }
+/* While a trade offer is up, the cost card steps aside so the Tiles and bank key stays on screen (1280x720 TV). */
+.co-tv-right:has(> .co-trade) .co-costs { display: none; }
 .co-tv-right:has(> .co-trade) .co-dice.tv { padding: calc(var(--u) * .5) calc(var(--u) * 1.1); }
 .co-tv-right:has(> .co-trade) .co-dice.tv .co-die { width: calc(var(--u) * 3.6); }
 .co-tv-right:has(> .co-trade) .co-dice.tv .co-dice-total { flex-direction: row; align-items: baseline; gap: calc(var(--u) * .8); }
