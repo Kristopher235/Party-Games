@@ -37,9 +37,18 @@ window.MO3D = (function () {
   const SIDE_THETA = [0, -Math.PI / 2, Math.PI, Math.PI / 2]; // camera azimuth for bottom, left, top, right
   const GROUP = { brown: '#955436', lightblue: '#aae0fa', pink: '#d93a96', orange: '#f7941d', red: '#ed1b24', yellow: '#fef200', green: '#1fb25a', darkblue: '#0072bb' };
   // A board theme can rename squares and recolour groups: take a group key or a plain colour.
-  function bandColor(c) { return GROUP[c] || (/^#[0-9a-f]{3,8}$|^(rgb|hsl)a?\(/i.test(String(c || '')) ? c : '#888'); }
+  function bandColor(c) { return (TH && TH.palette && TH.palette[c]) || GROUP[c] || (/^#[0-9a-f]{3,8}$|^(rgb|hsl)a?\(/i.test(String(c || '')) ? c : '#888'); }
   const CHANCE_INK = ['#e5267b', '#1c6fd1', '#f48a1f'];
-  const BOARD_BG = '#cfe7d2', LINE = '#1d2320';
+  const BOARD_DEFAULT = '#cfe7d2', LINE = '#1d2320';
+  let BOARD_BG = BOARD_DEFAULT;
+  // The chosen board (v.theme from the server: names, palette, paper colours, deck and jail words).
+  let TH = null;
+  function shade(hex, f) { // f > 0 lightens toward white, f < 0 darkens
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return hex;
+    const n = parseInt(m[1], 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(f >= 0 ? c + (255 - c) * f : c * (1 + f)));
+    return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('');
+  }
+  const deckName = (deck) => (TH && TH.decks && TH.decks[deck]) || (deck === 'chance' ? 'Chance' : 'Community Chest');
 
   function sideOf(i) { return Math.floor(((i % 40) + 40) % 40 / 10); }
   function isCorner(i) { return i % 10 === 0; }
@@ -165,6 +174,15 @@ window.MO3D = (function () {
   }
 
   // ---------------------------------------------------------------- the printed board (canvas)
+  // Draw a picture given in SVG units (vw x vh), centred, inside 0.8 x 0.52 world units at s = 1
+  // (the room between a corner's two lines of words).
+  function svgIcon(ctx, u, s, vw, vh, draw) {
+    const k = Math.min(0.8 / vw, 0.52 / vh) * u * s;
+    ctx.save(); ctx.scale(k, k); ctx.translate(-vw / 2, -vh / 2);
+    ctx.strokeStyle = LINE; ctx.lineJoin = 'round';
+    draw(ctx);
+    ctx.restore();
+  }
   // Icons are drawn in a unit box (u = px per world unit), centred on 0,0.
   const ICON = {
     chest(ctx, u, s) { // treasure chest
@@ -258,6 +276,32 @@ window.MO3D = (function () {
       ctx.fillStyle = '#c9cfcc';
       [-0.25, 0.25].forEach((x) => { ctx.beginPath(); ctx.arc(x * k, 0.09 * k, 0.035 * k, 0, Math.PI * 2); ctx.fill(); });
     },
+    // The themed Free Parking pictures: the same drawings as the 2D board, in its SVG units.
+    flag(ctx, u, s) { svgIcon(ctx, u, s, 40, 32, (x) => {
+      x.fillStyle = '#3c9a3f'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(20, 28, 15, 3.2, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+      x.lineWidth = 2.2; x.beginPath(); x.moveTo(14, 28); x.lineTo(14, 3); x.stroke();
+      x.fillStyle = '#ed1b24'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(15, 3); x.lineTo(30, 8); x.lineTo(15, 13); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(23, 26, 2.3, 0, Math.PI * 2); x.fill(); x.stroke();
+    }); },
+    tent(ctx, u, s) { svgIcon(ctx, u, s, 40, 30, (x) => {
+      x.fillStyle = '#e0782f'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(3, 27); x.lineTo(20, 4); x.lineTo(37, 27); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = '#5a3416'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(20, 4); x.lineTo(14, 27); x.lineTo(26, 27); x.closePath(); x.fill(); x.stroke();
+      x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(1, 27.5); x.lineTo(39, 27.5); x.stroke();
+    }); },
+    mug(ctx, u, s) { svgIcon(ctx, u, s, 36, 32, (x) => {
+      x.fillStyle = '#c98a2b'; x.lineWidth = 1.6; roundRect(x, 6, 4, 18, 25, 3); x.fill(); x.stroke();
+      x.lineWidth = 2.2; x.beginPath(); x.moveTo(24, 12); x.lineTo(28, 12); x.arc(28, 16, 4, -Math.PI / 2, Math.PI / 2); x.lineTo(24, 20); x.stroke();
+      x.fillStyle = '#fff8e6'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(5, 9);
+      x.bezierCurveTo(5, 5, 9, 3, 12, 5); x.bezierCurveTo(14, 2, 19, 2, 21, 5); x.bezierCurveTo(24, 4, 26, 6, 25, 9); x.closePath(); x.fill(); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(11, 13); x.lineTo(11, 24); x.moveTo(16, 13); x.lineTo(16, 24); x.stroke();
+    }); },
+    ship(ctx, u, s) { svgIcon(ctx, u, s, 44, 28, (x) => {
+      x.fillStyle = '#9aa3b4'; x.lineWidth = 1.4;
+      [[9, 3], [19, 25]].forEach(([y0, y1]) => { x.beginPath(); x.moveTo(18, y0); x.lineTo(22, y1); x.lineTo(30, y1); x.lineTo(28, y0); x.fill(); x.stroke(); });
+      x.fillStyle = '#c9ced8'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(3, 16); x.lineTo(18, 9); x.lineTo(36, 9); x.lineTo(41, 14); x.lineTo(36, 19); x.lineTo(18, 19); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle = '#56b6f0'; x.lineWidth = 1; x.beginPath(); x.arc(33, 14, 2.2, 0, Math.PI * 2); x.fill(); x.stroke();
+      x.strokeStyle = '#ff9a3c'; x.lineWidth = 1.8; x.lineCap = 'round'; x.beginPath(); x.moveTo(1, 13); x.lineTo(5, 13); x.moveTo(1, 16); x.lineTo(4, 16); x.moveTo(1, 19); x.lineTo(5, 19); x.stroke();
+    }); },
     badge(ctx, u, s) { // police badge for Go To Jail
       const k = u * s;
       ctx.fillStyle = '#1f4aa8'; ctx.strokeStyle = '#1d2320'; ctx.lineWidth = 0.03 * u;
@@ -271,7 +315,10 @@ window.MO3D = (function () {
   };
 
   // Paint the whole board top. Returns the canvas.
-  function paintBoard(board, size) {
+  function paintBoard(board, size, theme) {
+    TH = theme || null;
+    BOARD_BG = (TH && TH.cell) || BOARD_DEFAULT;
+    const mid = (TH && TH.center) || null;
     const cv = newCanvas(size, size);
     const ctx = cv.getContext('2d');
     const u = size / S;
@@ -280,7 +327,7 @@ window.MO3D = (function () {
     ctx.fillRect(0, 0, size, size);
     // centre: a soft paper wash and the two card spots
     const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, CORE * u);
-    g.addColorStop(0, '#dcefdd'); g.addColorStop(1, '#cbe4ce');
+    g.addColorStop(0, mid ? shade(mid, 0.25) : '#dcefdd'); g.addColorStop(1, mid || '#cbe4ce');
     ctx.fillStyle = g;
     ctx.fillRect(P(-CORE), P(-CORE), 2 * CORE * u, 2 * CORE * u);
     DECKS.forEach((dk) => {
@@ -335,6 +382,11 @@ window.MO3D = (function () {
     ctx.lineWidth = 0.16 * u; ctx.strokeStyle = '#1b0b0b'; ctx.strokeText(word, 0.04 * u, y + 0.045 * u);
     ctx.lineWidth = 0.1 * u; ctx.strokeText(word, 0, y);
     ctx.fillStyle = '#ffffff'; ctx.fillText(word, 0, y);
+    ctx.scale(1 / sq, 1);
+    if (TH && TH.sub) { // the edition line under the banner, like "Hawley, Minnesota Edition"
+      const ed = fitText(ctx, TH.sub, w * 0.95, 1, 0.42 * u, 0.24 * u, 800);
+      drawLines(ctx, ed, 0, h / 2 + 0.36 * u, 800, LINE);
+    }
     ctx.restore();
   }
   // Faint printed-card grain over the whole board (a small tile, repeated: cheap to make).
@@ -373,14 +425,14 @@ window.MO3D = (function () {
       drawPrice(priceText);
     } else if (sp.type === 'chance') {
       const ink = CHANCE_INK[[7, 22, 36].indexOf(sp.i) >= 0 ? [7, 22, 36].indexOf(sp.i) : 0];
-      const fc = fitText(ctx, sp.name || 'Chance', nameMax, 1, X(0.2), X(0.12), 800);
+      const fc = fitText(ctx, deckName('chance'), nameMax, 2, X(0.2), X(0.12), 800);
       drawLines(ctx, fc, 0, -d / 2 + X(0.2), 800, LINE);
       ctx.font = font(800, X(1.22));
       ctx.lineWidth = X(0.05); ctx.strokeStyle = LINE; ctx.lineJoin = 'round';
       ctx.strokeText('?', 0, X(0.16));
       ctx.fillStyle = ink; ctx.fillText('?', 0, X(0.16));
     } else if (sp.type === 'chest') {
-      const fh = fitText(ctx, sp.name || 'Community Chest', nameMax, 2, X(0.17), X(0.11), 800);
+      const fh = fitText(ctx, deckName('chest'), nameMax, 2, X(0.17), X(0.11), 800);
       drawLines(ctx, fh, 0, -d / 2 + X(0.18), 800, LINE);
       ctx.save(); ctx.translate(0, X(0.36)); ICON.chest(ctx, u, 1.1); ctx.restore();
     } else if (sp.type === 'tax') {
@@ -407,6 +459,14 @@ window.MO3D = (function () {
     ctx.restore();
   }
 
+  // Two lines for a corner name: "Free Parking" -> FREE / PARKING; one word stays on the second line.
+  function cornerWords(name, a, b) {
+    const w = String(name || (a + ' ' + b)).trim().split(/\s+/);
+    if (w.length < 2) return ['', w[0].toUpperCase()];
+    let best = 1, bestLen = Infinity; // split where the longer line is shortest
+    for (let c = 1; c < w.length; c++) { const L = Math.max(w.slice(0, c).join(' ').length, w.slice(c).join(' ').length); if (L < bestLen) { bestLen = L; best = c; } }
+    return [w.slice(0, best).join(' ').toUpperCase(), w.slice(best).join(' ').toUpperCase()];
+  }
   function paintCorner(ctx, u, c, sp) {
     const X = (v) => v * u;
     // In the 45-degree frame the square is a diamond: at distance y from the centre there is 2 * (1.2 - |y|) of room.
@@ -449,8 +509,10 @@ window.MO3D = (function () {
       for (let n = 0; n <= 4; n++) ctx.fillRect(wx + n * ww / 4 - X(0.02), wz, X(0.04), wh);
       ctx.fillRect(wx, wz, ww, X(0.035)); ctx.fillRect(wx, wz + wh - X(0.035), ww, X(0.035));
       ctx.font = font(800, X(0.17)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = LINE;
-      ctx.fillText('IN', bx + bw / 2, bz + bh * 0.16);
-      ctx.fillText('JAIL', bx + bw / 2, bz + bh * 0.86);
+      const jin = fitText(ctx, (TH && TH.jailIn) || 'In', bw * 0.9, 1, X(0.17), X(0.1), 800);
+      drawLines(ctx, jin, bx + bw / 2, bz + bh * 0.16, 800, LINE);
+      const jw = fitText(ctx, (TH && TH.jailWord) || 'Jail', bw * 0.92, 1, X(0.17), X(0.1), 800);
+      drawLines(ctx, jw, bx + bw / 2, bz + bh * 0.86, 800, LINE);
       // JUST along the west strip (reads from the west), VISITING along the south strip (reads from the south)
       ctx.font = font(800, X(0.2));
       ctx.save(); ctx.translate(X(-H + 0.225 - ox), X(CORE + (H - 0.45 - CORE) / 2 - oz)); ctx.rotate(Math.PI / 2); ctx.fillText('JUST', 0, 0); ctx.restore();
@@ -459,16 +521,19 @@ window.MO3D = (function () {
     } else if (sp.type === 'free') {
       ctx.save();
       ctx.rotate(c.diag - c.rot);
-      txt('FREE', -0.44, 0.28);
-      ctx.save(); ctx.translate(0, X(0.0)); ICON.car(ctx, u, 1.1); ctx.restore();
-      txt('PARKING', 0.42, 0.28);
+      const fw = cornerWords(sp.name, 'Free', 'Parking');
+      txt(fw[0], -0.44, 0.28);
+      const ic = ICON[(TH && TH.freeIcon) || 'car'] || ICON.car;
+      ctx.save(); ctx.translate(0, X(0.0)); ic(ctx, u, 1.1); ctx.restore();
+      txt(fw[1], 0.42, 0.28);
       ctx.restore();
     } else if (sp.type === 'gotojail') {
       ctx.save();
       ctx.rotate(c.diag - c.rot);
-      txt('GO TO', -0.44, 0.28);
+      const gw = /^go to /i.test(sp.name || '') ? ['Go to', sp.name.slice(6)] : ['Go to', (TH && TH.jailWord) || 'Jail'];
+      txt(gw[0].toUpperCase(), -0.44, 0.28);
       ctx.save(); ctx.translate(0, X(0.0)); ICON.badge(ctx, u, 1.0); ctx.restore();
-      txt('JAIL', 0.44, 0.28);
+      txt(gw[1].toUpperCase(), 0.44, 0.28);
       ctx.restore();
     }
   }
@@ -619,9 +684,9 @@ window.MO3D = (function () {
   function buildBoard(v, skin) {
     ['board', 'logo', 'decks', 'table'].forEach((n) => { const o = root.getObjectByName(n); if (o) root.remove(o); });
     const big = renderer.capabilities.maxTextureSize >= 4096 && quality >= 2 ? 4096 : 2048;
-    const tex = texture(paintBoard(v.board, big));
+    const tex = texture(paintBoard(v.board, big, v.theme));
     const slabH = 0.24;
-    const edge = std('#a9c8ae', { roughness: 0.75 });
+    const edge = std(shade(BOARD_BG, -0.17), { roughness: 0.75 });
     const bottom = std('#2b2622', { roughness: 0.9 });
     const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66, metalness: 0 });
     boardMesh = new THREE.Mesh(new THREE.BoxGeometry(S, slabH, S), [edge, edge, top, bottom, edge, edge]);
@@ -642,7 +707,7 @@ window.MO3D = (function () {
       dx.fillStyle = dk.color; dx.fillRect(0, 0, 512, 330);
       dx.strokeStyle = 'rgba(0,0,0,.55)'; dx.lineWidth = 10; roundRect(dx, 14, 14, 484, 302, 24); dx.stroke();
       dx.fillStyle = dk.ink; dx.textAlign = 'center'; dx.textBaseline = 'middle';
-      const named = (v.board.find((sp) => sp.type === dk.deck) || {}).name || dk.label;
+      const named = deckName(dk.deck);
       if (dk.deck === 'chance') {
         dx.font = font(800, 210); dx.fillText('?', 512 - 120, 170);
         const f1 = fitText(dx, named, 300, 2, 92, 46, 800);
@@ -782,7 +847,7 @@ window.MO3D = (function () {
     addMesh(body, geo.pawn, mt);
     addMesh(body, geo.head, mt, 0, 0.6, 0);
     g.add(body);
-    const sm = new THREE.SpriteMaterial({ map: badgeTexture(p.emoji, p.color, p.name), depthTest: true, transparent: true });
+    const sm = new THREE.SpriteMaterial({ map: badgeTexture(p.piece || p.emoji, p.color, p.name), depthTest: true, transparent: true });
     const badge = new THREE.Sprite(sm);
     badge.scale.set(0.46, 0.46, 1);
     badge.position.y = 1.02;
@@ -793,12 +858,12 @@ window.MO3D = (function () {
     blob.visible = !renderer.shadowMap.enabled;
     g.add(blob);
     root.add(g);
-    return { id: p.id, group: g, body, badge, blob, mat: mt, color: p.color, emoji: p.emoji, cell: p.pos, jail: !!p.inJail, segs: [], busyUntil: 0, end: null, scale: 1, endScale: 1, gone: false };
+    return { id: p.id, group: g, body, badge, blob, mat: mt, color: p.color, emoji: p.piece || p.emoji, cell: p.pos, jail: !!p.inJail, segs: [], busyUntil: 0, end: null, scale: 1, endScale: 1, gone: false };
   }
   function syncTokenLook(t, p) {
-    if (t.color !== p.color) { t.mat.color.set(p.color || '#8b5cff'); t.color = p.color; t.badge.material.map = badgeTexture(p.emoji, p.color, p.name); }
-    else if (t.emoji !== p.emoji) { t.badge.material.map = badgeTexture(p.emoji, p.color, p.name); }
-    t.emoji = p.emoji;
+    if (t.color !== p.color) { t.mat.color.set(p.color || '#8b5cff'); t.color = p.color; t.badge.material.map = badgeTexture(p.piece || p.emoji, p.color, p.name); }
+    else if (t.emoji !== (p.piece || p.emoji)) { t.badge.material.map = badgeTexture(p.piece || p.emoji, p.color, p.name); }
+    t.emoji = p.piece || p.emoji;
   }
   function layout(v) {
     // where every live token should rest: per square, in turn order, jail separate
@@ -1144,7 +1209,7 @@ window.MO3D = (function () {
     x.fillStyle = '#fbf7ec'; x.fillRect(0, 0, 512, 330);
     x.fillStyle = dk.color; x.fillRect(0, 0, 512, 62);
     x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 8; roundRect(x, 10, 10, 492, 310, 20); x.stroke();
-    const named = ((lastV && lastV.board.find((sp) => sp.type === dk.deck)) || {}).name || dk.label;
+    const named = deckName(dk.deck);
     const head = fitText(x, named, 440, 1, 40, 26, 800);
     drawLines(x, head, 256, 37, 800, dk.ink);
     const body = fitText(x, String(text || ''), 440, 5, 46, 24, 700);
@@ -1395,7 +1460,7 @@ window.MO3D = (function () {
     const av = (p) => (window.PG && PG.avatar ? PG.avatar(p) : '');
     let h = '<div class="mo3d-hud">';
     if (cur && v.phase !== 'over') {
-      h += '<div class="mo3d-turn" style="--pc:' + esc(cur.color || '#8b5cff') + '">' + av(cur) + '<span><b>' + esc(cur.name) + '</b>’s turn<small>' + money(cur.money) + (cur.inJail ? ' · in Jail' : '') + '</small></span></div>';
+      h += '<div class="mo3d-turn" style="--pc:' + esc(cur.color || '#8b5cff') + '">' + av(cur) + '<span><b>' + esc(cur.name) + '</b>’s turn<small>' + money(cur.money) + (cur.inJail ? ' · in ' + esc(((TH && TH.jailWord) || 'Jail')) : '') + '</small></span></div>';
     }
     const extras = [];
     if (hud.dice) extras.push('<span class="mo3d-chip dice">🎲 ' + hud.dice.a + ' + ' + hud.dice.b + ' = <b>' + (hud.dice.a + hud.dice.b) + '</b>' + (hud.dice.a === hud.dice.b ? ' <em>Doubles!</em>' : '') + '</span>');
@@ -1403,7 +1468,7 @@ window.MO3D = (function () {
     if (extras.length) h += '<div class="mo3d-chips">' + extras.join('') + '</div>';
     if (hud.card) {
       const ch = hud.card.deck === 'chance';
-      h += '<div class="mo3d-card ' + (ch ? 'chance' : 'chest') + (hud.cardVisible ? ' show' : '') + '"><div class="mo3d-cardtop">' + (ch ? 'Chance' : 'Community Chest') + '</div><div class="mo3d-cardtxt">' + esc(hud.card.text) + '</div></div>';
+      h += '<div class="mo3d-card ' + (ch ? 'chance' : 'chest') + (hud.cardVisible ? ' show' : '') + '"><div class="mo3d-cardtop">' + esc(deckName(ch ? 'chance' : 'chest')) + '</div><div class="mo3d-cardtxt">' + esc(hud.card.text) + '</div></div>';
     }
     if (hud.caption) h += '<div class="mo3d-ev"><span>' + esc(hud.caption) + '</span></div>';
     return h + '</div>';
@@ -1481,7 +1546,7 @@ window.MO3D = (function () {
       if (!renderer) init(lastOpts.glCanvas);
     } catch (e) { failed = true; renderer = null; if (lastOpts.onFail) lastOpts.onFail(); return; }
     const skin = lastOpts.skin || skinOf();
-    const key = v.board.map((sp) => sp.name + '/' + (sp.color || '')).join('|');
+    const key = JSON.stringify(v.theme || null) + v.board.map((sp) => sp.name + '/' + (sp.color || '')).join('|');
     if (key !== built || skin !== skinKey) {
       built = key; skinKey = skin;
       buildBoard(v, skin);
@@ -1507,7 +1572,7 @@ window.MO3D = (function () {
   const _test = {
     hooks: T,
     setThree(mod) { THREE = mod; },
-    paintBoard: (board, size) => paintBoard(board, size),
+    paintBoard: (board, size, theme) => paintBoard(board, size, theme),
     step(time, dt) { frame(time, dt); },
     camera: () => camera, renderer: () => renderer, scene: () => scene, hud: () => hud, tokens: () => toks, beats: () => beats,
     cell, slots, setAspect(a) { aspect = a; camera.aspect = a; camera.updateProjectionMatrix(); fitCache = {}; }
