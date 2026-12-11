@@ -151,5 +151,20 @@ check('TV plays card drops and turn sounds, and never the whoosh', sounds.has('s
   check('game-over stats use no em dashes', !JSON.stringify(v.stats || []).includes('—') && !String(v.bestMoment || '').includes('—'));
 })();
 
+// Looks: every look plays a whole game drawing the TV and phones, and themeOf picks the look.
+(function looks() {
+  const lookSetting = mod.settings.find((x) => x.key === 'look');
+  const ids = lookSetting ? lookSetting.options.map((o) => o.value) : [];
+  check('look setting has 3 looks, default Spy Dossier', ids.length === 3 && lookSetting.default === 'dossier', ids.join(','));
+  for (const look of ids) {
+    const settings = Object.assign({}, combos[0][0], { look });
+    let ok = true, err = '';
+    try { for (const [n, mode] of [[6, 'tv'], [4, 'phones']]) { const r = play(settings, n, mode); if (r.state.phase !== 'over' || !r.html || r.leak) ok = false; } }
+    catch (e) { ok = false; err = e.message; }
+    check('look "' + look + '": themeOf gives it, TV and phones draw a whole game', client.themeOf(settings) === look && ok, err);
+  }
+  check('themeOf falls back to Spy Dossier', client.themeOf({}) === 'dossier' && client.themeOf({ look: 'nope' }) === 'dossier' && client.themeOf(null) === 'dossier');
+})();
+
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
 process.exit(failed ? 1 : 0);

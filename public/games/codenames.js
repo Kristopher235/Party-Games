@@ -386,5 +386,8 @@
     return 'spy';
   }
 
-  PG.register('codenames', { art, tv, phone, mood: 'spy', music, quietPhases: true });
+  // Look setting: the shell puts the id on body[data-gtheme]; codenames.css styles each one.
+  const LOOKS = ['dossier', 'neon', 'blueprint'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'dossier');
+  PG.register('codenames', { art, tv, phone, mood: 'spy', music, quietPhases: true, themeOf });
 })();

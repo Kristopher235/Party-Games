@@ -36,10 +36,14 @@ const settings = [
   { key: 'guessLimit', label: 'Guesses per clue', short: 'Guesses', type: 'select', default: 'plus1', options: [
     { value: 'plus1', label: 'Number + 1 (standard)' }, { value: 'exact', label: 'Exactly the number' }, { value: 'unlimited', label: 'Unlimited' }
   ] },
-  { key: 'timer', label: 'Turn timer', short: 'Timer', type: 'select', default: 0, options: [
+  // On by default so one phone that stops answering can't hold the game forever (the host can still pick Off).
+  { key: 'timer', label: 'Turn timer', short: 'Timer', type: 'select', default: 120, options: [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' },
     { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
-  ] }
+  ], help: 'Time for each clue and for each round of guessing. When it runs out, the turn passes.' },
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'dossier', tv: true, options: [
+    { value: 'dossier', label: 'Spy Dossier' }, { value: 'neon', label: 'Neon Safehouse' }, { value: 'blueprint', label: 'Blueprint' }
+  ], help: 'Same game, a different look on the TV and phones. Red and blue always stay easy to tell apart.' }
 ];
 
 const TEAMS = ['red', 'blue'];

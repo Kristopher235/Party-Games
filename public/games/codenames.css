@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
 /* Codenames. Base rules = the Party look (dark spy table, beige word cards, glowing teams).
    Clean (body.skin-clean) and Themed (body.skin-themed: wood table, paper cards) are at the bottom. */
 :root {
@@ -650,3 +651,247 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 /* A player whose phone dropped: dimmed on the TV. */
 .cn-member.away { opacity: .45; }
 .cn-member.away .avatar { filter: grayscale(1); }
+/* =====================================================================
+   LOOKS (host setting "Look"). Spy Dossier is the Themed default above.
+   Neon Safehouse and Blueprint restyle the Themed skin; Clean and Party get a lighter touch (fonts,
+   team colours). Red and blue always differ in lightness as well as hue, so colour-blind players can
+   tell them apart: Neon = deep rose vs bright cyan, Blueprint = stamp red vs light blue, and red key
+   cards carry diagonal stripes while blue ones are solid.
+   Shared dark-surface rules first (they read the --cnl-* colours each look sets), then each look.
+   ===================================================================== */
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card:nth-child(n), body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clue, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over-card { rotate: none; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card { background: var(--cnl-card); border-radius: 6%/9%; box-shadow: var(--cnl-card-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card .cn-face { background: var(--cnl-label); border-radius: 3px; box-shadow: var(--cnl-label-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card .cn-word { color: var(--cnl-word); font-family: var(--cnl-card-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card .cn-word2 { display: none; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card::before { background: none; box-shadow: inset 0 0 0 1.5px var(--cnl-edge); border-radius: 50%; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-red { background: repeating-linear-gradient(135deg, var(--cnl-key-red) 0 6px, var(--cnl-key-red-2) 6px 12px); box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--cn-red), var(--cnl-card-glow-red); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-blue { background: var(--cnl-key-blue); box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--cn-blue), var(--cnl-card-glow-blue); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-red::before { background: var(--cn-red); box-shadow: none; border-radius: 1px; rotate: 45deg; scale: .8; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-blue::before { background: var(--cn-blue); box-shadow: none; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-red .cn-face { background: var(--cnl-label-red); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-blue .cn-face { background: var(--cnl-label-blue); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-blue .cn-word { color: var(--cnl-key-blue-word); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-assassin { background: var(--cnl-ass); box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--cnl-ass-edge), 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(0, 0, 0, .5); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-assassin .cn-face { background: #000; } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.key-assassin .cn-word { color: #fff; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.red { background: var(--cnl-rev-red); box-shadow: var(--cnl-rev-red-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.blue { background: var(--cnl-rev-blue); box-shadow: var(--cnl-rev-blue-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.neutral { background: var(--cnl-rev-neutral); box-shadow: var(--cnl-rev-neutral-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.assassin { background: var(--cnl-rev-ass); box-shadow: var(--cnl-rev-ass-sh); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed .cn-word { color: rgba(255, 255, 255, .88); font-family: var(--cnl-card-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.blue .cn-word { color: var(--cnl-blue-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.neutral .cn-word { color: var(--cnl-neutral-word); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.red::after { background: rgba(255, 255, 255, .3); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.blue::after { background: color-mix(in srgb, var(--cnl-blue-ink) 35%, transparent); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.neutral::after { background: rgba(255, 255, 255, .14); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.assassin::after { color: var(--cnl-ass-skull); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.picked { box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 3px var(--accent), 0 0 calc(var(--u) * 2.4) var(--accent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-mark.avatar { box-shadow: 0 0 0 2px var(--cnl-ink), 0 3px 6px rgba(0, 0, 0, .5); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card { box-shadow: var(--cnl-card-sh-ph); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card .cn-word { font-family: 'Barlow Condensed', sans-serif; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.key-red { box-shadow: inset 0 0 0 2.5px var(--cn-red); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.key-blue { box-shadow: inset 0 0 0 2.5px var(--cn-blue); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.key-assassin { box-shadow: inset 0 0 0 2.5px var(--cnl-ass-edge); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.revealed.red, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.revealed.blue, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.revealed.neutral, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.revealed.assassin { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .25); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card.picked { box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol { background: var(--cnl-surface); color: var(--cnl-ink); box-shadow: inset 0 0 0 1.5px var(--cnl-edge), 0 calc(var(--u) * .6) calc(var(--u) * 1.6) rgba(0, 0, 0, .45); border-radius: var(--cnl-radius); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side::before, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol::before { border-radius: var(--cnl-radius) var(--cnl-radius) 0 0; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side:not(.active) { filter: brightness(.8) saturate(.8); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.active.red { box-shadow: inset 0 0 0 2px var(--cn-red), 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--cn-red) 55%, transparent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.active.blue { box-shadow: inset 0 0 0 2px var(--cn-blue), 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--cn-blue) 50%, transparent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-team-name, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol h2 { font-family: var(--cnl-font); rotate: none; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.red .cn-team-name, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol.red h2, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-log-item.red .cn-log-clue span, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner.red .cn-banner-small, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform.red .cn-cf-head b, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-myteam.red b { color: var(--cnl-red-text); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.blue .cn-team-name, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol.blue h2, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-log-item.blue .cn-log-clue span, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner.blue .cn-banner-small, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform.blue .cn-cf-head b, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-myteam.blue b { color: var(--cnl-blue-text); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-team-head small, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-left small, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ready, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-nobody, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-log-empty, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over-kicker { font-family: var(--cnl-mono); color: var(--cnl-muted); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-left b { font-family: var(--cnl-font); color: var(--cnl-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-member em { background: var(--cnl-ink); color: var(--bg); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.red .cn-member em, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol.red .cn-member em { background: var(--cn-red); color: var(--cnl-red-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-side.blue .cn-member em, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol.blue .cn-member em { background: var(--cn-blue); color: var(--cnl-blue-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-tv .cn-member .avatar, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol .cn-member .avatar { box-shadow: 0 0 0 2px var(--cnl-edge); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-log-item { background: var(--cnl-surface-2); box-shadow: inset 0 0 0 1px var(--cnl-edge); border-radius: 4px; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-log-clue { font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .g.blue, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-lc-g .g.blue { color: var(--cnl-blue-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .g.neutral { background: var(--cnl-neutral-chip); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .g.assassin { background: #000; box-shadow: 0 0 0 1px var(--cnl-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pickcol.ready .cn-ready { color: var(--cnl-ok); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-teams-head h1, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-vs { font-family: var(--cnl-font); color: var(--cnl-ink); text-shadow: var(--cnl-title-glow); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-teams-head p { color: var(--cnl-muted); text-shadow: none; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner { background: var(--cnl-surface); color: var(--cnl-ink); box-shadow: inset 0 0 0 1.5px var(--cnl-edge), 0 calc(var(--u) * .6) calc(var(--u) * 1.4) rgba(0, 0, 0, .45); border-radius: var(--cnl-radius); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner-small { font-family: var(--cnl-mono); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner-big { font-family: var(--cnl-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clue { background: var(--cnl-surface-2); color: var(--cnl-ink); box-shadow: inset 0 0 0 1.5px var(--cnl-edge); border-radius: 4px; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clue .w { background: var(--cnl-label); color: var(--cnl-word); box-shadow: inset 0 0 0 1px var(--cnl-edge); font-family: var(--cnl-clue-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clue.spoken .w { background: none; box-shadow: none; font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner.blue .cn-clue .n, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner.blue .n { color: var(--cnl-blue-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-banner.red .cn-clue .n, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner.red .n { color: var(--cnl-red-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-timer, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner .cn-timer, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform .cn-timer { background: var(--cnl-surface-2); color: var(--cnl-ink); box-shadow: inset 0 0 0 1px var(--cnl-edge); font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-timer.urgent { background: var(--cnl-urgent); color: #fff; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-lastclue { background: var(--cnl-surface-2); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-lc-clue { font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over { background: rgba(0, 0, 0, .5); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over-card { background: var(--cnl-surface) !important; color: var(--cnl-ink); box-shadow: inset 0 0 0 2px var(--cnl-edge), 0 calc(var(--u) * 2) calc(var(--u) * 5) rgba(0, 0, 0, .65); border-radius: var(--cnl-radius); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over-title { font-family: var(--cnl-font); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over.red .cn-over-title { color: var(--cnl-red-text); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-over.blue .cn-over-title { color: var(--cnl-blue-text); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ob-btns .btn-ghost { --t: var(--cnl-ink); --b: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 2px var(--cnl-edge); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-score.red, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pick.red, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-over.red { background: var(--cnl-fill-red); color: var(--cnl-red-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-score.blue, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pick.blue, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-over.blue { background: var(--cnl-fill-blue); color: var(--cnl-blue-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-score { box-shadow: none; } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-score.on { box-shadow: 0 0 0 3px var(--cnl-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pick.on { box-shadow: 0 0 0 4px var(--cnl-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pick.blue .cn-nobody { color: color-mix(in srgb, var(--cnl-blue-ink) 75%, transparent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-pick.blue .cn-member em { background: var(--cnl-blue-ink); color: var(--cn-blue); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner { background: var(--cnl-surface) !important; color: var(--cnl-ink); box-shadow: inset 0 0 0 1.5px var(--cnl-edge); border-radius: 8px; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner.clue .w { background: var(--cnl-label); color: var(--cnl-word); box-shadow: inset 0 0 0 1px var(--cnl-edge); font-family: var(--cnl-clue-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-banner.clue .w.spoken { background: none; box-shadow: none; font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform { background: var(--cnl-surface); color: var(--cnl-ink); box-shadow: inset 0 0 0 1.5px var(--cnl-edge); border-radius: 10px; }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-head b { font-family: var(--cnl-mono); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-word.input { background: var(--cnl-label); color: var(--cnl-word); border-color: var(--cnl-edge); font-family: var(--cnl-clue-font); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-word.input::placeholder { color: var(--cnl-muted); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-word.input:focus { border-color: var(--accent); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-or, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-step, body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-help { color: var(--cnl-muted); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-cf-step .s2 { color: var(--cnl-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-said { background: var(--cnl-surface-2); border-color: var(--cnl-edge); color: var(--cnl-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-said.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-num { background: var(--cnl-surface-2); color: var(--cnl-ink); box-shadow: inset 0 0 0 1px var(--cnl-edge); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform.ready.red .cn-num { color: var(--cnl-red-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-clueform.ready.blue .cn-num { color: var(--cnl-blue-ink); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-guessbar { background: linear-gradient(180deg, transparent, var(--bg) 30%); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph-title { font-family: var(--cnl-font); }
+
+/* ---------------- Neon Safehouse: dark room, neon tubes, glowing cards. Red = deep rose, Blue = bright cyan. */
+body.g-codenames[data-gtheme="neon"] { --font-display: 'Barlow Condensed', 'Bricolage Grotesque', 'Inter', system-ui, sans-serif; }
+body.skin-themed.g-codenames[data-gtheme="neon"] {
+  --bg: #0b0f1a; --bg-2: #111827; --bg-3: #1a2236;
+  --panel: rgba(230, 247, 255, 0.06); --panel-2: rgba(230, 247, 255, 0.11); --line: rgba(34, 211, 238, 0.22);
+  --ink: #e6f7ff; --muted: #a3bccd; --dim: #7f97ab; --soft: #cfe9f5;
+  --card: rgba(230, 247, 255, 0.06); --input-bg: rgba(0, 0, 0, 0.35); --ghost: rgba(230, 247, 255, 0.08); --ring: #facc15;
+  --accent: #facc15; --accent-dark: #a16207; --accent-ink: #1a1400;
+  --tile-bg: #e6f7ff; --tile-dark: #22d3ee; --tile-ink: #0b0f1a;
+  --toast-bg: #e6f7ff; --toast-ink: #0b0f1a;
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  --glow:
+    radial-gradient(40% 50% at 0% 30%, rgba(244, 63, 94, 0.16), transparent 70%),
+    radial-gradient(40% 50% at 100% 30%, rgba(34, 211, 238, 0.16), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px);
+  --cn-red: #e11d48; --cn-red-d: #9f1239; --cn-blue: #22d3ee; --cn-blue-d: #0e7490;
+  --cn-paper: #151c2e; --cn-paper-d: #2a3550; --cn-label: #0f1524; --cn-ink: #e6f7ff; --cn-neutral: #39425c;
+  --cnl-font: 'Barlow Condensed', sans-serif; --cnl-mono: 'Barlow Condensed', sans-serif; --cnl-card-font: 'Barlow Condensed', sans-serif; --cnl-clue-font: 'Barlow Condensed', sans-serif;
+  --cnl-radius: 10px;
+  --cnl-surface: linear-gradient(180deg, rgba(23, 31, 52, .92), rgba(13, 18, 32, .94)); --cnl-surface-2: rgba(230, 247, 255, .07);
+  --cnl-edge: rgba(230, 247, 255, .16); --cnl-ink: #e6f7ff; --cnl-muted: #a3bccd; --cnl-ok: #4ade80;
+  --cnl-red-text: #fb7185; --cnl-blue-text: #22d3ee; --cnl-red-ink: #ffffff; --cnl-blue-ink: #04212b;
+  --cnl-fill-red: linear-gradient(170deg, #e11d48, #9f1239); --cnl-fill-blue: linear-gradient(170deg, #67e8f9, #22d3ee);
+  --cnl-card: linear-gradient(180deg, #182036, #111827); --cnl-label: #0b111e; --cnl-word: #e6f7ff;
+  --cnl-card-sh: inset 0 0 0 1px rgba(230, 247, 255, .14), 0 0 calc(var(--u) * 1.2) rgba(34, 211, 238, .08), 0 calc(var(--u) * .5) calc(var(--u) * 1) rgba(0, 0, 0, .55);
+  --cnl-card-sh-ph: inset 0 0 0 1px rgba(230, 247, 255, .16), 0 2px 4px rgba(0, 0, 0, .5);
+  --cnl-label-sh: inset 0 0 0 1px rgba(230, 247, 255, .1);
+  --cnl-key-red: rgba(225, 29, 72, .2); --cnl-key-red-2: rgba(225, 29, 72, .08); --cnl-key-blue: rgba(34, 211, 238, .34);
+  --cnl-label-red: #1b0d16; --cnl-label-blue: #0c2b36; --cnl-key-blue-word: #e6fbff;
+  --cnl-card-glow-red: 0 0 calc(var(--u) * 1.4) rgba(225, 29, 72, .45); --cnl-card-glow-blue: 0 0 calc(var(--u) * 1.4) rgba(34, 211, 238, .45);
+  --cnl-ass: #05070c; --cnl-ass-edge: #e6f7ff; --cnl-ass-skull: #e6f7ff;
+  --cnl-rev-red: repeating-linear-gradient(135deg, #e11d48 0 10px, #c8103c 10px 20px);
+  --cnl-rev-red-sh: inset 0 0 0 1px rgba(255, 255, 255, .25), 0 0 calc(var(--u) * 2) rgba(244, 63, 94, .7);
+  --cnl-rev-blue: linear-gradient(180deg, #67e8f9, #22d3ee);
+  --cnl-rev-blue-sh: inset 0 0 0 1px rgba(255, 255, 255, .4), 0 0 calc(var(--u) * 2) rgba(34, 211, 238, .7);
+  --cnl-rev-neutral: linear-gradient(180deg, #343c55, #272e44); --cnl-rev-neutral-sh: inset 0 0 0 1px rgba(230, 247, 255, .12); --cnl-neutral-word: rgba(230, 247, 255, .62);
+  --cnl-rev-ass: radial-gradient(circle at 50% 40%, #1a1024, #000); --cnl-rev-ass-sh: 0 0 0 2px #a855f7, 0 0 calc(var(--u) * 2.4) rgba(168, 85, 247, .7);
+  --cnl-neutral-chip: #4a5470; --cnl-urgent: #e11d48;
+  --cnl-title-glow: 0 0 calc(var(--u) * 1.6) rgba(34, 211, 238, .55);
+}
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-tv {
+  background:
+    radial-gradient(30% 60% at 0% 45%, rgba(225, 29, 72, .28), transparent 70%),
+    radial-gradient(30% 60% at 100% 45%, rgba(34, 211, 238, .24), transparent 70%),
+    radial-gradient(60% 50% at 50% 45%, rgba(120, 140, 200, .1), transparent 72%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #0e1322, #080b14);
+}
+/* neon tubes: a glowing line along the top of each team panel, and the team name lit up */
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-side::before, body.skin-themed.g-codenames[data-gtheme="neon"] .cn-pickcol::before { height: calc(var(--u) * .35); left: 10%; right: 10%; top: calc(var(--u) * .6); border-radius: 999px; }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-side.red::before, body.skin-themed.g-codenames[data-gtheme="neon"] .cn-pickcol.red::before { background: #fb7185; box-shadow: 0 0 calc(var(--u) * 1) #e11d48, 0 0 calc(var(--u) * 2.4) rgba(225, 29, 72, .8); }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-side.blue::before, body.skin-themed.g-codenames[data-gtheme="neon"] .cn-pickcol.blue::before { background: #a5f3fc; box-shadow: 0 0 calc(var(--u) * 1) #22d3ee, 0 0 calc(var(--u) * 2.4) rgba(34, 211, 238, .8); }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-team-name, body.skin-themed.g-codenames[data-gtheme="neon"] .cn-pickcol h2 { border-color: currentColor; box-shadow: 0 0 calc(var(--u) * 1) currentColor, inset 0 0 calc(var(--u) * .8) currentColor; text-shadow: 0 0 calc(var(--u) * .8) currentColor; }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-banner.red { border-left-color: #e11d48; box-shadow: inset 0 0 0 1.5px rgba(230, 247, 255, .16), -4px 0 calc(var(--u) * 1.6) rgba(225, 29, 72, .6); }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-banner.blue { border-left-color: #22d3ee; box-shadow: inset 0 0 0 1.5px rgba(230, 247, 255, .16), -4px 0 calc(var(--u) * 1.6) rgba(34, 211, 238, .6); }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-clue .w { text-shadow: 0 0 calc(var(--u) * .8) rgba(230, 247, 255, .6); }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-over-title { text-shadow: 0 0 calc(var(--u) * 1.4) currentColor; }
+body.skin-themed.g-codenames[data-gtheme="neon"] .cn-ph-banner.red { border-left-color: #e11d48; } body.skin-themed.g-codenames[data-gtheme="neon"] .cn-ph-banner.blue { border-left-color: #22d3ee; }
+
+/* ---------------- Blueprint: drafting-table blue with grid lines, white line drawings, stamped agent cards.
+   Red = stamp red (dark), Blue = light blue (light). */
+body.g-codenames[data-gtheme="blueprint"] { --font-display: 'Space Mono', 'Courier New', monospace; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] {
+  --bg: #123a6b; --bg-2: #164478; --bg-3: #1b4f88;
+  --panel: rgba(232, 241, 255, 0.07); --panel-2: rgba(232, 241, 255, 0.13); --line: rgba(232, 241, 255, 0.28);
+  --ink: #e8f1ff; --muted: #b5cbe6; --dim: #9db6d6; --soft: #d6e5f8;
+  --card: rgba(232, 241, 255, 0.07); --input-bg: rgba(5, 20, 45, 0.4); --ghost: rgba(232, 241, 255, 0.1); --ring: #ffd166;
+  --accent: #ffd166; --accent-dark: #c9962c; --accent-ink: #10213a;
+  --tile-bg: #e8f1ff; --tile-dark: #8cc6ff; --tile-ink: #123a6b;
+  --toast-bg: #e8f1ff; --toast-ink: #123a6b;
+  --shadow: 0 14px 34px rgba(3, 14, 32, 0.5);
+  --glow:
+    repeating-linear-gradient(0deg, rgba(232, 241, 255, 0.07) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(232, 241, 255, 0.07) 0 1px, transparent 1px 24px);
+  --cn-red: #d7263d; --cn-red-d: #8f1424; --cn-blue: #8cc6ff; --cn-blue-d: #4d8fd1;
+  --cn-paper: #164478; --cn-paper-d: #e8f1ff; --cn-label: #123a6b; --cn-ink: #e8f1ff; --cn-neutral: #2d5c94;
+  --cnl-font: 'Space Mono', 'Courier New', monospace; --cnl-mono: 'Space Mono', 'Courier New', monospace; --cnl-card-font: 'Space Mono', 'Courier New', monospace; --cnl-clue-font: 'Space Mono', 'Courier New', monospace;
+  --cnl-radius: 2px;
+  --cnl-surface: rgba(10, 38, 74, .88); --cnl-surface-2: rgba(232, 241, 255, .08);
+  --cnl-edge: rgba(232, 241, 255, .55); --cnl-ink: #e8f1ff; --cnl-muted: #b5cbe6; --cnl-ok: #9be7a8;
+  --cnl-red-text: #ff8f9c; --cnl-blue-text: #8cc6ff; --cnl-red-ink: #ffffff; --cnl-blue-ink: #0b2a52;
+  --cnl-fill-red: linear-gradient(170deg, #d7263d, #a8182c); --cnl-fill-blue: linear-gradient(170deg, #a9d5ff, #8cc6ff);
+  --cnl-card: rgba(232, 241, 255, .06); --cnl-label: rgba(18, 58, 107, .9); --cnl-word: #e8f1ff;
+  --cnl-card-sh: inset 0 0 0 1.5px rgba(232, 241, 255, .8);
+  --cnl-card-sh-ph: inset 0 0 0 1px rgba(232, 241, 255, .7);
+  --cnl-label-sh: inset 0 0 0 1px rgba(232, 241, 255, .45);
+  --cnl-key-red: rgba(215, 38, 61, .55); --cnl-key-red-2: rgba(215, 38, 61, .2); --cnl-key-blue: rgba(140, 198, 255, .55);
+  --cnl-label-red: #2a1730; --cnl-label-blue: #0d3566; --cnl-key-blue-word: #ffffff;
+  --cnl-card-glow-red: 0 0 0 transparent; --cnl-card-glow-blue: 0 0 0 transparent;
+  --cnl-ass: #06152b; --cnl-ass-edge: #e8f1ff; --cnl-ass-skull: #e8f1ff;
+  --cnl-rev-red: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .1) 0 2px, transparent 3px) 0 0 / 9px 9px, #d7263d;
+  --cnl-rev-red-sh: inset 0 0 0 3px #d7263d, inset 0 0 0 5px rgba(255, 255, 255, .7);
+  --cnl-rev-blue: repeating-linear-gradient(0deg, rgba(11, 42, 82, .12) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(11, 42, 82, .12) 0 1px, transparent 1px 8px), #8cc6ff;
+  --cnl-rev-blue-sh: inset 0 0 0 3px #8cc6ff, inset 0 0 0 5px rgba(11, 42, 82, .55);
+  --cnl-rev-neutral: repeating-linear-gradient(45deg, rgba(232, 241, 255, .12) 0 2px, transparent 2px 9px), #24538c;
+  --cnl-rev-neutral-sh: inset 0 0 0 1.5px rgba(232, 241, 255, .4); --cnl-neutral-word: rgba(232, 241, 255, .72);
+  --cnl-rev-ass: #050d1a; --cnl-rev-ass-sh: inset 0 0 0 3px #d7263d;
+  --cnl-neutral-chip: #2d5c94; --cnl-urgent: #d7263d;
+  --cnl-title-glow: none;
+}
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv {
+  background:
+    repeating-linear-gradient(0deg, rgba(232, 241, 255, .14) 0 1px, transparent 1px calc(var(--u) * 10)),
+    repeating-linear-gradient(90deg, rgba(232, 241, 255, .14) 0 1px, transparent 1px calc(var(--u) * 10)),
+    repeating-linear-gradient(0deg, rgba(232, 241, 255, .06) 0 1px, transparent 1px calc(var(--u) * 2)),
+    repeating-linear-gradient(90deg, rgba(232, 241, 255, .06) 0 1px, transparent 1px calc(var(--u) * 2)),
+    radial-gradient(80% 70% at 50% 40%, #1a4a82, #0e2f58 80%);
+}
+/* Space Mono is wide: smaller card words so long ones still fit */
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card .cn-word { font-size: 12.5cqw; font-weight: 700; letter-spacing: 0; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-m .cn-word { font-size: 11cqw; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-l .cn-word { font-size: 9.6cqw; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-xl .cn-word { font-size: 7.6cqw; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.revealed .cn-word { font-size: 7.6cqw; }
+/* drafting marks: the photo box is a crosshair, the label a dimension line */
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card:not(.revealed)::before { background: linear-gradient(rgba(232, 241, 255, .7), rgba(232, 241, 255, .7)) center / 1px 100% no-repeat, linear-gradient(rgba(232, 241, 255, .7), rgba(232, 241, 255, .7)) center / 100% 1px no-repeat; box-shadow: inset 0 0 0 1px rgba(232, 241, 255, .7); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.key-red::before { background: #d7263d; box-shadow: none; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.key-blue::before { background: #8cc6ff; box-shadow: none; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card .cn-face { border-radius: 0; }
+/* revealed agents are stamped: a rotated ink frame */
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.revealed.red, body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.revealed.blue { rotate: -1.2deg; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.revealed:nth-child(2n) { rotate: 1deg; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.revealed.neutral { rotate: none; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-side, body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-pickcol, body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner { box-shadow: inset 0 0 0 1.5px rgba(232, 241, 255, .55), inset 0 0 0 calc(var(--u) * .5) rgba(10, 38, 74, .88), inset 0 0 0 calc(var(--u) * .6) rgba(232, 241, 255, .25); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-side.active.red { box-shadow: inset 0 0 0 2.5px #d7263d, inset 0 0 0 calc(var(--u) * .5) rgba(10, 38, 74, .88), inset 0 0 0 calc(var(--u) * .6) rgba(215, 38, 61, .5); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-side.active.blue { box-shadow: inset 0 0 0 2.5px #8cc6ff, inset 0 0 0 calc(var(--u) * .5) rgba(10, 38, 74, .88), inset 0 0 0 calc(var(--u) * .6) rgba(140, 198, 255, .5); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-team-name, body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-pickcol h2 { rotate: -4deg; border-width: calc(var(--u) * .25); letter-spacing: .04em; text-transform: uppercase; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-team-name { font-size: calc(var(--u) * 2.3); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-left b { font-size: calc(var(--u) * 4.4); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-over-title { border: calc(var(--u) * .5) solid; padding: 0 calc(var(--u) * 2); rotate: -4deg; display: inline-block; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner.red { border-left-color: #d7263d; } body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner.blue { border-left-color: #8cc6ff; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-ph-banner.red { border-left-color: #d7263d; } body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-ph-banner.blue { border-left-color: #8cc6ff; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-clue .w { letter-spacing: 0; font-weight: 700; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-ph-banner.clue .w { font-size: 22px; letter-spacing: 0; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-cf-word.input { font-size: 21px; letter-spacing: 0; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-ph .cn-card .cn-face { background: transparent; box-shadow: none; }
+
+/* ---------------- Clean and Party: the look's font and team colours, nothing else */
+body.g-codenames[data-gtheme="neon"]:is(.skin-party, .skin-clean) { --cn-red: #e11d48; --cn-red-d: #9f1239; --cn-blue: #0ea5c6; --cn-blue-d: #0e7490; }
+body.skin-party.g-codenames[data-gtheme="neon"] .cn-tv { background: radial-gradient(30% 60% at 0% 45%, rgba(225, 29, 72, .22), transparent 70%), radial-gradient(30% 60% at 100% 45%, rgba(34, 211, 238, .2), transparent 70%), linear-gradient(180deg, #0e1322, #080b14); }
+body.g-codenames[data-gtheme="blueprint"]:is(.skin-party, .skin-clean) { --cn-red: #d7263d; --cn-red-d: #8f1424; --cn-blue: #3b7fd0; --cn-blue-d: #1f5596; }
+body.skin-party.g-codenames[data-gtheme="blueprint"] .cn-tv { background: repeating-linear-gradient(0deg, rgba(232, 241, 255, .08) 0 1px, transparent 1px calc(var(--u) * 4)), repeating-linear-gradient(90deg, rgba(232, 241, 255, .08) 0 1px, transparent 1px calc(var(--u) * 4)), radial-gradient(70% 60% at 50% 40%, #1a4a82, #0b2546 75%); }
+body.g-codenames[data-gtheme="blueprint"]:is(.skin-party, .skin-clean) .cn-clue .w, body.g-codenames[data-gtheme="blueprint"]:is(.skin-party, .skin-clean) .cn-log-clue { font-family: 'Space Mono', 'Courier New', monospace; letter-spacing: 0; }
+body.g-codenames[data-gtheme="blueprint"]:is(.skin-party, .skin-clean) .cn-tv .cn-clue .w { font-size: .86em; }
+/* Game over banner on the TV: the three buttons left no room, so "Blue team wins!" was squeezed under them. */
+.cn-tv .cn-banner.over-banner { gap: calc(var(--u) * 1.2); }
+.cn-tv .cn-ob-text { flex: 1 1 auto; min-width: calc(var(--u) * 15); }
+.cn-tv .cn-ob-text .cn-banner-big { font-size: calc(var(--u) * 2.4); }
+.cn-tv .cn-ob-btns { gap: calc(var(--u) * .6); flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 62%; }
+.cn-tv .cn-ob-btns .btn { min-height: calc(var(--u) * 3.6); font-size: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 1.2); }
+/* Blueprint: the mono timer needs a little more room beside the clue */
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner.cluecard { padding-right: calc(var(--u) * 11); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner .cn-timer { font-size: calc(var(--u) * 1.9); }
