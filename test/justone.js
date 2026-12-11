@@ -92,7 +92,7 @@ playGame(12, { rounds: 10, clueTime: 60 }, 'co-op 12 players with a clue timer')
 playGame(6, { mode: 'teams-same', rounds: 7 }, 'teams, same word');
 playGame(5, { mode: 'teams-diff', rounds: 7 }, 'teams, different words');
 check('no whoosh in Mind Match sounds', !sounds.includes('whoosh'));
-check('Mind Match sounds: new word, clue in, clues shown, verdict', ['card', 'pop', 'flip'].every((x) => sounds.includes(x)) && (sounds.includes('cheer') || sounds.includes('bad')));
+check('Mind Match sounds: new word, clue in, clues shown, verdict', ['transition', 'pop', 'reveal', 'riser'].every((x) => sounds.includes(x)) && (sounds.includes('correct') || sounds.includes('bad')));
 check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true);
 
 // ---- leavers and dropped phones
@@ -101,7 +101,16 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
   const g = r.state.guesser, round = r.state.round;
   r.leave(g);
   check('co-op: guesser leaves mid-round -> same round, new guesser', r.state.round === round && r.state.phase === 'clue' && r.state.guesser !== g && r.players.some((p) => p.id === r.state.guesser));
-  check('co-op: the leaver never comes up as guesser again', !r.state.order.slice(r.state.round - 1).includes(g), JSON.stringify(r.state.order));
+  // Play out the rest of the game: the leaver is never the guesser again.
+  let again = false, guard = 0;
+  while (r.state.phase !== 'over' && guard++ < 2000) {
+    if (r.state.guesser === g) again = true;
+    let acted = false;
+    for (const p of r.players) { const m = mod.bot(r.state, p.id, r.ctx(r.actor(p.id))); if (m && r.act(p.id, m)) { acted = true; break; } }
+    if (!acted && r.state.phase === 'confirm') acted = r.act('tv', { type: 'confirm', correct: 1 });
+    if (!acted && !r.fire('j')) break;
+  }
+  check('co-op: the leaver never comes up as guesser again', !again && r.state.phase === 'over' && r.state.history.length === r.state.rounds, r.state.phase + ' ' + r.state.history.length);
 })();
 (function () {
   const r = makeRoom(4, { rounds: 7 });
@@ -109,8 +118,9 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
   givers.slice(0, -1).forEach((id, i) => r.act(id, { type: 'clue', text: 'Word' + 'abc'[i] }));
   check('co-op: waiting on the last clue while they are here', r.state.phase === 'clue');
   r.players.find((p) => p.id === givers[givers.length - 1]).connected = false;
-  r.fire('jpoll');
-  check('co-op: their phone drops -> the check shows the clues', r.state.phase === 'guess', r.state.phase);
+  // server.js calls autoSkip once the phone has been gone for AWAY_MS.
+  mod.autoSkip(r.state, givers[givers.length - 1], r.ctx(null));
+  check('co-op: their phone drops -> autoSkip shows the clues', r.state.phase === 'guess', r.state.phase);
 })();
 (function () {
   const r = makeRoom(4, { rounds: 7 });

@@ -15,7 +15,7 @@ const meta = {
   howTo: [
     'One player is the guesser and does not see the secret word.',
     'Everyone else writes one one-word clue on their phone.',
-    'If two people write the same clue, both clues vanish.',
+    'If two people write the same clue (plurals count as the same), both clues vanish.',
     'The guesser gets one guess. Right is a point for the whole team.'
   ]
 };
@@ -23,8 +23,8 @@ const meta = {
 const settings = [
   { key: 'mode', label: 'Mode', type: 'select', default: 'coop', options: [
     { value: 'coop', label: 'Cooperative (one team)' },
-    { value: 'teams-same', label: 'Teams — same word' },
-    { value: 'teams-diff', label: 'Teams — different words' }
+    { value: 'teams-same', label: 'Teams: same word' },
+    { value: 'teams-diff', label: 'Teams: different words' }
   ], help: 'Teams: two teams take turns, each with its own guesser and clues. Same word means both teams guess the same word in a round.' },
   { key: 'difficulty', label: 'Word difficulty', type: 'select', default: 'standard', options: [
     { value: 'standard', label: 'Standard' }, { value: 'hard', label: 'Hard' }, { value: 'mixed', label: 'Mixed' }
@@ -42,11 +42,9 @@ const settings = [
 // Word bank lives in games/data/justone-words.js now — shared with Password.
 const { words: WORDS, hardWords: HARD_WORDS_LIST } = require('./data/justone-words');
 
-// The reveal moves on by itself after a short look (the host can skip sooner).
+// Reveal screen: about 2 s of staged reveal, then a few seconds to read it
+// (the host can skip sooner).
 const REVEAL_MS = 8000;
-// While clues are being written, check now and then for a clue-giver whose
-// phone dropped (the server only tells games about players who leave).
-const POLL_MS = 3000;
 
 function wordPool(s) {
   const custom = String(s.customWords || '').split(/[\n,;]+/).map((x) => x.trim()).filter((x) => x && x.length <= 24 && !/\s/.test(x));
@@ -63,6 +61,27 @@ function wordPool(s) {
 }
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const cleanWord = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+// Word-family key: plurals and simple endings fold together, so "Kitten" and
+// "Kittens" (or "Cat" and "Cats") count as the same clue.
+function stem(t) {
+  let w = String(t || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (w.length > 4 && w.endsWith('ies')) w = w.slice(0, -3) + 'y';
+  else if (w.length > 4 && /(s|x|z|ch|sh)es$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+  if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
+  return w;
+}
+// A clue that is a form of the secret word: same family ("Cats" for "Cat"),
+// or a compound built on it ("Firetruck", "Bonfire" for "Fire"). "Start" for
+// "Star" is fine: only a whole extra word (3+ letters) makes a compound.
+function isWordForm(clue, word) {
+  const c = norm(clue), w = norm(word);
+  if (!c || !w) return false;
+  if (c === w || stem(c) === stem(w)) return true;
+  if (w.length < 3 || c.length < w.length + 3) return false;
+  return c.startsWith(w) || c.endsWith(w);
+}
 
 // Levenshtein distance, for close-guess routing. Small helper, no dependencies.
 function lev(a, b) {
@@ -99,11 +118,13 @@ function timer(state, ctx, secs, fn) {
 function setup(ctx, prev) {
   const s = ctx.settings;
   const rounds = Number(s.rounds) || 13;
-  const mode = String(s.mode || 'coop');
+  let mode = String(s.mode || 'coop');
+  // Teams need 2 per team, or one team guesses blind every turn. Below 4
+  // players, play Cooperative and say so on the screens.
+  let modeNote = null;
+  if (mode.indexOf('teams') === 0 && ctx.players.length < 4) { mode = 'coop'; modeNote = 'Teams need 4 players, so this game is Cooperative.'; }
   const teamsMode = mode.indexOf('teams') === 0;
   const ids = shuffle(ctx.players.map((p) => p.id));
-  const order = [];
-  for (let i = 0; order.length < rounds; i++) order.push(ids[i % ids.length]);
   // Teams: split by shuffled join order, alternating, so teams are balanced.
   // Rematch keeps the finished game's teams instead.
   let teams = null;
@@ -111,7 +132,10 @@ function setup(ctx, prev) {
     teams = keepTeams(prev, ctx.players.map((p) => p.id)) || freshTeams(ids);
   }
   const state = {
-    phase: 'clue', round: 1, rounds, order, mode, teamsMode, teams, teamTurn: 0, roundWord: null,
+    phase: 'clue', round: 1, rounds, mode, teamsMode, teams, teamTurn: 0, roundWord: null, modeNote,
+    // Cooperative guesser rotation: the next person after the last guesser,
+    // so a leaver's turns pass to whoever is still here. gone = left the game.
+    rotation: ids.slice(), lastGuesser: null, gone: [],
     pool: wordPool(s), deck: [], used: [],
     names: {}, colors: {}, scores: {},
     guesser: null, clueGivers: [], word: null,
@@ -156,7 +180,10 @@ function drawWord(state) {
   state.used.push(w);
   return w;
 }
-function clueGivers(state, ctx) { return state.clueGivers.filter((pid) => ctx.players.some((p) => p.id === pid)); }
+// Still in the game: in the room and not marked as left (playerLeft runs
+// before the server removes them from ctx.players).
+function present(state, ctx, pid) { return !(state.gone || []).includes(pid) && ctx.players.some((p) => p.id === pid); }
+function clueGivers(state, ctx) { return state.clueGivers.filter((pid) => present(state, ctx, pid)); }
 function connectedGivers(state, ctx) { return clueGivers(state, ctx).filter((pid) => { const p = ctx.players.find((x) => x.id === pid); return p && p.connected; }); }
 
 function startRound(state, ctx) {
@@ -172,10 +199,10 @@ function startRound(state, ctx) {
     while (guard++ < team.order.length + 1) {
       const cand = team.order[team.nextIdx % team.order.length];
       team.nextIdx += 1;
-      if (ctx.players.some((p) => p.id === cand)) { state.guesser = cand; break; }
+      if (present(state, ctx, cand)) { state.guesser = cand; break; }
     }
     if (!state.guesser) { nextRound(state, ctx); return; }
-    state.clueGivers = team.ids.filter((pid) => pid !== state.guesser && ctx.players.some((p) => p.id === pid));
+    state.clueGivers = team.ids.filter((pid) => pid !== state.guesser && present(state, ctx, pid));
     // Same word: both teams guess the round word. Different words: draw a fresh one per turn.
     if (state.mode === 'teams-same') {
       if (state.teamTurn === 0) state.roundWord = drawWord(state);
@@ -184,11 +211,17 @@ function startRound(state, ctx) {
       state.word = drawWord(state);
     }
   } else {
-    // Skip guessers who have left.
-    while (state.round <= state.rounds && !ctx.players.some((p) => p.id === state.order[state.round - 1])) state.round += 1;
-    if (state.round > state.rounds) { finish(state, ctx); return; }
-    state.guesser = state.order[state.round - 1];
-    state.clueGivers = ctx.players.map((p) => p.id).filter((pid) => pid !== state.guesser);
+    // Next guesser in the rotation who is still here. Every round is played.
+    const rot = state.rotation;
+    const start = rot.indexOf(state.lastGuesser);
+    state.guesser = null;
+    for (let i = 1; i <= rot.length; i++) {
+      const cand = rot[(start + i + rot.length) % rot.length];
+      if (present(state, ctx, cand)) { state.guesser = cand; break; }
+    }
+    if (!state.guesser) { finish(state, ctx); return; }
+    state.lastGuesser = state.guesser;
+    state.clueGivers = ctx.players.map((p) => p.id).filter((pid) => pid !== state.guesser && present(state, ctx, pid));
     state.word = drawWord(state);
   }
   state.clues = {};
@@ -204,32 +237,23 @@ function startRound(state, ctx) {
   timer(state, ctx, Number(ctx.settings.clueTime) || 0, (st, c) => finishClues(st, c));
 }
 
-// Someone is waiting on the last clues: if every clue-giver still here has sent
-// one, show the clues instead of waiting on a phone that dropped.
-function poll(state, ctx) {
-  ctx.setTimer('jpoll', POLL_MS, (st, c) => {
-    if (st.phase !== 'clue') return;
-    if (connectedGivers(st, c).every((pid) => st.clues[pid] !== undefined)) { finishClues(st, c); return; }
-    poll(st, c);
-  });
-}
 function finishClues(state, ctx) {
   if (state.phase !== 'clue') return;
   ctx.clearTimer('j');
-  ctx.clearTimer('jpoll');
   state.timerEnds = null;
   // Blank for anyone who ran out of time.
   clueGivers(state, ctx).forEach((pid) => { if (state.clues[pid] === undefined) state.clues[pid] = ''; });
   const entries = Object.keys(state.clues)
     .filter((pid) => state.clues[pid])
     .map((pid) => ({ pid, text: state.clues[pid] }));
+  // Same clue = same word family ("Kitten" and "Kittens" cancel each other).
   const counts = {};
-  entries.forEach((e) => { const n = norm(e.text); counts[n] = (counts[n] || 0) + 1; });
+  entries.forEach((e) => { const n = stem(e.text); counts[n] = (counts[n] || 0) + 1; });
   state.shown = [];
   state.cancelled = [];
   entries.forEach((e) => {
-    if (norm(e.text) === norm(state.word)) state.cancelled.push(Object.assign(e, { reason: 'word' }));
-    else if (counts[norm(e.text)] > 1) state.cancelled.push(Object.assign(e, { reason: 'duplicate' }));
+    if (isWordForm(e.text, state.word)) state.cancelled.push(Object.assign(e, { reason: 'word' }));
+    else if (counts[stem(e.text)] > 1) state.cancelled.push(Object.assign(e, { reason: 'duplicate' }));
     else state.shown.push(e);
   });
   state.phase = 'guess';
@@ -256,14 +280,12 @@ function finishGuess(state, ctx, correct, guessText) {
   state.nextAt = state.revealedAt + REVEAL_MS;
   state.step += 1;
   // No countdown chip for this one (the Next button fills up instead).
-  ctx.clearTimer('j');
   ctx.setTimer('j', REVEAL_MS, (st, c) => { if (st.phase === 'reveal') nextRound(st, c); });
 }
 
 function nextRound(state, ctx) {
   if (state.phase !== 'reveal' && state.phase !== 'clue' && state.phase !== 'guess' && state.phase !== 'confirm') return;
   ctx.clearTimer('j');
-  ctx.clearTimer('jpoll');
   state.timerEnds = null;
   state.nextAt = null;
   if (state.teamsMode) {
@@ -323,17 +345,17 @@ function finish(state, ctx) {
   state.step += 1;
   if (state.teamsMode && state.teams) {
     const [a, b] = state.teams;
-    state.rating = a.score === b.score ? 'It is a tie! ' + a.score + ' — ' + b.score
-      : (a.score > b.score ? a.name : b.name) + ' wins! ' + a.score + ' — ' + b.score;
+    state.rating = a.score === b.score ? 'It is a tie! ' + a.score + ' to ' + b.score
+      : (a.score > b.score ? a.name : b.name) + ' wins! ' + a.score + ' to ' + b.score;
     const winTeam = a.score === b.score ? null : (a.score > b.score ? a : b);
-    state.winners = winTeam ? winTeam.ids.slice() : [];
+    state.winners = winTeam ? winTeam.ids.filter((pid) => present(state, ctx, pid)) : [];
     if (winTeam) ctx.win(state.winners);
     return;
   }
   state.rating = rating(state.score, state.rounds);
   // Cooperative: a good team game counts as a session win for everyone.
   if (state.score >= Math.ceil(state.rounds / 2)) {
-    state.winners = ctx.players.map((p) => p.id);
+    state.winners = ctx.players.map((p) => p.id).filter((pid) => present(state, ctx, pid));
     ctx.win(state.winners);
   } else state.winners = [];
 }
@@ -346,10 +368,8 @@ const actions = {
     if (!t) ctx.fail('Write a one-word clue.');
     if (/\s/.test(t)) ctx.fail('One word only. No spaces.');
     if (!/^[A-Za-z][A-Za-z'-]*$/.test(t)) ctx.fail('One word, letters only.');
-    const first = !Object.keys(state.clues).length;
     state.clues[actor.id] = t;
     if (connectedGivers(state, ctx).every((pid) => state.clues[pid] !== undefined)) finishClues(state, ctx);
-    else if (first) poll(state, ctx);
   },
   guess(state, actor, { text, spoken }, ctx) {
     if (state.phase !== 'guess' || actor.id !== state.guesser) return;
@@ -375,7 +395,13 @@ const actions = {
     finishGuess(state, ctx, false, t);
   },
   confirm(state, actor, { correct }, ctx) {
-    if (state.phase !== 'confirm' || !actor.isController) return;
+    if (state.phase !== 'confirm') return;
+    // The host/TV judges. Phones only: any clue-giver can judge too (they know
+    // the word), so a host who is the guesser never leaves the round stuck.
+    // Teams, same word: the guess stays hidden from the TV, so the team's own clue-givers judge it.
+    const giverJudges = ctx.mode === 'phones' || state.mode === 'teams-same';
+    const judge = actor.isController || (giverJudges && actor.id !== state.guesser && clueGivers(state, ctx).includes(actor.id));
+    if (!judge) return;
     finishGuess(state, ctx, !!correct, state.guess || '(said out loud)');
   },
   // host/TV: move on now (skip waiting)
@@ -412,39 +438,35 @@ function bot(state, pid, ctx) {
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+  if (state.gone) state.gone = state.gone.filter((x) => x !== p.id);
+  // Late joiners play: Teams puts them on the smaller team (clue next turn,
+  // guess when their turn comes); Cooperative adds them to the guesser rotation.
+  if (state.teamsMode && state.teams) {
+    if (!state.teams.some((t) => t.ids.includes(p.id))) {
+      const t = state.teams[0].ids.length <= state.teams[1].ids.length ? state.teams[0] : state.teams[1];
+      t.ids.push(p.id);
+      // Next in line on their team, so they guess soon.
+      const at = t.order.length ? t.nextIdx % t.order.length : 0;
+      t.order.splice(at, 0, p.id);
+      t.nextIdx = at;
+    }
+  } else if (state.rotation && !state.rotation.includes(p.id)) {
+    // Just after the current guesser, so they get a turn even in a short game.
+    const at = state.rotation.indexOf(state.lastGuesser) + 1;
+    state.rotation.splice(at, 0, p.id);
+  }
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  // Co-op: hand the leaver's future turns as guesser to the players still
-  // here, so the game keeps all its rounds (and a fair rating).
-  if (!state.teamsMode && Array.isArray(state.order)) {
-    const here = ctx.players.map((p) => p.id).filter((x) => x !== pid);
-    const count = {};
-    here.forEach((x) => { count[x] = state.order.filter((o) => o === x).length; });
-    for (let i = state.round; i < state.order.length && here.length; i++) {
-      if (state.order[i] !== pid) continue;
-      // Whoever has had the fewest turns, but not the same person twice in a row.
-      const ok = here.filter((x) => here.length < 3 || (x !== state.order[i - 1] && x !== state.order[i + 1]));
-      const cand = (ok.length ? ok : here).slice().sort((a, b) => count[a] - count[b])[0];
-      count[cand] += 1;
-      state.order[i] = cand;
-    }
-  }
+  if (!state.gone) state.gone = [];
+  if (!state.gone.includes(pid)) state.gone.push(pid);
   if (pid === state.guesser) {
-    // Co-op, mid-round: the same round starts over with someone else guessing (a new word),
-    // so no round is lost. After the reveal, or in teams, just move on.
-    if (!state.teamsMode && state.phase !== 'reveal') {
-      const here = ctx.players.map((p) => p.id).filter((x) => x !== pid);
-      if (here.length) {
-        // Whoever has the fewest turns left to guess, not the next guesser.
-        const next = state.order[state.round];
-        const turns = (x) => state.order.filter((o) => o === x).length;
-        const ok = here.filter((x) => here.length < 2 || x !== next);
-        state.order[state.round - 1] = ok.sort((a, b) => turns(a) - turns(b))[0] || here[0];
-        startRound(state, ctx); return;
-      }
-    }
-    nextRound(state, ctx); return;
+    if (state.phase === 'reveal') return; // the round is done; the reveal timer moves on
+    // Replay the round with the next guesser (new word), so no round is lost.
+    // Teams, same word, second team: its clue-givers saw the word, so that turn is skipped.
+    if (state.mode === 'teams-same' && state.teamTurn === 1) { nextRound(state, ctx); return; }
+    startRound(state, ctx);
+    return;
   }
   if (state.phase === 'clue' && state.clueGivers.includes(pid)) {
     delete state.clues[pid];
@@ -459,9 +481,16 @@ function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const isGuesser = viewer.id === state.guesser;
   const isGiver = state.clueGivers.includes(viewer.id);
+  // Teams, same word: Team B plays this word next, so until Team B's own reveal
+  // the TV and anyone not on Team A never get Team A's word, clues or guess.
+  const sameOpen = state.mode === 'teams-same' && state.teams && state.phase !== 'over' &&
+    !(state.teamTurn === 1 && state.phase === 'reveal');
+  const notOnA = viewer.isScreen || !state.teams || !state.teams[0].ids.includes(viewer.id);
+  const hideHistory = sameOpen && notOnA; // this round's Team A result in the history
+  const hideLive = hideHistory && state.teamTurn === 0; // Team A's clues, guess and word right now
   const givers = clueGivers(state, ctx).map((pid) => Object.assign(P(pid), {
     done: state.clues[pid] !== undefined,
-    clue: (state.phase === 'reveal' || state.phase === 'over') ? (state.clues[pid] || '') : null
+    clue: (state.phase === 'reveal' || state.phase === 'over') && !hideLive ? (state.clues[pid] || '') : null
   }));
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
     .map((pid) => Object.assign(P(pid), { score: state.scores[pid] }))
@@ -477,19 +506,26 @@ function view(state, viewer, ctx) {
     givers,
     // The secret word is only ever sent to clue-givers, never to the TV or the guesser.
     word: isGiver && (state.phase === 'clue') ? state.word : null,
-    shown: (state.phase === 'guess' || state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over')
+    shown: (state.phase === 'guess' || state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') && !hideLive
       ? state.shown.map((e) => Object.assign({}, e, P(e.pid))) : null,
-    cancelled: (state.phase === 'reveal' || state.phase === 'over')
+    cancelled: (state.phase === 'reveal' || state.phase === 'over') && !hideLive
       ? state.cancelled.map((e) => Object.assign({}, e, P(e.pid))) : null,
+    // Set while Team A's clues/word are kept from this screen (Teams, same word).
+    sameHidden: hideLive && state.phase !== 'clue',
+    shownCount: (state.phase === 'guess' || state.phase === 'confirm' || state.phase === 'reveal') ? state.shown.length : 0,
     // Count only (no text) so the guesser learns how many clues vanished, not what they were.
     cancelledCount: (state.phase === 'guess' || state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over')
       ? state.cancelled.length : 0,
-    guess: (state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') ? state.guess : null,
+    guess: (state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') && !hideLive ? state.guess : null,
     guessSpoken: !!state.guessSpoken,
     correct: (state.phase === 'reveal' || state.phase === 'over') ? state.correct : null,
-    revealWord: (state.phase === 'reveal' || state.phase === 'over') ? state.word : null,
+    revealWord: (state.phase === 'reveal' || state.phase === 'over') && !hideLive ? state.word : null,
+    modeNote: state.round === 1 ? (state.modeNote || null) : null,
     score: state.score,
-    history: state.history.map((h) => ({ round: h.round, guesser: P(h.guesser), word: h.word, guess: h.guess, correct: h.correct })),
+    history: state.history.map((h) => {
+      const masked = hideHistory && h.round === state.round;
+      return { round: h.round, guesser: P(h.guesser), word: masked ? null : h.word, guess: masked ? null : h.guess, correct: h.correct };
+    }),
     winners: state.winners || null,
     rating: state.rating || null,
     // Reveal timing: when it opened, and when the next round starts by itself.
@@ -517,4 +553,22 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+// A phone that has been away a while. Clue phase: if everyone still connected
+// has written and this player is among the missing, show the clues (they get
+// no clue, as at time-up). Guess phase: if they are the guesser, the round ends
+// as a miss, like the host's "Guesser gave up". Nothing else waits on one phone.
+function autoSkip(state, pid, ctx) {
+  if (state.phase === 'clue') {
+    if (!state.clueGivers.includes(pid) || state.clues[pid] !== undefined) return false;
+    if (!connectedGivers(state, ctx).every((x) => state.clues[x] !== undefined)) return false;
+    finishClues(state, ctx);
+    return true;
+  }
+  if (state.phase === 'guess' && pid === state.guesser) {
+    finishGuess(state, ctx, false, '(no guess)');
+    return true;
+  }
+  return false;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };

@@ -60,7 +60,7 @@ const settings = [
 
 // End-of-turn recap. It also names who gives clues next, so it doubles as
 // the "get ready" beat before the next turn's clock starts.
-const RECAP_MS = 7000;
+const RECAP_MS = 6000;
 
 function cardPool(s) {
   const cats = selList(s.category, CATS);
@@ -88,12 +88,13 @@ function setup(ctx, prev) {
     category: selList(s.category, CATS),
     pool: cardPool(s), deck: [], used: [],
     names: {}, colors: {}, teamOf: {},
-    members, giverIdx: { A: -1, B: -1 },
+    members,
+    // Last clue-giver per team, so the rotation goes to the next person in
+    // line even after someone leaves. gone = players who left the game.
+    lastGiver: { A: null, B: null }, gone: [],
     scores: { A: 0, B: 0 },
-    giver: null, card: null,
+    giver: null, card: null, cardNo: 0, lastCard: null,
     turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null,
-    // The card that just left play (got / pass / buzz), for the TV card slide.
-    lastMove: null, moveNo: 0,
     // The cards this turn, for the end-of-turn recap: words guessed,
     // words passed, and words buzzed (with the banned word named, if any).
     turnCards: { got: [], passed: [], buzzed: [] },
@@ -137,6 +138,7 @@ function drawCard(state) {
   }
   const card = state.deck.pop();
   state.used.push(card.id);
+  state.cardNo = (state.cardNo || 0) + 1;
   return card;
 }
 
@@ -144,42 +146,46 @@ function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((
 function teamIdForTurn(turn) { return turn % 2 === 1 ? 'A' : 'B'; }
 function teamDef(id) { return TEAM_DEFS.find((t) => t.id === id); }
 
-// Next clue-giver for a team: round-robin through its connected members.
+// Players still in the game (seat held counts, even while their phone is away).
+function presentIds(state, ctx) {
+  const gone = new Set(state.gone || []);
+  return ctx.players.filter((p) => !gone.has(p.id)).map((p) => p.id);
+}
+
+// Next clue-giver for a team: the next person in line after the team's last
+// giver, so nobody is skipped when a teammate leaves. Prefers someone whose
+// phone is connected; if the whole team is away, the next one in line still
+// gets the turn (they may be back in a moment; autoSkip ends it if not).
+// pickGiver only looks (the recap shows "Up next"); nextGiver moves the rotation.
+function pickGiver(state, ctx, teamId) {
+  const present = new Set(presentIds(state, ctx));
+  const connected = new Set(connectedIds(ctx));
+  const list = state.members[teamId];
+  if (!list.length) return null;
+  const last = state.lastGiver ? state.lastGiver[teamId] : null;
+  const start = list.indexOf(last);
+  let fallback = null;
+  for (let i = 1; i <= list.length; i++) {
+    const pid = list[(start + i + list.length) % list.length];
+    if (!present.has(pid)) continue;
+    if (connected.has(pid)) return pid;
+    if (!fallback) fallback = pid;
+  }
+  return fallback;
+}
 function nextGiver(state, ctx, teamId) {
-  const connected = new Set(connectedIds(ctx));
-  const list = state.members[teamId].filter((pid) => connected.has(pid));
-  if (!list.length) return null;
-  state.giverIdx[teamId] = (state.giverIdx[teamId] + 1) % list.length;
-  return list[state.giverIdx[teamId]];
+  const pid = pickGiver(state, ctx, teamId);
+  if (!state.lastGiver) state.lastGiver = { A: null, B: null };
+  if (pid) state.lastGiver[teamId] = pid;
+  return pid;
 }
 
-// Who would give clues next for a team, without moving the rotation
-// (the recap shows "Up next" before the turn really starts).
-function peekGiver(state, ctx, teamId) {
-  const connected = new Set(connectedIds(ctx));
-  const list = state.members[teamId].filter((pid) => connected.has(pid));
-  if (!list.length) return null;
-  return list[(state.giverIdx[teamId] + 1) % list.length];
-}
-
-// The card leaves play: remember it for the TV slide, then deal the next one.
-function moveOn(state, kind, extra) {
-  state.moveNo = (state.moveNo || 0) + 1;
-  state.lastMove = Object.assign({ kind, word: state.card.word, n: state.moveNo, at: Date.now() }, extra || {});
-  state.card = drawCard(state);
-  state.step += 1;
-}
-// A double tap (or two buzzers at once) must not hit the next card too:
-// moves may name the card they were meant for, and a stale one is ignored.
-function staleCard(state, msg) {
-  return msg && msg.card !== undefined && msg.card !== null && msg.card !== '' && String(msg.card) !== String(state.card && state.card.id);
-}
-
-// A team with nobody connected cannot play. Returns the team id that is
-// still alive, or null when the game cannot go on.
+// A team with nobody left in the room cannot play. A team whose phones are
+// only away for a moment still counts. Returns the team id that is still
+// alive, 'both', or null when the game cannot go on.
 function aliveTeam(state, ctx) {
-  const connected = new Set(connectedIds(ctx));
-  const alive = TEAM_DEFS.filter((t) => state.members[t.id].some((pid) => connected.has(pid)));
+  const present = new Set(presentIds(state, ctx));
+  const alive = TEAM_DEFS.filter((t) => state.members[t.id].some((pid) => present.has(pid)));
   return alive.length === 1 ? alive[0].id : (alive.length === 0 ? null : 'both');
 }
 
@@ -200,7 +206,7 @@ function startTurn(state, ctx) {
   state.turnPassed = 0;
   state.turnBuzzed = 0;
   state.lastBuzz = null;
-  state.lastMove = null;
+  state.lastCard = null;
   state.turnCards = { got: [], passed: [], buzzed: [] };
   state.step += 1;
   timer(state, ctx, state.turnTime, (st, c) => endTurn(st, c));
@@ -236,7 +242,9 @@ function finish(state, ctx, winners) {
   } else {
     const top = Math.max(state.scores.A, state.scores.B);
     const winTeams = TEAM_DEFS.filter((t) => state.scores[t.id] === top).map((t) => t.id);
-    state.winners = winTeams.flatMap((tid) => state.members[tid].slice());
+    // Only players still in the game are crowned.
+    const present = new Set(presentIds(state, ctx));
+    state.winners = winTeams.flatMap((tid) => state.members[tid].filter((pid) => present.has(pid)));
   }
   if (state.winners && state.winners.length) ctx.win(state.winners);
 }
@@ -265,6 +273,17 @@ function gameOverStats(state) {
   return { stats, bestMoment };
 }
 
+// A tap carries the card number it was made on. A second tap on the same
+// card (a double tap, or two buzzers at once) is ignored, so it never
+// scores or skips the next card that nobody has seen yet.
+function staleCard(state, msg) {
+  return msg && msg.card !== undefined && msg.card !== null && msg.card !== '' && Number(msg.card) !== state.cardNo;
+}
+// The card that was just settled, for the TV's quick flash and sounds.
+function settle(state, kind, banned) {
+  state.lastCard = { word: state.card.word, kind, banned: banned || null, at: Date.now(), n: state.cardNo };
+}
+
 const actions = {
   // Clue-giver: the team shouted the word. +1, new card.
   got(state, actor, msg, ctx) {
@@ -275,7 +294,9 @@ const actions = {
     state.scores[teamId] += 1;
     state.turnGot += 1;
     state.turnCards.got.push(state.card.word);
-    moveOn(state, 'got');
+    settle(state, 'got');
+    state.card = drawCard(state);
+    state.step += 1;
   },
   // Clue-giver: skip this card, no point, new card.
   pass(state, actor, msg, ctx) {
@@ -284,17 +305,20 @@ const actions = {
     if (staleCard(state, msg)) return;
     state.turnPassed += 1;
     state.turnCards.passed.push(state.card.word);
-    moveOn(state, 'pass');
+    settle(state, 'pass');
+    state.card = drawCard(state);
+    state.step += 1;
   },
   // Opposing team: the clue-giver said a banned word. -1 for the giving
   // team and the card is skipped. Tap a banned word to name it, or buzz
   // without one. Scores can go below zero, so a buzz always stings.
   buzz(state, actor, msg, ctx) {
+    const word = msg && msg.word;
     if (state.phase !== 'play') return;
-    const word = msg ? msg.word : undefined;
     const teamId = teamIdForTurn(state.turn);
-    if (state.teamOf[actor.id] === teamId) { ctx.fail('Only the other team can buzz.'); return; }
-    if (actor.id === state.giver) { ctx.fail('Only the other team can buzz.'); return; }
+    // Only a player on the other team buzzes (never the TV or a teamless phone).
+    const myTeam = state.teamOf[actor.id];
+    if (!myTeam || myTeam === teamId || actor.isScreen || actor.id === state.giver) { ctx.fail('Only the other team can buzz.'); return; }
     if (staleCard(state, msg)) return;
     let named = null;
     if (word !== undefined && word !== null && String(word) !== '') {
@@ -306,7 +330,9 @@ const actions = {
     state.turnBuzzed += 1;
     state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named, at: Date.now() };
     state.turnCards.buzzed.push({ word: state.card.word, banned: named });
-    moveOn(state, 'buzz', { banned: named, byName: state.lastBuzz.byName });
+    settle(state, 'buzz', named);
+    state.card = drawCard(state);
+    state.step += 1;
   },
   // Host/TV: end this turn early, or move on from the end-of-turn recap.
   next(state, actor, msg, ctx) {
@@ -321,16 +347,17 @@ const actions = {
 // simulated, so the giver auto-scores after a beat instead.
 function bot(state, pid, ctx) {
   if (state.phase !== 'play') return null;
+  const card = state.cardNo;
   if (pid === state.giver) {
     const r = Math.random();
-    if (r < 0.65) return { type: 'got', card: state.card.id };
-    if (r < 0.85) return { type: 'pass', card: state.card.id };
+    if (r < 0.65) return { type: 'got', card };
+    if (r < 0.85) return { type: 'pass', card };
     return null;
   }
   const teamId = teamIdForTurn(state.turn);
   if (state.teamOf[pid] && state.teamOf[pid] !== teamId && state.card) {
     if (Math.random() < 0.06) {
-      return { type: 'buzz', card: state.card.id, word: state.card.banned[Math.floor(Math.random() * state.card.banned.length)] };
+      return { type: 'buzz', card, word: state.card.banned[Math.floor(Math.random() * state.card.banned.length)] };
     }
   }
   return null;
@@ -338,6 +365,7 @@ function bot(state, pid, ctx) {
 
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
+  if (state.gone) state.gone = state.gone.filter((x) => x !== p.id);
   if (!state.teamOf[p.id]) {
     // Join the smaller team.
     const teamId = state.members.A.length <= state.members.B.length ? 'A' : 'B';
@@ -347,14 +375,25 @@ function playerJoined(state, p) {
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  // Judge the teams without the leaver: the server calls this before
-  // removing them from ctx.players, so exclude them here.
-  const without = { players: ctx.players.filter((p) => p.id !== pid) };
-  const alive = aliveTeam(state, without);
+  // The server calls this before removing them from ctx.players, so mark
+  // them gone: they are never picked, counted or crowned from here on.
+  if (!state.gone) state.gone = [];
+  if (!state.gone.includes(pid)) state.gone.push(pid);
+  const alive = aliveTeam(state, ctx);
+  const present = new Set(presentIds(state, ctx));
   if (alive === null) { finish(state, ctx, []); return; }
-  if (alive !== 'both') { finish(state, ctx, state.members[alive].filter((x) => x !== pid)); return; }
+  if (alive !== 'both') { finish(state, ctx, state.members[alive].filter((x) => present.has(x))); return; }
   // The clue-giver left mid-turn: end the turn so play moves on.
   if (pid === state.giver) endTurn(state, ctx);
+}
+
+// A phone that has been away a while: if it is the clue-giver mid-turn, end
+// the turn the way the host's End turn does (the team keeps what it got).
+// Buzzers and guessers are never waited on. Their seat stays.
+function autoSkip(state, pid, ctx) {
+  if (state.phase !== 'play' || pid !== state.giver) return false;
+  endTurn(state, ctx);
+  return true;
 }
 
 function view(state, viewer, ctx) {
@@ -374,12 +413,7 @@ function view(state, viewer, ctx) {
     turnTeam: teamId,
     giver: state.giver ? P(state.giver) : null,
     // The TV never sees the word; the guessing team does not either.
-    card: canSeeCard ? { id: state.card.id, word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
-    // Cards dealt this turn (the TV deck counter) and the card that just
-    // left play. Its word is safe to show: it is out of the game now.
-    cardNo: state.phase === 'play' ? state.turnGot + state.turnPassed + state.turnBuzzed + 1 : 0,
-    lastMove: state.phase === 'play' && state.lastMove ? Object.assign({}, state.lastMove) : null,
-    turnTime: state.turnTime,
+    card: canSeeCard ? { word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
     turnGot: state.turnGot, turnPassed: state.turnPassed, turnBuzzed: state.turnBuzzed,
     lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word, at: state.lastBuzz.at } : null,
     teams: TEAM_DEFS.map((t) => ({
@@ -391,12 +425,21 @@ function view(state, viewer, ctx) {
     // The turn that just ended, shown on the end-of-turn recap screen
     // before the next team starts. Null in every other phase.
     recap: state.phase === 'recap' && state.history.length ? mapTurn(state.history[state.history.length - 1]) : null,
+    // Who gives clues next, shown on the recap (the "get ready" beat).
     upNext: state.phase === 'recap' ? (() => {
       const t = teamIdForTurn(state.turn);
-      const pid = peekGiver(state, ctx, t);
+      const pid = pickGiver(state, ctx, t);
       return pid ? { team: t, teamName: teamDef(t).name, giver: P(pid) } : null;
     })() : null,
     winners: state.winners || null,
+    // cardNo is the live card's number (phones send it back with every tap,
+    // so a double tap never hits the next card). turnCardNo counts this
+    // turn's cards for the TV deck. lastCard is the card that just left play,
+    // for the TV slide: its word is out of the game, so it gives nothing away.
+    cardNo: state.cardNo || 0,
+    turnCardNo: state.phase === 'play' ? state.turnGot + state.turnPassed + state.turnBuzzed + 1 : 0,
+    turnTime: state.turnTime,
+    lastCard: state.phase === 'play' && state.lastCard ? Object.assign({}, state.lastCard) : null,
     timerEnds: state.timerEnds, now: Date.now()
   };
   if (!viewer.isScreen) {
@@ -416,4 +459,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, teamIdForTurn };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, teamIdForTurn };

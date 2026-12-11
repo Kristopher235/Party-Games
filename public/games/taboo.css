@@ -232,7 +232,6 @@ body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ece8ff, 0 4px 0 6px rgba(0, 0,
 .tb-clock { text-align: center; }
 .tb-clock .tb-timer { display: inline-block; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 3.6); line-height: 1; padding: calc(var(--u) * .4) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 1); background: rgba(0, 0, 0, .25); min-width: calc(var(--u) * 10); }
 .tb-clock .tb-timer.urgent { animation: tbBeat 1s ease-in-out infinite; background: #ff3b4d; color: #fff; }
-.tb-strip .tb-timer.urgent { background: #ff3b4d; color: #fff; }
 @keyframes tbBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.12); } }
 .tb-turnscore .g b { color: #34d399 !important; } .tb-turnscore .z b { color: #ff8a94 !important; }
 .tb-tv.play .tb-turnscore { font-size: calc(var(--u) * 1.9); }
@@ -270,7 +269,6 @@ body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ece8ff, 0 4px 0 6px rgba(0, 0,
 .tb-ph { display: flex; flex-direction: column; }
 .tb-strip .tb-myteam { display: inline-flex; align-items: center; gap: 6px; }
 .tb-strip .tb-myteam i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.tb-strip .tb-timer { font-family: var(--font-display); font-size: 18px; padding: 2px 10px; border-radius: 10px; background: var(--panel-2); color: var(--ink); }
 .tb-ph .tb-bar { width: 100%; height: 8px; margin: 0 0 10px; background: var(--panel-2); box-shadow: none; }
 .tb-ph .tb-card { animation: tbPhoneIn .35s cubic-bezier(.2, .9, .3, 1.1) both; margin-bottom: 12px; }
 @keyframes tbPhoneIn { from { transform: translateX(70%) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -280,15 +278,12 @@ body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ece8ff, 0 4px 0 6px rgba(0, 0,
 .tb-card.buzzable .tb-banned .tb-ban:last-child:nth-child(odd) { grid-column: span 2; }
 .tb-card.buzzable button.tb-ban { min-height: 44px; padding: 6px 8px; font-size: 15px; width: 100%; overflow-wrap: anywhere; }
 .tb-ph .tb-actions { margin-top: 0; }
-.tb-ph .tb-got { min-height: 72px; font-size: 22px; flex: 1.6; }
-.tb-ph .tb-pass { min-height: 72px; font-size: 18px; }
 .tb-ph .tb-turnscore { margin-top: 10px; }
 .tb-ph .tb-turnscore .g b, .tb-ph .tb-turnscore .z b { color: inherit !important; }
 .tb-ph .tb-hint { font-size: 13px; margin-top: 8px; }
 .tb-endturn { display: block; margin: 8px auto 0; }
 .tb-ph .tb-role { margin-bottom: 8px; }
 .tb-ph .tb-role span { font-size: 14px; padding: 5px 12px; }
-.tb-ph .tb-buzz { width: 118px; height: 118px; font-size: 22px; margin: 6px auto 4px; letter-spacing: .04em; }
 .tb-ph .tb-buzz-note { margin-top: 6px; }
 .tb-pcard.slim { display: flex; align-items: center; gap: 10px; padding: 10px 14px; text-align: left; }
 .tb-pcard.slim .avatar { width: 36px; height: 36px; font-size: 15px; flex: none; }
@@ -339,3 +334,39 @@ body.skin-themed .tb-side .tb-clock .tb-timer.urgent { background: #F26873; }
 body.skin-themed .tb-upnext { background: rgba(255, 255, 255, .12); border-color: rgba(242, 104, 115, .7); }
 @media (prefers-reduced-motion: reduce) { .tb-tv .tb-bar i, .tb-ph .tb-bar i { animation: tbDrain var(--dur, 60s) linear var(--del, 0s) both !important; }
   .tb-back.top, .tb-gone, .tb-go, .tb-go-in, .tb-recap-word, .tb-upnext { animation: none !important; } .tb-gone, .tb-go { display: none; } }
+
+/* ================================================================ MERGED POLISH (Dec 11 2026)
+   From the second pass: coral labels, one timer pill everywhere, the TV edge glows in the last
+   10 seconds, big thumb buttons for the clue-giver, a smaller round buzzer on short phones. */
+.tb-tv .tb-k { font-size: calc(var(--u) * 1.2); color: #F26873; }
+body.skin-clean .tb-tv .tb-k { color: #695AB2; }
+.tb-strip b { color: #F26873; }
+body.skin-clean .tb-strip b { color: #695AB2; }
+/* Timer pill on phones (the TV side clock and the recap have their own sizes). Under 10 s it turns coral (shell adds .urgent). */
+.tb-timer { display: inline-block; font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 12px; border-radius: 999px; background: var(--panel-2); color: var(--ink); }
+.tb-timer.urgent { background: #F26873; color: #fff; }
+.tb-ph .tb-strip .tb-timer { font-size: 17px; }
+/* Last 10 seconds: the whole TV edge glows coral and pulses. */
+.tb-tv.play::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .4s;
+  box-shadow: inset 0 0 calc(var(--u) * 6) calc(var(--u) * 1) rgba(242, 104, 115, .75); }
+.tb-tv.play:has(.tb-clock .urgent)::after { opacity: 1; animation: tbEdge 1s ease-in-out infinite; }
+@keyframes tbEdge { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+/* Recap with nobody up next: a quiet countdown line. */
+.tb-next-in { font-weight: 800; color: var(--muted); font-size: calc(var(--u) * 1.4); margin-top: calc(var(--u) * .8); }
+.tb-next-in .tb-timer { font-size: 1.3em; }
+.tb-recap-word i { font-style: normal; }
+/* Giver's phone: big thumb buttons. */
+.tb-actions { gap: 10px; margin-top: 8px; }
+.tb-actions .btn { min-height: 96px; border-radius: 22px; }
+.tb-got { flex: 2 !important; font-size: 28px; min-height: 96px; }
+.tb-pass { font-size: 20px; }
+.tb-ph .tb-next { margin-top: 14px; }
+/* Buzzers: a smaller round buzzer so the card and the button fit one screen. */
+.tb-buzz { width: 116px; height: 116px; font-size: 22px; margin: 12px auto 6px; letter-spacing: .04em; }
+@media (max-height: 640px) {
+  .tb-buzz { width: 96px; height: 96px; font-size: 19px; margin-top: 8px; }
+  .tb-actions .btn, .tb-got { min-height: 80px; }
+}
+/* Phones only: the host's End turn sits under the buzzer or shout card, kept small. */
+.tb-ph .tb-host-end { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .tb-tv.play:has(.tb-clock .urgent)::after { animation: none; } }

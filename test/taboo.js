@@ -126,21 +126,23 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
 (function doubleTaps() {
   const { ctx } = fakeCtx(PLAYERS, { turnsPerTeam: 2, turnTime: 60, category: 'all' });
   const state = mod.setup(ctx);
+  const t = mod.teamIdForTurn(1);
   const g = state.giver;
-  const opp = state.members[mod.teamIdForTurn(1) === 'A' ? 'B' : 'A'];
-  const first = state.card.id;
-  act(state, ctx, g, 'got', { card: first });
-  act(state, ctx, g, 'got', { card: first }); // the same tap arriving twice
-  check('a double tap on Got it scores once', state.turnGot === 1 && state.scores[mod.teamIdForTurn(1)] === 1, 'got=' + state.turnGot);
+  const opp = state.members[t === 'A' ? 'B' : 'A'];
+  let n = state.cardNo;
+  act(state, ctx, g, 'got', { card: n });
+  act(state, ctx, g, 'got', { card: n }); // the same tap arriving twice
+  check('a double tap on Got it scores one card, not two', state.scores[t] === 1 && state.turnGot === 1, 'score=' + state.scores[t]);
   const tv = viewAs(state, 'tv', ctx, true);
-  check('TV gets the card that just left (word + got) for the slide', tv.lastMove && tv.lastMove.kind === 'got' && tv.lastMove.word && tv.cardNo === 2, JSON.stringify(tv.lastMove));
-  check('TV still never sees the live word', tv.card === null && tv.lastMove.word !== state.card.word);
-  const live = state.card.id;
-  act(state, ctx, opp[0], 'buzz', { card: live, word: state.card.banned[0] });
-  act(state, ctx, opp[1], 'buzz', { card: live, word: state.card.banned[1] }); // second buzzer, same card
-  check('two buzzers on one card cost one point', state.turnBuzzed === 1 && state.scores[mod.teamIdForTurn(1)] === 0, 'buzzed=' + state.turnBuzzed);
-  check('buzz without a card id still works', (() => { const b = state.turnBuzzed; act(state, ctx, opp[0], 'buzz', {}); return state.turnBuzzed === b + 1; })());
-  check('phone card carries its id for the double-tap guard', viewAs(state, g, ctx).card.id === state.card.id);
+  check('TV gets the card that just left (word + got) for the slide', tv.lastCard && tv.lastCard.kind === 'got' && tv.lastCard.word && tv.turnCardNo === 2, JSON.stringify(tv.lastCard));
+  check('TV still never sees the live word', tv.card === null && tv.lastCard.word !== state.card.word);
+  n = state.cardNo;
+  act(state, ctx, opp[0], 'buzz', { card: n, word: state.card.banned[0] });
+  act(state, ctx, opp[1], 'buzz', { card: n }); // second buzzer, same card
+  check('two buzzes on the same card cost one point', state.scores[t] === 0 && state.turnBuzzed === 1, 'score=' + state.scores[t]);
+  check('TV gets the buzzed card to slide, never the live one', (() => { const v = viewAs(state, 'tv', ctx, true); return v.card === null && v.lastCard && v.lastCard.kind === 'buzz' && v.lastCard.word !== state.card.word; })());
+  check('buzz without a card number still works', (() => { const b = state.turnBuzzed; act(state, ctx, opp[0], 'buzz', {}); return state.turnBuzzed === b + 1; })());
+  check('phone gets the card number for the double-tap guard', viewAs(state, g, ctx).cardNo === state.cardNo);
   act(state, ctx, 'p0', 'next');
   const rv = viewAs(state, 'tv', ctx, true);
   check('recap names who gives clues next', state.phase === 'recap' && rv.upNext && rv.upNext.team === 'B' && state.members.B.includes(rv.upNext.giver.id));
@@ -241,7 +243,8 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   }
   check('screens: 3 bot games drawn to the end, no undefined/NaN', overs === 3 && clean);
   check('TV shows the card slide and the Up next card', tvSlide && upNext);
-  check('TV sounds: score, card, buzz, start; never whoosh', sfx.has('score') && sfx.has('card') && sfx.has('start') && !sfx.has('whoosh'), [...sfx].join(','));
+  // Got = correct (rising with a streak), pass = skip, buzz = bad. The shell ticks the clock, so the game never does.
+  check('TV sounds: correct, skip, bad, start; never whoosh or tick', sfx.has('correct') && sfx.has('skip') && sfx.has('bad') && sfx.has('start') && !sfx.has('whoosh') && !sfx.has('tick'), [...sfx].join(','));
 })();
 
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');

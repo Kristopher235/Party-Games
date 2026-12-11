@@ -5,6 +5,8 @@
 (function () {
   const esc = PG.esc;
   const timer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
+  // A countdown the shell does not tick (the short recap).
+  const quietTimer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '" data-quiet></span>' : '');
 
   // Logo (Dec 2026 set): No-sign wordmark. The word TABOO with a no sign in place of the last O.
   // Fills the hub tile like the original six: 200x125 viewBox, no frame, lettering as paths.
@@ -69,38 +71,27 @@
     return '<div class="tb-k">Turn ' + r.turn + ' recap · ' + esc(r.teamName) + '</div>' +
       '<div class="tb-said">' + PG.avatar(r.giver) + '<span><b>' + esc(r.giverName || (r.giver ? r.giver.name : '')) + '</b> gave the clues</span></div>';
   }
-  function recapTally(r) {
-    return '<div class="tb-turnscore"><span class="g">✓ <b>' + r.got + '</b> got</span><span class="p">Pass <b>' + r.passed + '</b></span><span class="z">🚨 <b>' + r.buzzed + '</b> buzzed</span></div>';
-  }
   function net(r) { const n = r.got - r.buzzed; return (n > 0 ? '+' : '') + n; }
 
   // ---------------------------------------------------------------- TV sound
-  // Compare the last view with this one: got = score, pass = card, buzz =
-  // buzzer, the clock running out = time up. Plus a tick for each of the
-  // last 5 seconds of a turn.
-  let sfxSeen = null, tickKey = null;
-  function sounds(v, api) {
-    if (v === sfxSeen) return;
-    sfxSeen = v;
+  // TV sounds. Phase changes are handled here (quietPhases), so nothing doubles up.
+  // The shell ticks the last 5 seconds of the turn clock on its own.
+  function tvSounds(v, api) {
     const p = api.prev;
-    if (v.phase === 'play' && v.timerEnds && tickKey !== v.timerEnds) {
-      tickKey = v.timerEnds;
-      const key = v.timerEnds;
-      for (let s = 5; s >= 1; s--) {
-        const ms = v.timerEnds - s * 1000 - api.now();
-        if (ms > 0) setTimeout(() => { if (tickKey === key && sfxSeen && sfxSeen.phase === 'play') api.sfx('tick'); }, ms);
-      }
-    }
     if (!p) return;
-    if (p.phase === 'play' && v.phase !== 'play') {
-      // The clock ran out (not the host ending the turn early): time up. Game over has its own sound.
-      if (v.phase === 'recap') api.sfx(p.timerEnds && p.timerEnds - api.now() < 1500 ? 'timeup' : 'card');
+    if (p.phase !== v.phase) {
+      // The clock ran out (not the host ending the turn early): time up.
+      const ranOut = p.phase === 'play' && p.timerEnds && api.now() >= p.timerEnds - 1500;
+      if (v.phase === 'play') api.sfx('start');
+      else if (v.phase === 'recap') api.sfx(ranOut ? 'timeup' : 'transition');
+      else if (v.phase === 'over' && ranOut) api.sfx('timeup');
       return;
     }
-    if (p.phase !== 'play' && v.phase === 'play') { api.sfx('start'); return; }
-    if (v.phase === 'play' && p.phase === 'play' && v.lastMove && (!p.lastMove || p.lastMove.n !== v.lastMove.n)) {
-      api.sfx(v.lastMove.kind === 'got' ? 'score' : v.lastMove.kind === 'buzz' ? 'bad' : 'card');
-    }
+    if (v.phase !== 'play' || p.turn !== v.turn) return;
+    // Each card in a streak rings a little higher.
+    if (v.turnGot > p.turnGot) api.sfx('correct', { rate: 1 + Math.min(v.turnGot - 1, 8) * 0.03, force: true });
+    if (v.turnBuzzed > p.turnBuzzed) api.sfx('bad', { force: true });
+    if (v.turnPassed > p.turnPassed) api.sfx('skip', { vol: 0.8 });
   }
 
   // ---------------------------------------------------------------- TV
@@ -124,7 +115,7 @@
   }
   // The card that just left play: face up with its word and a stamp, then it flies off.
   function goneCard(v) {
-    const m = v.lastMove;
+    const m = v.lastCard;
     if (!m || !m.at || (v.now || Date.now()) - m.at > 2600) return '';
     const stamp = m.kind === 'got' ? 'GOT IT' : m.kind === 'buzz' ? 'BUZZED' : 'PASS';
     return '<div class="tb-gone ' + m.kind + '" id="tb-gone-' + m.n + '"><div class="tb-gone-band">' + esc(m.word) + '</div>' +
@@ -132,7 +123,7 @@
       (m.kind === 'buzz' && m.banned ? '<div class="tb-gone-said">said “' + esc(m.banned) + '”</div>' : '') + '</div>';
   }
   function tv(el, v, api) {
-    sounds(v, api);
+    tvSounds(v, api);
     if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
     const side = (team, ctl) => '<aside class="tb-side"><div class="tb-side-h"><span class="tb-k">Turn ' + Math.min(v.turn, v.totalTurns) + ' / ' + v.totalTurns + '</span></div>' +
       (v.timerEnds && v.phase === 'play' ? '<div class="tb-clock">' + timer(v) + '</div>' : '') +
@@ -146,41 +137,59 @@
         '<div class="tb-net"><b>' + net(r) + '</b><span>for ' + esc(r.teamName) + '</span></div>' +
         '<div class="tb-dev tb-recap">' + recapLists(r) + '</div>' +
         (up ? '<div class="tb-upnext">' + PG.avatar(up.giver) + '<div><small>Up next · ' + esc(up.teamName) + '</small><b>' + esc(up.giver.name) + ' gives the clues</b></div>' +
-          (v.timerEnds ? '<span class="tb-up-t">starts in ' + timer(v) + '</span>' : '') + '</div>' : '') +
+          (v.timerEnds ? '<span class="tb-up-t">starts in ' + quietTimer(v) + '</span>' : '') + '</div>'
+          : v.timerEnds ? '<div class="tb-next-in">Next team in ' + quietTimer(v) + '</div>' : '') +
         '</main>' + side(null, ctl) + '</div>');
       return;
     }
     const team = teamOf(v, v.turnTeam);
     const other = (v.teams || []).find((t) => t.id !== v.turnTeam);
     const giver = v.giver || {};
-    const fresh = v.timerEnds && v.turnTime && v.timerEnds - api.now() > v.turnTime * 1000 - 2400 && v.cardNo === 1;
+    const fresh = v.timerEnds && v.turnTime && v.timerEnds - api.now() > v.turnTime * 1000 - 2400 && v.turnCardNo === 1;
     const head = '<div class="tb-k">Turn ' + v.turn + ' of ' + v.totalTurns + ' · ' + esc(team ? team.name : '') + '</div>' +
       '<div class="tb-said">' + PG.avatar(giver) + '<span><b>' + esc(giver.name || '') + '</b> is giving clues</span></div>';
     const stage = '<div class="tb-stage"><div class="tb-pile">' + backCard(' deco d2') + backCard(' deco d1') +
       backCard(' top', 'tb-back-' + v.turn + '-' + v.cardNo) +
-      '<span class="tb-cardno">Card ' + v.cardNo + '</span>' + goneCard(v) + '</div></div>';
+      '<span class="tb-cardno">Card ' + v.turnCardNo + '</span>' + goneCard(v) + '</div></div>';
     const main = stage + timeBar(v, api, 'tv') + tally(v) + buzzNote(v) +
       '<div class="tb-wait">' + esc(team ? team.name : 'Their team') + ' shouts guesses. ' + esc(other ? other.name : 'The other team') + ' listens for banned words.</div>';
-    const ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">End turn ›</button>' : '';
+    const ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="End this turn now?">End turn ›</button>' : '';
     const go = fresh ? '<div class="tb-go" id="tb-go-' + v.turn + '"><div class="tb-go-in">' + PG.avatar(giver) + '<b>GO!</b><span>' + esc(giver.name || '') + ' starts</span></div></div>' : '';
     api.render(el, '<div class="tb-tv play"><main class="tb-main"><div class="tb-head">' + head + '</div><div class="tb-dev">' + main + '</div></main>' +
       side(team, ctl) + go + '</div>');
   }
 
   // ---------------------------------------------------------------- phone
+  // The card is keyed by its number, so each new card deals in, and every
+  // button carries it, so a double tap never scores or skips an unseen card.
   function cardHtml(v, buzzable) {
     if (!v.card) return '';
+    const n = v.cardNo || 0;
     const banned = buzzable
       ? '<div class="tb-banned">' + v.card.banned.map((b) =>
-        '<button class="btn btn-ghost tb-ban" data-act="buzz" data-card="' + esc(v.card.id) + '" data-word="' + esc(b) + '">' + esc(b) + '</button>').join('') + '</div>'
+        '<button class="btn btn-ghost tb-ban" data-act="buzz" data-card="' + n + '" data-word="' + esc(b) + '">' + esc(b) + '</button>').join('') + '</div>'
       : '<div class="tb-banned">' + v.card.banned.map((b) => '<span class="tb-ban-static">' + esc(b) + '</span>').join('') + '</div>';
-    // A new id per card: the phone deals each new card in fresh (slide in).
-    return '<div class="tb-card' + (buzzable ? ' buzzable' : '') + '" id="tb-card-' + esc(v.card.id) + '"><div class="tb-band"><small>The word</small><b>' + esc(v.card.word) + '</b></div>' +
+    return '<div class="tb-card' + (buzzable ? ' buzzable' : '') + '" id="tb-card-' + n + '"><div class="tb-band"><small>The word</small><b>' + esc(v.card.word) + '</b></div>' +
       '<small class="tb-ban-label">' + (buzzable ? 'Tap the word they said' : 'Never say these') + '</small>' + banned + '</div>';
   }
 
-  function phone(el, v, api) {
+  // Phones stay silent, but a buzz is felt: the clue-giver and the buzzers get a short double buzz.
+  function phoneHaptics(v, api) {
+    const p = api.prev;
+    if (!api.fresh && api.fresh !== undefined) return;
+    if (!p || typeof navigator === 'undefined' || !navigator.vibrate || v.phase !== 'play' || p.phase !== 'play' || p.turn !== v.turn) return;
     const me = v.me || {};
+    try {
+      if (v.turnBuzzed > p.turnBuzzed && (me.isGiver || me.isBuzzer)) navigator.vibrate([90, 50, 90]);
+    } catch (e) { /* no haptics */ }
+  }
+
+  function phone(el, v, api) {
+    phoneHaptics(v, api);
+    const me = v.me || {};
+    // Phones only (no TV): the host can still end a turn whose clue-giver went quiet.
+    const hostEnd = api.isController && api.mode === 'phones'
+      ? '<button class="btn btn-ghost btn-sm btn-block tb-host-end" data-act="next" data-confirm="End this turn now?">End turn</button>' : '';
     const team = teamOf(v, me.team);
     const myId = api.me ? api.me.id : null;
     let body = '<div class="tb-strip"><span>Turn <b>' + Math.min(v.turn, v.totalTurns) + '</b>/' + v.totalTurns + '</span>' +
@@ -193,8 +202,9 @@
       const iWon = winTeams.length === 1 && me.team === winTeams[0].id;
       body += '<div class="tb-pcard' + (iWon ? ' won' : '') + '"><div class="big">' + (winTeams.length > 1 ? '🤝 Tie game!' : iWon ? '🏆 Your team won!' : winTeams.length ? esc(winTeams[0].name) + ' wins' : 'Game over') + '</div>' +
         '<p>' + (v.teams || []).map((t) => esc(t.name) + ' <b>' + t.score + '</b>').join(' · ') + '</p></div>' +
-        statsHtml(v) +
-        (api.isHost ? '<div class="row" style="margin-top:14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
+        // Host buttons right under the result, so they never fall below the fold.
+        (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
+        statsHtml(v);
     } else if (v.phase === 'recap' && v.recap) {
       const r = v.recap, up = v.upNext;
       const meNext = up && up.giver && up.giver.id === myId;
@@ -206,29 +216,31 @@
         (api.isController ? '<button class="btn btn-primary btn-big btn-block tb-next" data-act="next">Next team ›</button>' : '');
     } else if (me.isGiver) {
       cls = ' giver';
+      const n = v.cardNo || 0;
+      // The hint shows until the first card is settled, then the tally takes its place.
+      const first = !v.turnGot && !v.turnPassed && !v.turnBuzzed;
       body += timeBar(v, api, 'ph') + cardHtml(v, false) +
-        '<div class="tb-actions"><button class="btn btn-primary btn-big tb-got" data-act="got" data-card="' + esc(v.card ? v.card.id : '') + '">✓ Got it!</button>' +
-        '<button class="btn btn-ghost btn-big tb-pass" data-act="pass" data-card="' + esc(v.card ? v.card.id : '') + '">Pass ›</button></div>' +
-        tally(v) + buzzNote(v) +
-        '<p class="tb-hint">Describe it. Tap <b>Got it!</b> when your team shouts the word.</p>' +
+        '<div class="tb-actions"><button class="btn btn-primary tb-got" data-act="got" data-card="' + n + '">✓ Got it!</button>' +
+        '<button class="btn btn-ghost tb-pass" data-act="pass" data-card="' + n + '">Pass ›</button></div>' +
+        (first ? '<p class="tb-hint">Describe it. Tap <b>Got it!</b> when your team shouts the word.</p>' : tally(v)) + buzzNote(v) +
         (api.isController ? '<button class="link-btn tb-endturn" data-act="next" data-confirm="End this turn now?">End turn</button>' : '');
     } else if (me.isBuzzer) {
       cls = ' buzzer';
       body += timeBar(v, api, 'ph') +
         '<div class="tb-role"><span>🚨 Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
         cardHtml(v, true) +
-        '<button class="btn btn-red btn-big btn-block tb-buzz" data-act="buzz" data-card="' + esc(v.card ? v.card.id : '') + '">BUZZ!</button>' +
-        buzzNote(v);
+        '<button class="btn btn-red tb-buzz" data-act="buzz" data-card="' + (v.cardNo || 0) + '">BUZZ!</button>' +
+        buzzNote(v) + hostEnd;
     } else if (v.phase === 'play') {
       // Guessing teammate: never sees the word.
       cls = ' guesser';
       body += '<div class="tb-pcard shout">' + PG.avatar(v.giver || {}) + '<div class="big">Shout your guesses!</div>' +
         '<p><b>' + esc(v.giver ? v.giver.name : '') + '</b> is giving clues. They tap Got it when you shout the word.</p></div>' +
         '<div class="tb-bigcount" id="tb-cnt-' + v.turnGot + '"><b>' + v.turnGot + '</b><span>got this turn</span></div>' +
-        tally(v) + buzzNote(v);
+        tally(v) + buzzNote(v) + hostEnd;
     }
     api.render(el, '<div class="tb-ph' + cls + '">' + body + '</div>');
   }
 
-  PG.register('taboo', { art, tv, phone, mood: 'playful', quietPhases: true });
+  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true });
 })();
