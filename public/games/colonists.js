@@ -659,6 +659,18 @@
         break;
       case 'clearOffer': resetOffer(); break;
       case 'discard': api.action('discard', { cards: ui.discard }); break;
+      case 'discAuto': {
+        // Give back from the biggest piles first, one card at a time, so the hand stays as varied as it can.
+        const me = v.me, left = {}, pick = {};
+        RES.forEach((r) => { left[r] = me.hand[r] || 0; });
+        for (let i = 0; i < me.owes; i++) {
+          const r = RES.reduce((a, b) => (left[b] > left[a] ? b : a), RES[0]);
+          if (!left[r]) break;
+          left[r]--; pick[r] = (pick[r] || 0) + 1;
+        }
+        ui.discard = pick;
+        break;
+      }
       case 'pick': ui.pick = d.card; ui.picked = []; break;
       case 'pickres':
         if (ui.pick === 'monopoly') ui.picked = [d.res];
@@ -868,7 +880,8 @@
     const picked = RES.reduce((a, r) => a + (ui.discard[r] || 0), 0);
     return '<div class="co-panel co-discard"><div class="co-panel-title">Pick ' + me.owes + ' to give back <span class="co-count' + (picked === me.owes ? ' ok' : '') + '">' + picked + ' / ' + me.owes + '</span></div>' +
       '<div class="co-steppers">' + RES.map((r) => stepper('discard', r, ui.discard[r] || 0, me.hand[r] === 0, me.hand[r])).join('') + '</div>' +
-      '<button class="btn btn-red btn-block" data-co="discard"' + (picked === me.owes ? '' : ' disabled') + '>Discard ' + me.owes + ' cards</button></div>';
+      '<button class="btn btn-red btn-block" data-co="discard"' + (picked === me.owes ? '' : ' disabled') + '>Discard ' + me.owes + ' cards</button>' +
+      (picked ? '' : '<p class="center"><button class="link-btn" data-co="discAuto">Pick for me (from my biggest piles)</button></p>') + '</div>';
   }
   function stepper(side, r, val, off, max) {
     return '<div class="co-stepper r-' + r + (off ? ' off' : '') + '"><span class="co-stepper-ic">' + ICON[r] + (max !== undefined ? '<small>' + max + '</small>' : '') + '</span>' +
