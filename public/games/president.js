@@ -11,11 +11,20 @@
   const nm = (v, id) => esc(pl(v, id).name);
   const RN = { 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', T: 'Ten', J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace', 2: 'Two' };
   const plural = (r) => (r === '6' ? 'Sixes' : RN[r] + 's');
-  function playName(cards) {
+  // "Q♠", "pair of Queens", "three 9s". Card labels keep their capitals
+  // (lower: true only lower-cases the words in front, never "q♠").
+  function playName(cards, lower) {
     if (!cards || !cards.length) return '';
     const r = cards[0][0];
     if (cards.length === 1) return K.label(cards[0]);
-    return (cards.length === 2 ? 'Pair of ' : cards.length === 3 ? 'Three ' : 'Four ') + plural(r);
+    const lead = cards.length === 2 ? 'Pair of ' : cards.length === 3 ? 'Three ' : 'Four ';
+    return (lower ? lead.toLowerCase() : lead) + plural(r);
+  }
+  const NUM = { 3: '3s', 4: '4s', 5: '5s', 6: '6s', 7: '7s', 8: '8s', 9: '9s', T: '10s', J: 'Jacks', Q: 'Queens', K: 'Kings', A: 'Aces', 2: '2s' };
+  function shortPlay(cards) {
+    if (!cards || !cards.length) return '';
+    if (cards.length === 1) return K.label(cards[0]);
+    return (cards.length === 2 ? 'pair of ' : cards.length === 3 ? 'three ' : 'four ') + NUM[cards[0][0]];
   }
   const TITLE_ICON = { President: '👑', 'Vice President': '🎩', Citizen: '', 'Vice Scum': '🧹', Scum: '🪣' };
   const titleTag = (t) => (t ? '<span class="pr-title t-' + t.replace(/\s+/g, '-').toLowerCase() + '">' + (TITLE_ICON[t] ? TITLE_ICON[t] + ' ' : '') + esc(t) + '</span>' : '');
@@ -36,30 +45,63 @@
   }
 
   // ---------------------------------------------------------------- TV bits
-  function seat(v, p) {
+  // The table is an oval of leather with a wood and brass rail. Players sit
+  // around it in turn order (first seat at the bottom, then clockwise).
+  const CROWN = '<svg class="pr-crown" viewBox="0 0 60 40" aria-hidden="true"><path d="M4 34 L0 6 L16 20 L30 0 L44 20 L60 6 L56 34 Z" fill="var(--cg-accent)" stroke="rgba(0,0,0,.55)" stroke-width="2.5" stroke-linejoin="round"/><rect x="4" y="32" width="52" height="7" rx="2" fill="color-mix(in srgb, var(--cg-accent) 70%, #000)"/><circle cx="30" cy="22" r="4" fill="var(--cg-back)"/></svg>';
+  const SHORT_TITLE = { President: 'President', 'Vice President': 'Vice', Citizen: 'Citizen', 'Vice Scum': 'Vice Scum', Scum: 'Scum' };
+  function seatPos(i, n) {
+    const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
+    // The top half sits a little lower so its seats clear the headline.
+    const sy = Math.sin(a);
+    return { x: 50 + 41 * Math.cos(a), y: 53.5 + (sy < 0 ? 37 : 39) * sy };
+  }
+  function seat(v, p, i, n) {
     const turn = v.turn === p.id;
-    const tags = [];
-    if (p.place) tags.push('<span class="pr-tag ok">Out #' + p.place + '</span>');
-    else if (p.passed) tags.push('<span class="pr-tag dim">Pass</span>');
-    if (p.gone) tags.push('<span class="pr-tag warn">Left</span>');
-    else if (!p.connected) tags.push('<span class="pr-tag warn">Away</span>');
-    const backs = p.cards ? K.backs(Math.min(p.cards, 8), 'pr-back') : '';
-    return '<div class="pr-seat' + (turn ? ' turn' : '') + (p.passed ? ' passed' : '') + (p.place ? ' out' : '') + '" style="--pc:' + (p.color || '#888') + '">' +
-      '<div class="pr-seat-cards">' + backs + (p.cards ? '<b class="pr-count">' + p.cards + '</b>' : '') + '</div>' +
-      '<div class="pr-seat-top">' + PG.avatar(p) + '<span class="pr-seat-n">' + esc(p.name) + '</span></div>' +
-      '<div class="pr-seat-tags">' + titleTag(p.title) + tags.join('') + '</div></div>';
+    const pos = seatPos(i, n);
+    let tag = '';
+    if (p.place) tag = '<span class="pr-tag ok">Out #' + p.place + '</span>';
+    else if (p.passed) tag = '<span class="pr-tag pass">Passed</span>';
+    else if (turn) tag = '<span class="pr-tag go">To play</span>';
+    if (p.gone) tag = '<span class="pr-tag warn">Left</span>';
+    else if (!p.connected) tag += '<span class="pr-tag warn">Away</span>';
+    const t = p.title ? 't-' + p.title.replace(/\s+/g, '-').toLowerCase() : '';
+    return '<div class="pr-seat ' + t + (turn ? ' turn' : '') + (p.passed ? ' passed' : '') + (p.place ? ' out' : '') + '" style="--pc:' + (p.color || '#888') + ';left:' + pos.x.toFixed(2) + '%;top:' + pos.y.toFixed(2) + '%">' +
+      (p.title === 'President' ? CROWN : '') +
+      '<div class="pr-av">' + PG.avatar(p) + (p.cards ? '<b class="pr-count">' + p.cards + '</b>' : '') + '</div>' +
+      '<div class="pr-plate"><b>' + esc(p.name) + '</b><i>' + (p.title ? esc(SHORT_TITLE[p.title] || p.title) + ' · ' : '') + p.score + (p.score === 1 ? ' pt' : ' pts') + '</i></div>' +
+      '<div class="pr-seat-tags">' + tag + '</div></div>';
   }
   function pileArea(v) {
     const h = v.history || [];
     const older = h.slice(0, -1).slice(-4);
     const top = h[h.length - 1];
-    const back = older.map((x, i) => '<div class="pr-old" style="--i:' + (older.length - i) + '">' + x.cards.map((c) => card(c, 'pr-mid')).join('') + '</div>').join('');
-    const cur = top ? '<div class="pr-cur" data-n="' + (v.pile ? v.pile.n : 0) + '">' + top.cards.map((c, i) => card(c, 'pr-big cd-land', ' style="animation-delay:' + (i * 0.06) + 's"')).join('') + '</div>' : '<div class="pr-empty">' + (v.turn ? nm(v, v.turn) + ' leads' : '') + '</div>';
-    const by = top ? '<div class="pr-by">' + PG.avatar(pl(v, top.pid)) + '<span>' + nm(v, top.pid) + ': ' + esc(playName(top.cards)) + '</span></div>' : '';
-    let msg = '';
-    if (v.trickWon) msg = '<div class="pr-won' + (v.trickWon.two ? ' two' : '') + '">' + (v.trickWon.two ? 'A two clears it! ' : 'Everyone passed. ') + nm(v, v.trickWon.pid) + ' takes the pile</div>';
-    else if (v.turn) msg = '<div class="pr-turn">' + nm(v, v.turn) + (v.pile ? ' to beat ' + esc(playName(v.pile.cards).toLowerCase()) : ' to lead: any card or set') + '</div>';
-    return '<div class="pr-pile-area"><div class="pr-pile">' + back + cur + '</div>' + by + msg + '</div>';
+    // Older plays lie under the new one, a little turned and darker.
+    const back = older.map((x, i) => {
+      const k = older.length - i;
+      const r = ((x.cards[0].charCodeAt(0) * 7 + k * 13) % 17) - 8;
+      return '<div class="pr-old" style="--i:' + k + ';--r:' + r + 'deg">' + x.cards.map((c) => card(c, 'pr-mid')).join('') + '</div>';
+    }).join('');
+    const n = v.pile ? v.pile.n : 0;
+    const cur = top ? '<div class="pr-cur s' + (n % 2) + (top.cards.length >= 3 ? ' big' : '') + (top.cards[0][0] === '2' ? ' two' : '') + '">' + top.cards.map((c, i) => card(c, 'pr-big', ' style="--j:' + i + '"')).join('') + '<span class="pr-flash"></span></div>' : '<div class="pr-empty">' + (v.turn ? 'Lead anything' : '') + '</div>';
+    const pill = top ? '<div class="pr-pill">' + PG.avatar(pl(v, top.pid)) + '<span>Last play · ' + esc(shortPlay(top.cards)) + '</span></div>' : '';
+    return '<div class="pr-pile-area' + (v.trickWon ? ' won' : '') + '"><div class="pr-pile">' + back + cur + '</div>' + pill + '</div>';
+  }
+  // The big line over the table: what just happened and who is up.
+  function headline(v) {
+    if (v.phase !== 'play') return '';
+    const top = (v.history || [])[(v.history || []).length - 1];
+    let big = '', sub = '';
+    if (v.trickWon) {
+      big = v.trickWon.two ? 'A two clears it!' : v.trickWon.top ? 'Nobody can beat a two' : 'Everyone passed';
+      sub = nm(v, v.trickWon.pid) + ' takes the pile and leads';
+    } else if (top) {
+      big = nm(v, top.pid) + ' plays ' + esc(shortPlay(top.cards));
+      sub = v.turn ? nm(v, v.turn) + ' to beat it, or pass' : '';
+    } else if (v.turn) {
+      big = nm(v, v.turn) + ' leads';
+      sub = 'Any card, pair or set';
+    }
+    return '<div class="pr-head"><div class="pr-head-big">' + big + '</div><div class="pr-head-sub">' + sub + '</div></div>';
   }
   function roundArea(v) {
     const lr = v.lastRound;
@@ -82,7 +124,7 @@
     }).join('');
     return '<div class="pr-swap"><div class="pr-round-title">Card swap</div>' + lines + '</div>';
   }
-  function overArea(v) {
+  function overArea(v, api) {
     const r = v.result;
     const rows = r.order.map((pid, i) => {
       const p = pl(v, pid);
@@ -90,10 +132,8 @@
       return '<div class="pr-row player-row' + (r.winners.includes(pid) ? ' win' : '') + '" style="--pc:' + (p.color || '#888') + '"><span class="pr-place">' + (i + 1) + '</span>' + PG.avatar(p) + '<b>' + esc(p.name) + '</b>' +
         '<span class="pr-stat">' + (st.pres ? '👑 ×' + st.pres : '') + (st.scum ? ' 🪣 ×' + st.scum : '') + '</span><span class="pr-total">' + p.score + '</span></div>';
     }).join('');
-    return '<div class="pr-over"><div class="pr-over-title">' + r.winners.map((w) => nm(v, w)).join(' and ') + ' win' + (r.winners.length > 1 ? '' : 's') + '!</div><div class="pr-rows">' + rows + '</div></div>';
-  }
-  function standings(v) {
-    return '<div class="pr-stand">' + v.players.slice().sort((a, b) => b.score - a.score).map((p) => '<div class="pr-st" style="--pc:' + (p.color || '#888') + '"><i></i><span>' + esc(p.name) + '</span><b>' + p.score + '</b></div>').join('') + '</div>';
+    return '<div class="pr-over"><div class="pr-over-title">' + r.winners.map((w) => nm(v, w)).join(' and ') + ' win' + (r.winners.length > 1 ? '' : 's') + '!</div><div class="pr-rows">' + rows + '</div>' +
+      (api.isController ? '<div class="cg-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
   function callout(v) {
     const e = v.events && v.events[v.events.length - 1];
@@ -111,13 +151,14 @@
     if (!p || p.phase === undefined) return;
     if (v.round !== p.round) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 650); return; }
     const pn = p.pile ? p.pile.n : 0, vn = v.pile ? v.pile.n : 0;
-    if (vn && vn !== pn) { api.sfx('cg-play'); if (v.pile.cards.length >= 3) setTimeout(() => api.sfx('reveal'), 200); }
+    if (vn && vn !== pn) { api.sfx('cg-slap'); if (v.pile.cards.length >= 3 || v.pile.rank === '2') setTimeout(() => api.sfx('reveal'), 180); }
     const passes = (x) => x.players.filter((q) => q.passed).length;
     if (passes(v) > passes(p)) api.sfx('pop');
     if (v.trickWon && !p.trickWon) api.sfx('cg-shuffle');
     const outs = (x) => x.players.filter((q) => q.place).length;
-    if (outs(v) > outs(p)) setTimeout(() => api.sfx(outs(v) === 1 ? 'cheer' : 'cg-peg'), 300);
-    if (v.phase === 'roundEnd' && p.phase !== 'roundEnd') api.sfx('reveal');
+    if (outs(v) > outs(p)) setTimeout(() => api.sfx(outs(v) === 1 ? 'cg-crown' : 'cg-peg'), 300);
+    if (v.phase === 'roundEnd' && p.phase !== 'roundEnd') { api.sfx('reveal'); setTimeout(() => api.sfx('cg-scum'), 1400); }
+    if (v.phase === 'play' && v.turn && v.turn !== p.turn && !v.trickWon) setTimeout(() => api.sfx('cg-turn'), 120);
     if (v.phase === 'swap' && p.phase !== 'swap') api.sfx('cg-deal');
     if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
   }
@@ -129,15 +170,18 @@
     if (v.phase === 'play') center = pileArea(v);
     else if (v.phase === 'roundEnd') center = roundArea(v);
     else if (v.phase === 'swap') center = swapArea(v);
-    else if (v.phase === 'over') center = overArea(v);
+    else if (v.phase === 'over') center = overArea(v, api);
     const away = awayText(v, null);
-    const log = v.log.slice(-5).map((l) => '<div class="pr-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
-    api.render(el, '<div class="pr-tv ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
-      '<div class="pr-top"><div class="pr-titlebar">President<span>Round ' + v.round + ' of ' + v.rounds + (v.twosClear ? ' · twos clear' : '') + '</span></div></div>' +
-      '<div class="pr-main"><div class="pr-center">' + center + callout(v) + '</div>' +
-        '<div class="pr-right">' + standings(v) + '<div class="pr-log">' + log + '</div>' + (away ? '<div class="pr-away">' + away + '</div>' : '') +
-        (v.nextAt && v.phase !== 'over' ? '<div class="pr-next"><span class="pr-next-bar pr-a' + ((v.round + (v.trickWon ? 1 : 0) + (v.phase === 'swap' ? 1 : 0)) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div></div>' +
-      '<div class="pr-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
+    const n = v.players.length;
+    api.render(el, '<div class="pr-tv cg-lit ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+      '<div class="pr-top"><div class="pr-titlebar">President<span>Round ' + v.round + ' of ' + v.rounds + (v.twosClear ? ' · twos clear' : '') + '</span></div>' + headline(v) + '</div>' +
+      '<div class="pr-room">' +
+        '<div class="pr-oval"><div class="pr-felt"></div></div>' +
+        '<div class="pr-center">' + center + callout(v) + '</div>' +
+        '<div class="pr-seats">' + v.players.map((p, i) => seat(v, p, i, n)).join('') + '</div>' +
+        (away || (v.nextAt && v.phase !== 'over') ? '<div class="pr-foot">' + (away ? '<div class="pr-away">' + away + '</div>' : '') +
+          (v.nextAt && v.phase !== 'over' ? '<div class="pr-next"><span class="pr-next-bar pr-a' + ((v.round + (v.trickWon ? 1 : 0) + (v.phase === 'swap' ? 1 : 0)) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' : '') +
+      '</div>' +
     '</div>');
   }
 
@@ -158,12 +202,13 @@
     if (key !== selKey) { sel = []; selKey = key; }
     if (me.hand) sel = sel.filter((c) => me.hand.includes(c));
     const pm = v.players.find((p) => p.id === myId);
-    const top = '<div class="pr-ph-top">' + (pm ? '<span class="pr-ph-score">' + pm.score + ' pts</span>' + titleTag(pm.title) : '') + '<span class="pr-ph-round">Round ' + v.round + '/' + v.rounds + '</span></div>';
+    const top = '<div class="pr-ph-top">' + (pm ? '<span class="pr-ph-score">' + pm.score + (pm.score === 1 ? ' pt' : ' pts') + '</span>' + titleTag(pm.title) : '') + '<span class="pr-ph-round">Round ' + v.round + '/' + v.rounds + '</span></div>';
     let body = '';
     if (!me.seated) body = '<div class="pr-ph-msg"><b>You are watching</b><span>President seats 8. You\'re in next game.</span></div>';
     else if (v.phase === 'over') {
       const won = v.result.winners.includes(myId);
-      body = '<div class="pr-ph-msg big"><b>' + (won ? 'You win!' : 'You finished #' + (v.result.order.indexOf(myId) + 1)) + '</b><span>' + v.result.winners.map((w) => nm(v, w)).join(' and ') + ' had the most points.</span></div>';
+      body = '<div class="pr-ph-msg big"><b>' + (won ? 'You win!' : 'You finished #' + (v.result.order.indexOf(myId) + 1)) + '</b><span>' + v.result.winners.map((w) => nm(v, w)).join(' and ') + ' had the most points.</span></div>' +
+        (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (v.phase === 'roundEnd') {
       const i = v.lastRound.order.indexOf(myId);
       body = '<div class="pr-ph-msg big"><b>' + esc(pm && pm.title ? pm.title : '') + '</b><span>You finished #' + (i + 1) + ' this round: +' + (v.lastRound.pts[myId] || 0) + ' points</span></div>';
@@ -188,16 +233,16 @@
     if (!me.myTurn) {
       const p = v.players.find((x) => x.id === me.id);
       const msg = v.trickWon ? nm(v, v.trickWon.pid) + ' takes the pile' : p && p.passed ? 'You passed. Wait for the pile to clear.' : v.turn ? nm(v, v.turn) + ' to play' : '';
-      return '<div class="pr-ph-msg"><b>' + msg + '</b>' + (v.pile ? '<span>On the pile: ' + esc(playName(v.pile.cards).toLowerCase()) + '</span>' : '') + '</div>' + handGroups(me, {});
+      return '<div class="pr-ph-msg"><b>' + msg + '</b>' + (v.pile ? '<span>On the pile: ' + esc(playName(v.pile.cards, true)) + '</span>' : '') + '</div>' + handGroups(me, {});
     }
     const legal = me.legal || [];
     const ok = sel.length && legal.some((l) => l.split(',').length === sel.length && l[0] === sel[0][0]);
     const need = v.pile ? v.pile.cards.length : 0;
-    const head = v.pile ? 'Beat ' + esc(playName(v.pile.cards).toLowerCase()) : 'You lead: any card or set';
+    const head = v.pile ? 'Beat ' + esc(playName(v.pile.cards, true)) : 'You lead: any card or set';
     const sub = !legal.length ? 'Nothing beats it. Pass.' : v.pile ? 'Tap a lit rank to play ' + (need > 1 ? need + ' of them' : 'it') : 'Tap a rank. Tap again to add more of it.';
     return '<div class="pr-ph-msg turn"><b>' + head + '</b><span>' + sub + '</span></div>' + handGroups(me, { legal, tap: true }) +
       '<div class="pr-ph-act">' + (me.canPass ? '<button class="btn pr-btn pass" data-act="pass">Pass</button>' : '') +
-      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel).toLowerCase()) : 'Pick cards') + '</button></div>';
+      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel, true)) : 'Pick cards') + '</button></div>';
   }
   function swapPhone(v, me) {
     const give = me.give, gave = me.gave;
@@ -238,6 +283,6 @@
   PG.register('president', {
     art, tv, phone,
     quietPhases: true,
-    music(v) { return v.phase === 'over' ? 'results' : 'chill'; }
+    music(v) { return v.phase === 'over' ? 'results' : 'cg-president'; }
   });
 })();

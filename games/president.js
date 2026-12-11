@@ -105,8 +105,9 @@ function deal(s, ctx) {
   const live = s.seats.filter((pid) => !s.gone.includes(pid));
   const deck = C.shuffledDeck();
   s.seats.forEach((pid) => { s.hands[pid] = []; });
-  // Deal every card, one at a time, starting left of last round's Scum (or anyone).
-  let i = 0;
+  // Deal every card, one at a time. The first card goes one seat further round
+  // each round, so the extra cards (when they don't split evenly) move around.
+  let i = live.length ? (s.round - 1) % live.length : 0;
   while (deck.length) { s.hands[live[i % live.length]].push(deck.shift()); i++; }
   live.forEach((pid) => { s.hands[pid] = sortP(s.hands[pid]); });
   log(s, 'Round ' + s.round + ' of ' + s.rounds + '. Cards are dealt.');
@@ -159,6 +160,8 @@ function startPlay(s, ctx) {
   if (!lead) lead = live.find((pid) => s.titles[pid] === 'Scum') || live[0];
   s.turn = lead;
   s.passed = [];
+  // Last round's callouts (Out first, Card swap) don't carry into the new round.
+  s.events = [];
   s.titles = s.round === 1 ? {} : s.titles;
   log(s, nameOf(s, lead) + ' leads.');
 }
@@ -174,7 +177,8 @@ function afterPlay(s, ctx, pid) {
   }
   const live = active(s);
   if (live.length <= 1) { endRound(s, ctx); return; }
-  if (s.twosClear && s.pile && s.pile.rank === '2') { winTrick(s, ctx, true); return; }
+  // Nothing beats a 2, so the pile is won at once (no one has to tap Pass).
+  if (s.pile && s.pile.rank === '2') { winTrick(s, ctx, s.twosClear ? 'two' : 'top'); return; }
   const next = nextFrom(s, pid, (q) => s.hands[q].length > 0 && !s.gone.includes(q) && !s.passed.includes(q));
   if (!next || next === s.pile.by) { winTrick(s, ctx); return; }
   s.turn = next;
@@ -189,8 +193,8 @@ function afterPass(s, ctx, pid) {
 function winTrick(s, ctx, two) {
   const by = s.pile.by;
   s.turn = null;
-  s.trickWon = { pid: by, two: !!two };
-  log(s, (two ? 'A two clears the pile. ' : 'Everyone passed. ') + nameOf(s, by) + ' won the pile.');
+  s.trickWon = { pid: by, two: two === 'two' || two === true, top: two === 'top' };
+  log(s, (s.trickWon.two ? 'A two clears the pile. ' : s.trickWon.top ? 'Nobody can beat a two. ' : 'Everyone passed. ') + nameOf(s, by) + ' won the pile.');
   s.nextAt = Date.now() + T(ctx, CLEAR_MS);
   ctx.setTimer('next', T(ctx, CLEAR_MS), (st, c) => {
     if (st.phase !== 'play' || !st.trickWon) return;
@@ -445,4 +449,4 @@ function view(s, viewer, ctx) {
   return out;
 }
 
-module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, _test: { val, legalPlays, validPlay, titlesFor, awayTick, AWAY_MS, botMove } };
+module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, _test: { val, legalPlays, validPlay, titlesFor, awayTick, AWAY_MS, botMove, deal } };

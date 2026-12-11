@@ -51,8 +51,7 @@ check('titles for 5 have vice titles', titlesFor(5).join() === 'President,Vice P
   f.fire('next', s);
   check('pile clears and the winner leads', !s.pile && s.turn === b && !s.passed.length);
   act(s, f, 'play', b, { cards: '2S' });
-  check('nobody can beat a 2: it comes back to the player', !legalPlays(s, c).length);
-  act(s, f, 'pass', c); act(s, f, 'pass', a);
+  check('nobody can beat a 2: the pile goes back to the player at once (no one taps Pass)', s.trickWon && s.trickWon.pid === b && s.trickWon.top && !s.turn);
   f.fire('next', s);
   act(s, f, 'play', b, { cards: '9D' });
   check('going out first makes you President', s.finished[0] === b);
@@ -66,7 +65,7 @@ check('titles for 5 have vice titles', titlesFor(5).join() === 'President,Vice P
   f.fire('next', s);
   check('round 2 starts with the swap', s.phase === 'swap' && s.round === 2);
   const pr = s.swap.pairs[0];
-  check('3 players: Scum gives 1 best card to the President', s.swap.pairs.length === 1 && pr.hi === b && pr.lo === c && pr.n === 1 && s.hands[b].length === 18);
+  check('3 players: Scum gives 1 best card to the President (who was dealt the extra card this round)', s.swap.pairs.length === 1 && pr.hi === b && pr.lo === c && pr.n === 1 && s.hands[b].length === 19);
   const scumBest = pr.up[0];
   check('Scum\'s card was their best', s.hands[c].every((x) => val(x) <= val(scumBest)));
   const pv = mod.view(s, actor(b), f.ctx);
@@ -158,6 +157,21 @@ function botGame(n, settings) {
     }
   }
 });
+
+// ---------------------------------------------------------------- deal turns and old callouts
+{
+  const f = fakeCtx(mkPlayers(5));
+  const s = mod.setup(f.ctx);
+  const counts = () => s.seats.map((q) => s.hands[q].length).join();
+  const first = counts();
+  check('round 1: seats 1 and 2 get the extra cards (11,11,10,10,10)', first === '11,11,10,10,10');
+  s.events.push({ n: 999, pid: null, text: 'Card swap', kind: 'swap' });
+  s.titles = {};
+  s.round = 1; s.swapOn = false;
+  mod._test.deal(s, f.ctx);
+  check('round 2: the deal starts one seat later', counts() === '10,11,11,10,10');
+  check('a new round clears old callouts', !s.events.length);
+}
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);
