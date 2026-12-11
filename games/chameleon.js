@@ -138,6 +138,8 @@ function newRound(state, ctx) {
 }
 
 const ACCUSE_SECS = 8;
+// The round result (who it was, points) shows this long, then the next round deals itself.
+const RESULT_SECS = 7;
 function setPhaseTimer(state, ctx, secs, fn) {
   ctx.clearTimer('phase');
   if (!secs) { state.timerEnds = null; return; }
@@ -258,6 +260,7 @@ function finishRound(state, ctx, why) {
     ctx.win(state.winners);
   } else {
     state.phase = 'result';
+    setPhaseTimer(state, ctx, RESULT_SECS, (st, c) => { if (st.phase === 'result') newRound(st, c); });
   }
 }
 
@@ -370,8 +373,7 @@ function playerLeft(state, pid, ctx) {
     state.outcome = 'short';
     state.phase = 'result';
     state.roundPoints = {};
-    ctx.clearTimer('phase');
-    state.timerEnds = null;
+    setPhaseTimer(state, ctx, RESULT_SECS, (st, c) => { if (st.phase === 'result') newRound(st, c); });
     return;
   }
   // Everyone left has seen their card: clues start by themselves instead of

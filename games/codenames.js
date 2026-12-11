@@ -419,13 +419,13 @@ function gameOverStats(state) {
   });
   if (best && bestFound > 0) {
     const word = best.word ? best.word : 'said out loud';
-    stats.push({ label: 'Best clue', value: '“' + word + ' ' + best.number + '” — found ' + bestFound });
+    stats.push({ label: 'Best clue', value: '“' + word + ' ' + best.number + '” found ' + bestFound });
     bestMoment = '“' + word + ' ' + best.number + '” found ' + bestFound + ' agent' + (bestFound === 1 ? '' : 's') + ' in a single turn.';
   }
   const assassin = state.history.find((h) => (h.guesses || []).some((g) => g.color === 'assassin'));
   if (assassin) {
     stats.push({ label: 'Assassin', value: TEAM_NAME[assassin.team] + ' found the assassin' });
-    if (!bestMoment) bestMoment = TEAM_NAME[assassin.team] + ' hit the assassin — and handed the game away.';
+    if (!bestMoment) bestMoment = TEAM_NAME[assassin.team] + ' hit the assassin and handed the game away.';
   }
   return { stats, bestMoment };
 }

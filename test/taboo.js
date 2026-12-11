@@ -122,6 +122,32 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   check('rematch deals a new card', !!again.card && again.used.length === 1);
 })();
 
+// ---------------------------------------------------------------- double taps, card slide data, up next
+(function doubleTaps() {
+  const { ctx } = fakeCtx(PLAYERS, { turnsPerTeam: 2, turnTime: 60, category: 'all' });
+  const state = mod.setup(ctx);
+  const g = state.giver;
+  const opp = state.members[mod.teamIdForTurn(1) === 'A' ? 'B' : 'A'];
+  const first = state.card.id;
+  act(state, ctx, g, 'got', { card: first });
+  act(state, ctx, g, 'got', { card: first }); // the same tap arriving twice
+  check('a double tap on Got it scores once', state.turnGot === 1 && state.scores[mod.teamIdForTurn(1)] === 1, 'got=' + state.turnGot);
+  const tv = viewAs(state, 'tv', ctx, true);
+  check('TV gets the card that just left (word + got) for the slide', tv.lastMove && tv.lastMove.kind === 'got' && tv.lastMove.word && tv.cardNo === 2, JSON.stringify(tv.lastMove));
+  check('TV still never sees the live word', tv.card === null && tv.lastMove.word !== state.card.word);
+  const live = state.card.id;
+  act(state, ctx, opp[0], 'buzz', { card: live, word: state.card.banned[0] });
+  act(state, ctx, opp[1], 'buzz', { card: live, word: state.card.banned[1] }); // second buzzer, same card
+  check('two buzzers on one card cost one point', state.turnBuzzed === 1 && state.scores[mod.teamIdForTurn(1)] === 0, 'buzzed=' + state.turnBuzzed);
+  check('buzz without a card id still works', (() => { const b = state.turnBuzzed; act(state, ctx, opp[0], 'buzz', {}); return state.turnBuzzed === b + 1; })());
+  check('phone card carries its id for the double-tap guard', viewAs(state, g, ctx).card.id === state.card.id);
+  act(state, ctx, 'p0', 'next');
+  const rv = viewAs(state, 'tv', ctx, true);
+  check('recap names who gives clues next', state.phase === 'recap' && rv.upNext && rv.upNext.team === 'B' && state.members.B.includes(rv.upNext.giver.id));
+  act(state, ctx, 'p0', 'next');
+  check('the named player really gives clues next', state.giver === rv.upNext.giver.id, state.giver + ' vs ' + rv.upNext.giver.id);
+})();
+
 // ---------------------------------------------------------------- giver leaves mid-turn
 (function giverLeaves() {
   const { ctx } = fakeCtx(PLAYERS, { turnsPerTeam: 3, turnTime: 60, category: 'all' });
@@ -168,6 +194,54 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   }
   check('bots alone play Taboo to the end', finished === 4, moves + ' moves');
   check('bots score and buzz along the way', gots > 0 && buzzes > 0, 'got=' + gots + ' buzz=' + buzzes);
+})();
+
+// ---------------------------------------------------------------- screens draw every view
+// The TV and phone client run in a sandbox (stub PG and document) over whole
+// bot games: no errors, no undefined/NaN, the right sounds, never the whoosh.
+(function screens() {
+  const fs = require('fs'), vm = require('vm'), path = require('path');
+  let def = null;
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.js'), 'utf8'),
+    { PG, document: { addEventListener() {} }, window: {}, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });
+  check('client registers tv, phone, art; quiet phases (no shell whoosh)', def && def.tv && def.phone && def.quietPhases === true && /<svg/.test(def.art()));
+  const players = ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, name: 'Bot ' + (i + 1), color: '#fff', connected: true }));
+  const settings = {};
+  mod.settings.forEach((x) => { settings[x.key] = x.default; });
+  let clean = true, overs = 0, tvSlide = false, upNext = false;
+  const sfx = new Set();
+  for (let game = 0; game < 3; game++) {
+    const timers = {};
+    const ctx = (actor) => ({ mode: game === 2 ? 'phones' : 'tv', settings, players, actor,
+      fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+      setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } });
+    const state = mod.setup(ctx(null));
+    let prevTv = null; const prevPh = {};
+    const api = (me, screen, prev, host) => ({ me, mode: 'tv', isController: screen || host, isHost: host, prev, now: () => Date.now(), action() {}, toast() {},
+      sfx: (x) => sfx.add(x), render: (el, h) => { if (/undefined|NaN|\[object /.test(h)) clean = false; if (/tb-gone/.test(h)) tvSlide = true; if (/tb-upnext/.test(h)) upNext = true; } });
+    for (let step = 0; step < 3000 && state.phase !== 'over'; step++) {
+      let acted = false;
+      for (const p of players) {
+        const actor = { id: p.id, name: p.name, isController: p.id === 'a' };
+        const msg = mod.bot(state, p.id, ctx(actor));
+        if (!msg) continue;
+        try { mod.actions[msg.type](state, actor, msg, ctx(actor)); acted = true; break; } catch (e) { if (!e.isGameError) throw e; }
+      }
+      if (!acted) { const k = Object.keys(timers)[0]; if (!k) break; const fn = timers[k]; delete timers[k]; fn(state, ctx(null)); }
+      const tv = JSON.parse(JSON.stringify(mod.view(state, { id: 'tv', isScreen: true, isController: true }, ctx(null))));
+      def.tv({}, tv, api(null, true, prevTv, false)); prevTv = tv;
+      players.forEach((p) => {
+        const v = JSON.parse(JSON.stringify(mod.view(state, { id: p.id }, ctx(null))));
+        def.phone({}, v, api({ id: p.id, name: p.name }, false, prevPh[p.id] || null, p.id === 'a')); prevPh[p.id] = v;
+      });
+    }
+    if (state.phase === 'over') overs++;
+  }
+  check('screens: 3 bot games drawn to the end, no undefined/NaN', overs === 3 && clean);
+  check('TV shows the card slide and the Up next card', tvSlide && upNext);
+  check('TV sounds: score, card, buzz, start; never whoosh', sfx.has('score') && sfx.has('card') && sfx.has('start') && !sfx.has('whoosh'), [...sfx].join(','));
 })();
 
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');

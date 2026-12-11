@@ -550,3 +550,28 @@ body.skin-themed .ch-rv-name { color: #fff6dc; text-shadow: 0 calc(var(--u) * .4
 body.skin-themed .ch-tv .ch-overlay.rv { background: radial-gradient(70% 60% at 50% 40%, rgba(12, 44, 24, .9), rgba(3, 14, 8, .97)); }
 body.skin-clean .ch-tv .ch-overlay.rv { background: rgba(233, 236, 242, .97); }
 .ch-tv .ch-rv { --sz: calc(var(--u) * 13); }
+
+/* ================================================================ POLISH PASS (Dec 11 2026)
+   Round result counts down to the next round by itself; phones keep the full standings in a fold. */
+.ch-timer.inline { display: inline-block; position: static; min-width: 0; font-size: 1em; padding: 0 .35em; margin-left: .2em; border-radius: .35em; vertical-align: baseline; box-shadow: none; }
+.ch-nextin { text-align: center; font-weight: 800; color: var(--muted); margin: 8px 0; font-size: 15px; }
+.ch-nextin .ch-timer.inline { font-family: var(--font-display); color: var(--ink); background: var(--panel-2); }
+.ch-nextin.tv { align-self: center; margin: 0 auto 0 0; font-size: calc(var(--u) * 1.5); }
+.ch-ctl:has(.ch-nextin.tv:only-child) { justify-content: center; }
+.ch-myrank { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; font-weight: 700; color: var(--muted); font-size: 14px; }
+.ch-myrank b { font-family: var(--font-display); font-size: 24px; color: var(--ink); line-height: 1; }
+.ch-myrank .sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; align-self: center; }
+.ch-fold { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.ch-fold summary { font-weight: 800; color: var(--muted); cursor: pointer; }
+.ch-fold .ch-scores { margin-top: 8px; }
+.ch-ph.phase-result .ch-res, .ch-ph.phase-over .ch-res { animation: chDrum .5s cubic-bezier(.2, .9, .3, 1.3) both; }
+.ch-ph.phase-result .ch-res .pts { animation: chPlus .6s .35s cubic-bezier(.2, .9, .3, 1.5) both; }
+/* the secret word glows gold on the TV card once the round is over */
+.ch-tv.phase-result .ch-cell.secret, .ch-tv.phase-over .ch-cell.secret { animation: chGlow 1.4s ease-in-out infinite alternate, chSecretIn .6s cubic-bezier(.2, 1.4, .4, 1) both; z-index: 1; }
+@keyframes chSecretIn { from { transform: scale(1.5); } to { transform: none; } }
+body.skin-clean .ch-nextin .ch-timer.inline { background: #fff; box-shadow: 0 0 0 1px var(--line); }
+body.skin-clean .ch-fold { background: #fff; box-shadow: 0 1px 4px rgba(25, 28, 60, .06); }
+body.skin-clean .ch-tv.phase-result .ch-cell.secret, body.skin-clean .ch-tv.phase-over .ch-cell.secret { animation: chSecretIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+body.skin-themed .ch-nextin .ch-timer.inline { background: #ffb020; color: #2a1800; }
+body.skin-themed .ch-fold { background: rgba(6, 30, 16, .45); }
+@media (prefers-reduced-motion: reduce) { .ch-ph .ch-res, .ch-ph .ch-res .pts, .ch-tv .ch-cell.secret { animation: none !important; } }

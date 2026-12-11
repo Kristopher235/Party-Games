@@ -1,0 +1,102 @@
+// Codenames checks: bots play whole games to the end with every board and
+// guess setting, the key never leaks to the TV or guessers, and the TV and
+// phone screens draw every view without errors (client code run in a sandbox).
+// Run with: node test/codenames.js
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const mod = require('../games/codenames');
+
+let passed = 0, failed = 0;
+function check(name, ok, extra) {
+  if (ok) passed++; else failed++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+}
+
+// The client in a sandbox: a stub PG and document, so tv() / phone() can run in Node.
+function loadClient() {
+  let def = null;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', plural: (n, a, b) => n + ' ' + (n === 1 ? a : b), register: (id, d) => { def = d; } };
+  const document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'codenames.js'), 'utf8'),
+    { PG, document, window: { addEventListener() {} }, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });
+  return def;
+}
+const client = loadClient();
+check('client registers tv, phone and art', client && typeof client.tv === 'function' && typeof client.phone === 'function' && /<svg/.test(client.art()));
+
+function play(settings, n, mode) {
+  const players = 'abcdefghij'.split('').slice(0, n).map((id) => ({ id, name: 'Bot ' + id.toUpperCase(), color: '#fff', connected: true }));
+  const timers = {};
+  const sfx = [];
+  const ctx = (actor) => ({ mode, settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+    setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } });
+  const st = mod.setup(ctx(null));
+  st.teamsSince = 0;
+  const out = { leak: false, html: true, sfx, phases: new Set() };
+  let prevTv = null; const prevPh = {};
+  const api = (me, screen, prev, host) => ({ me, mode, isController: screen || host, isHost: host, prev, now: () => Date.now(), action() {}, toast() {},
+    sfx: (s) => sfx.push(s), render: (el, h) => { if (/undefined|NaN|\[object /.test(h)) out.html = false; } });
+  for (let i = 0; i < 3000 && st.phase !== 'over'; i++) {
+    let acted = false;
+    for (const p of players) {
+      const actor = { id: p.id, name: p.name, isController: p.id === 'a' };
+      const m = mod.bot(st, p.id, ctx(actor)); if (!m) continue;
+      try { mod.actions[m.type](st, actor, m, ctx(actor)); acted = true; break; } catch (e) { if (!e.isGameError) throw e; }
+    }
+    if (!acted) { const k = Object.keys(timers)[0]; if (!k) break; const f = timers[k]; delete timers[k]; f(st, ctx(null)); }
+    out.phases.add(st.phase);
+    const tv = JSON.parse(JSON.stringify(mod.view(st, { id: 'tv', isScreen: true, isController: true }, ctx(null))));
+    if (st.phase !== 'over' && tv.board.some((c) => !c.revealed && c.color)) out.leak = true;
+    client.tv({}, tv, api(null, true, prevTv, false)); prevTv = tv;
+    players.forEach((p) => {
+      const v = JSON.parse(JSON.stringify(mod.view(st, { id: p.id }, ctx(null))));
+      const seat = st.seats[p.id];
+      if (st.phase !== 'over' && st.phase !== 'teams' && seat && seat.role !== 'spymaster' && v.board.some((c) => !c.revealed && c.color)) out.leak = true;
+      client.phone({}, v, api({ id: p.id, name: p.name }, false, prevPh[p.id] || null, p.id === 'a')); prevPh[p.id] = v;
+    });
+  }
+  out.state = st;
+  return out;
+}
+
+const combos = [
+  [{ size: 25, assassins: 1, guessLimit: 'plus1', timer: 0, pack: ['classic'] }, 6, 'tv'],
+  [{ size: 16, assassins: 1, guessLimit: 'exact', timer: 60, pack: ['easy', 'pop'] }, 4, 'tv'],
+  [{ size: 25, assassins: 3, guessLimit: 'unlimited', timer: 90, pack: ['classic'] }, 8, 'phones'],
+  [{ size: 25, assassins: 2, guessLimit: 'plus1', timer: 0, pack: ['custom'], customWords: 'Pizza, Taco, Burrito' }, 5, 'tv']
+];
+let allOver = true, noLeak = true, cleanHtml = true, wins = { red: 0, blue: 0 };
+const sounds = new Set();
+for (const [settings, n, mode] of combos) {
+  for (let g = 0; g < 6; g++) {
+    const r = play(settings, n, mode);
+    if (r.state.phase !== 'over') allOver = false;
+    else wins[r.state.winner]++;
+    if (r.leak) noLeak = false;
+    if (!r.html) cleanHtml = false;
+    r.sfx.forEach((s) => sounds.add(s));
+  }
+}
+check('bots play every board and guess setting to game over (24 games)', allOver, JSON.stringify(wins));
+check('both teams win some games', wins.red > 0 && wins.blue > 0, JSON.stringify(wins));
+check('the key never shows on the TV or a guesser phone before game over', noLeak);
+check('TV and phone screens draw every view with no undefined/NaN', cleanHtml);
+check('TV plays flips and turn sounds, and never the whoosh', sounds.has('flip') && sounds.has('reveal') && !sounds.has('whoosh'), [...sounds].join(','));
+
+// Custom words show up (weighted), and a board never repeats a word.
+(function customWords() {
+  const ctx = { settings: { pack: ['classic'], customWords: 'Zorbalix, Quantumoose, Fizzleboot, Wobbleton, Snorkfish, Glimmerpaw, Tinkerbash, Moonwaffle, Crumbleton, Yodelbee', size: 25, assassins: 1 }, players: [{ id: 'a', name: 'A' }], fail() {}, setTimer() {}, clearTimer() {}, win() {} };
+  let seen = 0;
+  for (let i = 0; i < 40; i++) { const st = mod.setup(ctx); const words = st.board.map((c) => c.word); if (new Set(words).size !== words.length) seen = -999; if (words.some((w) => /ZORBALIX|QUANTUMOOSE|FIZZLEBOOT|WOBBLETON|SNORKFISH|GLIMMERPAW|TINKERBASH|MOONWAFFLE|CRUMBLETON|YODELBEE/i.test(w))) seen++; }
+  check('10 custom words: most boards use some, and boards never repeat a word', seen >= 20, 'boards with a custom word: ' + seen + '/40');
+})();
+
+// The game-over copy has no em dashes (house style).
+(function copy() {
+  const r = play(combos[0][0], 6, 'tv');
+  const v = mod.view(r.state, { id: 'tv', isScreen: true }, { players: [], settings: {} });
+  check('game-over stats use no em dashes', !JSON.stringify(v.stats || []).includes('—') && !String(v.bestMoment || '').includes('—'));
+})();
+
+console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
+process.exit(failed ? 1 : 0);

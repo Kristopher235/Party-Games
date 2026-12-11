@@ -611,3 +611,12 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 .cn-card .cn-mark, .cn-marks > * { animation: cnSlide .35s both; }
 .cn-ph-banner, .cn-banner { animation: cnSlide .4s both; }
 @media (prefers-reduced-motion: reduce) { .cn-tv, .cn-tv *, .cn-ph * { animation: none !important; } }
+
+/* ================================================================ POLISH PASS (Dec 11 2026) */
+/* The flip now plays: the later cnFlash rule (.revealed.red etc.) used to override it. */
+.cn-card.revealed.flip { animation: cnFlip .7s cubic-bezier(.3, .7, .3, 1.3) both, cnFlash .6s .35s ease-out; }
+/* The urgent TV timer pulse: own keyframes (a later cnPulse dropped its translateY(-50%), so it jumped). */
+.cn-timer.urgent { animation: cnTimerPulse .5s infinite alternate; }
+@keyframes cnTimerPulse { from { transform: translateY(-50%); } to { transform: translateY(-50%) scale(1.08); } }
+.cn-ph-banner .cn-timer.urgent, .cn-clueform .cn-timer.urgent { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cn-card.revealed.flip, .cn-timer.urgent { animation: none !important; } }

@@ -80,7 +80,7 @@
       case 'escaped': return { big: 'The Chameleon escaped!', small: 'You voted out ' + esc(pname(v, v.accused)) + '. ' + esc(ch) + ' was the Chameleon.' };
       case 'tie': return { big: 'Tie vote. The Chameleon slips away!', small: esc(ch) + ' was the Chameleon.' };
       case 'guessed': return { big: 'Caught, but they guessed it!', small: esc(ch) + ' knew the word was ' + esc(v.secretWord) + '.' };
-      case 'caught': return { big: 'Chameleon caught!', small: esc(ch) + ' guessed ' + esc(v.topic.words[v.guess]) + '. The word was ' + esc(v.secretWord) + '.' };
+      case 'caught': return { big: 'Chameleon caught!', small: (v.guess === null || v.guess === undefined ? esc(ch) + ' did not guess in time.' : esc(ch) + ' guessed ' + esc(v.topic.words[v.guess]) + '.') + ' The word was ' + esc(v.secretWord) + '.' };
       case 'left': return { big: 'The Chameleon ran off!', small: esc(ch) + ' left the game.' };
       case 'short': return { big: 'Round over', small: 'Not enough players left.' };
       default: return { big: '', small: '' };
@@ -90,7 +90,7 @@
   function stepText(v) {
     switch (v.phase) {
       case 'reveal': return ['Check your phone for your secret card', 'The Chameleon only sees the topic. Keep your screen hidden!'];
-      case 'clues': { const nx = nextUp(v); return ['<b>' + esc(pname(v, v.current)) + '</b>, give your clue!', 'Type one word on your phone.' + (nx ? ' Next up: <b>' + esc(pname(v, nx)) + '</b>' : ' Last clue!')]; }
+      case 'clues': { const nx = nextUp(v); return ['<b>' + esc(pname(v, v.current)) + '</b>, give your clue!', 'One word. Say it out loud or type it.' + (nx ? ' Next up: <b>' + esc(pname(v, nx)) + '</b>' : ' Last clue!')]; }
       case 'discuss': return ['Discuss! Who is the Chameleon?', 'Who gave a weird clue? ' + (v.timerEnds ? 'Voting starts when the time runs out.' : 'Vote when you are ready.')];
       case 'vote': return v.revote ? ['Tie! Vote again', 'Only the tied players can be picked.'] : ['Vote on your phone', 'Who is the Chameleon? You can change your vote until everyone is in.'];
       case 'accuse': return v.accused ? ['The group accuses...', 'Were they right?'] : ['It\'s a tie...', v.revote ? 'Time for a second vote.' : 'Nobody is voted out.'];
@@ -113,32 +113,46 @@
     const fresh = v.players.find((p) => p.clue && !((prev.players.find((x) => x.id === p.id) || {}).clue));
     if (!fresh || fresh.clue.skipped) return '';
     const word = fresh.clue.spoken ? '🗣️ said it out loud' : esc(fresh.clue.text);
-    return '<div class="ch-spot"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '" style="--len:' + Math.max(8, fresh.clue.spoken ? 8 : fresh.clue.text.length) + '">' + word + '</div></div></div>';
+    return '<div class="ch-spot" id="ch-spot-' + v.round + '-' + esc(fresh.id) + '"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '" style="--len:' + Math.max(8, fresh.clue.spoken ? 8 : fresh.clue.text.length) + '">' + word + '</div></div></div>';
   }
 
   // ---------------------------------------------------------------- TV sound
   // Compare the last view with this one. Never on the first render, at most two sounds per update.
-  let sfxSeen = null;
+  let sfxSeen = null, tickKey = null;
   function sounds(v, api) {
     const p = api.prev;
     if (v === sfxSeen) return;
     sfxSeen = v;
+    // Clue clock or discussion clock: a tick for each of the last 5 seconds.
+    if (v.timerEnds && (v.phase === 'clues' || v.phase === 'discuss') && tickKey !== v.timerEnds) {
+      const key = tickKey = v.timerEnds;
+      for (let t = 5; t >= 1; t--) {
+        const ms = v.timerEnds - t * 1000 - api.now();
+        if (ms > 0) setTimeout(() => { if (tickKey === key) api.sfx('tick'); }, ms);
+      }
+    }
+    if (!v.timerEnds || !(v.phase === 'clues' || v.phase === 'discuss')) tickKey = null;
     if (!p) return;
     const out = [];
     const phaseChanged = p.phase !== v.phase;
-    if (p.round !== v.round) out.push('flip');
+    if (p.round !== v.round) out.push('card');
     else {
-      if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push('flip');
+      if (p.topic && v.topic && p.topic.name !== v.topic.name) out.push('card');
       if ((v.phase === 'clues' || p.phase === 'clues') && clueCount(v) > clueCount(p)) out.push('pop');
       if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) out.push('vote');
-      if (p.phase === 'vote' && v.phase === 'accuse') out.push(v.verdict ? 'whoosh' : 'reveal');
-      const fromReveal = p.phase === 'accuse' && p.verdict;
-      if (v.phase === 'guess' && phaseChanged && !fromReveal) out.push('sting');
-      if ((v.phase === 'result' || v.phase === 'over') && phaseChanged && !fromReveal) {
-        if (v.outcome === 'caught') out.push('sting');
-        else if (v.outcome === 'escaped' || v.outcome === 'tie' || v.outcome === 'guessed') out.push('cheer');
+      if (phaseChanged) {
+        if (p.phase === 'reveal' && v.phase === 'clues') out.push('start');
+        if (v.phase === 'discuss') out.push('ding');
+        if (v.phase === 'vote') out.push('reveal');
+        // Tied vote: a record scratch. A real accusation gets its own drumroll below.
+        if (v.phase === 'accuse' && !v.verdict) out.push('needle');
+        const fromReveal = p.phase === 'accuse' && p.verdict;
+        if (v.phase === 'guess' && !fromReveal) out.push('sting');
+        if ((v.phase === 'result' || v.phase === 'over') && !fromReveal) {
+          if (v.outcome === 'caught') out.push('sting');
+          else if (v.outcome === 'escaped' || v.outcome === 'tie' || v.outcome === 'guessed') out.push('cheer');
+        } else if (v.phase === 'result' && fromReveal) out.push('score');
       }
-      if (phaseChanged && !out.some((s) => s !== 'pop' && s !== 'vote')) out.push('whoosh');
     }
     out.slice(0, 2).forEach((s) => api.sfx(s));
   }
@@ -190,7 +204,7 @@
     if (v.phase === 'discuss') return '<button class="btn btn-primary" data-act="advance">Vote now</button>' + rerollBtn;
     if (v.phase === 'vote') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Count the votes now?">Count votes now</button>';
     if (v.phase === 'guess') return '<button class="btn btn-ghost" data-act="advance" data-confirm="Skip the guess? The Chameleon is caught either way.">Skip guess</button>';
-    if (v.phase === 'result') return '<button class="btn btn-primary btn-big" data-act="nextRound">Next round</button>';
+    if (v.phase === 'result') return (v.timerEnds ? '<span class="ch-nextin tv">Next round in ' + timer(v).replace('ch-timer', 'ch-timer inline') + '</span>' : '') + '<button class="btn btn-primary btn-big" data-act="nextRound">Next round now</button>';
     if (v.phase === 'over') return '<button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button>';
     return '';
   }
@@ -205,13 +219,21 @@
   // 0 s accused drops in, 1.6 s "Is X the Chameleon...?" drumroll, 4.2 s verdict stamp,
   // 5.4 s (wrong pick) the real Chameleon steps out.
   const RV = { q: 1600, verdict: 4200, real: 5400 };
+  // How far into the reveal we are, worked out once per accusation. Later
+  // redraws keep the same value, so the CSS timeline never jumps ahead.
+  let rvKey = null, rvEl = 0;
+  function revealEl(v, api) {
+    const key = v.round + '|' + v.accuseAt;
+    if (rvKey !== key) { rvKey = key; rvEl = Math.max(0, Math.min(8000, api.now() - (v.accuseAt || api.now()))); }
+    return rvEl;
+  }
   function revealHtml(v, api) {
     const acc = v.players.find((p) => p.id === v.accused) || {};
-    const el = Math.max(0, Math.min(8000, api.now() - (v.accuseAt || api.now())));
+    const el = revealEl(v, api);
     const votes = v.tally && v.tally.counts ? v.tally.counts[v.accused] || 0 : 0;
     const vd = v.verdict || {};
     const real = vd.realCh ? v.players.find((p) => p.id === vd.realCh) : null;
-    return '<div class="ch-rv ' + (vd.isCh ? 'caught' : 'innocent') + '" style="--el:-' + el + 'ms">' +
+    return '<div class="ch-rv ' + (vd.isCh ? 'caught' : 'innocent') + '" id="ch-rv-' + v.round + '-' + v.accuseAt + '" style="--el:-' + Math.round(el) + 'ms">' +
       '<div class="ch-rv-k">THE GROUP ACCUSES</div>' +
       '<div class="ch-rv-stage"><div class="ch-rv-spot"></div><div class="ch-rv-av">' + PG.avatar(acc, { cls: 'ch-big-av' }) +
         '<span class="ch-rv-badge">' + (vd.isCh ? '🦎' : '✕') + '</span></div></div>' +
@@ -266,13 +288,13 @@
     const html = '<div class="ch-tv phase-' + v.phase + (v.players.length > 6 ? ' many' : '') + '">' +
       '<header class="ch-top"><div class="ch-round">Round ' + v.round + ' <span>first to ' + v.target + '</span></div>' +
       '<div class="ch-step' + stepFresh + (done ? ' out ' + (caughtOutcome(v) ? 'caught' : 'esc') : '') + '"><div class="ch-step-t">' + step[0] + '</div>' +
-      '<small>' + step[1] + '</small></div>' + timer(v) + '</header>' +
+      '<small>' + step[1] + '</small></div>' + (v.phase === 'result' ? '' : timer(v)) + '</header>' +
       '<div class="ch-main"><div class="ch-left">' + grid(v, { secret: done ? v.secret : null, guess: done ? v.guess : null }) +
       (v.phase === 'accuse' || v.phase === 'over' ? tvOverlay(v) : '') + spotlight(v, prev) + '</div>' +
       '<div class="ch-right"><div class="ch-side"><span>' + side[0] + '</span><b>' + side[1] + '</b></div>' +
       '<div class="ch-players" style="--rows:' + Math.ceil(byOrder.length / 2) + '">' + byOrder.map((p) => tvPlayer(v, p, prev)).join('') + '</div>' +
       (v.phase === 'over' ? statsHtml(v) : '') +
-      '<div class="ch-ctl">' + tvControls(v, api) + '</div></div></div></div>';
+      '<div class="ch-ctl">' + (api.isController ? tvControls(v, api) : (v.phase === 'result' && v.timerEnds ? '<span class="ch-nextin tv">Next round in ' + timer(v).replace('ch-timer', 'ch-timer inline') + '</span>' : '')) + '</div></div></div></div>';
     api.render(el, html);
     fitCells(el);
   }
@@ -298,7 +320,7 @@
   function scoreStrip(v, api) {
     const mine = api.me ? v.players.find((p) => p.id === api.me.id) : null;
     return '<div class="ch-strip"><span>Round <b>' + v.round + '</b></span><span>First to <b>' + v.target + '</b></span>' +
-      (mine ? '<span>You <b>' + mine.score + '</b></span>' : '') + timer(v) + '</div>';
+      (mine ? '<span>You <b>' + mine.score + '</b></span>' : '') + (v.phase === 'result' ? '' : timer(v)) + '</div>';
   }
   // Your clue turn: type the word, or tap "I said it out loud". Same room leans on speaking, phones only on typing.
   function clueTurn(v, api) {
@@ -384,15 +406,19 @@
           : v.outcome === 'caught' ? 'You caught the Chameleon!'
           : v.outcome === 'left' ? 'The Chameleon ran off!'
           : 'You slipped away!';
-        body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + (ptsWhy ? ' \u2014 ' + ptsWhy : '') + '</div>' : '') + '</div>';
+        body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + (ptsWhy ? ' · ' + ptsWhy : '') + '</div>' : '') + '</div>';
         if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>' + statsHtml(v);
-        if (api.isHost) body += v.phase === 'result'
-          ? '<button class="btn btn-primary btn-big btn-block" data-act="nextRound">NEXT ROUND</button>'
-          : '<div class="row"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
-        else body += '<div class="wait-note">' + (v.phase === 'result' ? 'The next round starts from ' : 'Play again or pick a new game from ') + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
-        body += '<div class="section-title"><span>Scores</span><span>first to ' + v.target + '</span></div><div class="ch-scores">' + v.scoreboard.map((s) =>
+        const myRow = v.scoreboard.find((s) => s.id === myId);
+        if (myRow) body += '<div class="ch-myrank"><b>#' + myRow.rank + '</b><span>of ' + v.scoreboard.length + '</span><span class="sep"></span><b>' + myRow.score + '</b><span>pts · first to ' + v.target + '</span>' + moveChip(myRow, false) + '</div>';
+        if (v.phase === 'result') {
+          body += '<div class="ch-nextin">Next round in ' + timer(v).replace('ch-timer', 'ch-timer inline') + '</div>';
+          if (api.isHost) body += '<button class="btn btn-ghost btn-block" data-act="nextRound">Next round now</button>';
+        } else if (api.isHost) body += '<div class="row"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
+        else body += '<div class="wait-note">Play again or pick a new game from ' + (remote ? 'the host\'s phone' : 'the TV or the host\'s phone') + '.</div>';
+        // Standings live on the TV. The phone keeps them in a fold (open when there is no TV).
+        body += '<details class="ch-fold"' + (remote ? ' open' : '') + '><summary>All scores</summary><div class="ch-scores">' + v.scoreboard.map((s) =>
           '<div class="player-row' + (s.id === myId ? ' me' : '') + '"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' +
-          (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>').join('') + '</div>';
+          (v.roundPoints && v.roundPoints[s.id] ? '<span class="ch-plus">+' + v.roundPoints[s.id] + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>').join('') + '</div></details>';
         if (remote) body += grid(v, { cls: 'ph', secret: v.secret, guess: v.guess });
         break;
       }
@@ -401,5 +427,6 @@
     fitCells(el);
   }
 
+  // Music: quirky the whole game (switching moods each vote restarted songs every round).
   PG.register('chameleon', { art, tv, phone, mood: 'quirky', quietPhases: true });
 })();

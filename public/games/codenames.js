@@ -90,6 +90,19 @@
     v.board.forEach((c, i) => { if (c.revealed && !prev.board[i].revealed) s.add(i); });
     return s;
   }
+  // Cards keep their flip class for the whole animation, even when another
+  // update (a teammate pointing) redraws the board a moment later.
+  const flipUntil = {};
+  let flipBoard = '';
+  function flipping(v, prev) {
+    const id = v.board.map((c) => c.word).join('|');
+    if (id !== flipBoard) { flipBoard = id; Object.keys(flipUntil).forEach((k) => delete flipUntil[k]); }
+    const now = Date.now();
+    newlyRevealed(v, prev).forEach((i) => { flipUntil[i] = now + 900; });
+    const s = new Set();
+    Object.keys(flipUntil).forEach((k) => { if (flipUntil[k] > now) s.add(Number(k)); else delete flipUntil[k]; });
+    return s;
+  }
   function card(c, i, opts) {
     const cls = ['cn-card', 'f-' + fit(c.word)];
     if (c.revealed) cls.push('revealed', c.color);
@@ -137,10 +150,19 @@
 
   // ---------------------------------------------------------------- TV sounds
   // Compare the last view with this one. Never on the first render, at most two per update.
-  let sfxSeen = null;
+  let sfxSeen = null, tickKey = null;
   function sounds(v, api) {
     if (v === sfxSeen) return; // same view drawn again (room update): already played
     sfxSeen = v;
+    // Turn timer on: a tick for each of the last 5 seconds.
+    if (v.timerEnds && tickKey !== v.timerEnds && (v.phase === 'clue' || v.phase === 'guess')) {
+      const key = tickKey = v.timerEnds;
+      for (let t = 5; t >= 1; t--) {
+        const ms = v.timerEnds - t * 1000 - api.now();
+        if (ms > 0) setTimeout(() => { if (tickKey === key) api.sfx('tick'); }, ms);
+      }
+    }
+    if (!v.timerEnds) tickKey = null;
     const p = api.prev;
     if (!p || !p.board || p.board.length !== v.board.length) return;
     const flips = newlyRevealed(v, p);
@@ -151,11 +173,15 @@
       if (v.phase !== 'over') api.sfx(c.color === p.turn ? 'ding' : 'bad');
       return;
     }
-    if (p.phase === 'clue' && v.phase === 'guess') { api.sfx('pop'); return; }
-    if (p.phase === 'teams' && v.phase === 'clue') { api.sfx('whoosh'); return; }
+    if (p.phase === 'clue' && v.phase === 'guess') { api.sfx('reveal'); return; }
+    if (p.phase === 'guess' && v.phase === 'clue' && p.turn === v.turn) { api.sfx('card'); return; } // clue taken back
+    if (p.phase === 'teams' && v.phase === 'clue') { api.sfx('start'); return; }
     if ((p.phase === 'clue' || p.phase === 'guess') && v.phase === 'clue' && p.turn !== v.turn) {
       const last = v.log[v.log.length - 1] || '';
-      api.sfx(last !== (p.log[p.log.length - 1] || '') && /ran out of time/.test(last) ? 'timeup' : 'whoosh');
+      const timedOut = last !== (p.log[p.log.length - 1] || '') && /ran out of time/.test(last);
+      // Same-phase turn changes already get the shell's turn chime.
+      if (timedOut) api.sfx('timeup');
+      else if (p.phase === 'guess') api.sfx('ding');
     }
   }
 
@@ -173,12 +199,12 @@
   }
   function tvBanner(v) {
     if (v.phase === 'clue') {
-      return '<div class="cn-banner ' + v.turn + '"><div class="cn-thinking"><span class="cn-dot"></span><span class="cn-dot"></span><span class="cn-dot"></span></div>' +
+      return '<div class="cn-banner ' + v.turn + '" id="cn-ban-c' + v.history.length + v.turn + '"><div class="cn-thinking"><span class="cn-dot"></span><span class="cn-dot"></span><span class="cn-dot"></span></div>' +
         '<div><div class="cn-banner-small">' + TEAM[v.turn].toUpperCase() + ' SPYMASTER</div><div class="cn-banner-big">' + esc(spyName(v, v.turn)) + ' is thinking of a clue</div></div>' + timer(v) + '</div>';
     }
     if (v.phase === 'guess' && v.clue) {
       const spoken = !v.clue.word;
-      return '<div class="cn-banner ' + v.turn + ' cluecard"><div class="cn-banner-small">' + TEAM[v.turn].toUpperCase() + (spoken ? ' CLUE, SAID OUT LOUD' : ' CLUE') + '</div>' +
+      return '<div class="cn-banner ' + v.turn + ' cluecard" id="cn-ban-g' + v.history.length + '"><div class="cn-banner-small">' + TEAM[v.turn].toUpperCase() + (spoken ? ' CLUE, SAID OUT LOUD' : ' CLUE') + '</div>' +
         '<div class="cn-clue' + (spoken ? ' spoken' : clueLen(v.clue.word)) + '"><span class="w">' + (spoken ? 'CLUE FOR' : esc(v.clue.word)) + '</span><span class="n">' + esc(v.clue.number) + '</span></div>' + guessPips(v) + timer(v) + '</div>';
     }
     return '';
@@ -214,7 +240,7 @@
   function tv(el, v, api) {
     sounds(v, api);
     if (v.phase === 'teams') { api.render(el, tvTeams(v)); return; }
-    const flip = newlyRevealed(v, api.prev);
+    const flip = flipping(v, api.prev);
     api.render(el, '<div class="cn-tv turn-' + v.turn + ' phase-' + v.phase + '">' + tvSide(v, 'red') +
       '<main class="cn-center">' + (v.phase === 'over' ? overBanner(v, api.isController) : tvBanner(v)) + board(v, { flip }) + (v.phase === 'over' ? statsHtml(v) : '') + logLine(v) + lastClueHtml(v) + '</main>' + tvSide(v, 'blue') +
       overlay(v) + '</div>');
@@ -294,7 +320,7 @@
     const clueing = !!(v.me && v.me.canClue && v.phase === 'clue');
     if (!clueing) saidAloud = false;
     if (v.phase === 'teams') { api.render(el, phoneTeams(v, api)); return; }
-    const flip = newlyRevealed(v, api.prev);
+    const flip = flipping(v, api.prev);
     const tap = !!(v.me && v.me.canGuess);
     let body = scoreStrip(v) + myTeam(v);
     if (v.phase === 'over') {
@@ -317,5 +343,11 @@
     if (clueing) syncClueForm();
   }
 
-  PG.register('codenames', { art, tv, phone, mood: 'spy', quietPhases: true });
+  // Music: spy jazz, turning tense once either team is one agent from winning.
+  function music(v) {
+    if (v.phase !== 'teams' && v.left && (v.left.red === 1 || v.left.blue === 1)) return 'tense';
+    return 'spy';
+  }
+
+  PG.register('codenames', { art, tv, phone, mood: 'spy', music, quietPhases: true });
 })();

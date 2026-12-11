@@ -1,5 +1,5 @@
 // Taboo: two teams, one clue-giver per turn. The clue-giver sees a word
-// card on their phone — the target word plus five banned words — and
+// card on their phone (the target word plus five banned words) and
 // describes it while their team shouts guesses OUT LOUD. The clue-giver
 // taps "Got it!" when the team shouts the right word (+1, new card) or
 // "Pass" to skip a card (no point, new card). The other team also sees
@@ -10,7 +10,7 @@
 // Guessing is out loud, not typed: the whole team guesses at once, which
 // is how the box game works and fits a room full of people better than
 // making one person type. The clue-giver is the judge of "got it", the
-// other team is the judge of banned words — both are honest-player
+// other team is the judge of banned words. Both are honest-player
 // mechanics, like the real game.
 const { shuffle, selList, maxBy } = require('./_util');
 const CARDS = require('./data/taboo-cards');
@@ -19,7 +19,7 @@ const meta = {
   id: 'taboo',
   name: 'Taboo',
   emoji: '🤐',
-  tagline: 'Describe it — without saying the obvious.',
+  tagline: 'Describe it. Just never say the obvious.',
   desc: 'One player describes the word on their card while their team shouts guesses out loud. Say a banned word and the other team buzzes you for a point.',
   min: 4,
   max: 12,
@@ -28,8 +28,8 @@ const meta = {
     'Players split into two teams. One player per team gives clues, rotating each turn.',
     'The clue-giver sees the word and its five banned words on their phone.',
     'Their team shouts guesses out loud. Tap "Got it!" when they shout the right word: +1 point, new card.',
-    'Stuck? Tap "Pass" to skip the card — no point, new card.',
-    'The other team sees the card too. Tap a banned word you heard them say to buzz: −1 point for the giving team, card skipped.',
+    'Stuck? Tap "Pass" to skip the card. No point, new card.',
+    'The other team sees the card too. Tap a banned word you heard them say to buzz: the giving team loses 1 point and the card is skipped.',
     'Most points after every team has had its turns wins.'
   ]
 };
@@ -58,7 +58,9 @@ const settings = [
   ], help: 'Tick any combination.' }
 ];
 
-const RECAP_MS = 8000;
+// End-of-turn recap. It also names who gives clues next, so it doubles as
+// the "get ready" beat before the next turn's clock starts.
+const RECAP_MS = 7000;
 
 function cardPool(s) {
   const cats = selList(s.category, CATS);
@@ -90,6 +92,8 @@ function setup(ctx, prev) {
     scores: { A: 0, B: 0 },
     giver: null, card: null,
     turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null,
+    // The card that just left play (got / pass / buzz), for the TV card slide.
+    lastMove: null, moveNo: 0,
     // The cards this turn, for the end-of-turn recap: words guessed,
     // words passed, and words buzzed (with the banned word named, if any).
     turnCards: { got: [], passed: [], buzzed: [] },
@@ -149,6 +153,28 @@ function nextGiver(state, ctx, teamId) {
   return list[state.giverIdx[teamId]];
 }
 
+// Who would give clues next for a team, without moving the rotation
+// (the recap shows "Up next" before the turn really starts).
+function peekGiver(state, ctx, teamId) {
+  const connected = new Set(connectedIds(ctx));
+  const list = state.members[teamId].filter((pid) => connected.has(pid));
+  if (!list.length) return null;
+  return list[(state.giverIdx[teamId] + 1) % list.length];
+}
+
+// The card leaves play: remember it for the TV slide, then deal the next one.
+function moveOn(state, kind, extra) {
+  state.moveNo = (state.moveNo || 0) + 1;
+  state.lastMove = Object.assign({ kind, word: state.card.word, n: state.moveNo, at: Date.now() }, extra || {});
+  state.card = drawCard(state);
+  state.step += 1;
+}
+// A double tap (or two buzzers at once) must not hit the next card too:
+// moves may name the card they were meant for, and a stale one is ignored.
+function staleCard(state, msg) {
+  return msg && msg.card !== undefined && msg.card !== null && msg.card !== '' && String(msg.card) !== String(state.card && state.card.id);
+}
+
 // A team with nobody connected cannot play. Returns the team id that is
 // still alive, or null when the game cannot go on.
 function aliveTeam(state, ctx) {
@@ -174,6 +200,7 @@ function startTurn(state, ctx) {
   state.turnPassed = 0;
   state.turnBuzzed = 0;
   state.lastBuzz = null;
+  state.lastMove = null;
   state.turnCards = { got: [], passed: [], buzzed: [] };
   state.step += 1;
   timer(state, ctx, state.turnTime, (st, c) => endTurn(st, c));
@@ -243,30 +270,32 @@ const actions = {
   got(state, actor, msg, ctx) {
     if (state.phase !== 'play') return;
     if (actor.id !== state.giver) { ctx.fail('Only the clue-giver taps Got it.'); return; }
+    if (staleCard(state, msg)) return;
     const teamId = teamIdForTurn(state.turn);
     state.scores[teamId] += 1;
     state.turnGot += 1;
     state.turnCards.got.push(state.card.word);
-    state.card = drawCard(state);
-    state.step += 1;
+    moveOn(state, 'got');
   },
   // Clue-giver: skip this card, no point, new card.
   pass(state, actor, msg, ctx) {
     if (state.phase !== 'play') return;
     if (actor.id !== state.giver) { ctx.fail('Only the clue-giver can pass.'); return; }
+    if (staleCard(state, msg)) return;
     state.turnPassed += 1;
     state.turnCards.passed.push(state.card.word);
-    state.card = drawCard(state);
-    state.step += 1;
+    moveOn(state, 'pass');
   },
-  // Opposing team: the clue-giver said a banned word. −1 for the giving
+  // Opposing team: the clue-giver said a banned word. -1 for the giving
   // team and the card is skipped. Tap a banned word to name it, or buzz
   // without one. Scores can go below zero, so a buzz always stings.
-  buzz(state, actor, { word }, ctx) {
+  buzz(state, actor, msg, ctx) {
     if (state.phase !== 'play') return;
+    const word = msg ? msg.word : undefined;
     const teamId = teamIdForTurn(state.turn);
     if (state.teamOf[actor.id] === teamId) { ctx.fail('Only the other team can buzz.'); return; }
     if (actor.id === state.giver) { ctx.fail('Only the other team can buzz.'); return; }
+    if (staleCard(state, msg)) return;
     let named = null;
     if (word !== undefined && word !== null && String(word) !== '') {
       const hit = state.card.banned.find((b) => b.toLowerCase() === String(word).toLowerCase());
@@ -277,8 +306,7 @@ const actions = {
     state.turnBuzzed += 1;
     state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named, at: Date.now() };
     state.turnCards.buzzed.push({ word: state.card.word, banned: named });
-    state.card = drawCard(state);
-    state.step += 1;
+    moveOn(state, 'buzz', { banned: named, byName: state.lastBuzz.byName });
   },
   // Host/TV: end this turn early, or move on from the end-of-turn recap.
   next(state, actor, msg, ctx) {
@@ -295,14 +323,14 @@ function bot(state, pid, ctx) {
   if (state.phase !== 'play') return null;
   if (pid === state.giver) {
     const r = Math.random();
-    if (r < 0.65) return { type: 'got' };
-    if (r < 0.85) return { type: 'pass' };
+    if (r < 0.65) return { type: 'got', card: state.card.id };
+    if (r < 0.85) return { type: 'pass', card: state.card.id };
     return null;
   }
   const teamId = teamIdForTurn(state.turn);
   if (state.teamOf[pid] && state.teamOf[pid] !== teamId && state.card) {
     if (Math.random() < 0.06) {
-      return { type: 'buzz', word: state.card.banned[Math.floor(Math.random() * state.card.banned.length)] };
+      return { type: 'buzz', card: state.card.id, word: state.card.banned[Math.floor(Math.random() * state.card.banned.length)] };
     }
   }
   return null;
@@ -346,7 +374,12 @@ function view(state, viewer, ctx) {
     turnTeam: teamId,
     giver: state.giver ? P(state.giver) : null,
     // The TV never sees the word; the guessing team does not either.
-    card: canSeeCard ? { word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
+    card: canSeeCard ? { id: state.card.id, word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
+    // Cards dealt this turn (the TV deck counter) and the card that just
+    // left play. Its word is safe to show: it is out of the game now.
+    cardNo: state.phase === 'play' ? state.turnGot + state.turnPassed + state.turnBuzzed + 1 : 0,
+    lastMove: state.phase === 'play' && state.lastMove ? Object.assign({}, state.lastMove) : null,
+    turnTime: state.turnTime,
     turnGot: state.turnGot, turnPassed: state.turnPassed, turnBuzzed: state.turnBuzzed,
     lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word, at: state.lastBuzz.at } : null,
     teams: TEAM_DEFS.map((t) => ({
@@ -358,6 +391,11 @@ function view(state, viewer, ctx) {
     // The turn that just ended, shown on the end-of-turn recap screen
     // before the next team starts. Null in every other phase.
     recap: state.phase === 'recap' && state.history.length ? mapTurn(state.history[state.history.length - 1]) : null,
+    upNext: state.phase === 'recap' ? (() => {
+      const t = teamIdForTurn(state.turn);
+      const pid = peekGiver(state, ctx, t);
+      return pid ? { team: t, teamName: teamDef(t).name, giver: P(pid) } : null;
+    })() : null,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now()
   };
