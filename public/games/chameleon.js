@@ -453,5 +453,8 @@
   }
 
   // Music: jungle the whole game (switching moods each vote restarted songs every round).
-  PG.register('chameleon', { art, tv, phone, mood: 'jungle', quietPhases: true });
+  // Look setting: the shell puts the id on body[data-gtheme]; chameleon.css styles each one.
+  const LOOKS = ['jungle', 'night', 'paper'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'jungle');
+  PG.register('chameleon', { art, tv, phone, mood: 'jungle', quietPhases: true, themeOf });
 })();

@@ -41,7 +41,10 @@ const settings = [
   ] },
   { key: 'ties', label: 'Tied vote', short: 'Ties', type: 'select', default: 'revote', options: [
     { value: 'revote', label: 'Revote between the tied players' }, { value: 'escape', label: 'The Chameleon escapes' }
-  ] }
+  ] },
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'jungle', tv: true, options: [
+    { value: 'jungle', label: 'Jungle Sun' }, { value: 'night', label: 'Night Jungle' }, { value: 'paper', label: 'Paper Craft' }
+  ], help: 'Same game, a different look on the TV and phones.' }
 ];
 
 // Points (kept simple so Kris can tune them here)
@@ -149,6 +152,11 @@ function newRound(state, ctx) {
 }
 
 const ACCUSE_SECS = 8;
+// Nobody waits forever on one slow phone: once more than half the round has seen their card (or voted),
+// the rest get this long, then the clues start (or the votes are counted without them).
+const LAST_SECS = 20;
+// The caught Chameleon gets this long to guess the word, then it counts as a miss.
+const GUESS_SECS = 30;
 // The round result (who it was, points) shows this long, then the next round deals itself.
 const RESULT_SECS = 7;
 function setPhaseTimer(state, ctx, secs, fn) {
@@ -197,6 +205,20 @@ function startVote(state, ctx, candidates) {
   state.timerEnds = null;
 }
 function voters(state) { return state.participants; }
+// Starts the "the rest get LAST_SECS" clock in reveal and vote, once more than half are done. Never restarts it.
+function holdout(state, ctx) {
+  if (state.timerEnds) return;
+  const ids = state.participants;
+  if (state.phase === 'reveal') {
+    if (ids.filter((pid) => state.ready[pid]).length * 2 > ids.length) {
+      setPhaseTimer(state, ctx, LAST_SECS, (st, c) => { if (st.phase === 'reveal') startClues(st, c); });
+    }
+  } else if (state.phase === 'vote') {
+    if (ids.filter((pid) => state.votes[pid] || (state.abstain || {})[pid]).length * 2 > ids.length) {
+      setPhaseTimer(state, ctx, LAST_SECS, (st, c) => { if (st.phase === 'vote') tally(st, c); });
+    }
+  }
+}
 // Everyone who can vote has voted (or was counted as done after their phone stayed away).
 function allVoted(state) { return voters(state).every((pid) => state.votes[pid] || (state.abstain || {})[pid]); }
 
@@ -247,8 +269,10 @@ function accuse(state, ctx, pid) {
   // 8 s staged reveal on the TV and phones: accused, drumroll, verdict, (real Chameleon if wrong).
   state.accuseAt = Date.now();
   setPhaseTimer(state, ctx, ACCUSE_SECS, (st, c) => {
-    if (st.accused === st.chameleon) { st.phase = 'guess'; st.timerEnds = null; }
-    else finishRound(st, c, 'wrong');
+    if (st.accused === st.chameleon) {
+      st.phase = 'guess';
+      setPhaseTimer(st, c, GUESS_SECS, (s2, c2) => { if (s2.phase === 'guess') finishRound(s2, c2, 'failed'); });
+    } else finishRound(st, c, 'wrong');
   });
 }
 
@@ -290,6 +314,7 @@ const actions = {
     state.ready[actor.id] = true;
     // everyone has seen their card: clues start by themselves
     if (state.participants.every((pid) => state.ready[pid])) startClues(state, ctx);
+    else holdout(state, ctx);
   },
   // host/TV: everyone has seen their card
   startClues(state, actor, msg, ctx) {
@@ -338,6 +363,7 @@ const actions = {
     state.votes[actor.id] = target;
     if (state.abstain) delete state.abstain[actor.id];
     if (allVoted(state)) tally(state, ctx);
+    else holdout(state, ctx);
   },
   guess(state, actor, { index }, ctx) {
     if (state.phase !== 'guess' || actor.id !== state.chameleon) return;
@@ -416,6 +442,7 @@ function playerLeft(state, pid, ctx) {
   if (state.phase === 'reveal' && state.participants.every((x) => state.ready[x])) { startClues(state, ctx); return; }
   if (wasTurn) { state.turn -= 1; nextClue(state, ctx); }
   if (state.phase === 'vote' && allVoted(state)) tally(state, ctx);
+  else if (state.phase === 'reveal' || state.phase === 'vote') holdout(state, ctx);
 }
 
 // Dead phone (server calls this once a player has been away ~40 s). Acts only when the round is
@@ -426,6 +453,7 @@ function autoSkip(state, pid, ctx) {
   if (state.phase === 'reveal' && !state.ready[pid]) {
     state.ready[pid] = true;
     if (state.participants.every((x) => state.ready[x])) startClues(state, ctx);
+    else holdout(state, ctx);
     return true;
   }
   if (state.phase === 'clues' && state.order[state.turn] === pid && !state.clues[pid]) {
@@ -437,6 +465,7 @@ function autoSkip(state, pid, ctx) {
     state.abstain = state.abstain || {};
     state.abstain[pid] = true;
     if (allVoted(state)) tally(state, ctx);
+    else holdout(state, ctx);
     return true;
   }
   if (state.phase === 'guess' && pid === state.chameleon) {
