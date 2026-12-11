@@ -788,3 +788,17 @@ body.skin-themed .ch-tv.phase-clues::before { transform-origin: 50% 0; animation
   body.skin-themed .ch-tv.phase-clues::before { animation: none; }
   .ch-rv-av::after { display: none; }
 }
+
+/* Layout pass (Dec 11): game over on the TV is final scores, highest first, short rows,
+   so the scores, the two stats and the best moment all fit without cutting the list. */
+.ch-tv.phase-over .ch-pl-sub, .ch-tv.phase-over .ch-votes, .ch-tv.phase-over .ch-plus, .ch-tv.phase-over .ch-pl > :not(.avatar):not(.ch-pl-mid):not(.ch-score) { display: none; }
+.ch-tv.phase-over .ch-pl { padding-top: calc(var(--u) * .3); padding-bottom: calc(var(--u) * .3); }
+.ch-tv.phase-over .ch-pl .avatar { width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
+.ch-tv.phase-over .ch-pl-name { max-width: none; font-size: calc(var(--u) * 1.8); }
+.ch-tv.phase-over .ch-players { flex: none; justify-content: flex-start; }
+.ch-tv.phase-over .go-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 0; gap: calc(var(--u) * .5); }
+.ch-tv.phase-over .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * .9); }
+.ch-tv.phase-over .go-stat .k { font-size: calc(var(--u) * 1.05); }
+.ch-tv.phase-over .go-stat .v { font-size: calc(var(--u) * 1.6); }
+.ch-tv.phase-over .go-best { font-size: calc(var(--u) * 1.8); margin-top: 0; }
+.ch-tv.phase-over .ch-ctl { margin-top: auto; }

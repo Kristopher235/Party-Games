@@ -45,6 +45,13 @@
       const tooBig = () => s.scrollWidth > w || s.offsetHeight > h;
       for (let n = 0; n < 9 && tooBig(); n++) { r *= 0.9; s.style.fontSize = r.toFixed(3) + 'em'; }
     });
+    // A long clue word shrinks to fit its bubble on the TV, so it is read whole, not cut to "Fan...".
+    el.querySelectorAll('.ch-tv .ch-bubble:not(.spoken):not(.skip):not(.typing)').forEach((b) => {
+      b.style.fontSize = '';
+      if (!b.clientWidth || b.scrollWidth <= b.clientWidth + 1) return;
+      const fs = parseFloat(getComputedStyle(b).fontSize);
+      b.style.fontSize = Math.max(fs * 0.62, fs * (b.clientWidth / b.scrollWidth) * 0.97).toFixed(1) + 'px';
+    });
   }
   let fitT = 0;
   window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitCells(document), 120); });
@@ -208,6 +215,7 @@
     if (v.phase === 'clues') return ['Clues in turn order', clueCount(v) + '/' + n];
     if (v.phase === 'discuss') return ['Clues', ''];
     if (v.phase === 'vote') return [v.revote ? 'Revote' : 'Votes', v.votesIn + '/' + v.votersCount + ' in'];
+    if (v.phase === 'over') return ['Final scores', ''];
     return ['Votes', ''];
   }
   function tvControls(v, api) {
@@ -301,6 +309,8 @@
     const stepFresh = !prev || stepText(prev).join() !== step.join() ? ' fresh' : '';
     const byOrder = v.order.map((id) => v.players.find((p) => p.id === id)).filter(Boolean);
     v.players.forEach((p) => { if (!byOrder.includes(p)) byOrder.push(p); });
+    // Game over: the list becomes the final scores, highest first.
+    if (v.phase === 'over') byOrder.sort((a, b) => b.score - a.score);
     const side = sideHead(v);
     const html = '<div class="ch-tv phase-' + v.phase + (v.players.length > 6 ? ' many' : '') + '">' +
       '<header class="ch-top"><div class="ch-round">Round ' + v.round + ' <span>first to ' + v.target + '</span></div>' +
