@@ -191,9 +191,9 @@ check('locking in plays a vote', sounds.includes('vote'));
   // Solo: the psychic leaves after giving the clue -> the round goes on.
   const r = makeRoom(4);
   const psy = r.state.psychic;
-  r.act(psy, { type: 'clue', text: 'Coffee' });
+  r.act(psy, { type: 'clue', text: 'Platypus' });
   r.leave(psy);
-  check('solo: psychic leaves after the clue -> round goes on', r.state.phase === 'guess' && r.state.clue === 'Coffee', r.state.phase);
+  check('solo: psychic leaves after the clue -> round goes on', r.state.phase === 'guess' && r.state.clue === 'Platypus', r.state.phase);
   r.players.filter((p) => p.id !== psy).forEach((p) => r.act(p.id, { type: 'guess', value: 50 }));
   check('solo: ... and reveals when the rest lock in', r.state.phase === 'reveal');
 })();
@@ -281,7 +281,7 @@ check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'cl
   reg.tv(el, tvv, api(null, true, null));
   check('clue timer: TV head shows "Time ran out"', /Time ran out for Player/.test(el.kids['wl-head'].html));
   check('clue timer: the new turn has its own clock', r.timers.w && r.timers.w.ms === 90000);
-  r.act(r.state.psychic, { type: 'clue', text: 'Coffee' });
+  r.act(r.state.psychic, { type: 'clue', text: 'Platypus' });
   check('clue timer: a clue starts the guess (and drops the note)', r.state.phase === 'guess' && r.view('tv').skipped === null);
   // The host can still push on before the clock runs out.
   const r2 = makeRoom(4, { clueTime: 60 });
