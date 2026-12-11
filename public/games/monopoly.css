@@ -226,7 +226,7 @@
 .mo-deck.hot { box-shadow: 0 0 0 calc(var(--u) * .3) #fef200, 0 0 calc(var(--u) * 1.6) calc(var(--u) * .3) rgba(254, 242, 0, .55), calc(var(--u) * .25) calc(var(--u) * .35) 0 rgba(27,27,27,.22); }
 .mo-deck.hot[id] { animation: moDeck .8s cubic-bezier(.2, .8, .2, 1.2); }
 @keyframes moDeck { 0% { transform: translate(-50%, -50%) rotate(var(--rot)); } 35% { transform: translate(-50%, -62%) rotate(calc(var(--rot) + 6deg)) scale(1.1); } 100% { transform: translate(-50%, -50%) rotate(var(--rot)); } }
-.mo-cdice { left: 83%; top: 17%; }
+.mo-cdice { left: 78%; top: 17%; }
 .mo-tv .mo-cdice .mo-dice { font-size: calc(var(--u) * 1.4); }
 .mo-logowrap { left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-45deg); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .45); }
 .mo-logo { background: #ed1b24; border: calc(var(--u) * .3) solid #fff; outline: max(1px, calc(var(--u) * .12)) solid #1b1b1b; padding: calc(var(--u) * .7) calc(var(--u) * 1.6);
@@ -521,6 +521,7 @@ body[data-motion="off"] .mo-endcard *, body[data-motion="off"] .mo-tv.mo-end .mo
 .mo-offercols > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .mo-offercols .k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
 .mo-ph .mo-tline { font-size: 13px; overflow-wrap: anywhere; }
+.mo-tradewarn { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--ink); background: rgba(255, 170, 60, .16); border: 1px solid rgba(255, 170, 60, .45); border-radius: 10px; padding: 6px 9px; }
 .mo-ph .mo-tnone { font-size: 13px; color: var(--muted); }
 
 /* Deeds tab */

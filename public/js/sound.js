@@ -181,6 +181,7 @@ window.SFX = (function () {
     frantic: ['lobby/pixel-peeker-polka', 'lobby/monkeys-spinning-monkeys', 'playful/silly-fun', 'writing/disco-con-tutti'], // Taboo: fast and loud
     jungle: ['quirky/quirky-dog', 'quirky/marty-gots-a-plan', 'playful/sneaky-snitch', 'playful/call-to-adventure'], // Chameleon: sneaky, jungle-ish
     retro: ['writing/groove-grove', 'chill/wallpaper', 'dreamy/dreamy-flashback', 'dreamy/floating-cities'],        // Wavelength: 70s groove, spacey
+    tycoon: ['lobby/fluffing-a-duck', 'results/fun-in-a-bottle', 'quirky/marty-gots-a-plan', 'results/the-show-must-be-go', 'quirky/jaunty-gumption'], // Monopoly: bouncy, a bit of swagger
     cozy: ['chill/gymnopedie-no-1', 'dreamy/dreams-become-real', 'playful/brightly-fancy', 'lobby/carefree'],        // Mind Match: warm, calm
     casefile: ['quirky/investigations'],                                                                        // Fibbage: its own sneaky jazz (music/casefile) plus one more
   };
@@ -193,7 +194,7 @@ window.SFX = (function () {
     }).filter(Boolean);
     return own.concat(picks.filter((u) => !own.includes(u)));
   }
-  const FALLBACK = { casefile: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
+  const FALLBACK = { casefile: 'quirky', tycoon: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
   let mood = null, current = null, playingMood = null;
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).

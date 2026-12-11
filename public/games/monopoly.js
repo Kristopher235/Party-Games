@@ -848,13 +848,19 @@
     if (cash) parts.push('<span class="mo-tline"><span class="mo-bill sm">' + money(cash) + '</span></span>');
     return parts.join('') || '<span class="mo-tnone">Nothing</span>';
   }
+  // Real rule: a set's houses go back to the bank before any street in it changes hands. Say so before anyone agrees.
+  function houseNote(v, props) {
+    const cols = [...new Set(props.map((i) => v.board[i]).filter((sp) => sp && sp.type === 'property').map((sp) => sp.color))];
+    const hit = cols.some((c) => v.board.some((sp) => sp.type === 'property' && sp.color === c && sp.houses > 0));
+    return hit ? '<p class="mo-tradewarn">The houses on that set go back to the bank first, at half price.</p>' : '';
+  }
   function incomingHtml(v, myId) {
     const tr = v.trade;
     if (!tr || tr.to !== myId) return '';
     const from = v.players.find((p) => p.id === tr.from);
     return '<div class="mo-offer"><div class="mo-offerhead">' + PG.avatar(from) + '<span><b>' + esc(from ? from.name : 'Someone') + '</b> wants to trade</span></div>' +
       '<div class="mo-offercols"><div><div class="k">You get</div>' + fmtSide(v, tr.giveProps, tr.giveMoney) + '</div>' +
-      '<div><div class="k">You give</div>' + fmtSide(v, tr.wantProps, tr.wantMoney) + '</div></div>' +
+      '<div><div class="k">You give</div>' + fmtSide(v, tr.wantProps, tr.wantMoney) + '</div></div>' + houseNote(v, tr.giveProps.concat(tr.wantProps)) +
       '<div class="row"><button class="btn btn-primary grow" data-act="respondTrade" data-answer="accept">Accept</button>' +
       '<button class="btn btn-ghost grow" data-act="respondTrade" data-answer="decline">Decline</button></div></div>';
   }
@@ -871,7 +877,7 @@
     if (tr && tr.from === myId) {
       const to = v.players.find((p) => p.id === tr.to);
       return '<div class="mo-pcard"><div class="big">Offer sent</div><p>Waiting for <b>' + esc(to ? to.name : 'them') + '</b> to answer. It runs out when your next turn starts.</p>' +
-        '<div class="mo-offercols"><div><div class="k">You give</div>' + fmtSide(v, tr.giveProps, tr.giveMoney) + '</div><div><div class="k">You get</div>' + fmtSide(v, tr.wantProps, tr.wantMoney) + '</div></div>' +
+        '<div class="mo-offercols"><div><div class="k">You give</div>' + fmtSide(v, tr.giveProps, tr.giveMoney) + '</div><div><div class="k">You get</div>' + fmtSide(v, tr.wantProps, tr.wantMoney) + '</div></div>' + houseNote(v, tr.giveProps.concat(tr.wantProps)) +
         '<button class="btn btn-ghost btn-block" data-act="cancelTrade">Take it back</button></div>';
     }
     if (tr && tr.to === myId) return incomingHtml(v, myId);
@@ -885,7 +891,7 @@
     return '<div class="mo-tradebuild"><div class="mo-chips who">' + others.map((p) => '<button type="button" class="mo-chip' + (draft.to === p.id ? ' on' : '') + '" data-draft="to:' + p.id + '">' + PG.avatar(p) + esc(p.name) + '</button>').join('') + '</div>' +
       '<div class="mo-scroll"><div class="mo-sec-sm give">You give</div>' + propChips(v, me.props, 'give') + cashRow('giveMoney', 'gm') +
       '<div class="mo-sec-sm get">You get from ' + esc(target.name) + '</div>' + propChips(v, target.props, 'want') + cashRow('wantMoney', 'wm') + '</div>' +
-      '<div class="mo-tsum"><span class="give"><small>Give</small>' + sumText(draft.giveProps, draft.giveMoney) + '</span><span class="get"><small>Get</small>' + sumText(draft.wantProps, draft.wantMoney) + '</span></div>' +
+      '<div class="mo-tsum"><span class="give"><small>Give</small>' + sumText(draft.giveProps, draft.giveMoney) + '</span><span class="get"><small>Get</small>' + sumText(draft.wantProps, draft.wantMoney) + '</span></div>' + houseNote(v, draft.giveProps.concat(draft.wantProps)) +
       '<div class="row"><button type="button" class="btn btn-ghost" data-draft="clear">Clear</button><button class="btn btn-primary grow" data-act="offer" data-to="' + draft.to + '" data-give-money="' + draft.giveMoney + '" data-want-money="' + draft.wantMoney + '" data-give-props="' + draft.giveProps.join(',') + '" data-want-props="' + draft.wantProps.join(',') + '"' + (canSend ? '' : ' disabled') + '>Send to ' + esc(target.name) + '</button></div></div>';
   }
   function deedsTab(v) {
@@ -1108,5 +1114,5 @@
     rollFaces(el);
   }
 
-  PG.register('monopoly', { art, tv, phone, mood: 'quirky', quietPhases: true });
+  PG.register('monopoly', { art, tv, phone, mood: 'tycoon', quietPhases: true });
 })();

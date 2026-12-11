@@ -424,6 +424,8 @@ function runThen(s, ctx, then) {
     p.inJail = false;
     p.jailTurns = 0;
     log(s, p.name + ' paid the $50 fine and left ' + jailName(s) + '.', 'jail');
+    // A new move, so the TV walks the token out of Jail instead of jumping it.
+    startMove(s, pid);
     movePlayer(s, ctx, then.total, false);
   } else if (then.k === 'payall') payAllFrom(s, ctx, then.rest, then.amt);
   else afterLanding(s, ctx);
@@ -1328,7 +1330,7 @@ function view(s, viewer, ctx) {
     board, players, order: s.order,
     dice: s.dice, diceSeq: s.diceSeq || 0, lastCard: s.lastCard, cardSeq: s.cardSeq || 0, lastEvent: s.lastEvent,
     trade: s.trade, log: s.log.slice(-10),
-    pendingBuy: s.phase === 'play' ? s.turn.pendingBuy : null,
+    pendingBuy: s.phase === 'play' && s.turn.step === 'buy' ? s.turn.pendingBuy : null,
     auction: s.auction && s.phase === 'play' ? { seq: s.auction.seq, idx: s.auction.idx, high: s.auction.high, leader: s.auction.leader, out: s.auction.out.slice(), bids: s.auction.bids, endsAt: s.auction.endsAt } : null,
     theme: themeView(s),
     useAuction: s.useAuction !== false, houseLimit: s.houseLimit !== false, stock: bankStock(s),

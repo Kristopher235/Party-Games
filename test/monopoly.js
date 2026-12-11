@@ -336,6 +336,24 @@ const fs = require('fs'), path = require('path');
   check('pacing: Motion off means no wait', mod.bot(st, st.turn.pid, mk(700)({ id: st.turn.pid })) !== null);
 }
 
+// Third missed Jail roll while short: the player sells, pays, then walks out as a new move the TV can show.
+{
+  const players = ['a', 'b'].map((id, i) => ({ id, name: 'P' + i, color: '#fff', emoji: '😎', connected: true, bot: false }));
+  const settings = {}; mod.settings.forEach((x) => { settings[x.key] = x.default; });
+  const c = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
+  const st = mod.setup(c(null)); const P = st.turn.pid; const p = st.players[P];
+  p.inJail = true; p.jailTurns = 2; p.money = 20; p.pos = 10; st.owner[39] = P;
+  const real = Math.random; const seq = [0.01, 0.2]; Math.random = () => (seq.length ? seq.shift() : real());
+  try { mod.actions.roll(st, { id: P }, {}, c({ id: P })); } finally { Math.random = real; }
+  check('jail: third miss while short opens the debt step', st.turn.step === 'debt' && p.inJail);
+  const seq0 = st.lastMove.seq;
+  mod.actions.mortgage(st, { id: P }, { space: 39 }, c({ id: P }));
+  mod.actions.payDebt(st, { id: P }, {}, c({ id: P }));
+  check('jail: after paying, a fresh move walks out of Jail', !p.inJail && p.pos === 13 && st.lastMove.seq === seq0 + 1 && st.lastMove.legs.length === 1 && st.lastMove.legs[0].from === 10, JSON.stringify(st.lastMove));
+  st.turn.step = 'end'; st.turn.pendingBuy = 13;
+  check('view: no buy offer outside the buy step', mod.view(st, { id: P }, c({ id: P })).pendingBuy === null);
+}
+
 const src = ['games/monopoly.js', 'public/games/monopoly.js', 'games/data/monopoly-themes.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 check('no em dashes in Monopoly copy', src.indexOf('—') < 0);
 
