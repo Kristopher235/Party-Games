@@ -852,3 +852,15 @@ body.skin-clean.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"], [data
 .qp-ph.qp-over .qp-more > summary { min-height: 40px; }
 .qp-ph.qp-over .qp-top { margin-top: 6px; gap: 6px; }
 .qp-ph.qp-over .qp-top-row { padding: 7px 12px; }
+/* Final phone screen: the folded extras, and a tighter result card on short phones. */
+.qp-ph.qp-over .qp-more .qp-kicker { text-align: center; margin: 4px 0 6px; }
+.qp-ph.qp-over .qp-more .qp-top { margin-top: 10px; }
+.qp-ph.qp-over .qp-more .go-stats { margin-top: 10px; }
+@media (max-height: 720px) {
+  .qp-ph.qp-over .qp-rank { padding-top: 7px; padding-bottom: 7px; margin-bottom: 8px; }
+  .qp-ph.qp-over .qp-rank p { font-size: 13px; margin-top: 2px; }
+  .qp-ph.qp-over .qp-overbtns-ph { margin-bottom: 8px; }
+  .qp-ph.qp-over .player-row { padding-top: 3px; padding-bottom: 3px; }
+  .qp-ph.qp-over .player-row .avatar { width: 32px; height: 32px; font-size: 17px; }
+  .qp-ph.qp-over .qp-top-row { font-size: 14px; padding: 6px 10px; }
+}

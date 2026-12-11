@@ -183,11 +183,12 @@
       (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
   }
   // Top-voted answers of the night (top 3, with author and votes).
-  function topAnswersHtml(v) {
-    const top = v.topAnswers || [];
+  // Phones show a slice (from, to) under their own heading, so the final screen fits.
+  function topAnswersHtml(v, from, to, kicker) {
+    const top = (v.topAnswers || []).slice(from || 0, to);
     if (!top.length) return '';
-    return '<div class="qp-top"><div class="qp-kicker">TOP ANSWERS OF THE NIGHT</div>' + top.map((a, i) =>
-      '<div class="qp-top-row"><span class="qp-top-rank">' + (i + 1) + '</span>' +
+    return '<div class="qp-top"><div class="qp-kicker">' + (kicker || 'TOP ANSWERS OF THE NIGHT') + '</div>' + top.map((a, i) =>
+      '<div class="qp-top-row"><span class="qp-top-rank">' + (i + 1 + (from || 0)) + '</span>' +
       '<span class="qp-top-text">\u201c' + esc(a.text) + '\u201d</span>' +
       '<span class="qp-top-who">' + (a.author ? PG.avatar(a.author) + '<span>' + esc(a.author.name) + '</span>' : '') + '</span>' +
       '<b>' + a.votes + ' vote' + (a.votes === 1 ? '' : 's') + '</b></div>').join('') + '</div>';
@@ -412,12 +413,17 @@
       if (over && api.isHost) body += '<div class="row qp-overbtns-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
       // Big groups: top 3 plus your own row; the full list folds away (the TV has it all).
       const row = (s) => '<div class="player-row' + (api.me && s.id === api.me.id ? ' me' : '') + '"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>';
-      // On the final screen the top answers and stats follow, so fold earlier there (one phone screen).
-      if (v.scores.length > (over ? 4 : 6)) {
-        const short = v.scores.filter((s, i) => i < 3 || (api.me && s.id === api.me.id));
+      const short = v.scores.filter((s, i) => i < 3 || (api.me && s.id === api.me.id));
+      if (over) {
+        // Final screen: your rows and the best answer stay in view; the rest folds, so it fits one
+        // phone screen even at 360x640 (the TV shows it all).
+        const fold = v.scores.length > 4;
+        body += (fold ? short : v.scores).map(row).join('') + topAnswersHtml(v, 0, 1, 'TOP ANSWER OF THE NIGHT');
+        const more = (fold ? '<div class="qp-kicker">ALL SCORES</div>' + v.scores.map(row).join('') : '') + topAnswersHtml(v, 1, 3, 'MORE TOP ANSWERS') + statsHtml(v);
+        if (more) body += '<details class="qp-more"><summary>' + (fold ? 'All scores and more' : 'More from tonight') + '</summary>' + more + '</details>';
+      } else if (v.scores.length > 6) {
         body += short.map(row).join('') + '<details class="qp-more"><summary>All scores</summary>' + v.scores.map(row).join('') + '</details>';
       } else body += v.scores.map(row).join('');
-      if (over) body += topAnswersHtml(v) + statsHtml(v);
     } else if (v.phase === 'lastAnswer') {
       body += me.lastAnswered ? '<div class="qp-wait"><div class="e">✅</div><b>Locked in!</b><p>Waiting for the others.</p></div>'
         : '<form class="qp-answer" data-act="lastAnswer"><div class="qp-count">LAST LASH · everyone answers</div><div class="qp-pcard">' + esc(v.last.prompt) + '</div>' +

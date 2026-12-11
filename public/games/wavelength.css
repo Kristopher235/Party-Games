@@ -629,3 +629,15 @@ body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-clue, body.skin-clean.g-wa
 }
 .wl-more { margin: 6px 0 4px; }
 .wl-more > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--muted); }
+/* Final phone screen on short phones (360x640): tighter card, rows and stats, so it fits one screen. */
+@media (max-height: 720px) {
+  .wl-ph.wl-ph-over .wl-pcard { padding: 8px 12px; margin-bottom: 6px; }
+  .wl-ph.wl-ph-over .wl-pcard .big { font-size: 19px; margin-top: 0; }
+  .wl-ph.wl-ph-over .wl-pcard p { margin-top: 0; }
+  .wl-ph.wl-ph-over > .row { margin: 6px 0 8px !important; }
+  .wl-ph.wl-ph-over .go-stats { margin-top: 0; }
+  .wl-ph.wl-ph-over .go-best { font-size: 13px; line-height: 1.3; margin-top: 6px; }
+  .wl-ph.wl-ph-over .player-row { min-height: 0; padding-top: 4px; padding-bottom: 4px; margin-bottom: 5px; }
+  .wl-ph.wl-ph-over .player-row .avatar { width: 34px; height: 34px; font-size: 16px; }
+  .wl-ph.wl-ph-over .wl-more > summary { min-height: 40px; }
+}
