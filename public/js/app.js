@@ -474,7 +474,12 @@
       let mood = def.mood || 'chill';
       try { if (def.music) mood = def.music(view) || mood; } catch (e) { /* keep default */ }
       SFX.setGame(gameId);
-      SFX.mood(view.phase === 'over' ? 'results' : mood);
+      // A theme the host just changed mid-game (Secret Hitler's music follows its theme) changes the song now;
+      // any other mood change in the same game waits for the next song.
+      const liveSig = gameId + ':' + liveDefs().map((d) => d.key + '=' + liveCurrent(d)).join(',');
+      const themeChanged = S.liveSig && S.liveSig !== liveSig && S.liveSig.split(':')[0] === gameId;
+      S.liveSig = liveSig;
+      SFX.mood(view.phase === 'over' ? 'results' : mood, themeChanged);
       // A quiet looping room sound under the music, if the game names one (Werewolf nights).
       let bed = null;
       try { if (def.bed && view.phase !== 'over') bed = def.bed(view) || null; } catch (e) { /* none */ }
@@ -1036,9 +1041,15 @@
     const packIsCustom = customKey && Array.isArray(packVal) && packVal.length === 1 && packVal[0] === 'custom';
     const primaryKeys = PRIMARY_SETTINGS[g.id] || [];
     const isPrimary = (s) => primaryKeys.includes(s.key) || (s.key === customKey && packIsCustom);
-    const prim = g.settings.filter(isPrimary);
-    const adv = g.settings.filter((s) => !isPrimary(s));
-    openSheet('<h3>' + esc(g.name) + ' settings</h3><div class="field"><span>Look</span></div>' + lookPickerHtml() +
+    // The game's theme (any setting that can change mid-game) comes first, as tiles, then the screen style.
+    const themed = g.settings.filter((s) => s.live && s.type === 'select');
+    const rest = g.settings.filter((s) => !themed.includes(s));
+    const prim = rest.filter(isPrimary);
+    const adv = rest.filter((s) => !isPrimary(s));
+    const cur = (d) => (S.room.settings[d.key] === undefined ? d.default : S.room.settings[d.key]);
+    openSheet('<h3>' + esc(g.name) + ' settings</h3>' +
+      themed.map((d) => '<div class="field"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur(d), 'tile')).join('') +
+      '<div class="field"' + (themed.length ? ' style="margin-top:16px"' : '') + '><span>Style</span></div>' + lookPickerHtml() +
       '<div class="settings-form" id="settings-form" style="margin-top:18px">' +
       prim.map(fieldHtml).join('') +
       (adv.length ? '<button type="button" class="btn btn-ghost btn-block" id="set-adv-btn" style="margin-top:14px">Advanced \u25b8</button><div id="settings-advanced" class="hidden">' + adv.map(fieldHtml).join('') + '</div>' : '') +
@@ -1115,6 +1126,9 @@
     if (!m) return;
     const kind = m.dataset.menu;
     const items = [];
+    // In a game, the theme (and the screen style) comes first, so the host finds it.
+    const inGameHost = kind === 'tv-game' || (kind === 'phone-game' && isHost());
+    if (inGameHost && liveDefs().length) items.push('<button class="btn btn-primary btn-block" data-sheet="gameset">\u{1f3ad} ' + esc(gameSetTitle()) + '</button>');
     if ((kind === 'tv-game' || (kind === 'phone-game' && isHost())) && S.room) {
       (S.room.claims || []).forEach((cl) => items.push('<button class="btn btn-primary btn-block" data-sheet="claim:' + cl.id + '">Let ' + esc(cl.name) + ' back in?</button>'));
       const sk = S.room.skip || {};
@@ -1126,8 +1140,8 @@
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="players">\u{1f465} Remove a player\u2026</button>');
     }
-    if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) liveDefs().forEach((d) => items.push('<button class="btn btn-ghost btn-block" data-sheet="live:' + esc(d.key) + '">\u{1f3ad} ' + esc(liveTitle(d)) + '</button>'));
-    if (kind === 'tv' || kind === 'tv-game' || ((kind === 'phone' || kind === 'phone-game') && isHost())) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
+    // The screen style alone (in a game with a theme, it is in the settings sheet above).
+    if (kind === 'tv' || (kind === 'phone' && isHost()) || (inGameHost && !liveDefs().length)) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
     if (kind === 'phone' || kind === 'phone-game') items.push('<button class="btn btn-red btn-block" data-sheet="leave">Leave room</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-red btn-block" data-sheet="close">Close room on this screen</button>');
@@ -1139,6 +1153,7 @@
       if (v === 'skipstep') confirmSheet('Skip this step?', 'Use this when someone is stuck or their phone is away.', 'Skip', 'btn-primary', () => socket.emit('game:action', { type: 'forceSkip' }));
       if (v && v.indexOf('claim:') === 0) { const cl = (S.room.claims || []).find((x) => x.id === v.slice(6)); if (cl) claimSheet(cl); }
       if (v && v.indexOf('live:') === 0) openLiveSheet(v.slice(5));
+      if (v === 'gameset') openGameSettings();
       if (v === 'look') openSheet('<h3>Look</h3>' + lookPickerHtml() + '<button class="btn btn-primary btn-block" style="margin-top:18px" data-sheet="done">Done</button>', () => {});
       if (v === 'restart') confirmSheet('Restart the game?', 'Everyone starts over with the same settings.', 'Restart', 'btn-primary', () => socket.emit('room:restart'));
       if (v === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
@@ -1155,16 +1170,41 @@
     const g = meta();
     return S.room && S.room.phase === 'playing' && g ? (g.settings || []).filter((d) => d.live && d.type === 'select') : [];
   }
-  function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + d.label.toLowerCase(); }
+  // A game's own "Look" setting is shown as its Theme, so it is not mixed up with the screen style (Themed, Clean, Party).
+  const setLabel = (d) => (d.label === 'Look' ? 'Theme' : d.label);
+  function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + setLabel(d).toLowerCase(); }
+  function gameSetTitle() { const d = liveDefs(); return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style'; }
+  // A setting's options as tiles. attr: 'live' (mid-game, room:live) or 'tile' (lobby, room:settings).
+  function tilesHtml(d, cur, attr) {
+    return '<div class="live-pick">' + d.options.map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-' + attr + '="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>';
+  }
+  // In a game: the host's settings sheet (from the 🎭 button or the ⋯ menu). Every setting that can change
+  // mid-game, then the screen style. Each tap changes every screen right away.
+  function openGameSettings() {
+    const defs = liveDefs(), g = meta();
+    if (!defs.length || !isController()) return;
+    openSheet('<h3>' + esc(g ? g.name + ' settings' : 'Settings') + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
+      defs.map((d) => '<div class="field"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, liveCurrent(d), 'live')).join('') +
+      '<div class="field" style="margin-top:16px"><span>Style</span></div>' + lookPickerHtml() +
+      '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
+  }
   function liveCurrent(d) { const v = (S.room && S.room.settings || {})[d.key]; return v === undefined ? d.default : v; }
   function openLiveSheet(key) {
     const d = liveDefs().find((x) => x.key === key);
     if (!d) return;
     const cur = liveCurrent(d);
     openSheet('<h3>' + esc(liveTitle(d)) + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
-      '<div class="live-pick">' + d.options.map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-live="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>' +
+      tilesHtml(d, cur, 'live') +
       '<button class="btn btn-primary btn-block" style="margin-top:16px" data-sheet="done">Done</button>', () => {});
   }
+  document.addEventListener('click', (e) => { if (e.target.closest('#pg-theme')) openGameSettings(); });
+  // Lobby settings: a theme tile saves the setting like any other field.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tile]');
+    if (!b || !S.room || !isController()) return;
+    socket.emit('room:settings', { values: { [b.dataset.tile]: b.dataset.val } });
+    b.parentElement.querySelectorAll('.live-opt').forEach((x) => x.classList.toggle('on', x === b));
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-live]');
     if (!b || !S.room || !isController()) return;
@@ -1204,6 +1244,8 @@
       $('pg-avatar').innerHTML = me ? PG.avatar(me, { crown: me.isHost }) : '';
       $('pg-title').textContent = g ? g.name : 'Game';
       $('pg-sub').textContent = 'ROOM ' + S.room.code;
+      // The host's theme button sits next to the menu, so the theme is one tap away during the game.
+      $('pg-theme').classList.toggle('hidden', !(isHost() && liveDefs().length));
     }
     if (!def || !S.view || S.viewGame !== gid) {
       PG.render(el, '<div class="center muted" style="padding:60px 0;font-weight:700">Loading' + '<span class="dots"></span></div>');
