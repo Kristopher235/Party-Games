@@ -157,6 +157,78 @@
       execute: () => '<path d="M30 46 V32 Q30 12 50 12 Q70 12 70 32 V46" fill="none" stroke="currentColor" stroke-width="10"/><rect x="18" y="44" width="64" height="50" rx="7" fill="currentColor"/>' +
         '<circle cx="50" cy="64" r="7"' + CUT + '/><rect x="46.5" y="66" width="7" height="16" rx="2"' + CUT + '/>'
     },
+    west: {
+      liberal: () => '<path fill="currentColor" d="' + Array.from({ length: 12 }, (_, i) => { const a = (i * 30 - 90) * Math.PI / 180, r = i % 2 ? 19 : 44;
+          return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join(' ') + ' Z"/>' +
+        [0, 60, 120, 180, 240, 300].map((d) => { const a = (d - 90) * Math.PI / 180;
+          return '<circle cx="' + (50 + 44 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 44 * Math.sin(a)).toFixed(1) + '" r="5.5" fill="currentColor"/>'; }).join('') +
+        '<circle cx="50" cy="50" r="13"' + CUT + '/><circle cx="50" cy="50" r="6" fill="currentColor"/>',
+      fascist: () => '<path fill="currentColor" d="M30 56 Q28 22 40 18 Q50 26 60 18 Q72 22 70 56 Z"/>' +
+        '<path fill="currentColor" d="M4 52 Q22 66 50 66 Q78 66 96 52 Q92 78 50 80 Q8 78 4 52 Z"/>' +
+        '<path' + CUT + ' d="M31 46 Q50 52 69 46 L69.5 54 Q50 60 30.5 54 Z"/>',
+      dictator: () => '<circle cx="50" cy="70" r="24" fill="currentColor"/>' +
+        '<path fill="currentColor" d="M32 46 Q30 14 42 10 Q50 16 58 10 Q70 14 68 46 Z M4 46 Q50 36 96 46 Q94 56 50 56 Q6 56 4 46 Z"/>' +
+        '<path' + CUT + ' d="M33 43 Q50 47 67 43 L67.5 49 Q50 53 32.5 49 Z"/>' +
+        '<path' + CUT + ' d="M27 72 Q50 67 73 72 L50 93 Z"/><circle cx="41" cy="63" r="3.5"' + CUT + '/><circle cx="59" cy="63" r="3.5"' + CUT + '/>',
+      investigate: () => '<rect x="16" y="8" width="68" height="86" rx="3" fill="currentColor"/><rect x="26" y="16" width="48" height="9" rx="1.5"' + CUT + '/>' +
+        '<circle cx="50" cy="45" r="11"' + CUT + '/><path' + CUT + ' d="M30 74 Q30 58 50 58 Q70 58 70 74 Z"/><rect x="26" y="80" width="48" height="5" rx="1.5"' + CUT + '/>' +
+        '<circle cx="22" cy="13" r="3" fill="#000" fill-opacity=".5"/><circle cx="78" cy="13" r="3" fill="#000" fill-opacity=".5"/>',
+      peek: () => '<rect x="46" y="8" width="8" height="88" rx="2" fill="currentColor"/><rect x="16" y="16" width="68" height="7" rx="2" fill="currentColor"/>' +
+        '<rect x="22" y="30" width="56" height="6" rx="2" fill="currentColor"/><circle cx="20" cy="13" r="4" fill="currentColor"/><circle cx="80" cy="13" r="4" fill="currentColor"/>' +
+        '<path d="M20 14 Q4 40 0 44 M80 14 Q96 40 100 44" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
+        '<path d="M8 70 H18 M24 70 H28 M34 70 H44 M60 70 H64 M70 70 H80 M86 70 H90" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+      special: () => '<circle cx="34" cy="34" r="22" fill="none" stroke="currentColor" stroke-width="7"/>' +
+        '<path fill="currentColor" d="M46 44 L52 38 L88 74 L88 84 L80 84 L80 78 L74 78 L74 72 L68 72 L68 66 L62 66 Z"/>' +
+        '<path fill="currentColor" d="M22 52 L30 54 L34 94 L28 94 L27 86 L21 86 L21 80 L26 80 Z"/>',
+      execute: () => '<rect x="44" y="2" width="12" height="9" rx="3" fill="currentColor"/><circle cx="50" cy="56" r="40" fill="currentColor"/>' +
+        '<circle cx="50" cy="56" r="31"' + CUT + '/>' + Array.from({ length: 12 }, (_, i) =>
+          '<rect x="48" y="27" width="4" height="' + (i % 3 ? 4 : 8) + '" fill="currentColor" transform="rotate(' + (i * 30) + ' 50 56)"/>').join('') +
+        '<path d="M50 56 V32 M50 56 V36" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="56" r="5" fill="currentColor"/>'
+    },
+    dragon: {
+      liberal: () => '<path fill="currentColor" d="M50 4 L88 16 Q90 62 50 96 Q10 62 12 16 Z"/>' +
+        '<path' + CUT + ' d="M44 18 H56 V40 H76 V52 H56 V84 H44 V52 H24 V40 H44 Z"/>',
+      fascist: () => '<path fill="currentColor" d="M50 4 Q82 10 84 50 L92 96 H8 L16 50 Q18 10 50 4 Z"/>' +
+        '<path fill="#000" fill-opacity=".55" d="M50 22 Q68 26 68 52 Q66 72 50 76 Q34 72 32 52 Q32 26 50 22 Z"/>' +
+        '<path fill="currentColor" d="M40 50 L47 53 L40 55 Z M60 50 L53 53 L60 55 Z"/>',
+      dictator: () => '<path fill="currentColor" d="M2 50 Q26 16 50 16 Q74 16 98 50 Q74 84 50 84 Q26 84 2 50 Z"/>' +
+        '<circle cx="50" cy="50" r="27"' + CUT + '/><path fill="currentColor" d="M50 24 Q58 50 50 76 Q42 50 50 24 Z"/>' +
+        '<path fill="currentColor" d="M14 30 L6 4 L28 22 Z M86 30 L94 4 L72 22 Z"/>',
+      investigate: () => '<path fill="currentColor" d="M50 4 Q64 22 58 34 Q66 30 64 20 Q76 34 66 50 H34 Q24 34 36 20 Q34 30 42 34 Q36 22 50 4 Z"/>' +
+        '<path fill="currentColor" d="M14 50 H86 Q84 74 50 76 Q16 74 14 50 Z"/><path' + CUT + ' d="M24 56 H76 Q72 66 50 68 Q28 66 24 56 Z"/>' +
+        '<path d="M34 76 L22 96 M66 76 L78 96 M50 76 V96" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+      peek: () => '<circle cx="50" cy="42" r="36" fill="currentColor"/><path d="M28 30 Q34 16 50 14" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/>' +
+        '<path' + CUT + ' d="M50 30 L53 39 L62 42 L53 45 L50 54 L47 45 L38 42 L47 39 Z"/><path fill="currentColor" d="M26 76 H74 L82 96 H18 Z"/>',
+      special: () => '<path fill="currentColor" d="M10 30 L30 54 L50 18 L70 54 L90 30 L84 78 H16 Z"/><rect x="14" y="82" width="72" height="12" rx="3" fill="currentColor"/>' +
+        '<circle cx="10" cy="28" r="6" fill="currentColor"/><circle cx="50" cy="15" r="6" fill="currentColor"/><circle cx="90" cy="28" r="6" fill="currentColor"/>' +
+        '<circle cx="50" cy="62" r="7"' + CUT + '/><circle cx="30" cy="66" r="4.5"' + CUT + '/><circle cx="70" cy="66" r="4.5"' + CUT + '/>',
+      execute: () => '<path fill="currentColor" d="M10 96 V40 Q10 6 50 6 Q90 6 90 40 V96 Z"/>' +
+        '<path fill="#000" fill-opacity=".55" d="M20 96 V42 Q20 16 50 16 Q80 16 80 42 V96 Z"/>' +
+        '<path d="M32 18 V96 M50 16 V96 M68 18 V96 M20 46 H80 M20 72 H80" stroke="currentColor" stroke-width="6"/>' +
+        '<path fill="currentColor" d="M28 92 L32 100 L36 92 Z M46 92 L50 100 L54 92 Z M64 92 L68 100 L72 92 Z"/>'
+    },
+    heroes: {
+      liberal: () => '<path fill="currentColor" d="M50 4 L94 30 L50 96 L6 30 Z"/>' +
+        '<path' + CUT + ' d="M56 16 L32 52 H48 L40 84 L68 42 H52 L62 16 Z"/>',
+      fascist: () => '<path fill="currentColor" d="M4 40 Q20 28 50 40 Q80 28 96 40 Q96 68 74 70 Q60 70 50 58 Q40 70 26 70 Q4 68 4 40 Z"/>' +
+        '<path' + CUT + ' d="M16 46 L40 52 Q38 60 28 60 Q18 58 16 46 Z M84 46 L60 52 Q62 60 72 60 Q82 58 84 46 Z"/>' +
+        '<path fill="currentColor" d="M8 24 L36 36 L30 40 Z M92 24 L64 36 L70 40 Z"/>',
+      dictator: () => '<path fill="currentColor" d="M50 16 Q40 6 28 12 Q12 12 12 30 Q2 40 10 54 Q6 70 22 76 Q30 90 46 84 L50 86 L54 84 Q70 90 78 76 Q94 70 90 54 Q98 40 88 30 Q88 12 72 12 Q60 6 50 16 Z"/>' +
+        '<path d="M50 18 V84 M26 30 Q36 34 32 44 Q24 50 30 58 M74 30 Q64 34 68 44 Q76 50 70 58 M22 66 Q32 64 38 72 M78 66 Q68 64 62 72" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<rect x="44" y="86" width="12" height="12" rx="2" fill="currentColor"/>',
+      investigate: () => '<path fill="currentColor" d="M20 96 V78 Q8 74 10 60 L4 52 L12 46 Q8 14 38 10 Q60 10 64 34 Q66 52 52 62 V96 Z"/>' +
+        '<path d="M70 28 Q78 40 70 52 M80 20 Q92 40 80 60 M90 12 Q106 40 90 68" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="36" cy="34" r="8"' + CUT + '/>',
+      peek: () => '<path fill="currentColor" d="' + Array.from({ length: 24 }, (_, i) => { const a = (i * 15 - 90) * Math.PI / 180, r = i % 2 ? 32 : 48;
+          return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join(' ') + ' Z"/>' +
+        '<path' + CUT + ' d="M45 24 H55 L53 58 H47 Z"/><circle cx="50" cy="70" r="6"' + CUT + '/>',
+      special: () => '<path fill="currentColor" d="M30 10 H70 L90 92 Q70 84 50 92 Q30 84 10 92 Z"/>' +
+        '<path' + CUT + ' d="M30 10 H70 L64 22 Q50 28 36 22 Z"/><path d="M40 34 L30 84 M60 34 L70 84 M50 32 V88" stroke="#000" stroke-opacity=".22" stroke-width="3"/>',
+      execute: () => '<circle cx="50" cy="50" r="46" fill="currentColor"/><circle cx="50" cy="50" r="36"' + CUT + '/><circle cx="50" cy="50" r="30" fill="currentColor"/>' +
+        [0, 60, 120].map((d) => '<rect x="47" y="26" width="6" height="48" rx="3"' + CUT + ' transform="rotate(' + d + ' 50 50)"/>').join('') +
+        '<circle cx="50" cy="50" r="9"' + CUT + '/><circle cx="50" cy="50" r="5" fill="currentColor"/>' +
+        [0, 90, 180, 270].map((d) => '<rect x="46" y="1" width="8" height="8" rx="1" fill="currentColor" transform="rotate(' + d + ' 50 50)"/>').join('')
+    },
     vampire: {
       liberal: () => '<path fill="currentColor" d="M50 8 Q53 20 60 26 Q88 38 86 62 Q84 88 50 90 Q16 88 14 62 Q12 38 40 26 Q47 20 50 8 Z"/>' +
         '<path d="M48 30 Q34 56 42 88 M52 30 Q66 56 58 88 M44 30 Q22 52 26 80 M56 30 Q78 52 74 80" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3"/>' +
@@ -191,7 +263,10 @@
     vikings: { lib: '#4f2683', fas: '#203731', paper: '#f5f3ec', ink: '#1b1233', gold: '#ffc62f', rays: '#ffc62f', label: 'HEAD COACH' },
     vampire: { lib: '#c98303', fas: '#9b0a1d', paper: '#ebddc5', ink: '#120a12', gold: '#8e9aaf', rays: '#8e9aaf', label: 'ELDER' },
     krampus: { lib: '#17804b', fas: '#4a4650', paper: '#f4f1ea', ink: '#0d1b2a', gold: '#f0803c', rays: '#f4f1ea', label: 'HEAD ELF' },
-    zombie: { lib: '#e0661f', fas: '#6f8f2a', paper: '#e9e4d0', ink: '#14170f', gold: '#d7263d', rays: '#e9e4d0', label: 'LEADER' }
+    zombie: { lib: '#e0661f', fas: '#6f8f2a', paper: '#e9e4d0', ink: '#14170f', gold: '#d7263d', rays: '#e9e4d0', label: 'LEADER' },
+    west: { lib: '#3f67a8', fas: '#a8452a', paper: '#f3dfb6', ink: '#2b1810', gold: '#e7b75f', rays: '#e7b75f', label: 'MAYOR' },
+    dragon: { lib: '#1d4ea8', fas: '#8a2b73', paper: '#ece3cf', ink: '#12141f', gold: '#ff5a36', rays: '#ece3cf', label: 'KING' },
+    heroes: { lib: '#2167e8', fas: '#8e24aa', paper: '#fff6d6', ink: '#0f1330', gold: '#ffde21', rays: '#ffde21', label: 'COMMANDER' }
   };
   function art(settings) {
     const id = settings && ART[settings.theme] ? settings.theme : 'hitler';
@@ -217,7 +292,7 @@
     return out;
   }
   // Card words for the art (the server sends the full theme only once a game runs).
-  const THEME_WORDS = { mob: ['COP', 'MOBSTER'], pirates: ['PIRATE', 'FISH'], alien: ['HUMAN', 'ALIEN'], vikings: ['VIKING', 'PACKER'], vampire: ['VILLAGER', 'VAMPIRE'], krampus: ['ELF', 'GOBLIN'], zombie: ['SURVIVOR', 'ZOMBIE'] };
+  const THEME_WORDS = { mob: ['COP', 'MOBSTER'], pirates: ['PIRATE', 'FISH'], alien: ['HUMAN', 'ALIEN'], vikings: ['VIKING', 'PACKER'], vampire: ['VILLAGER', 'VAMPIRE'], krampus: ['ELF', 'GOBLIN'], zombie: ['SURVIVOR', 'ZOMBIE'], west: ['LAWMAN', 'OUTLAW'], dragon: ['KNIGHT', 'CULTIST'], heroes: ['HERO', 'VILLAIN'] };
 
   // ---------------------------------------------------------------- per-theme background art (TV, Themed look only)
   function skyline() {
@@ -236,6 +311,18 @@
     alien: () => '<div class="sd-deco-stars"></div><svg class="sd-deco-planet" viewBox="0 0 200 120"><circle cx="100" cy="60" r="38" fill="currentColor"/><ellipse cx="100" cy="60" rx="92" ry="16" transform="rotate(-14 100 60)" fill="none" stroke="currentColor" stroke-width="5"/></svg>' +
       '<svg class="sd-deco-ufo" viewBox="0 0 120 70"><path d="M40 30 Q40 8 60 8 Q80 8 80 30 Z" fill="#ddf3ff" opacity=".5"/><ellipse cx="60" cy="34" rx="56" ry="14" fill="currentColor"/><circle cx="28" cy="36" r="3" fill="#ff4fa3"/><circle cx="60" cy="40" r="3" fill="#ff4fa3"/><circle cx="92" cy="36" r="3" fill="#ff4fa3"/><path d="M44 46 L30 70 H90 L76 46 Z" fill="#38d06e" opacity=".18"/></svg>',
     vikings: () => '<div class="sd-deco-field"></div><div class="sd-deco-light l"></div><div class="sd-deco-light r"></div>',
+    west: () => '<div class="sd-deco-sun"></div>' +
+      '<svg class="sd-deco-mesa" viewBox="0 0 1000 160" preserveAspectRatio="none"><path fill="currentColor" d="M0 160 V120 H60 L80 70 H210 L232 120 H420 L436 96 H520 L540 120 H700 L716 60 H860 L884 120 H1000 V160 Z"/></svg>' +
+      '<svg class="sd-deco-cactus" viewBox="0 0 60 100"><path fill="currentColor" d="M24 100 V20 Q24 8 30 8 Q36 8 36 20 V58 H44 Q46 58 46 54 V32 Q46 26 50 26 Q54 26 54 32 V58 Q54 66 46 66 H36 V100 Z M24 50 H16 Q8 50 8 42 V26 Q8 20 12 20 Q16 20 16 26 V40 Q16 42 18 42 H24 Z"/></svg>' +
+      '<svg class="sd-deco-weed" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="5"><circle cx="50" cy="50" r="40"/><path d="M14 40 Q50 10 86 44 M18 66 Q48 30 84 62 M30 86 Q40 40 74 18 M26 22 Q66 46 64 90 M10 54 Q50 70 90 50"/></g></svg>',
+    dragon: () => '<div class="sd-deco-embers"></div>' +
+      '<svg class="sd-deco-dragon" viewBox="0 0 200 80"><path fill="currentColor" d="M6 50 L22 44 L32 46 L46 42 Q60 38 72 44 L82 18 L102 2 L98 26 L116 12 L110 36 L124 28 L114 46 Q138 48 156 54 Q174 60 196 50 Q184 68 158 64 Q138 62 120 58 L110 72 L102 58 Q90 60 80 56 L68 72 L64 56 Q52 54 42 52 L28 56 Z"/></svg>' +
+      '<svg class="sd-deco-peaks" viewBox="0 0 1000 170" preserveAspectRatio="none"><path fill="currentColor" d="M0 170 V120 L80 60 L150 110 L240 40 L330 120 L400 90 L470 120 H560 V70 H572 V58 H584 V70 H596 V40 H608 V28 H620 V40 H632 V70 H644 V58 H656 V70 H668 V120 L740 70 L820 120 L900 50 L1000 120 V170 Z"/></svg>',
+    heroes: () => '<div class="sd-deco-dots"></div><div class="sd-deco-beam"></div>' +
+      '<svg class="sd-deco-city" viewBox="0 0 1000 200" preserveAspectRatio="none"><path fill="currentColor" d="M0 200 V' +
+      [[0, 120], [60, 70], [130, 110], [180, 40], [250, 95], [320, 60], [400, 130], [450, 30], [520, 85], [600, 55], [680, 115], [730, 45], [810, 90], [880, 65], [950, 105]]
+        .map(([x, y], i, a) => 'H' + x + ' V' + y + ' H' + ((a[i + 1] || [1000])[0])).join(' ') + ' V200 Z"/>' +
+      [[200, 60], [470, 50], [750, 64], [345, 82], [620, 76]].map(([x, y]) => [0, 1, 2].map((r) => '<rect x="' + x + '" y="' + (y + r * 22) + '" width="8" height="10" fill="#ffde21" opacity=".55"/><rect x="' + (x + 20) + '" y="' + (y + r * 22 + 6) + '" width="8" height="10" fill="#ffde21" opacity=".35"/>').join('')).join('') + '</svg>',
     krampus: () => '<div class="sd-deco-snow"></div><div class="sd-deco-moon"></div>' +
       '<svg class="sd-deco-pines" viewBox="0 0 1000 160" preserveAspectRatio="none"><path fill="currentColor" d="M0 160 V130 ' +
       [[30, 70], [90, 40], [150, 85], [230, 55], [300, 95], [380, 60], [470, 100], [560, 70], [640, 90], [720, 45], [800, 85], [880, 60], [960, 80]]
@@ -784,7 +871,7 @@
   }
 
   // Music, lobby words and the page look follow the theme picked in the lobby.
-  const MUSIC = { hitler: 'tense', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie' };
+  const MUSIC = { hitler: 'tense', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie', west: 'secret-west', dragon: 'secret-dragon', heroes: 'secret-heroes' };
   const themeOf = (settings) => (settings && ART[settings.theme] ? settings.theme : 'hitler');
   function lobbyMeta(m, settings) {
     const th = m.themes && m.themes[themeOf(settings)];

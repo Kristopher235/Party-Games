@@ -119,6 +119,45 @@ const THEMES = {
     copy: { tracker: 'Horde meter', session: 'Safe room', law: 'New rule', elected: 'Approved', rejected: 'Shot down',
       secret: 'Quarantine', role: 'Your status', party: 'Test result', chaos: 'Overrun', history: 'Survival log',
       executed: 'locked out', out: 'Locked out', night: 'Lights out', round: 'Day', policy: 'Rule', check: 'Test', kill: 'Lock out' }
+  },
+  west: {
+    name: 'Secret Outlaw', emoji: '🤠', tagline: 'This town has a rat problem. Find the Kid.',
+    desc: 'A dusty frontier town. Outlaws have slipped in among the Lawmen. One of them is the Kid, the most wanted outlaw in the west.',
+    liberal: { team: 'Lawmen', member: 'Lawman', party: 'the Law', policy: 'Town law', policies: 'Town laws', color: '#3f67a8' },
+    fascist: { team: 'Outlaws', member: 'Outlaw', party: 'the Gang', policy: 'Holdup', policies: 'Holdups', color: '#a8452a' },
+    leader: 'the Kid', Leader: 'The Kid', leaderName: 'Kid',
+    president: 'Mayor', chancellor: 'Sheriff', ja: 'Yeehaw!', nein: 'Nope!', government: 'town hall',
+    powers: power('Mayor', ['Check the posters', 'Posters', "The Mayor checks the wanted posters to learn one player's side."], ['Read the telegraph', 'Telegraph'],
+      ['Hand over the keys', 'Keys'], ['Duel at high noon', 'Duel', 'The Mayor calls a player out at high noon. They are out of the game.']),
+    copy: { tracker: 'Dust storm', session: 'Saloon table', law: 'New town law', elected: 'Deputized', rejected: 'Run out of town',
+      secret: 'Wanted', role: 'Your badge', party: 'Brand', chaos: 'Stampede', history: 'Town ledger',
+      executed: 'outdrawn', out: 'Outdrawn', night: 'Campfire', round: 'Day', policy: 'Law', check: 'Posters', kill: 'Duel' }
+  },
+  dragon: {
+    name: 'Secret Dragon', emoji: '🐉', tagline: 'A dragon walks the castle in human form. Find it.',
+    desc: 'A castle under a dark spell. Cultists hide among the Knights. One of them is the Dragon in human form.',
+    liberal: { team: 'Knights', member: 'Knight', party: 'the Order', policy: 'Royal decree', policies: 'Royal decrees', color: '#1d4ea8' },
+    fascist: { team: 'Cultists', member: 'Cultist', party: 'the Cult', policy: 'Dark ritual', policies: 'Dark rituals', color: '#8a2b73' },
+    leader: 'the Dragon', Leader: 'The Dragon', leaderName: 'Dragon',
+    president: 'King', chancellor: 'Champion', ja: 'Hear hear!', nein: 'Begone!', government: 'court',
+    powers: power('King', ['Ask the oracle', 'Oracle', "The King asks the oracle to learn one player's side."], ['Crystal ball', 'Crystal'],
+      ['Pass the crown', 'Crown'], ['To the dungeon', 'Dungeon', 'The King throws a player in the dungeon. They are out of the game.']),
+    copy: { tracker: 'Unrest', session: 'Royal court', law: 'By royal decree', elected: 'Knighted', rejected: 'Booed out',
+      secret: 'Sealed scroll', role: 'Your oath', party: 'Your banner', chaos: 'Revolt', history: 'Royal scroll',
+      executed: 'thrown in the dungeon', out: 'Dungeon', night: 'Eclipse', round: 'Day', policy: 'Decree', check: 'Oracle', kill: 'Dungeon' }
+  },
+  heroes: {
+    name: 'Secret Supervillain', emoji: '🦸', tagline: 'Not every mask hides a hero. Find the Mastermind.',
+    desc: 'A city full of capes. Villains have joined the hero team in disguise. One of them is the Mastermind.',
+    liberal: { team: 'Heroes', member: 'Hero', party: 'the Alliance', policy: 'Rescue', policies: 'Rescues', color: '#2167e8' },
+    fascist: { team: 'Villains', member: 'Villain', party: 'the Syndicate', policy: 'Heist', policies: 'Heists', color: '#8e24aa' },
+    leader: 'the Mastermind', Leader: 'The Mastermind', leaderName: 'Mastermind',
+    president: 'Commander', chancellor: 'Sidekick', ja: 'Go team!', nein: 'Stand down!', government: 'team',
+    powers: power('Commander', ['Read their mind', 'Mind read', "The Commander reads one player's mind to learn their side."], ['Danger sense', 'Sense'],
+      ['Pass the cape', 'Cape'], ['Lock in the vault', 'Vault', 'The Commander locks a player in the super prison. They are out of the game.']),
+    copy: { tracker: 'City panic', session: 'Briefing', law: 'Mission done', elected: 'Suited up', rejected: 'Benched',
+      secret: 'Classified', role: 'Secret identity', party: 'Your mask', chaos: 'Meltdown', history: 'Case files',
+      executed: 'locked in the vault', out: 'Vaulted', night: 'Masks on', round: 'Issue', policy: 'Mission', check: 'Scan', kill: 'Vault' }
   }
 };
 Object.keys(THEMES).forEach((id) => { THEMES[id].id = id; THEMES[id].copy = Object.assign({}, COPY_DEFAULT, THEMES[id].copy); });
@@ -165,6 +204,8 @@ const settings = [
     { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'pirates', label: 'Secret Kraken (Pirates vs Fish)' },
     { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vampire', label: 'Secret Vampire (Villagers vs Vampires)' },
     { value: 'krampus', label: 'Secret Krampus (Elves vs Goblins)' }, { value: 'zombie', label: 'Secret Zombie (Survivors vs Zombies)' },
+    { value: 'west', label: 'Secret Outlaw (Lawmen vs Outlaws)' }, { value: 'dragon', label: 'Secret Dragon (Knights vs Cultists)' },
+    { value: 'heroes', label: 'Secret Supervillain (Heroes vs Villains)' },
     { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
