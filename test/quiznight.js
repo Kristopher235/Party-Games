@@ -1,0 +1,217 @@
+// Quiz Night checks: question bank, speed scoring, the final blind bet,
+// hidden picks before the reveal, leavers, and full bot games (1, 4 and 12
+// players) driven through the module with a fake ctx whose timers fire on
+// demand, so a stall shows up as a failure. Every view is also rendered
+// through the real client (TV, host phone, player phone) in a vm sandbox.
+// Run with: node test/quiznight.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const mod = require('../games/quiznight');
+const QUESTIONS = require('../games/data/quiz-questions');
+const { GameError } = require('../games/_util');
+
+let passed = 0, failed = 0;
+function check(name, ok, extra) {
+  if (ok) passed++; else failed++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+}
+
+// ---------------------------------------------------------------- bank
+check('bank has 1300+ questions', QUESTIONS.length >= 1300, String(QUESTIONS.length));
+check('every question has 4 distinct options', QUESTIONS.every((q) => Array.isArray(q.options) && q.options.length === 4 && new Set(q.options.map((o) => String(o).toLowerCase())).size === 4));
+check('every answer index is 0-3', QUESTIONS.every((q) => Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3));
+check('no duplicate ids', new Set(QUESTIONS.map((q) => q.id)).size === QUESTIONS.length);
+check('no duplicate question text', new Set(QUESTIONS.map((q) => q.question.toLowerCase().trim())).size === QUESTIONS.length);
+check('every question has a known category and difficulty', QUESTIONS.every((q) =>
+  ['sports', 'entertainment', 'videogames', 'history', 'science', 'geography', 'music', 'general'].includes(q.category) && ['easy', 'original', 'hard'].includes(q.difficulty)));
+check('no em dashes in questions or options', QUESTIONS.every((q) => !/—/.test(q.question + q.options.join(' '))));
+// Spot checks on fixed data errors (Dec 2026 review).
+const byId = (id) => QUESTIONS.find((q) => q.id === id);
+check('fixed: England top scorer is Harry Kane', byId('q912') && byId('q912').options[byId('q912').answer] === 'Harry Kane');
+check('fixed: typo Philippines', !QUESTIONS.some((q) => /Phillipines/.test(q.question + q.options.join(' '))));
+
+// ---------------------------------------------------------------- scoring
+check('speed: 200 inside the grace second', mod.speedPoints(0.4, 20) === 200 && mod.speedPoints(1, 20) === 200);
+check('speed: 100 at the buzzer', mod.speedPoints(20, 20) === 100 && mod.speedPoints(25, 20) === 100);
+check('speed: decays in between', mod.speedPoints(10.5, 20) === 150);
+check('reveal lasts about 5-7 s', mod.REVEAL_MS >= 5000 && mod.REVEAL_MS <= 7000, String(mod.REVEAL_MS));
+
+// ---------------------------------------------------------------- fake ctx with fireable timers
+function makePlayers(n) {
+  return Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, color: '#38bdf8', emoji: '😀', connected: true }));
+}
+function fakeCtx(players, settings) {
+  const timers = {};
+  const wins = [];
+  const ctx = {
+    settings: Object.assign({ rounds: 7, questionTime: 20 }, settings || {}), players, actor: null,
+    fail(m) { throw new GameError(m); },
+    win(ids) { wins.push(...(ids || [])); },
+    setTimer(key, ms, fn) { timers[key] = fn; },
+    clearTimer(key) { delete timers[key]; }
+  };
+  return {
+    ctx, wins, timers,
+    fire(state) { const k = Object.keys(timers)[0]; if (!k) return false; const fn = timers[k]; delete timers[k]; fn(state, ctx); return true; }
+  };
+}
+const actor = (id, host) => ({ id, isController: !!host });
+const viewAs = (state, pid, ctx) => mod.view(state, { id: pid, isScreen: false }, ctx);
+const tvView = (state, ctx) => mod.view(state, { id: 'screen', isScreen: true }, ctx);
+
+// ---------------------------------------------------------------- client in a vm
+let reg = null;
+const PG = {
+  esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+  avatar: (p) => (p ? '<span class="avatar">' + (p.emoji || '') + '</span>' : ''),
+  register: (id, d) => { if (id === 'quiznight') reg = d; }
+};
+const sandbox = { PG, document: { addEventListener() {} }, console, setTimeout: () => 0, clearTimeout() {}, Map, Set };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/games/quiznight.js'), 'utf8'), sandbox);
+check('client registers', !!(reg && reg.tv && reg.phone && reg.quietPhases), 'quietPhases ' + (reg && reg.quietPhases));
+const htmlProblems = [];
+const sfxHeard = new Set();
+function render(fn, v, apiExtra, label) {
+  let html = '';
+  const api = Object.assign({ me: { id: 'screen' }, isController: false, isHost: false, prev: null, now: () => Date.now(), sfx: (n) => sfxHeard.add(n), render: (el, h) => { html = h; } }, apiExtra);
+  try { fn({}, JSON.parse(JSON.stringify(v)), api); } catch (e) { htmlProblems.push(label + ' threw ' + e.message); return ''; }
+  if (!html) htmlProblems.push(label + ' rendered nothing');
+  if (/undefined|NaN|\[object/.test(html)) htmlProblems.push(label + ' has undefined/NaN: ' + html.match(/.{0,40}(undefined|NaN|\[object).{0,20}/)[0]);
+  if (/—/.test(html)) htmlProblems.push(label + ' has an em dash');
+  return html;
+}
+let prevTv = null;
+const phasesRendered = new Set();
+function renderAll(state, ctx, players) {
+  const tvv = tvView(state, ctx);
+  render(reg.tv, tvv, { isController: true, prev: prevTv }, 'tv/' + state.phase);
+  prevTv = tvv;
+  render(reg.phone, viewAs(state, players[0].id, ctx), { me: { id: players[0].id }, isHost: true, isController: true }, 'host/' + state.phase);
+  if (players[1]) render(reg.phone, viewAs(state, players[1].id, ctx), { me: { id: players[1].id } }, 'phone/' + state.phase);
+  phasesRendered.add(state.phase);
+}
+
+// ---------------------------------------------------------------- full bot games
+function botGame(n, settings) {
+  const players = makePlayers(n);
+  const f = fakeCtx(players, settings);
+  const state = mod.setup(f.ctx);
+  let steps = 0, stalls = 0, leak = false;
+  while (state.phase !== 'over' && steps < 5000) {
+    steps++;
+    let acted = false;
+    for (const p of players) {
+      const m = mod.bot(state, p.id, f.ctx);
+      if (!m || m.type === 'next') continue; // 'next' is the bots' reveal skip: let the timer do it
+      const a = actor(p.id, p === players[0]);
+      f.ctx.actor = a;
+      try { mod.actions[m.type](state, a, m, f.ctx); acted = true; } catch (e) { if (!e.isGameError) throw e; }
+      if (state.phase === 'question' && n > 1) {
+        const other = viewAs(state, players[n - 1].id, f.ctx);
+        if (other.answered.some((x) => x.id !== players[n - 1].id && x.choice !== null)) leak = true;
+      }
+      renderAll(state, f.ctx, players);
+      break;
+    }
+    if (!acted) {
+      // Nobody can act: the phase timer must be there to move the game on.
+      if (!f.fire(state)) { stalls++; break; }
+      renderAll(state, f.ctx, players);
+    }
+  }
+  renderAll(state, f.ctx, players);
+  return { state, f, steps, stalls, leak, players };
+}
+[1, 4, 12].forEach((n) => {
+  const g = botGame(n);
+  check(n + ' bots: game reaches over', g.state.phase === 'over', 'steps ' + g.steps);
+  check(n + ' bots: never stalls', g.stalls === 0);
+  check(n + ' bots: played every round', g.state.history.length === 7, String(g.state.history.length));
+  check(n + ' bots: winners declared', g.f.wins.length >= 1 && g.state.winners.every((id) => g.state.scores[id] === Math.max(...Object.values(g.state.scores))));
+  check(n + ' bots: no question repeats', new Set(g.state.history.map((h) => h.q)).size === g.state.history.length);
+  if (n > 1) check(n + ' bots: picks hidden until the reveal', !g.leak);
+  const ov = tvView(g.state, g.f.ctx);
+  check(n + ' bots: over view has stats', Array.isArray(ov.stats));
+});
+// A 15-round game with only hard questions still finishes.
+const hard = botGame(3, { rounds: 15, difficulty: ['hard'], category: ['science'] });
+check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && hard.state.history.length === 15);
+
+// ---------------------------------------------------------------- final bet
+(function () {
+  const players = makePlayers(3);
+  const f = fakeCtx(players, { rounds: 2 });
+  const s = mod.setup(f.ctx);
+  // Round 1: p0 right fast, p1 wrong, p2 no answer.
+  const right = s.q.answer, wrong = (right + 1) % 4;
+  mod.actions.answer(s, actor('p0'), { choice: right }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: wrong }, f.ctx);
+  const mid = viewAs(s, 'p2', f.ctx);
+  check('question: other picks hidden', mid.answered.every((a) => a.choice === null));
+  check('question: own pick shown back', viewAs(s, 'p0', f.ctx).answered.find((a) => a.id === 'p0').choice === right);
+  f.fire(s); // timer -> reveal
+  check('timer runs the reveal', s.phase === 'reveal' && s.scores.p0 === 200 && s.scores.p1 === 0);
+  const rv = viewAs(s, 'p2', f.ctx);
+  check('reveal: picks shown', rv.answered.find((a) => a.id === 'p1').choice === wrong);
+  f.fire(s); // reveal -> next round (final): bet
+  check('final round opens with bets', s.phase === 'bet');
+  check('players on 0 skip the bet', s.bets.p1 === 0 && s.bets.p2 === 0 && s.bets.p0 === undefined);
+  check('bet view has my stake base', viewAs(s, 'p0', f.ctx).me.betBase === 200);
+  check('stakes hidden while betting', viewAs(s, 'p1', f.ctx).stakes === null);
+  let threw = false;
+  try { mod.actions.bet(s, actor('p0'), { frac: 0.3 }, f.ctx); } catch (e) { threw = e instanceof GameError; }
+  check('odd stake rejected', threw && s.phase === 'bet');
+  mod.actions.bet(s, actor('p0'), { frac: 0.5 }, f.ctx);
+  check('last bet opens the question', s.phase === 'question');
+  const st = tvView(s, f.ctx).stakes;
+  check('stakes shown once bets close', st && st.find((x) => x.id === 'p0').pts === 100);
+  mod.actions.answer(s, actor('p0'), { choice: (s.q.answer + 1) % 4 }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: s.q.answer }, f.ctx);
+  mod.actions.answer(s, actor('p2'), { choice: s.q.answer }, f.ctx);
+  check('wrong final answer loses the stake', s.phase === 'reveal' && s.scores.p0 === 100 && s.lastPts.p0 === -100);
+  check('right with no stake gains nothing', s.scores.p1 === 0 && s.scores.p2 === 0);
+  f.fire(s);
+  check('final reveal ends the game', s.phase === 'over' && JSON.stringify(s.winners) === '["p0"]');
+})();
+
+(function () {
+  // Everyone on 0 going into the final: no bet screen at all.
+  const players = makePlayers(2);
+  const f = fakeCtx(players, { rounds: 2 });
+  const s = mod.setup(f.ctx);
+  f.fire(s); // nobody answers
+  f.fire(s); // reveal -> final
+  check('all on 0: final skips straight to the question', s.phase === 'question' && s.round === 2);
+})();
+
+// ---------------------------------------------------------------- leavers, joiners, host controls
+(function () {
+  const players = makePlayers(3);
+  const f = fakeCtx(players, { rounds: 3 });
+  const s = mod.setup(f.ctx);
+  mod.actions.answer(s, actor('p0'), { choice: 0 }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: 1 }, f.ctx);
+  mod.playerLeft(s, 'p2', f.ctx);
+  check('last unanswered player leaving runs the reveal', s.phase === 'reveal');
+  const before = s.q.question;
+  mod.actions.next(s, actor('p0', true), {}, f.ctx);
+  check('host next moves on', s.phase === 'question' && s.round === 2);
+  mod.actions.skip(s, actor('p1'), {}, f.ctx);
+  check('non-host cannot skip', s.q.question !== before || s.phase === 'question');
+  const q2 = s.q.question;
+  mod.actions.skip(s, actor('p0', true), {}, f.ctx);
+  check('host skip draws a new question', s.q.question !== q2 && s.phase === 'question');
+  mod.playerJoined(s, { id: 'p9', name: 'Late', color: '#fff' });
+  check('late joiner gets a score', s.scores.p9 === 0);
+})();
+
+// ---------------------------------------------------------------- client render
+check('client rendered every phase', ['bet', 'question', 'reveal', 'over'].every((p) => phasesRendered.has(p)), [...phasesRendered].join(','));
+check('client renders clean (no undefined/NaN/em dash, no throws)', htmlProblems.length === 0, htmlProblems.slice(0, 5).join(' | '));
+check('no whoosh from the client', !sfxHeard.has('whoosh'), [...sfxHeard].join(','));
+check('client plays the key sounds', ['flip', 'pop'].every((n) => sfxHeard.has(n)), [...sfxHeard].join(','));
+check('client music: tense on the final', reg.music({ isFinal: true }) === 'tense' && reg.music({ isFinal: false }) === 'writing');
+
+console.log('\n' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

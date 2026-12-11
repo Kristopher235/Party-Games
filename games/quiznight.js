@@ -47,7 +47,8 @@ const settings = [
   ] }
 ];
 
-const REVEAL_MS = 10000;
+// Reveal + scoreboard stay up about 6 s, then the next question comes on its own.
+const REVEAL_MS = 6000;
 const BET_MS = 30000;
 const BET_OPTIONS = [0, 0.25, 0.5, 1];
 
@@ -148,6 +149,10 @@ function startRound(state, ctx) {
     // Snapshot scores now: stakes are a share of what you had going in.
     state.betBase = {};
     ctx.players.forEach((p) => { state.betBase[p.id] = state.scores[p.id] || 0; });
+    // A player on 0 (or less) has nothing to stake: their bet is 0 and
+    // nobody waits on them. If that is everyone, go straight to the question.
+    ctx.players.forEach((p) => { if (state.betBase[p.id] <= 0) state.bets[p.id] = 0; });
+    if (connectedIds(ctx).every((pid) => state.bets[pid] !== undefined)) { startQuestion(state, ctx); return; }
     timer(state, ctx, BET_MS / 1000, (st, c) => startQuestion(st, c));
   } else {
     startQuestion(state, ctx);
@@ -262,7 +267,7 @@ function gameOverStats(state) {
   if (topCorrect) stats.push({ label: 'Most correct', value: name(topCorrect) + ' · ' + correctCount[topCorrect] });
   if (fastest) {
     stats.push({ label: 'Fastest correct answer', value: name(fastest.pid) + ' · ' + fastest.secs + 's' });
-    bestMoment = name(fastest.pid) + ' was fastest on the buzzer — right in ' + fastest.secs + ' seconds.';
+    bestMoment = name(fastest.pid) + ' was fastest on the buzzer: right in ' + fastest.secs + ' seconds.';
   }
   const fin = state.history.find((h) => h.round === finalRound);
   if (fin) {
@@ -337,6 +342,8 @@ function bot(state, pid, ctx) {
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+  // Joined during the final bet: nothing banked going in, so nothing to stake.
+  if (state.phase === 'bet' && state.bets[p.id] === undefined) { state.betBase[p.id] = 0; state.bets[p.id] = 0; }
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
@@ -365,7 +372,9 @@ function view(state, viewer, ctx) {
   });
   const revealed = state.phase === 'reveal' || state.phase === 'over';
   const answered = Object.keys(state.answers).map((pid) => Object.assign(P(pid), {
-    choice: state.answers[pid].choice,
+    // Who picked what stays secret until the reveal (the TV is a spectator
+    // and phones could read the view), except your own pick.
+    choice: revealed || pid === viewer.id ? state.answers[pid].choice : null,
     correct: revealed ? state.answers[pid].correct : null,
     pts: revealed ? state.answers[pid].pts : null,
     // Seconds from the question appearing to this player's tap. Only
@@ -391,6 +400,12 @@ function view(state, viewer, ctx) {
     fastest,
     totalPlayers: connectedIds(ctx).length,
     betDone: Object.keys(state.bets),
+    // Final round, once the bets are closed: everyone's stake (share of
+    // their score) and what it is worth in points, so the TV can show the
+    // drama. Hidden while bets are still going in.
+    stakes: isFinal(state) && state.phase !== 'bet' ? Object.keys(state.bets).map((pid) => ({
+      id: pid, frac: state.bets[pid], pts: Math.floor((state.betBase[pid] || 0) * (state.bets[pid] || 0))
+    })) : null,
     scores: board,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now()
@@ -403,6 +418,7 @@ function view(state, viewer, ctx) {
       correct: (state.phase === 'reveal' || state.phase === 'over') && myAns ? myAns.correct : null,
       pts: (state.phase === 'reveal' || state.phase === 'over') && myAns ? myAns.pts : null,
       bet: state.bets[viewer.id] !== undefined ? state.bets[viewer.id] : null,
+      betBase: state.phase === 'bet' || isFinal(state) ? (state.betBase[viewer.id] || 0) : null,
       score: state.scores[viewer.id] || 0
     };
   }
@@ -413,4 +429,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, speedPoints, GRACE_SECS };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, speedPoints, GRACE_SECS, REVEAL_MS, BET_OPTIONS };

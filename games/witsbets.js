@@ -81,14 +81,14 @@ const meta = {
   color: '#4ade80',
   howTo: [
     'The TV asks a question with a number for an answer.',
-    'Type your guess on your phone. Closest without going over wins — a guess over the true answer can never win, even if it is nearer.',
-    'Guesses go up on the TV smallest to largest. Two players with the same number share one slot — and both get the bonus if it wins.',
-    'Each guess pays odds by where it sits: the middle guess pays 2-to-1, the ones beside it pay more, up to 6-to-1 at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 2-to-1 — the two middle guesses pay 3-to-1.',
-    'Bet on any guess — yours or someone else\u2019s — or on "All guesses too high" if you think every guess is over the answer. That slot pays 6-to-1 and has no author bonus.',
-    'You bet your own chips: 1, 2, 5, 10, or your whole stack, on one guess. Win and you get your stake back plus the odds as profit — a 10-chip bet on a 3-to-1 guess pays 40 back. Lose and your stake is gone.',
-    'You can change your bet any time before the reveal — your old stake comes back first, then the new bet goes on.',
-    'Whoever wrote the winning guess gets +10 chips from the bank — each writer, if the guess was shared. Guess the answer exactly and you get +25 instead.',
-    'Broke? You can always bet up to 10 chips on credit — a loss puts you below zero, a win puts you back in the game.',
+    'Type your guess on your phone. Closest without going over wins. A guess over the true answer can never win, even if it is nearer.',
+    'Guesses go up on the TV smallest to largest. Two players with the same number share one spot, and both get the bonus if it wins.',
+    'Each guess pays odds by where it sits: the middle guess pays 2-to-1, the ones beside it pay more, up to 6-to-1 at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 2-to-1: the two middle guesses pay 3-to-1.',
+    'Bet on any guess, yours or someone else\u2019s, or on "All guesses too high" if you think every guess is over the answer. That spot pays 6-to-1 and has no writer bonus.',
+    'You bet your own chips: 1, 2, 5, 10, or your whole stack, on one guess. Win and you get your stake back plus the odds as profit, so a 10-chip bet on a 3-to-1 guess pays 40 back. Lose and your stake is gone.',
+    'You can change your bet any time before the reveal. Your old stake comes back first, then the new bet goes on.',
+    'Whoever wrote the winning guess gets +10 chips from the bank, each writer if the guess was shared. Guess the answer exactly and you get +25 instead.',
+    'Broke? You can always bet up to 10 chips on credit. A loss puts you below zero, a win puts you back in the game.',
     'Most chips after the last round wins.'
   ]
 };
@@ -119,7 +119,8 @@ const settings = [
   ] }
 ];
 
-const REVEAL_MS = 10000;
+// Reveal + payouts stay up about 7 s (the chips settle in the first 2.5 s), then the next round starts.
+const REVEAL_MS = 7000;
 const TOO_HIGH_ODDS = 6;
 const MAX_GUESS = 1e12;
 const AUTHOR_BONUS = 10;  // +10 chips from the bank to each winning-guess author
@@ -166,7 +167,7 @@ function setup(ctx) {
   const state = {
     phase: 'guess', round: 1, rounds: Number(s.rounds) || 10,
     category: selList(s.category, CATS),
-    startingChips: Number(s.startingChips) || 20,
+    startingChips: Number(s.startingChips) || 10,
     guessTime: Number(s.guessTime) || 45,
     betTime: Number(s.betTime) || 45,
     pool: questionPool(s), deck: [], used: [],
@@ -417,7 +418,7 @@ function gameOverStats(state) {
   const exactTop = maxBy(Object.keys(exactCount), (pid) => exactCount[pid]);
   if (exactTop) {
     stats.push({ label: 'Exact guesses', value: name(exactTop) + ' · ' + exactCount[exactTop] });
-    bestMoment = name(exactTop) + ' guessed the answer exactly' + (exactCount[exactTop] > 1 ? ' — ' + exactCount[exactTop] + ' times' : '') + '.';
+    bestMoment = name(exactTop) + ' guessed the answer exactly' + (exactCount[exactTop] > 1 ? ', ' + exactCount[exactTop] + ' times' : '') + '.';
   } else if (closestWin) {
     const who = closestWin.pids.map((pid) => name(pid)).join(' & ');
     stats.push({ label: 'Closest winning guess', value: who + ' · ' + closestWin.value + ' (answer ' + closestWin.answer + ')' });
@@ -582,9 +583,12 @@ function view(state, viewer, ctx) {
     round: state.round, rounds: state.rounds,
     finalRound: state.round >= state.rounds,
     category: state.category, startingChips: state.startingChips,
+    guessTime: state.guessTime, betTime: state.betTime,
     q: state.q ? { text: state.q.question, category: state.q.category, unit: state.q.unit || '' } : null,
     answer: showAnswer && state.q ? state.q.answer : null,
-    guesses: Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid] })),
+    // Who has guessed is public; the numbers stay secret until the board
+    // goes up (phones could read the view), except your own.
+    guesses: Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: showBoard || pid === viewer.id ? state.guesses[pid] : null })),
     guessedCount: Object.keys(state.guesses).length,
     totalPlayers: connectedIds(ctx).length,
     board: showBoard ? state.board.map((s) => ({

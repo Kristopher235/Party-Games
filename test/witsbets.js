@@ -733,5 +733,116 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   }
 })();
 
+// ---------------------------------------------------------------- hidden guesses, timers, the client
+// Guesses stay secret until the board goes up (the view goes to every
+// phone), except your own. Then whole bot games run with timers that
+// fire on demand (a stall shows up as a failure), and every view is
+// rendered through the real client in a vm sandbox.
+(function hiddenGuesses() {
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 3, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  mod.actions.guess(state, { id: 'p0' }, { value: 42 }, ctx);
+  mod.actions.guess(state, { id: 'p1' }, { value: 77 }, ctx);
+  const other = viewAs(state, 'p2', ctx);
+  check('guess: other players’ numbers are hidden before the board', other.guesses.length === 2 && other.guesses.every((g) => g.value === null));
+  check('guess: your own number comes back to you', viewAs(state, 'p0', ctx).guesses.find((g) => g.id === 'p0').value === 42);
+  check('guess: TV sees who guessed, not what', mod.view(state, { id: 'tv', isScreen: true }, ctx).guesses.every((g) => g.value === null));
+  ['p2', 'p3', 'p4'].forEach((pid, i) => mod.actions.guess(state, { id: pid }, { value: 10 + i }, ctx));
+  check('guess: numbers show once the board is up', state.phase === 'bet' && viewAs(state, 'p2', ctx).guesses.every((g) => g.value !== null));
+  check('view: phase lengths go to the client', viewAs(state, 'p2', ctx).guessTime === 45 && viewAs(state, 'p2', ctx).betTime === 45);
+})();
+
+check('howTo has no em dashes', mod.meta.howTo.every((l) => !/—/.test(l)));
+check('reveal auto-advances in 5-8 s', (() => {
+  let ms = null;
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 2, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  ctx.setTimer = (k, t) => { ms = t; };
+  const st = mod.setup(ctx);
+  PLAYERS.forEach((p, i) => mod.actions.guess(st, { id: p.id }, { value: i + 1 }, ctx));
+  PLAYERS.forEach((p) => mod.actions.bet(st, { id: p.id }, { placements: [] }, ctx));
+  return st.phase === 'reveal' && ms >= 5000 && ms <= 8000;
+})());
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+let reg = null;
+const PGstub = {
+  esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+  avatar: (p) => (p ? '<span class="avatar">' + (p.emoji || '') + '</span>' : ''),
+  register: (id, d) => { if (id === 'witsbets') reg = d; }
+};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/games/witsbets.js'), 'utf8'),
+  { PG: PGstub, document: { addEventListener() {} }, console, setTimeout: () => 0, clearTimeout() {}, Map, Set, JSON });
+check('client registers with quietPhases and music', !!(reg && reg.tv && reg.phone && reg.quietPhases && reg.music));
+const problems = [], sfx = new Set(), phases = new Set();
+function render(fn, v, extra, label) {
+  let html = '';
+  const api = Object.assign({ me: { id: 'screen' }, isController: false, isHost: false, prev: null, now: () => Date.now(), sfx: (n) => sfx.add(n), render: (el, h) => { html = h; } }, extra);
+  try { fn({}, JSON.parse(JSON.stringify(v)), api); } catch (e) { problems.push(label + ' threw ' + e.message); return ''; }
+  if (!html) problems.push(label + ' rendered nothing');
+  const bad = html.match(/.{0,40}(undefined|NaN|\[object).{0,20}/);
+  if (bad) problems.push(label + ': ' + bad[0]);
+  if (/—/.test(html)) problems.push(label + ' has an em dash');
+  return html;
+}
+function timedBotGame(n) {
+  const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + i, color: '#4ade80', emoji: '🙂', connected: true }));
+  const timers = {};
+  const wins = [];
+  const ctx = { settings: { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 }, players, actor: null,
+    fail(m) { throw new GameError(m); }, win(ids) { wins.push(...(ids || [])); },
+    setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } };
+  const state = mod.setup(ctx);
+  let prev = null, stalled = false, steps = 0, sawChips = false;
+  const draw = () => {
+    const tvv = mod.view(state, { id: 'tv', isScreen: true }, ctx);
+    render(reg.tv, tvv, { isController: true, prev }, 'tv/' + state.phase);
+    prev = tvv;
+    render(reg.phone, mod.view(state, { id: 'b0' }, ctx), { me: { id: 'b0' }, isHost: true, isController: true }, 'host/' + state.phase);
+    render(reg.phone, mod.view(state, { id: 'b1' }, ctx), { me: { id: 'b1' } }, 'phone/' + state.phase);
+    if (tvv.chips && tvv.chips.length) sawChips = true;
+    phases.add(state.phase);
+  };
+  while (state.phase !== 'over' && steps++ < 3000) {
+    let acted = false;
+    for (const p of players) {
+      const m = mod.bot(state, p.id, ctx);
+      if (!m || m.type === 'next') continue;
+      try { mod.actions[m.type](state, { id: p.id, isController: p === players[0] }, m, ctx); acted = true; } catch (e) { if (!e.isGameError) throw e; }
+      draw();
+      break;
+    }
+    if (!acted) {
+      const k = Object.keys(timers)[0];
+      if (!k) { stalled = true; break; }
+      const fn = timers[k]; delete timers[k]; fn(state, ctx);
+      draw();
+    }
+  }
+  draw();
+  return { state, stalled, wins, sawChips };
+}
+[3, 5, 12].forEach((n) => {
+  const g = timedBotGame(n);
+  check(n + ' bots (timers): game reaches over', g.state.phase === 'over');
+  check(n + ' bots (timers): never stalls', !g.stalled);
+  check(n + ' bots (timers): seven rounds played', g.state.history.length === 7);
+  check(n + ' bots (timers): winners declared', g.wins.length > 0);
+  check(n + ' bots (timers): chips showed on the mat', g.sawChips);
+});
+(function rebetRender() {
+  // Phone mid-bet with a placed bet, and a passed player, render clean.
+  const g = betGame(10);
+  mod.actions.bet(g.state, { id: 'p0' }, { placements: [{ slot: 1, amount: 5 }] }, g.ctx);
+  mod.actions.bet(g.state, { id: 'p1' }, { placements: [] }, g.ctx);
+  render(reg.phone, viewAs(g.state, 'p0', g.ctx), { me: { id: 'p0' } }, 'phone/bet-placed');
+  render(reg.phone, viewAs(g.state, 'p1', g.ctx), { me: { id: 'p1' } }, 'phone/bet-passed');
+  const h = render(reg.phone, viewAs(g.state, 'p2', g.ctx), { me: { id: 'p2' } }, 'phone/bet-open');
+  check('phone bet screen: spots, chips, Place in a data-form, Pass outside it', /class="wb-tile/.test(h) && /data-allin/.test(h) &&
+    /<div class="wb-placebox" data-form><input type="hidden" id="wb-placements" name="placements"/.test(h) && /wb-pass" data-act="bet">Pass<\/button><div class="wb-placebox/.test(h));
+})();
+check('client rendered every phase', ['guess', 'bet', 'reveal', 'over'].every((p) => phases.has(p)), [...phases].join(','));
+check('client renders clean (no undefined/NaN/em dash, no throws)', problems.length === 0, problems.slice(0, 5).join(' | '));
+check('client sounds: no whoosh, key moments covered', !sfx.has('whoosh') && ['flip', 'card', 'reveal'].every((x) => sfx.has(x)), [...sfx].join(','));
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);
