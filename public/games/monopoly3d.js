@@ -28,7 +28,7 @@ window.MO3D = (function () {
   const FONT = '"Barlow Condensed", "Arial Narrow", "Roboto Condensed", "DejaVu Sans Condensed", "Helvetica Neue", Arial, sans-serif';
 
   let THREE = null, loading = null, failed = false;
-  const T = { now: null, raf: true, textureFromCanvas: null, canvas: null }; // test hooks (node harness)
+  const T = { now: null, raf: true, textureFromCanvas: null, canvas: null, quality: null }; // test hooks (node harness)
 
   // ---------------------------------------------------------------- board geometry (world units)
   // Classic proportions: corner squares are 1.7 regular widths. Board is centred on the origin,
@@ -290,7 +290,9 @@ window.MO3D = (function () {
       roundRect(ctx, -(DECK_W / 2 + 0.14) * u, -(DECK_D / 2 + 0.14) * u, (DECK_W + 0.28) * u, (DECK_D + 0.28) * u, 0.12 * u); ctx.stroke();
       ctx.restore();
     });
+    paintLogo(ctx, u, P);
     board.forEach((sp) => paintCell(ctx, u, P, sp));
+    paintGrain(ctx, size);
     // grid: outer frame and the inner square
     ctx.strokeStyle = LINE;
     ctx.lineWidth = 0.045 * u;
@@ -298,6 +300,45 @@ window.MO3D = (function () {
     ctx.lineWidth = 0.035 * u;
     ctx.strokeRect(P(-CORE), P(-CORE), 2 * CORE * u, 2 * CORE * u);
     return cv;
+  }
+
+  // The MONOPOLY banner, printed flat in the middle of the board, reading from the GO side.
+  function paintLogo(ctx, u, P) {
+    const w = 5.5 * u, h = 1.42 * u, r = 0.12 * u;
+    ctx.save();
+    ctx.translate(P(0), P(0));
+    // soft printed shadow under the banner
+    ctx.fillStyle = 'rgba(20,40,24,.16)';
+    roundRect(ctx, -w / 2 + 0.05 * u, -h / 2 + 0.08 * u, w, h, r); ctx.fill();
+    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+    g.addColorStop(0, '#ee3a2e'); g.addColorStop(0.55, '#d61f22'); g.addColorStop(1, '#b8141a');
+    ctx.fillStyle = g;
+    roundRect(ctx, -w / 2, -h / 2, w, h, r); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.055 * u;
+    roundRect(ctx, -w / 2 + 0.09 * u, -h / 2 + 0.09 * u, w - 0.18 * u, h - 0.18 * u, r * 0.6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.02 * u;
+    roundRect(ctx, -w / 2, -h / 2, w, h, r); ctx.stroke();
+    ctx.font = font(800, 1.08 * u); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const word = 'MONOPOLY', ww = ctx.measureText(word).width, sq = Math.min(1, (w - 0.62 * u) / ww);
+    ctx.translate(0, 0.06 * u); ctx.scale(sq, 1);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 0.15 * u; ctx.strokeStyle = '#1b0b0b'; ctx.strokeText(word, 0.035 * u, 0.04 * u);
+    ctx.lineWidth = 0.09 * u; ctx.strokeText(word, 0, 0);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(word, 0, 0);
+    ctx.restore();
+  }
+  // Faint printed-card grain over the whole board (a small tile, repeated: cheap to make).
+  function paintGrain(ctx, size) {
+    const tile = newCanvas(128, 128), tx = tile.getContext('2d');
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let k = 0; k < 900; k++) {
+      tx.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,30,10,.05)';
+      tx.fillRect(Math.floor(rnd() * 128), Math.floor(rnd() * 128), 1 + Math.floor(rnd() * 2), 1);
+    }
+    const pat = ctx.createPattern && ctx.createPattern(tile, 'repeat');
+    if (!pat) return;
+    ctx.save(); ctx.fillStyle = pat; ctx.fillRect(0, 0, size, size); ctx.restore();
   }
 
   function paintCell(ctx, u, P, sp) {
@@ -440,7 +481,17 @@ window.MO3D = (function () {
   const beats = []; // camera beats
   let dice = null, card3d = null;
   let prevV = null, lastV = null, lastOpts = {};
-  let loopOn = false, lastFrame = 0, slowFrames = 0, quality = 2;
+  let loopOn = false, lastFrame = 0, slowFrames = 0, quality = 2, envTex = null;
+  // Cheap devices (TV sticks, smart TVs, small laptops) start one step lighter.
+  function startQuality() {
+    if (T.quality != null) return T.quality;
+    if (typeof window !== 'undefined' && window.MO3D_QUALITY != null) return Number(window.MO3D_QUALITY);
+    if (typeof navigator === 'undefined') return 2;
+    const ua = navigator.userAgent || '';
+    if (/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|CrKey|AFT[A-Z]|Android TV|GoogleTV|Roku|Viera|AQUOS/i.test(ua)) return 1;
+    if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 1;
+    return 2;
+  }
   const hud = { caption: '', captionKey: '', dice: null, diceKey: '', card: null, cardVisible: false, timers: [] };
   const cam = { theta: 0, pitch: 0.9, dist: 26, look: null, ready: false };
   let fitCache = {};
@@ -448,6 +499,27 @@ window.MO3D = (function () {
 
   function m(key, make) { if (!mats[key]) mats[key] = make(); return mats[key]; }
   function std(color, o) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.6, metalness: 0.05 }, o || {})); }
+  // A tiny painted 'room' the glossy pieces reflect: warm ceiling, two soft lamps, dark table.
+  function makeEnv() {
+    const cv = newCanvas(256, 128), x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#3a3330'); g.addColorStop(0.46, '#2a2421'); g.addColorStop(0.52, '#4a3a2e'); g.addColorStop(1, '#0e0806');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+    [[64, 24, 22], [186, 30, 16], [120, 58, 40]].forEach(([cx, cy, r], k) => {
+      const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      rg.addColorStop(0, k < 2 ? 'rgba(255,250,240,1)' : 'rgba(255,240,220,.35)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = rg; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    });
+    const tx = texture(cv, { noMips: true });
+    tx.mapping = THREE.EquirectangularReflectionMapping;
+    return tx;
+  }
+  // Glossy plastic for pawns, dice and houses: Phong + the painted room. Cheap, and works on WebGL1.
+  function shiny(color, o) {
+    const mt = new THREE.MeshPhongMaterial(Object.assign({ color, specular: 0x3a3a3a, shininess: 70 }, o || {}));
+    if (envTex) { mt.envMap = envTex; mt.combine = THREE.AddOperation; mt.reflectivity = (o && o.reflectivity) || 0.3; }
+    return mt;
+  }
   function addMesh(parent, g, mt, x, y, z) {
     const me = new THREE.Mesh(g, mt);
     me.position.set(x || 0, y || 0, z || 0);
@@ -475,11 +547,12 @@ window.MO3D = (function () {
   }
 
   function init(canvasEl) {
-    const opts = { antialias: true, alpha: true, powerPreference: 'high-performance' };
+    quality = startQuality();
+    const opts = { antialias: quality > 0, alpha: true, powerPreference: 'high-performance' };
     if (canvasEl) { opts.canvas = canvasEl.canvas; opts.context = canvasEl.context; }
     renderer = new THREE.WebGLRenderer(opts);
-    renderer.setPixelRatio(Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(quality >= 2 ? Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) : 1);
+    renderer.shadowMap.enabled = quality > 0;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
@@ -493,8 +566,8 @@ window.MO3D = (function () {
     scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
     sun.position.set(-7, 16, 9);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.castShadow = quality > 0;
+    sun.shadow.mapSize.set(quality >= 2 ? 2048 : 1024, quality >= 2 ? 2048 : 1024);
     const sc = sun.shadow.camera; sc.left = -10; sc.right = 10; sc.top = 10; sc.bottom = -10; sc.near = 2; sc.far = 45;
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
     scene.add(sun);
@@ -502,6 +575,7 @@ window.MO3D = (function () {
     fill.position.set(9, 6, -7);
     scene.add(fill);
     cam.look = new THREE.Vector3(0, 0, 0.6);
+    try { envTex = makeEnv(); } catch (e) { envTex = null; }
     buildStatic();
   }
 
@@ -534,35 +608,20 @@ window.MO3D = (function () {
     const big = renderer.capabilities.maxTextureSize >= 4096 && quality >= 2 ? 4096 : 2048;
     const tex = texture(paintBoard(v.board, big));
     const slabH = 0.24;
-    const edge = std('#b9d4bd', { roughness: 0.8 });
+    const edge = std('#a9c8ae', { roughness: 0.75 });
     const bottom = std('#2b2622', { roughness: 0.9 });
-    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0 });
+    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66, metalness: 0 });
     boardMesh = new THREE.Mesh(new THREE.BoxGeometry(S, slabH, S), [edge, edge, top, bottom, edge, edge]);
     boardMesh.position.y = -slabH / 2;
     boardMesh.receiveShadow = true; boardMesh.castShadow = true;
     boardMesh.name = 'board';
+    // a thin dark lip under the board so it sits on the table instead of floating
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(S + 0.14, 0.05, S + 0.14), std('#1d2420', { roughness: 0.7 }));
+    lip.position.y = -slabH / 2 + 0.022; // its bottom sits level with the board's
+    lip.receiveShadow = true;
+    boardMesh.add(lip);
     root.add(boardMesh);
-    // logo plaque: centred and straight, reading from the GO side (it stays put while the camera moves)
-    logo = new THREE.Group(); logo.name = 'logo';
-    const lc = newCanvas(1024, 280), lx = lc.getContext('2d');
-    const grd = lx.createLinearGradient(0, 0, 0, 280); grd.addColorStop(0, '#f2392f'); grd.addColorStop(1, '#c4161c');
-    lx.fillStyle = grd; lx.fillRect(0, 0, 1024, 280);
-    lx.strokeStyle = '#fff'; lx.lineWidth = 8; roundRect(lx, 16, 16, 992, 248, 18); lx.stroke();
-    lx.font = font(800, 196); lx.textAlign = 'center'; lx.textBaseline = 'middle';
-    const word = 'MONOPOLY', ww = lx.measureText(word).width, sq = Math.min(1, 900 / ww);
-    lx.save(); lx.translate(512, 150); lx.scale(sq, 1);
-    lx.lineWidth = 16; lx.strokeStyle = '#1b0b0b'; lx.lineJoin = 'round'; lx.strokeText(word, 0, 0);
-    lx.fillStyle = '#fff'; lx.fillText(word, 0, 0);
-    lx.restore();
-    const lt = texture(lc);
-    const red = std('#c4161c', { roughness: 0.45 });
-    const plaque = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 1.42), [red, red, new THREE.MeshStandardMaterial({ map: lt, roughness: 0.42, metalness: 0.05 }), red, red, red]);
-    plaque.castShadow = true; plaque.receiveShadow = true;
-    plaque.position.y = 0.46;
-    logo.add(plaque);
-    const stand = addMesh(logo, new THREE.BoxGeometry(3.4, 0.4, 0.5), std('#1c1414', { roughness: 0.5 }), 0, 0.2, 0);
-    stand.castShadow = true;
-    root.add(logo);
+    logo = null; // printed into the board texture (paintLogo)
     // decks
     const decks = new THREE.Group(); decks.name = 'decks';
     DECKS.forEach((dk) => {
@@ -637,7 +696,7 @@ window.MO3D = (function () {
       x.beginPath(); x.arc(px, py, n === 1 ? 17 : 12.5, 0, Math.PI * 2); x.fill();
       x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.arc(px - 3, py - 3, 4, 0, Math.PI * 2); x.fill();
     });
-    return std('#ffffff', { map: texture(cv), roughness: 0.35 });
+    return shiny('#ffffff', { map: texture(cv), shininess: 60, specular: 0x2a2a2a, reflectivity: 0.18 });
   }
   // BoxGeometry material order: +x, -x, +y, -y, +z, -z. Opposite faces add to 7.
   const DIE_FACES = [3, 4, 1, 6, 2, 5];
@@ -692,10 +751,17 @@ window.MO3D = (function () {
     }
     return texture(cv, { noMips: true });
   }
+  function blobCanvas() {
+    const cv = newCanvas(64, 64), x = cv.getContext('2d');
+    const rg = x.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,.42)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+    return cv;
+  }
   function makeToken(p) {
     const g = new THREE.Group();
     const body = new THREE.Group();
-    const mt = std(p.color || '#8b5cff', { roughness: 0.28, metalness: 0.12 });
+    const mt = shiny(p.color || '#8b5cff', { shininess: 90, reflectivity: 0.4 });
     addMesh(body, geo.pawn, mt);
     addMesh(body, geo.head, mt, 0, 0.6, 0);
     g.add(body);
@@ -705,8 +771,12 @@ window.MO3D = (function () {
     badge.position.y = 1.02;
     badge.renderOrder = 3;
     g.add(badge);
+    const blob = new THREE.Mesh(geo.shadowDisc, new THREE.MeshBasicMaterial({ map: m('blobTex', () => texture(blobCanvas(), { noMips: true })), transparent: true, depthWrite: false }));
+    blob.renderOrder = 1;
+    blob.visible = !renderer.shadowMap.enabled;
+    g.add(blob);
     root.add(g);
-    return { id: p.id, group: g, body, badge, mat: mt, color: p.color, emoji: p.emoji, cell: p.pos, jail: !!p.inJail, segs: [], busyUntil: 0, end: null, scale: 1, endScale: 1, gone: false };
+    return { id: p.id, group: g, body, badge, blob, mat: mt, color: p.color, emoji: p.emoji, cell: p.pos, jail: !!p.inJail, segs: [], busyUntil: 0, end: null, scale: 1, endScale: 1, gone: false };
   }
   function syncTokenLook(t, p) {
     if (t.color !== p.color) { t.mat.color.set(p.color || '#8b5cff'); t.color = p.color; t.badge.material.map = badgeTexture(p.emoji, p.color, p.name); }
@@ -943,10 +1013,10 @@ window.MO3D = (function () {
       if (hs && hs.n !== n) { root.remove(hs.group); delete houses[sp.i]; }
       if (n && !houses[sp.i]) {
         const g = new THREE.Group();
-        const green = m('house', () => std('#23a04a', { roughness: 0.4 }));
-        const greenRoof = m('houseRoof', () => std('#1b7d39', { roughness: 0.45 }));
-        const redM = m('hotel', () => std('#d6232a', { roughness: 0.4 }));
-        const redRoof = m('hotelRoof', () => std('#a8161c', { roughness: 0.45 }));
+        const green = m('house', () => shiny('#23a04a'));
+        const greenRoof = m('houseRoof', () => shiny('#1b7d39'));
+        const redM = m('hotel', () => shiny('#d6232a'));
+        const redRoof = m('hotelRoof', () => shiny('#a8161c'));
         if (n >= 5) {
           addMesh(g, geo.hotel, redM, 0, 0.09, 0);
           addMesh(g, geo.hotelRoof, redRoof, 0, 0.235, 0);
@@ -1169,6 +1239,12 @@ window.MO3D = (function () {
       tk.badge.position.y = 1.02 * sc + 0.08;
       const bs = 0.46 * Math.max(0.75, sc);
       tk.badge.scale.set(bs, bs, 1);
+      if (tk.blob && tk.blob.visible) { // stays on the board while the pawn hops; fades as it rises
+        tk.blob.position.y = 0.014 - ps.y;
+        const lift = clamp(ps.y / 1.5, 0, 1);
+        tk.blob.scale.setScalar(sc * (1 - lift * 0.4));
+        tk.blob.material.opacity = 1 - lift * 0.6;
+      }
       if (tk.gone) {
         const f = clamp((time - tk.goneAt) / 0.8, 0, 1);
         tk.group.position.y = -f * 1.2;
@@ -1246,8 +1322,15 @@ window.MO3D = (function () {
     if (slowFrames > 45) {
       slowFrames = 0;
       quality--;
-      if (quality === 1) renderer.setPixelRatio(1);
-      if (quality === 0) { sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((mm) => { mm.needsUpdate = true; }); }); }
+      if (quality === 1) {
+        renderer.setPixelRatio(1);
+        if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      }
+      if (quality === 0) {
+        sun.castShadow = false; renderer.shadowMap.enabled = false;
+        scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((mm) => { mm.needsUpdate = true; }); });
+        Object.values(toks).forEach((tk) => { if (tk.blob) tk.blob.visible = true; });
+      }
       resize();
     }
   }
