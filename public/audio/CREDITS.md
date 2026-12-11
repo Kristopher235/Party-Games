@@ -50,6 +50,7 @@ Converted: 44.1 kHz stereo, 96 kbps mp3, loudnorm about -18 LUFS, 1 s fade in. T
 
 ## Generated sounds
 Every sound effect not listed above from a pack, and every file under `sfx/<gameId>/` (each game's own voice), is made by `tools/make-sfx.py` (numpy + ffmpeg, original, no samples). Run `python3 tools/make-sfx.py` to rebuild them. It never overwrites the pack recordings or the shell's phase, needle, timeup and whoosh sounds.
+Quiplash's Comedy Club looks add three of these: `sfx/quiplash/rimshot.mp3` (ba dum tss on a clear win), `snap.mp3` (a finger snap per vote) and `spot.mp3` (the spotlight clunk on a reveal).
 
 ## Sound effects
 Converted: mono 128 kbps mp3, leading silence trimmed, peak about -3 dBFS.

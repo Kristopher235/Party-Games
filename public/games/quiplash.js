@@ -6,7 +6,8 @@
   function art(settings) {
     const look = settings && settings.look;
     if (look && LOGOS[look]) return LOGOS[look]();
-    return artCartoon();
+    if (look === 'comic' || look === 'late') return artCartoon(); // the two Cartoon Stage cousins share its logo
+    return artClub();
   }
   function artCartoon() {
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
@@ -15,17 +16,52 @@
       '<text x="62" y="56" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#ff4f8b">LOL</text>' +
       '<text x="138" y="78" font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#1b1433">HA!</text></svg>';
   }
-  // Comedy Club: a vintage mic in a spotlight and a cream cue card.
+  // Comedy Club: Velvet. A gold-trimmed stage arch, red velvet curtains, a warm spotlight on a brass mic, and a cue card that says HA!
   function artClub() {
-    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<path d="M44 0h28l26 125H18z" fill="#f2e8cf" opacity=".14"/>' +
-      '<rect x="49" y="26" width="18" height="30" rx="9" fill="#2a100e" stroke="#f2e8cf" stroke-width="4"/>' +
-      '<path d="M52 36h12M52 44h12" stroke="#f2e8cf" stroke-width="2.5" stroke-linecap="round"/>' +
-      '<path d="M45 50a13 13 0 0 0 26 0M58 63v36M44 103h28" fill="none" stroke="#f2e8cf" stroke-width="4" stroke-linecap="round"/>' +
-      '<g transform="rotate(-4 140 58)"><rect x="90" y="26" width="98" height="62" rx="8" fill="#f2e8cf"/>' +
-      '<path d="M100 88l-6 16 22-16z" fill="#f2e8cf"/>' +
-      '<text x="139" y="69" font-family="Barlow Condensed, Anton, sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#9e2a2b">HA HA</text></g>' +
-      '<circle cx="182" cy="22" r="5" fill="#e09f3e"/><circle cx="168" cy="12" r="3" fill="#e09f3e"/></svg>';
+    let scallops = '';
+    for (let x = 22; x < 178; x += 13) scallops += 'M' + x + ' 20a6.5 6.5 0 0 0 13 0';
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><defs>' +
+      '<linearGradient id="qpvG" x1="0" x2="1"><stop offset="0" stop-color="#4a0a0d"/><stop offset=".38" stop-color="#9e2a2b"/><stop offset=".58" stop-color="#c9534f"/><stop offset=".8" stop-color="#7d1d1f"/><stop offset="1" stop-color="#4a0a0d"/></linearGradient>' +
+      '<pattern id="qpvF" width="11" height="125" patternUnits="userSpaceOnUse"><rect width="11" height="125" fill="url(#qpvG)"/></pattern>' +
+      '<linearGradient id="qpvS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2d6" stop-opacity=".6"/><stop offset="1" stop-color="#fff2d6" stop-opacity=".04"/></linearGradient>' +
+      '<linearGradient id="qpvM" x1="0" x2="1"><stop offset="0" stop-color="#a8691e"/><stop offset=".45" stop-color="#f4c070"/><stop offset="1" stop-color="#b8772a"/></linearGradient>' +
+      '<clipPath id="qpvA"><path d="M24 117V44Q24 10 100 10Q176 10 176 44V117Z"/></clipPath></defs>' +
+      '<path d="M24 117V44Q24 10 100 10Q176 10 176 44V117Z" fill="#1a1210"/>' +
+      '<g clip-path="url(#qpvA)">' +
+      '<path d="M91 10h18l34 98H57z" fill="url(#qpvS)"/>' +
+      '<rect x="24" y="100" width="152" height="17" fill="#3b2016"/><path d="M24 100h152" stroke="#e09f3e" stroke-width="1.5" opacity=".7"/>' +
+      '<ellipse cx="100" cy="104" rx="36" ry="5.5" fill="#fff2d6" opacity=".35"/>' +
+      '<path d="M24 10H64Q56 48 50 66Q60 92 52 117H24Z" fill="url(#qpvF)"/>' +
+      '<path d="M176 10H136Q144 48 150 66Q140 92 148 117H176Z" fill="url(#qpvF)"/>' +
+      '<path d="M50 66q5 3 0 7M150 66q-5 3 0 7" stroke="#e09f3e" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<rect x="24" y="8" width="152" height="12" fill="url(#qpvF)"/><path d="' + scallops + 'V8H22Z" fill="url(#qpvF)"/>' +
+      '<path d="M100 62v40M88 104h24" stroke="#0e0807" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="92" y="34" width="16" height="28" rx="8" fill="url(#qpvM)"/>' +
+      '<path d="M94 42h12M94 48h12M94 54h12" stroke="#6b4214" stroke-width="1.6"/><rect x="90" y="58" width="20" height="4" rx="2" fill="#e09f3e"/></g>' +
+      '<path d="M24 117V44Q24 10 100 10Q176 10 176 44V117" fill="none" stroke="#e09f3e" stroke-width="4"/>' +
+      '<g transform="rotate(7 150 44)"><rect x="118" y="24" width="66" height="40" rx="6" fill="#f2e8cf"/><path d="M126 62l-10 12 20-12z" fill="#f2e8cf"/>' +
+      '<text x="151" y="55" font-family="DM Serif Display, Georgia, serif" font-style="italic" font-size="30" text-anchor="middle" fill="#9e2a2b">HA!</text></g></svg>';
+  }
+  // Comedy Club: Brick. A brick wall lit cool blue from the side, a neon "comedy" sign, a LIVE light, a mic stand and a stool.
+  function artClub2() {
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><defs>' +
+      '<pattern id="qpbB" width="24" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#5a1d19"/><rect x="0" y="0" width="11" height="5" fill="#64211c"/><rect x="12" y="6" width="11" height="5" fill="#4e1815"/>' +
+      '<path d="M0 5.5h24M0 11.5h24M12 0v5.5M0 6v6M24 6v6" stroke="#1f0c0a" stroke-width="1.2"/></pattern>' +
+      '<radialGradient id="qpbV" cx=".45" cy=".4" r=".75"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0c0605" stop-opacity=".85"/></radialGradient>' +
+      '<linearGradient id="qpbR" x1="1" x2="0"><stop offset="0" stop-color="#5a96a4" stop-opacity=".6"/><stop offset=".45" stop-color="#335c67" stop-opacity="0"/></linearGradient>' +
+      '<filter id="qpbN" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="2.6" result="b"/><feFlood flood-color="#e09f3e"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<filter id="qpbL" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="1.8" result="b"/><feFlood flood-color="#ff4d40"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<clipPath id="qpbC"><rect x="6" y="8" width="188" height="110" rx="12"/></clipPath></defs>' +
+      '<g clip-path="url(#qpbC)"><rect x="6" y="8" width="188" height="110" fill="url(#qpbB)"/>' +
+      '<ellipse cx="100" cy="46" rx="70" ry="34" fill="#e09f3e" opacity=".16"/>' +
+      '<rect x="6" y="8" width="188" height="110" fill="url(#qpbV)"/><rect x="6" y="8" width="188" height="110" fill="url(#qpbR)"/>' +
+      '<rect x="6" y="104" width="188" height="14" fill="#140a08"/><path d="M6 104h188" stroke="#335c67" stroke-width="1.5"/>' +
+      '<g fill="#0c0706"><rect x="39" y="50" width="3" height="54"/><path d="M40.5 52l15-18" stroke="#0c0706" stroke-width="3"/><rect x="51" y="22" width="9" height="15" rx="4.5" transform="rotate(40 55.5 29.5)"/><path d="M30 106l10.5-9 10.5 9" stroke="#0c0706" stroke-width="3" fill="none"/>' +
+      '<ellipse cx="160" cy="80" rx="13" ry="3.5"/><rect x="149" y="81" width="2.5" height="23"/><rect x="168.5" y="81" width="2.5" height="23"/><rect x="150" y="94" width="20" height="2"/></g>' +
+      '<path d="M43 50v54M59 24l-15 22M174 80v24" stroke="#6fa3b0" stroke-width="1.2" opacity=".75"/></g>' +
+      '<rect x="6" y="8" width="188" height="110" rx="12" fill="none" stroke="#1a1210" stroke-width="3"/>' +
+      '<g filter="url(#qpbL)"><rect x="84" y="16" width="32" height="13" rx="3" fill="none" stroke="#ff6a5e" stroke-width="1.8"/><text x="100" y="26" font-family="Inter, sans-serif" font-weight="800" font-size="9" letter-spacing="2" text-anchor="middle" fill="#ffd9d4">LIVE</text></g>' +
+      '<text x="100" y="78" font-family="Yellowtail, cursive" font-size="50" text-anchor="middle" fill="#fff1d6" filter="url(#qpbN)">comedy</text></svg>';
   }
   // Sticker Bomb: two die-cut speech bubble stickers, coral and aqua, with white borders.
   function artSticker() {
@@ -46,7 +82,7 @@
       '<path d="M176 30l-18 32h16l-20 36" stroke="#5eb1bf" stroke-width="5"/></g>' +
       '<text x="83" y="64" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="32" letter-spacing="2" text-anchor="middle" fill="#fff4ec" filter="url(#qpglow)">QUIP!</text></svg>';
   }
-  const LOGOS = { cartoon: artCartoon, club: artClub, sticker: artSticker, dive: artDive };
+  const LOGOS = { club: artClub, club2: artClub2, cartoon: artCartoon, sticker: artSticker, dive: artDive };
 
   // Countdowns tick on the TV in the last 5 s while people answer or vote; reveals and score screens stay quiet.
   const quietPhase = (v) => v.phase === 'reveal' || v.phase === 'scores' || v.phase === 'lastReveal';
@@ -168,19 +204,22 @@
     const at = (ms, fn) => later.push(setTimeout(fn, ms));
     // A forfeit can go straight from one reveal to the next: that is a new reveal too.
     const newMatch = v.matchup && p.matchup && v.matchup.index !== p.matchup.index;
+    // Comedy Club looks add club sounds: a light clunk when the spotlight moves, a finger snap per vote, a rimshot for a clear win.
+    const club = typeof document !== 'undefined' && /^club/.test((document.body && document.body.dataset.gtheme) || '');
     if (v.phase !== p.phase || (v.phase === 'reveal' && newMatch)) {
       // Time ran out on the writing: buzzer first.
       if ((p.phase === 'answer' || p.phase === 'lastAnswer') && p.timerEnds && v.now >= p.timerEnds - 600) api.sfx('timeup');
-      if (v.phase === 'vote' || v.phase === 'lastVote') api.sfx('transition');
+      if (v.phase === 'vote' || v.phase === 'lastVote') { api.sfx('transition'); if (club && v.phase === 'vote') api.sfx('spot', { vol: 0.5 }); }
       else if (v.phase === 'reveal') {
         const r = v.matchup && v.matchup.result;
         const tag = r && r.tag;
         api.sfx('reveal');
+        if (club) at(900, () => api.sfx('spot', { vol: 0.8 }));
         at(1100, () => {
           if (tag === 'quiplash') { api.sfx('sting', { force: true }); api.sfx('cheer', { force: true }); }
           else if (tag === 'jinx') api.sfx('wrong');
           else if (tag === 'forfeit' || tag === 'blank') api.sfx('bad');
-          else if (r && r.total && v.matchup.a && r.counts[v.matchup.a.id] !== r.counts[v.matchup.b.id]) api.sfx('score');
+          else if (r && r.total && v.matchup.a && r.counts[v.matchup.a.id] !== r.counts[v.matchup.b.id]) api.sfx(club ? 'rimshot' : 'score', { force: club });
         });
       } else if (v.phase === 'lastReveal') api.sfx('drumroll', { vol: 0.7 });
       else if (v.phase === 'scores') api.sfx('score');
@@ -188,8 +227,8 @@
       return;
     }
     if (v.phase === 'vote' && newMatch) { api.sfx('transition'); return; }
-    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx('vote', { rate: 0.9 + Math.min(v.matchup.votes, 10) * 0.04 });
-    if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx('vote', { rate: 0.9 + Math.min(v.last.voted, 10) * 0.04 });
+    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx(club ? 'snap' : 'vote', { rate: 0.9 + Math.min(v.matchup.votes, 10) * 0.04 });
+    if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx(club ? 'snap' : 'vote', { rate: 0.9 + Math.min(v.last.voted, 10) * 0.04 });
     if (v.phase === 'lastReveal' && v.last && p.last && v.last.shown > p.last.shown) {
       const n = v.last.answers ? v.last.answers.length : 0;
       if (v.last.shown >= n && n > 1) { api.sfx('sting', { force: true }); api.sfx('cheer', { force: true }); }
@@ -214,7 +253,8 @@
   function patchVoteFoot(el, v) {
     const foot = el.querySelector && el.querySelector('[data-qp-votefoot]');
     if (!foot) return false;
-    foot.textContent = voteFootText(v);
+    const t = voteFootText(v);
+    if (foot.textContent !== t) { foot.textContent = t; if (foot.classList) { foot.classList.remove('bump'); void foot.offsetWidth; foot.classList.add('bump'); } }
     return true;
   }
   function patchLastVoteFoot(el, v) {
@@ -255,6 +295,15 @@
   function skipConfirm(v) {
     return v.phase === 'answer' || v.phase === 'lastAnswer' ? ' data-confirm="Stop writing now? Anyone not done gets a blank."' : '';
   }
+  // Comedy Club stage parts (spotlight, haze, curtains, floor, sign). Hidden in every other look.
+  const STAGE = '<div class="qp-stage" aria-hidden="true"><i class="qp-cl"></i><i class="qp-cr"></i><i class="qp-val"></i><i class="qp-sign"></i><i class="qp-mic"></i><i class="qp-floor"></i><i class="qp-spot"></i><i class="qp-pool"></i><i class="qp-haze"></i><i class="qp-flash"></i></div>';
+  // On a reveal the TV says who won, so the spotlight can swing to that side.
+  function winAttrs(v) {
+    const m = v.matchup, r = m && m.result;
+    if (v.phase !== 'reveal' || !r || !m.a || !m.b) return '';
+    const ca = r.counts[m.a.id] || 0, cb = r.counts[m.b.id] || 0;
+    return ' data-win="' + (ca > cb ? 'a' : cb > ca ? 'b' : 'tie') + '"' + (r.tag ? ' data-tag="' + esc(r.tag) + '"' : '');
+  }
   function tvHtml(v, api) {
     let body = '';
     if (v.phase === 'answer') body = tvProgress(v, 'Answer on your phone!', 'Two prompts each. Be funny.');
@@ -264,7 +313,7 @@
     else if (v.phase.startsWith('last')) body = tvLast(v);
     else if (v.phase === 'over') body = tvOver(v, api);
     const ctl = api.isController && v.phase !== 'over' ? '<button class="btn btn-ghost btn-sm qp-skip" data-act="next"' + skipConfirm(v) + '>Skip ahead ›</button>' : '';
-    return '<div class="qp-tv phase-' + v.phase + '">' + body + ctl + '</div>';
+    return '<div class="qp-tv phase-' + v.phase + '"' + winAttrs(v) + '>' + STAGE + body + ctl + '</div>';
   }
   function tv(el, v, api) {
     sounds(v, api.prev, api);
@@ -379,10 +428,10 @@
   // Music: groovier while people write, playful game-show feel while they read and vote.
   function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : v.phase === 'scores' ? 'chill' : 'playful'; }
 
-  // Looks (the host's Look setting): Cartoon Stage (default), Comic Book, Late Night TV.
+  // Looks (the host's Look setting): Comedy Club Velvet (default) and Brick, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar.
   // The shell puts the id on body[data-gtheme]; quiplash.css paints each one.
-  const LOOKS = ['cartoon', 'comic', 'late', 'club', 'sticker', 'dive'];
-  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'cartoon');
+  const LOOKS = ['club', 'club2', 'cartoon', 'comic', 'late', 'sticker', 'dive'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'club');
 
   PG.register('quiplash', { art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });
 })();

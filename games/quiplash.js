@@ -10,7 +10,7 @@ const meta = {
   desc: 'Everyone answers two prompts on their phone. Answers face off on the TV and everyone votes for the funnier one.',
   min: 3,
   max: 12,
-  color: '#ff4f8b',
+  color: '#9e2a2b',
   howTo: [
     'Answer two prompts on your phone. Be funny, be fast.',
     'Each prompt goes to two players. Their answers face off on the TV.',
@@ -36,9 +36,10 @@ const settings = [
   { key: 'voteTime', label: 'Time to vote', type: 'select', default: 20, options: [
     { value: 15, label: '15 seconds' }, { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 0, label: 'No limit' }
   ] },
-  { key: 'look', label: 'Look', type: 'select', default: 'cartoon', options: [
+  { key: 'look', label: 'Look', type: 'select', default: 'club', options: [
+    { value: 'club', label: 'Comedy Club: Velvet' }, { value: 'club2', label: 'Comedy Club: Brick' },
     { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book' }, { value: 'late', label: 'Late Night TV' },
-    { value: 'club', label: 'Comedy Club' }, { value: 'sticker', label: 'Sticker Bomb' }, { value: 'dive', label: 'Dive Bar' }
+    { value: 'sticker', label: 'Sticker Bomb' }, { value: 'dive', label: 'Dive Bar' }
   ], help: 'Colors and style of the TV and the phones. Same game.' }
 ];
 

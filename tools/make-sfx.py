@@ -400,6 +400,42 @@ KEEP = {'bad', 'build', 'card', 'cheer', 'dice', 'ding', 'flip', 'join', 'pop', 
 KEEP |= {'phase', 'whoosh', 'needle', 'timeup', 'transition'}
 
 
+# Comedy Club look (Quiplash): a drum rimshot for a clear winner, finger snaps as votes come in,
+# and the heavy clunk of a stage spotlight switching on at a reveal.
+def fx_rimshot():
+    def snare(d, v):
+        t = t_(d)
+        body = np.sin(2 * np.pi * 190 * t) * env_exp(d, .001, .05)
+        sn = biquad(noise(d), 'bp', 3200, .6) * env_exp(d, .001, .11)
+        return (body * .6 + sn) * v
+    def tom(f, d, v):
+        t = t_(d)
+        fr = f * (1 + .35 * np.exp(-t / .03))
+        return np.sin(2 * np.pi * np.cumsum(fr) / SR) * env_exp(d, .002, .18) * v
+    def cym(d):
+        n = noise(d)
+        x = n - onepole_lp(n, 5000)
+        return x * env_exp(d, .002, .55) * .55
+    return mix((0, tom(150, .3, .9)), (.17, tom(105, .35, 1.0)), (.36, snare(.25, .9)), (.36, cym(1.3)))
+
+
+def fx_snap():
+    d = .09
+    x = biquad(noise(d), 'bp', 2600, 1.4) * env_exp(d, .0006, .012)
+    t = t_(d)
+    click = np.sin(2 * np.pi * 1400 * t) * env_exp(d, .0004, .006) * .5
+    return x + click
+
+
+def fx_spot():
+    d = .9
+    t = t_(d)
+    thunk = np.sin(2 * np.pi * (70 + 40 * np.exp(-t / .02)) * t) * env_exp(d, .001, .09)
+    latch = biquad(noise(d), 'bp', 1800, 2) * env_exp(d, .0005, .015) * .7
+    hum = (np.sin(2 * np.pi * 120 * t) * .5 + np.sin(2 * np.pi * 240 * t) * .25) * np.clip((t - .05) / .1, 0, 1) * np.exp(-t / .5) * .25
+    return thunk + latch + hum
+
+
 def write(path, sig, gain=1.0, wet=0.14):
     sig = reverb(sig, wet) if wet else sig
     peak = np.max(np.abs(sig)) or 1
@@ -457,6 +493,9 @@ def main():
     write(os.path.join(ROOT, 'witsbets', 'card.mp3'), fx_chips(4), .8, 0)
     write(os.path.join(ROOT, 'taboo', 'bad.mp3'), fx_buzzer(88, .6), .45, 0)
     write(os.path.join(ROOT, 'quiznight', 'bad.mp3'), mix((0, fx_buzzer(110, .22, False)), (.26, fx_buzzer(104, .32, False))), .5, 0)
+    write(os.path.join(ROOT, 'quiplash', 'rimshot.mp3'), fx_rimshot(), .8, .1)
+    write(os.path.join(ROOT, 'quiplash', 'snap.mp3'), fx_snap(), .55, .08)
+    write(os.path.join(ROOT, 'quiplash', 'spot.mp3'), fx_spot(), .6, .12)
 
 
 if __name__ == '__main__':

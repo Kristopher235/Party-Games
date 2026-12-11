@@ -237,10 +237,15 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
 (function () {
   const look = mod.settings.find((x) => x.key === 'look');
   const ids = look ? look.options.map((o) => o.value) : [];
-  check('Look setting: Cartoon Stage (default), Comic Book, Late Night TV, Comedy Club, Sticker Bomb, Dive Bar',
-    !!look && look.type === 'select' && look.default === 'cartoon' && ids.join(',') === 'cartoon,comic,late,club,sticker,dive', JSON.stringify(look));
-  check('logo options: art follows the look, hub (no settings) shows the default', typeof qp.art === 'function' && ['club', 'sticker', 'dive'].every((k) => qp.art({ look: k }) !== qp.art(null) && /<svg/.test(qp.art({ look: k }))) && qp.art({ look: 'comic' }) === qp.art(null));
-  check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'cartoon' && qp.themeOf({ look: 'nope' }) === 'cartoon' && qp.themeOf(null) === 'cartoon');
+  check('Look setting: Comedy Club Velvet (default), Comedy Club Brick, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar',
+    !!look && look.type === 'select' && look.default === 'club' && ids.join(',') === 'club,club2,cartoon,comic,late,sticker,dive', JSON.stringify(look));
+  check('Comedy Club labels name the two versions', look.options[0].label === 'Comedy Club: Velvet' && look.options[1].label === 'Comedy Club: Brick');
+  check('hub tile color is the club red', mod.meta.color === '#9e2a2b', mod.meta.color);
+  check('logo options: art follows the look, the hub (no settings) shows the Velvet logo', typeof qp.art === 'function' && qp.art(null) === qp.art({ look: 'club' }) && /<svg/.test(qp.art(null)) &&
+    ['club2', 'cartoon', 'sticker', 'dive'].every((k) => qp.art({ look: k }) !== qp.art(null) && /<svg/.test(qp.art({ look: k }))) &&
+    qp.art({ look: 'comic' }) === qp.art({ look: 'cartoon' }) && qp.art({ look: 'late' }) === qp.art({ look: 'cartoon' }));
+  check('LOGOS has both Comedy Club versions', !!qp.logos && typeof qp.logos.club === 'function' && typeof qp.logos.club2 === 'function' && qp.logos.club() !== qp.logos.club2());
+  check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'club' && qp.themeOf({ look: 'nope' }) === 'club' && qp.themeOf(null) === 'club');
   ids.forEach((id) => {
     check('look ' + id + ': themeOf returns it', qp.themeOf({ look: id }) === id);
     const g = botGame(5, { look: id }, 'look ' + id);
@@ -249,6 +254,29 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
     const phH = render(qp.phone, JSON.parse(JSON.stringify(mod.view(g.st, { id: 'b1', isScreen: false }, g.c))), { me: { id: 'b1' }, isHost: false });
     check('look ' + id + ': game over TV and phone render cleanly', tvH.length > 100 && phH.length > 50 && !/undefined|NaN/.test(tvH + phH));
   });
+})();
+
+// Comedy Club stage: the reveal tells the TV which side won (the spotlight swings there),
+// and the club looks swap the vote blip for a finger snap.
+(function () {
+  const f = fakeCtx({ rounds: 1, lastLash: false, answerTime: 0, voteTime: 0, pack: ['classic'] });
+  const st = mod.setup(f.ctx);
+  PLAYERS.forEach((p) => st.matchups.forEach((m, i) => { if (m.authors.includes(p.id) && m.answers[p.id] === undefined) mod.actions.answer(st, actor(p.id), { index: i, text: p.name + ' wins' }, f.ctx); }));
+  const m = st.matchups[st.current];
+  const voters = PLAYERS.filter((p) => !m.authors.includes(p.id));
+  const v0 = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+  mod.actions.vote(st, actor(voters[0].id), { pick: m.authors[0] }, f.ctx);
+  const v1 = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+  const heard = [];
+  global.document = { body: { dataset: { gtheme: 'club2' } } };
+  render(qp.tv, v0, { prev: Object.assign({}, v0, { phase: 'answer' }), sfx: (x) => heard.push(x) });
+  render(qp.tv, v1, { prev: v0, sfx: (x) => heard.push(x) });
+  delete global.document;
+  check('club look: a vote snaps instead of the blip', heard.includes('snap') && !heard.includes('vote'), heard.join(','));
+  voters.slice(1).forEach((p) => mod.actions.vote(st, actor(p.id), { pick: m.authors[0] }, f.ctx));
+  const rv = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+  const html = render(qp.tv, rv, {});
+  check('reveal marks the winning side for the spotlight', rv.phase === 'reveal' && /class="qp-tv phase-reveal" data-win="(a|b)"/.test(html) && /qp-stage/.test(html), rv.phase);
 })();
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
