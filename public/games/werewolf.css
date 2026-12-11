@@ -359,3 +359,23 @@ body.skin-clean .ww-ph .ww-target.on { color: #111; }
 .ww-seat-n { font-size: calc(var(--u) * 1.6); }
 .ww-seats.n13 .ww-seat-n, .ww-seats.n14 .ww-seat-n, .ww-seats.n15 .ww-seat-n, .ww-seats.n16 .ww-seat-n { font-size: calc(var(--u) * 1.35); }
 .ww-seat-tag { font-size: calc(var(--u) * 1.1); }
+
+/* Verdict: the tally grows, steps back, and the banished player's card flies to the middle and flips.
+   Flip lands at 3.1 s (FLIP_AT in werewolf.js), when the banish sound plays. */
+.ww-verdict.out { position: relative; min-height: calc(var(--u) * 24); }
+.ww-verdict.out .ww-bars { animation: wwBarsBack .7s ease 1.7s both; }
+@keyframes wwBarsBack { to { opacity: .22; transform: scale(.94); filter: blur(1px); } }
+.ww-verdict.out .ww-reveals { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; z-index: 2; }
+.ww-verdict.out .ww-reveal { width: calc(var(--u) * 14); position: relative; animation: wwFlyIn .9s cubic-bezier(.2,.9,.3,1.12) 1.9s both; }
+@keyframes wwFlyIn { from { opacity: 0; transform: translateY(calc(var(--u) * 26)) rotate(-16deg) scale(.45); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
+.ww-verdict.out .ww-reveal-in { animation-delay: 2.6s; }
+.ww-verdict.out .ww-reveal::before { content: ''; position: absolute; left: 50%; top: 40%; width: 180%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.3); border-radius: 50%; z-index: -1; opacity: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ww-moon) 55%, transparent), transparent 65%); animation: wwBurst 1.6s ease-out 3.1s both; }
+.ww-verdict.out .ww-reveal.r-wolf::before, .ww-verdict.out .ww-reveal.t-wolves::before { background: radial-gradient(circle, color-mix(in srgb, var(--ww-blood) 75%, transparent), transparent 65%); }
+@keyframes wwBurst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 25% { opacity: 1; } 100% { opacity: .55; transform: translate(-50%, -50%) scale(1); } }
+.ww-verdict.out .ww-reveal-who { font-size: calc(var(--u) * 2); text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) {
+  .ww-verdict.out .ww-bars { animation-duration: .01s; }
+  .ww-verdict.out .ww-reveal { animation: none; }
+  .ww-verdict.out .ww-reveal::before { animation: none; opacity: .5; transform: translate(-50%, -50%); }
+}

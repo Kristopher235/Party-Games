@@ -232,12 +232,12 @@
 
   // ---------------------------------------------------------------- narrator (TV, browser speech)
   let spokenStep = -1;
-  function say(v, lines) {
+  function say(v, lines, keep) {
     if (!v.narrator || !lines.length) return;
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
     if (window.SFX && window.SFX.isMuted && window.SFX.isMuted()) return;
     try {
-      window.speechSynthesis.cancel();
+      if (!keep) window.speechSynthesis.cancel();
       lines.forEach((line) => {
         const u = new SpeechSynthesisUtterance(line);
         u.rate = 0.92; u.pitch = TH === 'farm' ? 1.15 : 0.85; u.volume = 1;
@@ -258,6 +258,12 @@
       const p = v.pause;
       if (p.kind === 'dawn') { lines.push(w.dawn, 'Everyone, open your eyes.'); lines.push(p.died.length ? names(p.died) + ' ' + w.died + '.' : w.nobody); }
       if (p.kind === 'verdict') lines.push(p.banished ? names([p.banished]) + ' ' + w.banished + '.' : p.revote ? 'It is a tie. Vote again.' : w.spared);
+      // After the card flips, say what they were (when this game shows roles).
+      const d = p.kind === 'verdict' && p.banished && (p.dead || [])[0];
+      if (d && (d.role || d.team)) {
+        const step = v.step;
+        setTimeout(() => { if (spokenStep === step) say(v, ['They were ' + (d.role ? 'the ' + roleName(t, d.role) : d.team === 'fool' ? 'the ' + roleName(t, 'fool') : 'with ' + (d.team === 'wolves' ? t.wolves.side : t.village.side)) + '.'], true); }, (FLIP_AT + 0.9) * 1000);
+      }
       if (p.kind === 'shot' && p.died.length) lines.push(p.byName + ' ' + w.shot + '. ' + names(p.died) + ' is out.');
     } else if (v.phase === 'day' && api.prev.phase !== 'day') lines.push(w.talk + '.');
     else if (v.phase === 'vote' && api.prev.phase !== 'vote') lines.push(v.revote ? 'Vote again, between ' + names(v.revote) + '.' : w.voteQ);
@@ -269,6 +275,7 @@
   // ---------------------------------------------------------------- TV sound
   // Each theme has its own sounds: public/audio/sfx/ww-<theme>-<event>.mp3.
   let soundedView = null;
+  const FLIP_AT = 3.1; // seconds into the verdict when the banished card turns over (matches werewolf.css)
   function tvSounds(v, api) {
     const p = api.prev;
     if (v === soundedView) return;
@@ -279,7 +286,10 @@
     const newPause = (kind) => v.phase === 'pause' && v.pause && v.pause.kind === kind && !(p.pause && p.pause.id === v.pause.id);
     if (v.phase === 'night' && p.phase !== 'night') add('night');
     if (newPause('dawn')) { add('dawn'); if (v.pause.died.length) add('death'); }
-    if (newPause('verdict')) add(v.pause.banished ? 'banish' : 'reveal');
+    if (newPause('verdict')) {
+      if (v.pause.banished) { const id = v.pause.id; setTimeout(() => { if (soundedView && soundedView.pause && soundedView.pause.id === id) api.sfx('ww-' + TH + '-banish'); }, FLIP_AT * 1000); }
+      else add('reveal');
+    }
     if (newPause('shot')) add('death');
     if (v.phase === 'vote' && p.phase !== 'vote') add('reveal');
     if (v.phase === 'vote' && p.phase === 'vote' && v.votedCount > p.votedCount) add('vote');
@@ -379,7 +389,8 @@
       return '<div class="ww-stage verdict">' + '<div class="ww-kicker">' + esc(up(w.vote + ' · ' + w.day + ' ' + p.day)) + '</div>' +
         '<h1 class="ww-head">' + head + '</h1>' +
         (p.fool ? '<p class="ww-sub big">' + esc(w.foolWins) + '!</p>' : '') +
-        '<div class="ww-verdict">' + '<div class="ww-bars">' + rows + '</div>' + (p.banished ? deadCards(v, p.dead) : '') + '</div></div>';
+        // Banished: the tally shows, then steps back while their card flies to the middle and flips (about 3 s in).
+        '<div class="ww-verdict' + (p.banished ? ' out' : '') + '">' + '<div class="ww-bars">' + rows + '</div>' + (p.banished ? deadCards(v, p.dead) : '') + '</div></div>';
     }
     if (p.kind === 'shot') {
       return '<div class="ww-stage shot">' + '<div class="ww-kicker">' + esc(up(roleName(t, 'hunter'))) + '</div>' +
