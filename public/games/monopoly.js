@@ -864,6 +864,12 @@
       '<div class="row"><button class="btn btn-primary grow" data-act="respondTrade" data-answer="accept">Accept</button>' +
       '<button class="btn btn-ghost grow" data-act="respondTrade" data-answer="decline">Decline</button></div></div>';
   }
+  function offerBar(v, myId) {
+    const tr = v.trade;
+    if (!tr || tr.to !== myId) return '';
+    const from = v.players.find((p) => p.id === tr.from);
+    return '<button type="button" class="mo-offerbar" data-mo-tab="trade">' + PG.avatar(from) + '<span><b>' + esc(from ? from.name : 'Someone') + '</b> sent you a trade</span><em>See it</em></button>';
+  }
   function sumText(props, cash) {
     const parts = [];
     if (props.length) parts.push(props.length + ' deed' + (props.length > 1 ? 's' : ''));
@@ -1023,7 +1029,10 @@
     const me = v.me || {};
     const myId = api.me && api.me.id;
     const cur = v.players.find((p) => p.id === v.current);
-    let out = incomingHtml(v, myId);
+    // While I owe money or an auction runs, a trade offer to me shrinks to one line (full card on the Trade tab),
+    // so the debt or auction panel still fits on one screen.
+    const busy = (me.myTurn && v.step === 'debt' && v.debt) || v.auction;
+    let out = busy ? offerBar(v, myId) : incomingHtml(v, myId);
     if (me.bankrupt) return out + '<div class="mo-pcard"><div class="big">Bankrupt</div><p>You’re out, but you can still watch the board on the TV.</p></div>';
     if (v.auction) return out + auctionPanel(v, api);
     if (!me.myTurn) {

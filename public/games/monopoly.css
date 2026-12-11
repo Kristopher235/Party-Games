@@ -451,6 +451,7 @@ body[data-motion="off"] .mo-endcard *, body[data-motion="off"] .mo-tv.mo-end .mo
 .mo-debtbar.ph { height: 26px; }
 .mo-debtbar.ph span { font-size: 13px; }
 .mo-scroll.mo-debtlist { max-height: calc(100dvh - 472px); min-height: 110px; }
+.mo-ph:has(.mo-offerbar) .mo-scroll.mo-debtlist { max-height: calc(100dvh - 516px); }
 .mo-debt .btn-big { min-height: 50px; padding-top: 10px; padding-bottom: 10px; }
 .mo-giveup { align-self: center; font: inherit; font-weight: 700; font-size: 13px; color: #c3121b; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; cursor: pointer; }
 /* ================================================================ phone */
@@ -515,6 +516,10 @@ body[data-motion="off"] .mo-endcard *, body[data-motion="off"] .mo-tv.mo-end .mo
 
 /* Incoming offer */
 .mo-offer { border: 2px solid #ed1b24; border-radius: 16px; padding: 12px; background: rgba(237, 27, 36, .1); display: flex; flex-direction: column; gap: 10px; }
+.mo-offerbar { display: flex; align-items: center; gap: 8px; width: 100%; border: 2px solid #ed1b24; border-radius: 12px; padding: 6px 10px; background: rgba(237, 27, 36, .1); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.mo-offerbar .avatar { width: 24px; height: 24px; font-size: 12px; flex: none; }
+.mo-offerbar span { flex: 1; min-width: 0; }
+.mo-offerbar em { font-style: normal; font-weight: 800; color: #ed1b24; flex: none; }
 .mo-offerhead { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .mo-offerhead .avatar { width: 30px; height: 30px; font-size: 14px; flex: none; }
 .mo-offercols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
