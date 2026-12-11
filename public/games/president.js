@@ -53,7 +53,8 @@
     const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
     // The top half sits a little lower so its seats clear the headline.
     const sy = Math.sin(a);
-    return { x: 50 + 41 * Math.cos(a), y: 53.5 + (sy < 0 ? 37 : 39) * sy };
+    // The bottom seat sits up on the rail so its name and tags stay on screen.
+    return { x: 50 + 41 * Math.cos(a), y: 53.5 + (sy < 0 ? 37 : 39 - 6 * sy * sy) * sy };
   }
   function seat(v, p, i, n) {
     const turn = v.turn === p.id;

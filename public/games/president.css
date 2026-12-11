@@ -168,3 +168,6 @@ body.skin-themed.g-president { --bg: #3A0F14; --bg-2: #461319; --bg-3: #5a1a22; 
 .pr-btn[disabled] { opacity: .45; }
 /* button edge in the table colors, not the default violet */
 .pr-btn { --bd: color-mix(in srgb, var(--cg-felt-2) 70%, #000); }
+
+/* layout pass (Dec 11): seat points read from across the room */
+.pr-plate i { font-size: calc(var(--u) * 1.2); }
