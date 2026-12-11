@@ -290,7 +290,8 @@ function finish(state, ctx) {
     .filter((pid) => ctx.players.some((p) => p.id === pid))
     .sort((a, b) => (state.scores[b] || 0) - (state.scores[a] || 0));
   const top = board.length ? state.scores[board[0]] : 0;
-  state.winners = board.filter((pid) => state.scores[pid] === top);
+  // Nobody scored at all: there is no winner, so nobody gets a win on the night's tally.
+  state.winners = top > 0 ? board.filter((pid) => state.scores[pid] === top) : [];
   if (state.winners.length) ctx.win(state.winners);
 }
 

@@ -185,6 +185,37 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
   check('all on 0: final skips straight to the question', s.phase === 'question' && s.round === 2);
 })();
 
+// ---------------------------------------------------------------- endings: nobody scored, ties
+(function () {
+  // Nobody answers anything: no winner, nobody gets a win, and the TV says so plainly.
+  const players = makePlayers(3);
+  const f = fakeCtx(players, { rounds: 2 });
+  const s = mod.setup(f.ctx);
+  let guard = 0;
+  while (s.phase !== 'over' && guard++ < 20) f.fire(s);
+  check('no score: game still ends', s.phase === 'over');
+  check('no score: no winners and no wins', Array.isArray(s.winners) && s.winners.length === 0 && f.wins.length === 0, JSON.stringify(s.winners) + ' wins ' + f.wins.length);
+  const html = render(reg.tv, tvView(s, f.ctx), { isController: true, prev: null }, 'tv/over-noscore');
+  check('no score: TV says nobody scored, no tie', /Nobody scored this time\./.test(html) && !/tie/i.test(html), (html.match(/<h1>.*?<\/h1>/) || [''])[0]);
+  const ph = render(reg.phone, viewAs(s, 'p1', f.ctx), { me: { id: 'p1' } }, 'phone/over-noscore');
+  check('no score: phone does not say you won', !/you win|you won/i.test(ph));
+})();
+(function () {
+  // Two players tie on top: both win, and the TV names them.
+  const players = makePlayers(3);
+  const f = fakeCtx(players, { rounds: 2 });
+  const s = mod.setup(f.ctx);
+  // Round 1: two fast right answers (same points), one wrong. Then nobody bets or answers the final.
+  mod.actions.answer(s, actor('p0'), { choice: s.q.answer }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: s.q.answer }, f.ctx);
+  mod.actions.answer(s, actor('p2'), { choice: (s.q.answer + 1) % 4 }, f.ctx);
+  let guard = 0;
+  while (s.phase !== 'over' && guard++ < 20) f.fire(s);
+  check('tie: game ends with both on top', s.phase === 'over' && JSON.stringify(s.winners.slice().sort()) === '["p0","p1"]', JSON.stringify(s.winners));
+  const html = render(reg.tv, tvView(s, f.ctx), { isController: true, prev: null }, 'tv/over-tie');
+  check('tie: TV names the tied players', /A tie! Player 0 and Player 1 share first\./.test(html) || /A tie! Player 1 and Player 0 share first\./.test(html), (html.match(/<h1>.*?<\/h1>/) || [''])[0]);
+})();
+
 // ---------------------------------------------------------------- leavers, joiners, host controls
 (function () {
   const players = makePlayers(3);
@@ -235,7 +266,7 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
 check('client rendered every phase', ['bet', 'question', 'reveal', 'over'].every((p) => phasesRendered.has(p)), [...phasesRendered].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', htmlProblems.length === 0, htmlProblems.slice(0, 5).join(' | '));
 check('no whoosh from the client', !sfxHeard.has('whoosh'), [...sfxHeard].join(','));
-check('client plays the key sounds', ['flip', 'pop'].every((n) => sfxHeard.has(n)), [...sfxHeard].join(','));
+check('client plays the key sounds', ['flip', 'lock'].every((n) => sfxHeard.has(n)), [...sfxHeard].join(','));
 check('client music: tense on the final', reg.music({ isFinal: true }) === 'tense' && reg.music({ isFinal: false }) === 'gameshow');
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

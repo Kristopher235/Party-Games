@@ -122,9 +122,9 @@
 
   // ---------------------------------------------------------------- sound (TV only)
   // Final bets: sting. New question: flip (a riser on the final). Each
-  // answer locking in: a pop that climbs in pitch. A final bet in: a chip.
-  // Answers locked: a buzzer if time ran out, then a riser (a drumroll on
-  // the final) while the right answer is held back. Then the reveal sting,
+  // answer locking in: a lock-in bell that climbs in pitch. A final bet in: a chip.
+  // Answers locked: a buzzer if time ran out, then a drumroll (a riser if
+  // nobody answered) while the right answer is held back. Then the reveal sting,
   // a cheer or a groan, and the score tally. The last five seconds of a
   // clock tick from the shell.
   const later = [];
@@ -141,10 +141,14 @@
       const missing = (v.answered || []).length < (v.totalPlayers || 0); // time ran out (or the host cut it short)
       if (missing) api.sfx('timeup', { vol: 0.7 });
       if (p.phase !== 'question') { payoffSounds(v, api); return; }
-      soon(missing ? 300 : 0, () => api.sfx(v.isFinal ? 'drumroll' : 'riser'));
+      // A drumroll while the right answer is held back (a riser if nobody answered). The roll is
+      // timed so its last hit lands on the reveal sting; after a time-up buzz it plays a bit faster.
+      const sus = susMs(v), at = Math.max(missing ? 300 : 0, sus - DRUM_MS);
+      if ((v.answered || []).length) soon(at, () => api.sfx('drumroll', { rate: Math.min(1.35, Math.max(1, DRUM_MS / (sus - at))) }));
+      else soon(at, () => api.sfx('riser'));
       soon(susMs(v), () => payoffSounds(v, api));
     } else if (v.phase === p.phase && v.phase === 'question' && v.answeredCount > (p.answeredCount || 0)) {
-      api.sfx('pop', { rate: 0.9 + Math.min(v.answeredCount, 12) * 0.04 });
+      api.sfx('lock', { rate: 0.9 + Math.min(v.answeredCount, 12) * 0.04 });
     } else if (v.phase === p.phase && v.phase === 'bet' && (v.betDone || []).length > (p.betDone || []).length) api.sfx('chip');
   }
   // The payoff, when the suspense ends: the sting, a cheer if most got it
@@ -160,10 +164,15 @@
   // ---------------------------------------------------------------- TV
   function overHtml(v, api) {
     const win = v.winners && v.winners.length === 1 ? v.scores.find((s) => s.id === v.winners[0]) : null;
+    // A tie names everyone who shares first. If nobody scored, say so plainly.
+    const tiedNames = v.winners && v.winners.length > 1 ? v.winners.map((id) => (v.scores.find((s) => s.id === id) || {}).name).filter(Boolean) : [];
+    const title = win ? esc(win.name) + ' wins!'
+      : tiedNames.length ? 'A tie! ' + esc(tiedNames.length > 3 ? tiedNames.length + ' players' : tiedNames.slice(0, -1).join(', ') + ' and ' + tiedNames[tiedNames.length - 1]) + ' share first.'
+      : 'Nobody scored this time.';
     const many = (v.scores || []).length > 8;
     return '<div class="qn-tv over' + (many ? ' many' : '') + '"><div class="qn-over">' +
       '<div class="qn-k">Game over</div>' +
-      '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
+      '<h1>' + title + '</h1>' +
       '<div class="qn-board">' + scoreRows(v) + '</div>' +
       statsHtml(v) +
       (api.isController ? '<div class="qn-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
@@ -175,6 +184,7 @@
   // the answer lights up while the side panel keeps the scores from before
   // (HOLD_MS), then it lets go (count-up, rank slide, crown).
   const HOLD_MS = 1700;
+  const DRUM_MS = 1250; // the drumroll voice: roll length up to its last hit
   const susMs = (v) => (v.isFinal ? 1700 : 1200);
   let hold = null, holdTimers = [], lastTv = null;
   const suspense = (v, api) => !!(hold && hold.step === v.step && nowOf(api) < hold.sus);
@@ -228,7 +238,8 @@
         (api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.isFinal ? 'Final scores ›' : 'Next question ›') + '</button>' : '');
     }
     const held = v.phase === 'reveal' && hold && hold.step === v.step && nowOf(api) < hold.until;
-    api.render(el, '<div class="qn-tv' + (many ? ' many' : '') + '" data-phase="' + v.phase + '"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
+    // Two stage lights sweep behind the question while people answer (CSS hides them in other phases).
+    api.render(el, '<div class="qn-tv' + (many ? ' many' : '') + '" data-phase="' + v.phase + '"><div class="qn-lights" aria-hidden="true"><i></i><i></i></div><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
       '<aside class="qn-side"><div class="qn-side-h"><span class="qn-k">' + (v.isFinal ? 'Final round' : 'Round ' + v.round + ' of ' + v.rounds) + '</span>' + pips(v) + '</div>' +
       '<div class="qn-rows">' + scoreRows(held ? hold.v : v) + '</div><div class="qn-ctl">' + ctl + '</div></aside></div>');
   }
