@@ -88,7 +88,7 @@ PG.register('<id>', {
 ```
 - `api`: `me` (room player or null), `role` ('screen'|'player'), `mode`, `isHost`, `isController`, `players`, `player(id)`, `prev` (previous view, for animations), `action(type, payload)`, `core('restart'|'lobby')`, `render`, `esc`, `avatar(p, {crown, cls, size})`, `toast(msg, bad)`, `now()` (server clock).
 - No-code clicks: `data-act="move" data-index="3"` sends `{type:'move', index:3}` (numbers auto-converted). Add `data-confirm="Sure?"` for a confirm sheet. Inside a `[data-form]` container, all `[name]` fields are sent too. A `<form data-act="x">` sends its fields on submit. `data-core="restart"|"lobby"` for host buttons.
-- `api.render` keeps typed text in inputs that have an `id` and `data-keep`, and keeps focus.
+- `api.render` patches the DOM (morph, Dec 10 2026), it does not replace it: unchanged nodes stay, so animations and one-time effects do not re-fire on updates. Inputs with `data-keep` keep typed text; focus is kept. Classes starting `fx-` (added by fx.js) survive re-renders.
 - Countdown: `<span data-ends="<ms>"></span>` is ticked by the shell (gets `.urgent` under 10 s).
 - TV root has `--u` = 1% of a 16:9 frame. Size TV things as `calc(var(--u) * N)` so they scale on any TV.
 - Prefix every CSS class with the game's short prefix (`cn-`, `ch-`, `co-`).
@@ -113,8 +113,16 @@ PG.register('<id>', {
 - Naming: use real game names (friends-only project), including Catan.
 - Back burner: game-night leaderboard that crowns a champion across games.
 - Catan has a "Confirm placements" setting (default on): preview, then big green confirm for setup, roads, settlements and robber. Chameleon confirms votes and has a staged 8 s accuse reveal (accuseAt + verdict in the view). Catan setup with Confirm on: settlement + road take one confirm (action `settleRoad`); the 3D board falls back to 2D when three.js can't load. Wavelength refuses clues with numbers or spectrum words.
-- Shared game feel lives in `public/js/fx.js` (tap pop, haptic, TV confetti, score count-up, rank slide); per-game animations are CSS at the bottom of each game's CSS file. TV plays a turn chime when whoever is up changes. Progress notes for the Dec 10 batch: `BATCH-PROGRESS.md`.
+- Shared game feel lives in `public/js/fx.js` (tap pop, haptic, TV confetti, score count-up, rank slide, game-over slow reveal bottom-to-top then winner pop, phone score fold in TV rooms, host idle nudge in app.js); per-game animations are CSS at the bottom of each game's CSS file. TV plays a turn chime when whoever is up changes. Progress notes for the Dec 10 batch: `BATCH-PROGRESS.md`.
 - Tests: `npm test` (core), `node test/secret.js`, `node test/werewolf.js`, `node test/colonists.js`, `node test/bots.js` (every game plays itself with bots), or `npm run test:all`.
 
 ## Parked: Luke's Big Boss (Dec 2026)
 Luke's game is a separate React app at https://big-boss-slp4.onrender.com (host: /host, join: /join, 4-letter code, same TV + phones idea; green + gold). Kris removed the hub tile for now and may get his GitHub repo. The hub supports link tiles: put `{ id, name, by, tagline, url, joinUrl, color }` in `EXTERNAL` in server.js and re-add the tile code (renderHub) if wanted. Merging his game into this site needs his source.
+
+## Dec 10 2026 feedback round (done)
+- Just One is shown as **Mind Match** (id stays `justone`). Palette cream #FFFFC7, ink #473335, red #B0413E, peach #FCAA67, teal #548687; two-heads logo; no amber.
+- Fibbage: midnight indigo #23235A, cream #FFF6E5, coral #FF6B5B truth stamp, periwinkle #7C7CE4. Reveal shows voter chips with letters; About You star pick labeled (+200).
+- Taboo: original purple gradient #150D40 to #695AB2, coral #F26873. Buzz note shows only when fresh (<3 s) with a small flash.
+- Wits & Bets: felt spots, chips land live (view `chips`). Phone bet screen fits one screen.
+- Quiz Night: full 200 only within 1 s (`GRACE_SECS = 1`). One-spotlight stage.
+- Codenames: new built-out logo. Monopoly is Milo's (do not touch).
