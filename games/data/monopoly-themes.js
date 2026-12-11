@@ -58,7 +58,7 @@ const THEMES = [
       c5: 'Your sweet corn stand had a big week. Collect $50.',
       c8: 'Lefse for the whole table! Pay each player $25.',
       c11: 'You missed the turn off Highway 10. Go back 3 spaces.',
-      c12: 'You won the bull riding pot at Rodeo Fest! Collect $150.',
+      c12: 'You won the bull riding pot at the Hawley Rodeo! Collect $150.',
       c15: 'You sold an old tractor at the threshing show. Collect $75.',
       c16: 'A deer jumped out on Highway 10. Pay $75 for the bumper.',
       k2: 'Bait and tackle run before the opener. Pay $50.',
@@ -70,18 +70,18 @@ const THEMES = [
       k14: 'Garage sale on Hobart Street. Collect $50.',
       k16: 'The Empire Builder blew through and you tried to wave it down. Go to Jail.'
     },
-    blurb: 'Hawley only: Hobart Street on the cheap end, the Hjemkomst Shipyard and the golf club at the top.',
+    blurb: 'Hawley only: Hobart Street and Prairie Hills on the cheap end, the Rodeo Grounds and the Hjemkomst Shipyard at the top.',
     stationWord: 'routes',
     cell: '#efe3cc', center: '#e6d3ad',
     names: withNames({
-      1: 'Hobart Street', 3: 'Hartford Street', 4: 'Lefse Tax',
-      5: 'BNSF Tracks', 6: 'Westgate Park', 8: 'Riverbend Park', 9: 'Valley Street',
+      1: 'Hobart Street', 3: 'Prairie Hills', 4: 'Lefse Tax',
+      5: 'BNSF Tracks', 6: 'Westgate Park', 8: 'Riverbend Park', 9: 'Lee Lake',
       11: 'Front Street', 12: 'Hawley Public Utilities', 13: 'Hawley Lanes', 14: 'Hawley Public Library',
-      15: 'Highway 10', 16: 'Rodeo Drive', 18: 'Hawley Community Center', 19: 'Hawley Herald',
-      21: 'Lee Lake', 23: 'Bluestem Prairie', 24: 'Buffalo River',
-      25: 'Hawley Airport', 26: 'Hawley High School', 27: 'Rodeo Grounds', 28: 'Water Tower', 29: 'Buffalo River State Park',
-      31: 'Main Street', 32: 'Hawley City Hall', 34: 'Rollag Steam Grounds',
-      35: 'Snowmobile Trail', 37: 'Hjemkomst Shipyard', 38: 'Mosquito Tax', 39: 'Hawley Golf Club'
+      15: 'Highway 10', 16: 'Hawley Fire Hall', 18: 'Hawley Herald', 19: 'Hawley Community Center',
+      21: 'Rodeo Drive', 23: 'Bluestem Prairie', 24: 'Buffalo River',
+      25: 'Hawley Airport', 26: 'Hawley City Hall', 27: 'Hawley High School', 28: 'Water Tower', 29: 'Buffalo River State Park',
+      31: 'Main Street', 32: 'Hawley Golf Club', 34: 'Rollag Steam Grounds',
+      35: 'Empire Builder', 37: 'Hawley Rodeo Grounds', 38: 'Mosquito Tax', 39: 'Hjemkomst Shipyard'
     }),
     palette: {
       brown: '#7b4f2c', lightblue: '#79b9d9', pink: '#cf6f9b', orange: '#e2832b',
