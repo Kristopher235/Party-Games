@@ -248,7 +248,7 @@
     const g = meta();
     return '<div class="skin-pick">' + SKINS.map((k) =>
       '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
-      (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">Tilted 3D island. Works with any look.</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '');
+      (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '');
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-skin]');

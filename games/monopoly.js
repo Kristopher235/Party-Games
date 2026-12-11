@@ -24,6 +24,8 @@ const meta = {
   min: 2,
   max: 8,
   color: '#e0363c',
+  board3d: true, // Settings shows "3D board on the TV" (public/games/monopoly3d.js)
+  board3dHelp: 'Real 3D board. The camera follows each token and the dice roll on the table.',
   howTo: [
     'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',
     'Land on an unowned street to buy it. Pass, and everyone bids on it in a quick auction. Land on someone else’s to pay rent. Rent doubles if they own the whole colour set.',
