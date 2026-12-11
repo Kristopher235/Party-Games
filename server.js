@@ -111,13 +111,19 @@ app.get('/qr/:code.svg', async (req, res) => {
   });
   res.type('image/svg+xml').set('Cache-Control', 'no-store').send(svg);
 });
-// Sound files: public/audio/sfx/<name>.mp3 and public/audio/music/<mood>/*.mp3 (loose files in music/ count as "lobby").
+// Sound files: public/audio/sfx/<name>.mp3 (+ sfx/<gameId>/<name>.mp3 per-game versions) and public/audio/music/<mood>/*.mp3 (loose files in music/ count as "lobby").
 const AUDIO_RE = /\.(mp3|ogg|m4a)$/i;
 function listAudio() {
   const base = path.join(__dirname, 'public', 'audio');
   const out = { sfx: {}, moods: {} };
   const list = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return []; } };
-  list(path.join(base, 'sfx')).forEach((f) => { if (f.isFile() && AUDIO_RE.test(f.name)) out.sfx[f.name.replace(AUDIO_RE, '')] = '/audio/sfx/' + encodeURIComponent(f.name); });
+  list(path.join(base, 'sfx')).forEach((f) => {
+    if (f.isFile() && AUDIO_RE.test(f.name)) out.sfx[f.name.replace(AUDIO_RE, '')] = '/audio/sfx/' + encodeURIComponent(f.name);
+    // sfx/<gameId>/<name>.mp3: that game's own version of a sound, listed as "<gameId>/<name>"
+    if (f.isDirectory()) list(path.join(base, 'sfx', f.name)).forEach((x) => {
+      if (x.isFile() && AUDIO_RE.test(x.name)) out.sfx[f.name + '/' + x.name.replace(AUDIO_RE, '')] = '/audio/sfx/' + encodeURIComponent(f.name) + '/' + encodeURIComponent(x.name);
+    });
+  });
   list(path.join(base, 'music')).forEach((f) => {
     if (f.isFile() && AUDIO_RE.test(f.name)) (out.moods.lobby = out.moods.lobby || []).push('/audio/music/' + encodeURIComponent(f.name));
     if (f.isDirectory()) {
@@ -299,6 +305,7 @@ function startGame(room, actor, prev) {
   if (!mod) throw new GameError('Pick a game first.');
   const n = room.players.length;
   if (n < mod.meta.min) throw new GameError(mod.meta.name + ' needs at least ' + mod.meta.min + ' players.');
+  if (mod.meta.max && n > mod.meta.max) throw new GameError(mod.meta.name + ' is for up to ' + mod.meta.max + ' players. Remove ' + (n - mod.meta.max) + ' to start.');
   clearTimers(room);
   // A new run for the game-night history (a game left before its end is not counted).
   room.run = { gameId: room.gameId, players: room.players.map((p) => p.id), winners: [], done: false };
@@ -656,6 +663,7 @@ io.on('connection', (socket) => {
     if (!player) return;
     if (player.botMade) { player.socketId = null; player.connected = !!player.bot; if (player.bot) { broadcastRoom(room); return; } }
     player.connected = false;
+    player.awaySince = Date.now();
     if (room.phase === 'lobby') scheduleHold(room, player);
     if (!rooms.has(room.code)) return;
     if (room.hostId === player.id) {
@@ -667,6 +675,30 @@ io.on('connection', (socket) => {
     if (getPlayer(room, player.id)) { broadcastRoom(room); syncGame(room); }
   });
 });
+
+// ---------------------------------------------------------------- dead phones
+// A phone that dropped mid-game (battery, locked screen) shouldn't freeze the room. Once a player has been
+// disconnected for AWAY_MS, the game's optional autoSkip(state, playerId, ctx) is asked to move past them
+// if the game is waiting on them right now (pass the turn, skip the clue, count them as done). It returns
+// true when it changed something. It is asked again every few seconds, so it must only act when the game
+// is actually waiting on that player. The player keeps their seat and plays on when they come back.
+const AWAY_MS = process.env.AWAY_MS !== undefined ? parseInt(process.env.AWAY_MS, 10) : 40000;
+function awayTick() {
+  rooms.forEach((room) => {
+    if (room.phase !== 'playing' || !room.state) return;
+    const mod = GAMES[room.gameId];
+    if (!mod || !mod.autoSkip) return;
+    let changed = false;
+    room.players.forEach((p) => {
+      if (p.connected || p.bot) { p.awaySince = null; return; }
+      if (!p.awaySince) p.awaySince = Date.now();
+      if (Date.now() - p.awaySince < AWAY_MS || !room.state) return;
+      try { if (mod.autoSkip(room.state, p.id, makeCtx(room, null))) changed = true; } catch (e) { if (!e.isGameError) console.error('autoSkip failed', room.gameId, e); }
+    });
+    if (changed) { syncGame(room); broadcastRoom(room); }
+  });
+}
+setInterval(awayTick, Math.max(500, Math.min(5000, AWAY_MS / 4 || 500))).unref();
 
 // ---------------------------------------------------------------- test bots
 // One bot move per tick, so the TV shows each step. Bots see the whole state (they are test helpers).
