@@ -205,7 +205,7 @@
   }
   function writeLine(v) {
     if (v.mode === 'aboutyou') return 'Write a funny answer about ' + esc(v.star ? v.star.name : '') + ' on your phone.';
-    if (v.mode === 'definitions') return 'Write a fake definition on your phone — make it sound real.';
+    if (v.mode === 'definitions') return 'Write a fake definition on your phone. Make it sound real.';
     return 'Write a lie on your phone that sounds like the true answer.';
   }
   function voteLine(v) {
@@ -333,7 +333,7 @@
         body += '<div class="fb-pcard"><div class="big">Sent: “' + esc(me.lie) + '”</div><p>Waiting for the rest of the room.</p></div>' +
           '<form data-act="lie" class="fb-form"><input class="input" id="fb-lie-edit" name="text" data-keep maxlength="80" value="' + esc(me.lie) + '" placeholder="Your answer" autocomplete="off" enterkeyhint="send">' +
           '<button class="btn btn-ghost" type="submit">Change</button></form>' +
-          '<p class="fb-hint">Changed your mind? Send a new one — it replaces the old one.</p>' +
+          '<p class="fb-hint">Changed your mind? Send a new one. It replaces the old one.</p>' +
           '<div class="fb-wait">' + (v.writers || []).filter((w) => w.done).length + ' of ' + v.writers.length + ' in</div>' + writerProgress(v);
       } else {
         body += '<div class="fb-role">' + writeRole(v) + '</div>' +
@@ -349,7 +349,7 @@
         // About You star: pick a favorite (changeable until votes are counted).
         body += '<div class="fb-role"><span>⭐ You are the star: pick your favorite</span></div>' +
           phonePromptCard(v) +
-          '<p class="fb-hint">The author of your favorite gets +200 on top of the votes. Tap one — you can change it until the votes are counted.</p>' +
+          '<p class="fb-hint">The author of your favorite gets +200 on top of the votes. Tap one. You can change it until the votes are counted.</p>' +
           '<div class="fb-vote-list">' + (v.choices || []).map((a, i) =>
             '<button class="btn fb-vote-btn' + (me.starPick === a.key ? ' picked' : '') + '" data-act="starPick" data-pick="' + a.key + '">' +
             '<span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span>' + (me.starPick === a.key ? '<span class="fb-picked">★ your pick</span>' : '') + '</button>').join('') + '</div>' +
@@ -364,7 +364,7 @@
           '<div class="fb-vote-list">' + (v.choices || []).map((a, i) => {
             const isMine = me.lieKey && a.key === me.lieKey;
             return isMine
-              ? '<div class="btn fb-vote-btn mine" aria-disabled="true"><span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span><span class="fb-picked">Yours — you can\'t vote for it</span></div>'
+              ? '<div class="btn fb-vote-btn mine" aria-disabled="true"><span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span><span class="fb-picked">Yours. You can\'t vote for it</span></div>'
               : '<button class="btn fb-vote-btn" data-act="vote" data-pick="' + a.key + '"><span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span></button>';
           }).join('') + '</div>' +
           '<p class="fb-hint">' + voteHint(v) + '</p>';
@@ -373,7 +373,7 @@
     } else if (v.phase === 'reveal') {
       const gained = me.lastPts || 0;
       body += '<div class="fb-pcard"><div class="big">' + revealTitle(v) + '</div><p>' + esc(v.mode === 'aboutyou' ? (v.prompt || '') : v.mode === 'definitions' ? (v.word ? v.word.word : '') : (q.text || '')) + '</p>' +
-        (gained ? '<p><b>+' + gained + ' points this round</b></p>' : '<p>No points this round — better luck next round.</p>') + '</div>' +
+        (gained ? '<p><b>+' + gained + ' points this round</b></p>' : '<p>No points this round. Better luck next round.</p>') + '</div>' +
         answerCards(v) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block fb-next" data-act="next">Next round</button>' : '');
     }

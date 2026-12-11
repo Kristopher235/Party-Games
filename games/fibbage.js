@@ -32,14 +32,14 @@ const meta = {
   name: 'Fibbage',
   emoji: '🔍',
   tagline: 'Lie well. Spot the truth.',
-  desc: 'Trivia with a twist: write a lie that sounds true, then pick the real answer out of the pile. Rounds cycle through Trivia, About You and Definitions — fool your friends, find the truth, or make the room laugh.',
+  desc: 'Trivia with a twist: write a lie that sounds true, then pick the real answer out of the pile. Rounds cycle through Trivia, About You and Definitions. Fool your friends, find the truth, or make the room laugh.',
   min: 3,
   max: 12,
   color: '#006D77',
   howTo: [
     'Rounds cycle through the modes you tick: Trivia, About You, then Definitions, then back around.',
     'Trivia: write a lie that sounds like the true answer, then vote for the answer you think is the truth. +100 for the truth, +50 for every player your lie fools.',
-    'About You: one player is the star. Everyone else writes a funny answer about them — the room votes for the funniest (+100 a vote) and the star picks their favorite (+200).',
+    'About You: one player is the star. Everyone else writes a funny answer about them, and the room votes for the funniest (+100 a vote) and the star picks their favorite (+200).',
     'Definitions: write a fake definition for a real obscure word, then vote for the one you think is real. +100 for the truth, +50 for every player your fake fools.'
   ]
 };
@@ -498,7 +498,7 @@ const actions = {
     const t = clean(text);
     if (!t) { ctx.fail('Type something, or tap Random.'); return; }
     if (state.mode === 'definitions') {
-      if (norm(t) === norm(state.word.definition) || loose(t) === loose(state.word.definition)) { ctx.fail('That is the real definition — nice try!'); return; }
+      if (norm(t) === norm(state.word.definition) || loose(t) === loose(state.word.definition)) { ctx.fail('That is the real definition. Nice try!'); return; }
       if (norm(t).includes(norm(state.word.word))) { ctx.fail('Your fake should not contain the word itself.'); return; }
     }
     if (state.mode === 'trivia' && (norm(t) === norm(state.q.answer) || loose(t) === loose(state.q.answer))) {

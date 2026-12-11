@@ -512,3 +512,15 @@ body.skin-themed .fb-answers.rev .fb-ans.truth .fb-vchip { animation-delay: calc
 .fb-ph-board:has(> :nth-child(5)) .player-row .name { font-size: 14px; }
 .fb-ph-board:has(> :nth-child(5)) .player-row > span:first-child { min-width: 1em !important; font-size: 13px; }
 .fb-ph-end { margin-top: 2px; }
+
+/* Game over on the TV: tighter so the stats and Play again fit without scrolling. */
+.fb-tv.over .fb-over { gap: calc(var(--u) * .5); }
+.fb-tv.over .fb-bestlie { margin-top: calc(var(--u) * .3); padding: calc(var(--u) * .6) calc(var(--u) * 1); }
+.fb-tv.over .fb-bestlie-text { font-size: calc(var(--u) * 1.8); }
+.fb-tv.over .fb-bestlie-meta { font-size: calc(var(--u) * 1.1); margin-top: calc(var(--u) * .2); }
+.tv-root .fb-tv.over .go-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--u) * .5); margin-top: calc(var(--u) * .3); width: 100%; }
+.tv-root .fb-tv.over .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * .9); }
+.tv-root .fb-tv.over .go-stat .k { font-size: calc(var(--u) * 1.05); }
+.tv-root .fb-tv.over .go-stat .v { font-size: calc(var(--u) * 1.6); }
+.tv-root .fb-tv.over .go-best { font-size: calc(var(--u) * 1.8); margin-top: calc(var(--u) * .2); }
+.fb-tv.over .fb-over-btns { margin-top: calc(var(--u) * .4); }
