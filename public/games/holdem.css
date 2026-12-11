@@ -175,3 +175,16 @@ body.skin-themed.g-holdem { --bg: #0E1A2B; --bg-2: #13233a; --bg-3: #1a2c47; --p
 .he-range { width: 100%; accent-color: var(--cg-accent); height: 28px; }
 /* button edge in the table colors, not the default violet */
 .he-btn { --bd: color-mix(in srgb, var(--cg-felt-2) 70%, #000); }
+
+/* clean skin: light plates and dark text so names read on the pale felt */
+body.skin-clean .he-plate { background: #ffffff; box-shadow: 0 2px 10px rgba(25, 28, 60, .14); }
+body.skin-clean .he-callout { background: #171a2e; color: #fff; }
+body.skin-clean .he-callout.k-allin span, body.skin-clean .he-callout.k-win span { color: #c9c2ff; }
+body.skin-clean .he-pot-main, body.skin-clean .he-bet b, body.skin-clean .he-row { background: #ffffff; box-shadow: 0 1px 4px rgba(25, 28, 60, .12); }
+body.skin-clean .he-hand-name { background: #171a2e; color: #fff; }
+body.skin-clean .he-hand-name.win { background: var(--cg-accent); color: #fff; }
+body.skin-clean .he-tag.hot { color: #fff; }
+body.skin-clean .he-clock { background: #d5d9e3; }
+body.skin-clean .he-spot { mix-blend-mode: multiply; background: radial-gradient(closest-side, color-mix(in srgb, var(--cg-accent) 14%, transparent), transparent); }
+body.skin-clean .he-allin { color: #fff; }
+body.skin-clean .he-turn, body.skin-clean .he-pot-line { text-shadow: none; }

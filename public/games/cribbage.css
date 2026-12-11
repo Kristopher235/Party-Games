@@ -236,3 +236,7 @@ body.skin-clean .cb-callout { background: #171a2e; color: #fff; }
 body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 /* button edge in the table colors, not the default violet */
 .cb-btn { --bd: color-mix(in srgb, var(--cg-felt-2) 70%, #000); }
+
+/* game over: the standings take the whole middle, seats and side columns step aside */
+.cb-tv.ph-over .cb-main { grid-template-columns: 1fr; }
+.cb-tv.ph-over .cb-left, .cb-tv.ph-over .cb-right, .cb-tv.ph-over .cb-seats { display: none; }

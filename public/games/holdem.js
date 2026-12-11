@@ -40,7 +40,7 @@
       // never sits on the board or the "to act" line.
       if (Math.abs(Math.cos(a)) < 0.35) out.push({ x, y, bx: x + 13.5, by: y + (Math.sin(a) > 0 ? -7 : 7) });
       // Upper side seats keep their bet near them, above the board.
-      else if (Math.sin(a) < -0.3) out.push({ x, y, bx: 50 + 40 * Math.cos(a), by: 50 + 31 * Math.sin(a) });
+      else if (Math.sin(a) < -0.3) out.push({ x, y, bx: 50 + 40 * Math.cos(a), by: 50 + 25 * Math.sin(a) });
       else out.push({ x, y, bx: 50 + 30 * Math.cos(a), by: 50 + 26 * Math.sin(a) });
     }
     return out;
