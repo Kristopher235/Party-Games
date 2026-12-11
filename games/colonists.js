@@ -1374,6 +1374,15 @@ function bot(s, pid, ctx) {
   return { type: 'endTurn' };
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };
+// Switch the theme in the middle of a game. Only names, icons and looks change: the board, hands and rules stay.
+function setTheme(s, id) {
+  const next = THEMES[id] ? id : THEME_ALIAS[id];
+  if (!next || next === s.theme || s.phase === 'over') return false;
+  s.theme = next;
+  log(s, next === 'classic' ? 'Back to the classic island.' : 'The island is now ' + THEMES[next].island + '.', null, 'info');
+  return true;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, setTheme };
 // Rule internals, for test/colonists.js only.
 module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, timeUp, PIECES, DEV_DECK };

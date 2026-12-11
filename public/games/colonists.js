@@ -244,7 +244,7 @@
     const land = b.hexes.map((h, i) => ({ h, i })).filter((x) => x.h.land);
     const lake = b.hexes.map((h, i) => ({ h, i })).filter((x) => !x.h.land);
     const freshRoll = v.dice && fresh.has('h' + v.dice.seq) && v.produced && v.produced.seq === v.dice.seq;
-    let s = '<svg class="co-board ' + (o.cls || '') + '" viewBox="' + vb.map(n).join(' ') + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + defs();
+    let s = '<svg class="co-board co-skin-themed ' + (o.cls || '') + '" viewBox="' + vb.map(n).join(' ') + '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + defs();
     // coast: shallows + beach
     s += '<g class="co-shallow">' + land.map(({ h }) => '<polygon points="' + hexPts(h.x, h.y, 1) + '"/>').join('') + '</g>';
     s += '<g class="co-beach">' + land.map(({ h }) => '<polygon points="' + hexPts(h.x, h.y, 1) + '"/>').join('') + '</g>';
@@ -469,10 +469,29 @@
         : api.isController && (v.phase === 'setup' || v.phase === 'play') ? '<button class="co-skip' + (away ? ' show' : '') + '" data-act="skipTurn" data-confirm="Skip ' + esc(st.who.name) + '\'s turn?">Skip turn</button>' : '') +
       '</div>';
   }
+  // The tile colour of each resource, so the key matches the island (2D and 3D use the same colours).
+  const CLASSIC_TILE = { wood: '#4caf50', brick: '#e07a4c', sheep: '#b5e06b', wheat: '#ffd95a', ore: '#a9b2c0' };
+  const tileColor = (r) => (THEME_TILES[THEME] && THEME_TILES[THEME][r] ? THEME_TILES[THEME][r][0] : CLASSIC_TILE[r]);
+  const themed = () => THEME !== 'classic';
+  // Bank card. On a themed island it doubles as the key: each tile colour, its icon, the theme's name and the classic name.
   function tvBank(v) {
-    return '<div class="co-bank"><div class="co-bank-title">Bank</div><div class="co-bank-row">' +
-      RES.map((r) => '<span class="co-bank-c r-' + r + (v.bank[r] < 4 ? ' low' : '') + '">' + ICON[r] + '<b>' + v.bank[r] + '</b></span>').join('') +
-      (v.devOn ? '<span class="co-bank-c dev">📜<b>' + v.deckLeft + '</b></span>' : '') + '</div></div>';
+    const key = themed();
+    return '<div class="co-bank' + (key ? ' key' : '') + '"><div class="co-bank-title">' + (key ? 'Tiles and bank' : 'Bank') + '</div><div class="co-bank-row">' +
+      RES.map((r) => '<span class="co-bank-c r-' + r + (v.bank[r] < 4 ? ' low' : '') + '">' +
+        (key ? '<i class="co-swatch" style="--tc:' + tileColor(r) + '">' + ICON[r] + '</i><span class="co-key-name"><em>' + esc(LABEL[r]) + '</em><small>' + BASE_LABEL[r] + '</small></span>' : ICON[r]) +
+        '<b>' + v.bank[r] + '</b></span>').join('') +
+      (v.devOn ? '<span class="co-bank-c dev">' + (key ? '<i class="co-swatch">📜</i><span class="co-key-name"><em>Dev cards</em></span>' : '📜') + '<b>' + v.deckLeft + '</b></span>' : '') + '</div></div>';
+  }
+  // Build costs in the theme's icons and names. Shown on the TV while people learn: setup and the first round.
+  function tvCosts(v) {
+    if (v.phase === 'over') return '';
+    if (v.phase === 'play' && !(v.turn && v.turn.n <= v.players.length)) return '';
+    const rows = BUILD.filter((b) => b.kind !== 'dev' || v.devOn).map((b) => {
+      const cost = v.costs[b.kind === 'dev' ? 'dev' : b.kind];
+      // Icons only, one line each: the Tiles and bank key under it names every icon.
+      return '<div class="co-cost-row"><span class="co-cost-what">' + b.icon + ' ' + (b.kind === 'dev' ? 'Dev card' : b.name) + '</span><span class="co-cost-need">' + costIcons(cost) + '</span></div>';
+    }).join('');
+    return '<div class="co-costs"><div class="co-bank-title">What things cost</div>' + rows + '</div>';
   }
   function overHtml(v, api, phone) {
     if (v.phase !== 'over') return '';
@@ -587,7 +606,7 @@
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly ' + esc(ROB) + '</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
-        '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
+        tvCosts(v) + '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
       overHtml(v, api, false) + '</div>';
     api.render(el, html);
     if (is3d) {
@@ -831,7 +850,7 @@
   }
   function phHand(v, small) {
     const me = v.me;
-    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + ICON[r] + '</span><b>' + me.hand[r] + '</b><small>' + LABEL[r] + '</small>' + handDelta(r) + '</div>').join('') + '</div>';
+    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + ICON[r] + '</span><b>' + me.hand[r] + '</b><small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small>' + (themed() && !small ? '<small class="co-card-base">' + BASE_LABEL[r] + '</small>' : '') + handDelta(r) + '</div>').join('') + '</div>';
   }
   // TV mode: the phone has no log, so a private line shows under the banner for a few seconds.
   function phNews(v, fresh) {
@@ -941,7 +960,10 @@
       '<button data-co="step" data-side="' + side + '" data-res="' + r + '" data-d="-1"' + (val ? '' : ' disabled') + '>−</button>' +
       '<b>' + val + '</b><button data-co="step" data-side="' + side + '" data-res="' + r + '" data-d="1"' + (off ? ' disabled' : '') + '>+</button></div>';
   }
-  function costIcons(cost) { return Object.keys(cost).map((r) => Array(cost[r]).fill(ICON[r]).join('')).join(''); }
+  // Cost icons; with a hand, the ones you are missing are faded so you can see what you still need.
+  function costIcons(cost, hand) {
+    return Object.keys(cost).map((r) => Array.from({ length: cost[r] }, (_, i) => hand && (hand[r] || 0) <= i ? '<i class="miss">' + ICON[r] + '</i>' : ICON[r]).join('')).join('');
+  }
   function phBuild(v) {
     const me = v.me;
     const t = v.turn;
@@ -954,7 +976,7 @@
       const act = b.kind === 'dev' ? 'data-act="buyDev"' : 'data-co="mode" data-kind="' + b.kind + '"';
       return '<button class="co-btile' + (ui.mode === b.kind ? ' on' : '') + '" ' + act + (can ? '' : ' disabled') + '>' +
         '<span class="co-btile-ic">' + b.icon + '</span><b>' + (b.kind === 'dev' ? 'Dev card' : b.name) + '</b>' +
-        '<span class="co-btile-cost">' + costIcons(cost) + '</span><small>' + left + '</small></button>';
+        '<span class="co-btile-cost">' + costIcons(cost, me.hand) + '</span><small>' + left + '</small></button>';
     }).join('') + '</div>';
   }
   // Trade sheet: Bank or Players, one at a time, so each fits the screen with big taps.
@@ -1018,11 +1040,11 @@
       const isMono = ui.pick === 'monopoly';
       const need = isMono ? 1 : 2;
       return '<div class="co-panel"><div class="co-panel-title">' + DEV[ui.pick].icon + ' ' + DEV[ui.pick].name + '</div><p class="co-note">' + (isMono ? 'Pick the resource to take from everyone.' : 'Pick 2 cards from the bank (can be the same).') + '</p>' +
-        '<div class="co-chips">' + RES.map((r) => '<button class="co-chip r-' + r + (ui.picked.includes(r) ? ' on' : '') + '" data-co="pickres" data-res="' + r + '"' + (!isMono && v.bank[r] < 1 ? ' disabled' : '') + '>' + ICON[r] + '<small>' + LABEL[r] + '</small></button>').join('') + '</div>' +
+        '<div class="co-chips">' + RES.map((r) => '<button class="co-chip r-' + r + (ui.picked.includes(r) ? ' on' : '') + '" data-co="pickres" data-res="' + r + '"' + (!isMono && v.bank[r] < 1 ? ' disabled' : '') + '>' + ICON[r] + '<small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small></button>').join('') + '</div>' +
         (isMono ? '' : '<div class="co-picked">' + [0, 1].map((i) => ui.picked[i] ? '<button class="co-pick-slot r-' + ui.picked[i] + '" data-co="unpick" data-i="' + i + '">' + ICON[ui.picked[i]] + '</button>' : '<span class="co-pick-slot empty">?</span>').join('') + '</div>') +
         '<div class="row"><button class="btn btn-ghost grow" data-co="pickcancel">Back</button><button class="btn btn-primary grow" data-co="pickgo"' + (ui.picked.length === need ? '' : ' disabled') + '>Play</button></div></div>';
     }
-    if (!me.dev.length) return '<p class="co-note">No development cards yet. Buy one from Build for 🐑🌾⛰️.</p>';
+    if (!me.dev.length) return '<p class="co-note">No development cards yet. Buy one from Build for ' + costIcons(v.costs.dev) + '.</p>';
     const groups = {};
     me.dev.forEach((c) => { const g = groups[c.type] = groups[c.type] || { n: 0, play: false, fresh: 0 }; g.n++; if (c.canPlay) g.play = true; if (c.fresh) g.fresh++; });
     const played = me.myTurn && v.turn && v.turn.devPlayed && me.dev.some((c) => c.type !== 'vp');

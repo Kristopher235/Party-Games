@@ -795,8 +795,26 @@ function ruleUnits() {
   pass('official rules checked');
 }
 
+// Theme switch mid-game: only names and looks change; the board, hands and turn stay.
+function themeSwitch() {
+  const mod = require(path.join(__dirname, '..', 'games', 'colonists.js'));
+  const settings = { vp: 10, discard: 7, dev: true, randomSeats: false, start: 'second', timer: 0, allow2: false, map: 'random', theme: 'golf' };
+  const players = [0, 1, 2].map((i) => ({ id: 'p' + i, name: 'P' + i, color: '#999', connected: true }));
+  const ctx = { mode: 'tv', settings, players, actor: null, fail(m) { throw new Error(m); }, win() {}, setTimer() {}, clearTimer() {} };
+  const s = mod.setup(ctx);
+  const board = JSON.stringify([s.geo, s.res, s.num]), turn = JSON.stringify(s.setup);
+  check('theme switch: golf to candy', mod.setTheme(s, 'candy') === true && s.theme === 'candy');
+  const v = mod.view(s, { id: 'tv' }, ctx);
+  check('theme switch: screens get the new names', v.theme.id === 'candy' && v.theme.names.brick === 'Gingerbread');
+  check('theme switch: board and turn unchanged', JSON.stringify([s.geo, s.res, s.num]) === board && JSON.stringify(s.setup) === turn);
+  check('theme switch: the log says so', /Sugar Isle/.test(s.log[s.log.length - 1].text));
+  check('theme switch: unknown or same theme is ignored', mod.setTheme(s, 'nope') === false && mod.setTheme(s, 'candy') === false);
+  check('theme switch: old id mars gives Space Colony', mod.setTheme(s, 'mars') === true && s.theme === 'space');
+}
+
 // ---------------------------------------------------------------- run
 async function run() {
+  try { themeSwitch(); } catch (e) { check('theme switch crashed', false, e.stack); }
   try { ruleUnits(); } catch (e) { check('rule checks crashed', false, e.stack); }
   try { botGames(); } catch (e) { check('bot games crashed', false, e.stack); }
   try { clientRender(); } catch (e) { check('screens crashed', false, e.stack); }

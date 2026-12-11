@@ -246,6 +246,21 @@ line.co-under { stroke-width: 26; }
 .co-bank-c { display: flex; flex-direction: column; align-items: center; font-size: calc(var(--u) * 1.4); }
 .co-bank-c b { font-family: var(--font-display); font-size: calc(var(--u) * 1.4); }
 .co-bank-c.low b { color: var(--red); }
+/* Themed island: the bank is also the key (tile colour, icon, theme name, classic name), two to a row */
+.co-bank.key .co-bank-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .35) calc(var(--u) * .8); }
+.co-bank.key .co-bank-c { flex-direction: row; align-items: center; gap: calc(var(--u) * .4); min-width: 0; font-size: calc(var(--u) * 1.2); }
+.co-swatch { flex: none; display: grid; place-items: center; width: calc(var(--u) * 2.2); height: calc(var(--u) * 1.95); font-style: normal; font-size: calc(var(--u) * 1.1); background: var(--tc, rgba(255, 255, 255, .12));
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.co-key-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; }
+.co-key-name em { font-style: normal; font-weight: 800; font-size: calc(var(--u) * .82); }
+.co-key-name small { font-size: calc(var(--u) * .72); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.co-bank.key .co-bank-c b { font-size: calc(var(--u) * 1.25); }
+/* Build costs, shown during setup and the first round */
+.co-costs { flex: none; background: rgba(255, 255, 255, .05); border-radius: calc(var(--u) * 1.2); padding: calc(var(--u) * .7) calc(var(--u) * 1); }
+.co-cost-row { display: flex; align-items: center; gap: calc(var(--u) * .6); padding: calc(var(--u) * .25) 0; font-size: calc(var(--u) * 1.05); border-top: 1px solid rgba(255, 255, 255, .08); }
+.co-cost-row:first-of-type { border-top: 0; }
+.co-cost-what { flex: none; width: calc(var(--u) * 8); font-weight: 900; white-space: nowrap; }
+.co-cost-need { font-size: calc(var(--u) * 1.4); letter-spacing: calc(var(--u) * .1); white-space: nowrap; line-height: 1.2; }
 
 /* game over */
 .co-over { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(8, 5, 22, .72); backdrop-filter: blur(6px); animation: fadeIn .4s both; overflow: hidden; }
@@ -336,7 +351,8 @@ line.co-under { stroke-width: 26; }
 
 .co-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .co-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; border: 0; cursor: pointer; font-size: 22px; background: color-mix(in srgb, var(--rc) 35%, #1b1540); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rc) 60%, transparent); }
-.co-chip small { font-size: 12px; font-weight: 900; color: #fff; }
+.co-chip small { font-size: 11px; font-weight: 900; color: #fff; text-align: center; line-height: 1.1; max-width: 100%; }
+.co-chip small.long { font-size: 9.5px; }
 .co-chip.on { background: color-mix(in srgb, var(--rc) 75%, #000); box-shadow: inset 0 0 0 3px var(--sun), 0 0 14px rgba(255, 207, 63, .4); }
 .co-chip:disabled { opacity: .3; cursor: default; }
 
@@ -457,6 +473,12 @@ line.co-under { stroke-width: 26; }
 .co-hand.sm .co-card-ic { font-size: 18px; }
 .co-hand.sm .co-card b { font-size: 20px; }
 .co-hand.sm .co-card small { display: none; }
+/* Card names: centred, in normal case so long theme names (Bunker sand, Gingerbread) fit the card */
+.co-card small { max-width: 100%; padding: 0 2px; text-align: center; line-height: 1.1; font-size: 10.5px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.co-card small.long { font-size: 9px; }
+.co-card small.co-card-base { font-size: 8px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin-top: 2px; }
+.co-ph .co-card:has(.co-card-base) { height: 92px; }
+.co-btile-cost .miss { font-style: normal; filter: grayscale(1); opacity: .35; }
 
 .co-bgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .co-bgrid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
@@ -636,6 +658,9 @@ body.skin-themed.g-colonists .sheet { background: #f7efdc; }
 :is(body.skin-clean, body.skin-themed) .co-log-row[style] { border-left-color: var(--pcd); }
 :is(body.skin-clean, body.skin-themed) .co-log-row:last-child, :is(body.skin-clean, body.skin-themed) .co-log-row.k-win { color: var(--co-ink); }
 :is(body.skin-clean, body.skin-themed) .co-log-row:last-child { box-shadow: inset 0 0 0 1px var(--co-edge), var(--co-shadow); }
+:is(body.skin-clean, body.skin-themed) .co-costs { background: var(--co-surf); box-shadow: inset 0 0 0 1px var(--co-edge), var(--co-shadow); }
+:is(body.skin-clean, body.skin-themed) .co-cost-row { border-top-color: var(--co-edge); }
+:is(body.skin-clean, body.skin-themed) .co-key-name small { color: var(--co-muted); }
 :is(body.skin-clean, body.skin-themed) .co-bank { background: var(--co-surf); box-shadow: inset 0 0 0 1px var(--co-edge), var(--co-shadow); }
 :is(body.skin-clean, body.skin-themed) .co-bank-title { color: var(--co-muted); }
 :is(body.skin-clean, body.skin-themed) .co-bank-c.low b { color: var(--co-bad); }
