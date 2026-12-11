@@ -51,27 +51,37 @@
 /* ---- the betting mat */
 .wb-mat { width: 100%; display: grid; gap: calc(var(--u) * .6) calc(var(--u) * 1); }
 .wb-mat.two { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 3), auto); }
-.wb-spot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * .9); min-height: calc(var(--u) * 4.6);
+.wb-spot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * .9); min-height: calc(var(--u) * 5.6);
   padding: calc(var(--u) * .55) calc(var(--u) * .9); border: calc(var(--u) * .22) dashed var(--spot-line); border-radius: calc(var(--u) * 1.2); background: var(--spot-bg); color: var(--spot-ink);
   animation: wbDeal .45s cubic-bezier(.2, .9, .3, 1) backwards; animation-delay: calc(var(--i, 0) * .07s);
   transition: opacity .5s, filter .5s, background-color .5s, border-color .5s, box-shadow .5s, transform .5s; }
 .wb-spot.th { border-style: dotted; }
-.wb-odds { flex: none; display: grid; place-items: center; width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); border-radius: 50%; background: var(--odds-bg); color: var(--odds-ink);
-  font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 1.45); line-height: 1; box-shadow: 0 calc(var(--u) * .25) 0 rgba(0, 0, 0, .35); white-space: nowrap; }
+.wb-odds { flex: none; display: grid; place-items: center; width: calc(var(--u) * 4); height: calc(var(--u) * 4); border-radius: 50%; background: var(--odds-bg); color: var(--odds-ink);
+  font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 1.7); line-height: 1; box-shadow: 0 calc(var(--u) * .25) 0 rgba(0, 0, 0, .35); white-space: nowrap; }
 .wb-odds small { font-size: .55em; }
 .wb-spot-t { display: flex; flex-direction: column; min-width: 0; }
-.wb-spot .wb-val { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2); line-height: 1.1; overflow-wrap: anywhere; }
-.wb-spot .wb-val.long { font-size: calc(var(--u) * 1.5); }
-.wb-spot.th .wb-val { font-size: calc(var(--u) * 1.4); }
-.wb-spot .wb-who { font-weight: 700; font-size: calc(var(--u) * 1); color: var(--spot-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-tv.many .wb-spot { min-height: calc(var(--u) * 3.6); padding: calc(var(--u) * .3) calc(var(--u) * .7); gap: calc(var(--u) * .6); }
-.wb-tv.many .wb-odds { width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.8); font-size: calc(var(--u) * 1.2); }
-.wb-tv.many .wb-spot .wb-val { font-size: calc(var(--u) * 1.6); }
-.wb-tv.many .wb-spot .wb-val.long { font-size: calc(var(--u) * 1.25); }
+.wb-spot .wb-val { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.6); line-height: 1.05; overflow-wrap: anywhere; }
+.wb-spot .wb-val.long { font-size: calc(var(--u) * 2.1); }
+.wb-spot.th .wb-val { font-size: calc(var(--u) * 2); }
+.wb-spot .wb-who { font-weight: 800; font-size: calc(var(--u) * 1.8); line-height: 1.15; color: var(--spot-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tv.many .wb-spot { min-height: calc(var(--u) * 4); padding: calc(var(--u) * .2) calc(var(--u) * .7); gap: calc(var(--u) * .6); }
+.wb-tv.many .wb-odds { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.4); }
+.wb-tv.many .wb-spot .wb-val { font-size: calc(var(--u) * 2.1); }
+.wb-tv.many .wb-spot .wb-who { font-size: calc(var(--u) * 1.5); line-height: 1.1; }
+/* 9+ spots: the mat needs the room, so the help line goes (it is on the phones too). */
+.wb-tv.many[data-phase="bet"] .wb-sub { display: none; }
+.wb-tv.many .wb-mat { row-gap: calc(var(--u) * .5); }
+.wb-tv.many .wb-spot .wb-val.long { font-size: calc(var(--u) * 1.7); }
 
 /* ---- chips: the bettor's avatar with a dashed white chip edge, amount on a tag */
 .wb-pile { display: flex; align-items: center; justify-content: flex-end; padding: calc(var(--u) * .2) calc(var(--u) * .4) calc(var(--u) * .2) 0; }
-.wb-chip { position: relative; display: inline-flex; font-style: normal; animation: wbChipDrop .55s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.wb-chip { position: relative; display: inline-flex; font-style: normal; padding-bottom: calc(var(--n, 1) * var(--u) * .38); animation: wbChipDrop .55s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.wb-chip > .avatar { position: relative; z-index: 1; }
+/* The stack under the avatar: one disc per step of the bet (1, 2, 5, 10, 20+), each a rim
+   in the bettor's color peeking out below the one above it. */
+.wb-stk { position: absolute; inset: 0 0 auto 0; height: 100%; pointer-events: none; }
+.wb-stk s { position: absolute; left: 0; right: 0; top: calc(var(--j) * var(--u) * .38); aspect-ratio: 1; border-radius: 50%; background: var(--c, #888);
+  box-shadow: inset 0 calc(var(--u) * -.16) 0 rgba(0, 0, 0, .38), 0 0 0 calc(var(--u) * .08) rgba(0, 0, 0, .35); outline: calc(var(--u) * .14) dashed rgba(255, 255, 255, .8); outline-offset: calc(var(--u) * -.3); }
 .wb-chip + .wb-chip { margin-left: calc(var(--u) * -1.2); }
 .wb-tv .wb-chip .avatar { width: calc(var(--u) * 3.3); height: calc(var(--u) * 3.3); font-size: calc(var(--u) * 1.3);
   outline: calc(var(--u) * .28) dashed rgba(255, 255, 255, .92); outline-offset: calc(var(--u) * -.5); box-shadow: 0 calc(var(--u) * .3) 0 rgba(0, 0, 0, .45), 0 0 0 calc(var(--u) * .12) rgba(0, 0, 0, .3); }
@@ -85,7 +95,7 @@
 @keyframes wbDeal { from { transform: translateY(calc(var(--u) * -1.6)) scale(.96); opacity: 0; } }
 
 /* ---- the reveal, staged: answer stamps in, the winner lights up at .9 s, losing chips are
-   swept off at 1.3 s, winning chips bounce and show their profit at 1.6 s, then the
+   swept off at 1.3 s, winning chips bounce at 1.6 s while the Pays badge spins up, then the
    leaderboard and the payout strip count up (TV holds the old counts for 2.4 s). */
 .wb-answer { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.6); line-height: 1.1; animation: wbStamp .55s cubic-bezier(.3, 1.4, .5, 1) .2s backwards; }
 .wb-answer b { color: var(--win); font-size: 1.25em; }
@@ -99,12 +109,17 @@
 .wb-spot.win .wb-odds { animation: wbPop .45s cubic-bezier(.3, 1.6, .5, 1) 1.1s backwards; box-shadow: 0 0 calc(var(--u) * 1.4) var(--win-glow); }
 .wb-chip.lost { animation: wbSweep .6s ease-in calc(1.3s + var(--k, 0) * .05s) forwards; }
 .wb-chip.won { animation: wbHop .5s cubic-bezier(.3, 1.6, .5, 1) calc(1.6s + var(--k, 0) * .08s) backwards; z-index: 1; }
-.wb-gain { position: absolute; left: 50%; top: calc(var(--u) * -2); transform: translateX(-50%); font-style: normal; font-family: var(--font-display); font-weight: 900; font-size: calc(var(--u) * 1.3);
-  color: var(--pos); text-shadow: 0 1px 0 rgba(0, 0, 0, .7), 0 0 8px rgba(0, 0, 0, .5); white-space: nowrap; animation: wbGain .6s cubic-bezier(.3, 1.6, .5, 1) calc(1.7s + var(--k, 0) * .08s) backwards; z-index: 3; }
+.wb-jackpot { position: absolute; right: calc(var(--u) * 1); top: calc(var(--u) * -1.7); z-index: 4; padding: calc(var(--u) * .15) calc(var(--u) * .8); border-radius: calc(var(--u) * .6);
+  background: linear-gradient(#2b1d00, #120c00); color: #ffe27a; border: calc(var(--u) * .16) solid #f5c542; box-shadow: 0 0 calc(var(--u) * 1.4) rgba(245, 197, 66, .6), 0 calc(var(--u) * .2) 0 rgba(0, 0, 0, .5);
+  font-family: var(--font-display); font-weight: 900; font-size: calc(var(--u) * 1.5); line-height: 1.2; white-space: nowrap; animation: wbPop .45s cubic-bezier(.3, 1.6, .5, 1) 1s backwards; }
+.wb-jackpot b { display: inline-block; min-width: 2ch; text-align: right; font-size: 1.3em; font-variant-numeric: tabular-nums; color: #fff4c2; }
+.wb-spot { position: relative; }
+[data-slot].spin { display: inline-block; animation: wbReel .09s linear infinite; }
+@keyframes wbReel { 0% { transform: translateY(-.12em); filter: blur(.4px); } 50% { transform: translateY(.12em); } 100% { transform: translateY(-.12em); filter: blur(.4px); } }
+@media (prefers-reduced-motion: reduce) { [data-slot].spin { animation: none; } }
 @keyframes wbWin { from { transform: scale(.96); box-shadow: none; } 60% { transform: scale(1.06); } }
 @keyframes wbSweep { to { transform: translate(calc(var(--u) * 5), calc(var(--u) * -2)) rotate(40deg) scale(.4); opacity: 0; } }
 @keyframes wbHop { from { transform: none; } 40% { transform: translateY(calc(var(--u) * -1.2)); } }
-@keyframes wbGain { from { transform: translate(-50%, calc(var(--u) * 1)) scale(.4); opacity: 0; } }
 @keyframes wbStamp { from { transform: scale(2.2) rotate(-6deg); opacity: 0; } }
 @keyframes wbPop { from { transform: scale(.4); opacity: 0; } }
 @keyframes wbFade { from { opacity: 0; transform: translateY(6px); } }
@@ -120,6 +135,8 @@
 .wb-pay-p.up b { color: var(--pos); } .wb-pay-p.down b { color: var(--neg); } .wb-pay-p.zero { opacity: .65; }
 .wb-pay-p small { font-size: .8em; color: #ffd54a; }
 .wb-tv.many .wb-pay-p .nm { display: none; }
+/* 9+ players: the side board already shows each +/- , and the mat needs the room. */
+.wb-tv.many .wb-pay { display: none; }
 
 /* ---- side panel */
 .wb-side { background: rgba(0, 0, 0, .4); border: calc(var(--u) * .18) solid rgba(74, 222, 128, .35); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.3); color: #eafff1;
@@ -179,6 +196,9 @@
 .wb-form { display: flex; gap: 8px; }
 .wb-form .input { flex: 1; min-width: 0; text-align: center; font-size: 20px; }
 .wb-form .btn { flex: none; min-height: 56px; }
+.wb-preview { min-height: 22px; text-align: center; font-weight: 700; font-size: 15px; color: var(--muted); margin: -2px 0 0; }
+.wb-preview b { color: var(--ink); font-family: var(--font-display); font-size: 19px; font-variant-numeric: tabular-nums; }
+.wb-keep { display: block; margin: 0 auto; }
 .wb-hint { text-align: center; color: var(--muted); font-weight: 700; font-size: 13px; margin: 0; }
 .wb-hint b { color: var(--ink); }
 .wb-foot { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 800; font-size: 13px; }
@@ -294,7 +314,6 @@ body.skin-clean .wb-spot.th { border-style: dashed; }
 body.skin-clean .wb-spot.win { background: #ecfdf3; border: 2px solid #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
 body.skin-clean .wb-tv .wb-chip .avatar { outline-color: rgba(255, 255, 255, .95); box-shadow: 0 2px 0 rgba(25, 28, 60, .25), 0 0 0 1px rgba(25, 28, 60, .2); }
 body.skin-clean .wb-chip > b { background: #171a2e; color: #fff; }
-body.skin-clean .wb-gain { text-shadow: 0 1px 0 #fff; }
 body.skin-clean .wb-tv .wb-timer { background: #fff; border: 1px solid #d5d9e3; }
 body.skin-clean .wb-pay-p { background: #fff; border: 1px solid #d5d9e3; }
 body.skin-clean .wb-pay-p small { color: #8a5a00; }
@@ -324,7 +343,7 @@ body.skin-clean .wb-amtbtn.allin.sel::after { background: #fff; }
 .wb-suspense b { display: inline-block; color: var(--win); animation: wbQ .8s ease-in-out infinite alternate; }
 @keyframes wbQ { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.25) rotate(6deg); } }
 /* Hidden bets land together: a quick ripple across the spots instead of one block. */
-.wb-mat:not(.revealed) .wb-chip:not(.won):not(.lost) { animation-delay: calc(var(--i, 0) * .06s + var(--k, 0) * .05s); }
+.wb-mat:not(.revealed) .wb-chip:not(.won):not(.lost) { animation-delay: var(--d, calc(var(--i, 0) * .06s + var(--k, 0) * .05s)); }
 .wb-auto { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.1); color: var(--spot-muted); }
 .wb-auto [data-ends] { font-variant-numeric: tabular-nums; }
 body.skin-themed .wb-side .wb-auto { color: #7a5b00; }

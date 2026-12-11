@@ -836,6 +836,53 @@ function timedBotGame(n, extra) {
   check(n + ' bots (timers): winners declared', g.wins.length > 0);
   check(n + ' bots (timers): chips showed on the mat', g.sawChips);
 });
+(function guessChanges() {
+  // A guess can be fixed until the board goes up: the new number replaces the old one,
+  // the count does not double, and the board uses the latest number.
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 3, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  mod.actions.guess(state, { id: 'p0' }, { value: 7000000 }, ctx);
+  mod.actions.guess(state, { id: 'p0' }, { value: 70000000 }, ctx);
+  const mine = viewAs(state, 'p0', ctx);
+  check('guess change: new number replaces the old one', state.guesses.p0 === 70000000 && mine.me.guess === 70000000);
+  check('guess change: still one guess counted', mine.guessedCount === 1 && state.phase === 'guess');
+  let threw = false;
+  try { mod.actions.guess(state, { id: 'p0' }, { value: 'abc' }, ctx); } catch (e) { threw = e instanceof GameError; }
+  check('guess change: a bad number is refused and the old guess stays', threw && state.guesses.p0 === 70000000);
+  const card = render(reg.phone, viewAs(state, 'p0', ctx), { me: { id: 'p0' } }, 'phone/guess-sent');
+  check('guess change: phone shows the guess with commas and a Change guess button', /Your guess: 70,000,000/.test(card) && /id="wb-reguess"/.test(card), (card.match(/wb-pcard.{0,160}/) || [''])[0]);
+  const open = render(reg.phone, viewAs(state, 'p1', ctx), { me: { id: 'p1' } }, 'phone/guess-open');
+  check('guess form: has a live preview line', /id="wb-preview"/.test(open) && /Lock in/.test(open));
+  ['p1', 'p2', 'p3'].forEach((pid, i) => mod.actions.guess(state, { id: pid }, { value: 10 + i }, ctx));
+  mod.actions.guess(state, { id: 'p1' }, { value: 99 }, ctx);
+  check('guess change: allowed while others are still guessing', state.guesses.p1 === 99 && state.phase === 'guess');
+  mod.actions.guess(state, { id: 'p4' }, { value: 5 }, ctx);
+  check('guess change: board uses the latest numbers', state.phase === 'bet' && state.board.some((b) => b.value === 70000000) && !state.board.some((b) => b.value === 7000000) && state.board.some((b) => b.value === 99));
+  const before = JSON.stringify(state.board);
+  mod.actions.guess(state, { id: 'p0' }, { value: 1 }, ctx);
+  check('guess change: locked once the board is up', state.guesses.p0 === 70000000 && JSON.stringify(state.board) === before);
+})();
+(function tieOver() {
+  // Two players share first: the TV names them instead of a bare "It is a tie!".
+  const { ctx } = fakeCtx(PLAYERS, { rounds: 1, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 });
+  const state = mod.setup(ctx);
+  state.chips.p0 = 30; state.chips.p1 = 30;
+  mod.actions.next(state, { id: 'p0', isController: true }, {}, ctx); // guess -> board (nobody guessed: straight to the answer)
+  mod.actions.next(state, { id: 'p0', isController: true }, {}, ctx); // -> over
+  const h = render(reg.tv, mod.view(state, { id: 'tv', isScreen: true }, ctx), { isController: true }, 'tv/over-tie');
+  check('tie: TV names who shares first', state.phase === 'over' && /A tie! Ann and Ben share first\./.test(h), (h.match(/<h1>.*?<\/h1>/) || [''])[0]);
+})();
+(function slotPayout() {
+  // The winning spot shows what it pays, ready to spin up, and each bet is a chip stack.
+  const g = betGame(10);
+  const w = mod.winningSlotIndex(g.state);
+  PLAYERS.forEach((p) => mod.actions.bet(g.state, { id: p.id }, { placements: [{ slot: w, amount: p.id === 'p0' ? 10 : 1 }] }, g.ctx));
+  const h = render(reg.tv, mod.view(g.state, { id: 'tv', isScreen: true }, g.ctx), { isController: true }, 'tv/reveal-slot');
+  const odds = g.state.board[w].odds;
+  check('reveal: winning spot shows its payout for the slot count-up', new RegExp('wb-jackpot">Pays <b data-slot="[^"]+" data-to="' + (10 + 4) * (1 + odds) + '"').test(h), (h.match(/wb-jackpot.{0,80}/) || ['none'])[0]);
+  check('reveal: bets render as chip stacks sized by the bet', /--n:4/.test(h) && /--n:1/.test(h) && /<span class="wb-stk"><s style="--j:1"><\/s>/.test(h));
+})();
+
 (function rebetRender() {
   // Phone mid-bet with a placed bet, and a passed player, render clean.
   const g = betGame(10);

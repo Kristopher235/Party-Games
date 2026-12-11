@@ -84,9 +84,23 @@
   // Each spot: the odds disc, the number and who wrote it, and the chip
   // pile (each chip is the bettor's avatar ringed like a casino chip, with
   // the amount on a tag). 5+ spots run in two columns so 13 still fit.
-  function chipHtml(c, k, state) {
-    const gain = state === 'won' ? '<em class="wb-gain">+' + (c.amount * c.odds) + '</em>' : '';
-    return '<i class="wb-chip' + (state ? ' ' + state : '') + '" style="--k:' + k + '" title="' + esc(c.name) + ' bet ' + c.amount + '">' + PG.avatar(c) + '<b>' + c.amount + '</b>' + gain + '</i>';
+  // A bet is a little stack of chips in the bettor's color, taller for a bigger bet, with
+  // their avatar on top. --d is when it lands (the hidden bets drop one after another).
+  const stackOf = (amount) => (amount >= 20 ? 5 : amount >= 10 ? 4 : amount >= 5 ? 3 : amount >= 2 ? 2 : 1);
+  // The winning spot's Pays badge carries the payout (per-chip +N tags overlapped on a busy spot).
+  function chipHtml(c, k, state, d) {
+    const n = stackOf(c.amount);
+    let stk = '';
+    for (let j = 1; j <= n; j++) stk += '<s style="--j:' + j + '"></s>';
+    return '<i class="wb-chip' + (state ? ' ' + state : '') + '" style="--k:' + k + ';--n:' + n + ';--c:' + esc(c.color || '#888') + (d !== undefined ? ';--d:' + d.toFixed(2) + 's' : '') + '" title="' + esc(c.name) + ' bet ' + c.amount + '">' +
+      '<span class="wb-stk">' + stk + '</span>' + PG.avatar(c) + '<b>' + c.amount + '</b></i>';
+  }
+  // When each hidden chip lands, in mat order, so the sounds can follow the same beat.
+  const LAND_STEP = 0.14;
+  function landOrder(v) {
+    const list = (v.chips || []).slice().sort((a, b) => a.slot - b.slot);
+    const step = list.length > 1 ? Math.min(LAND_STEP, 1.3 / (list.length - 1)) : LAND_STEP;
+    return { list, step };
   }
   function matHtml(v, opts) {
     if (!v.board || !v.board.length) return '';
@@ -94,15 +108,20 @@
     const n = v.board.length;
     const cols = o.compact ? 1 : n > 4 ? 2 : 1;
     const revealed = v.winnerSlot !== null && v.winnerSlot !== undefined;
+    const land = landOrder(v);
+    const landAt = (c) => { const ix = land.list.indexOf(c); return ix < 0 ? undefined : ix * land.step; };
     return '<div class="wb-mat' + (o.compact ? ' compact' : '') + (cols > 1 ? ' two' : '') + (revealed ? ' revealed' : '') + '" style="--rows:' + Math.ceil(n / cols) + '">' + v.board.map((s, i) => {
       const win = revealed && v.winnerSlot === i;
-      const names = s.tooHigh ? 'Wins if every guess is over' : s.players.map((p) => esc(p.name)).join(', ');
-      const chips = (v.chips || []).filter((c) => c.slot === i).map((c) => Object.assign({}, c, { odds: s.odds }));
+      const names = s.tooHigh ? (o.compact ? 'Wins if every guess is over' : 'Pays if all are over') : s.players.map((p) => esc(p.name)).join(', ');
+      const chips = (v.chips || []).filter((c) => c.slot === i);
+      // The winning spot pays out like a slot machine: the total it pays rolls up from 0.
+      const paid = win ? chips.reduce((t, c) => t + c.amount * (1 + s.odds), 0) : 0;
       const val = s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
       return '<div class="wb-spot' + (s.tooHigh ? ' th' : '') + (win ? ' win' : revealed ? ' lose' : '') + (o.mine === i ? ' mine' : '') + '" style="--i:' + i + '">' +
         '<span class="wb-odds">' + s.odds + '<small>:1</small></span>' +
         '<span class="wb-spot-t"><span class="wb-val' + (val.length > 9 ? ' long' : '') + '">' + val + '</span><span class="wb-who">' + names + '</span></span>' +
-        (o.compact ? '' : '<span class="wb-pile">' + chips.map((c, k) => chipHtml(c, k, revealed ? (win ? 'won' : 'lost') : '')).join('') + '</span>') +
+        (o.compact ? '' : '<span class="wb-pile">' + chips.map((c, k) => chipHtml(c, k, revealed ? (win ? 'won' : 'lost') : '', landAt(c))).join('') + '</span>') +
+        (paid ? '<span class="wb-jackpot">Pays <b data-slot="' + v.round + ':jp" data-to="' + paid + '">' + paid + '</b></span>' : '') +
         '</div>';
     }).join('') + '</div>';
   }
@@ -154,6 +173,32 @@
     });
   }
 
+  // Slot machine payout: the winning numbers spin up from 0 while the slot sound runs
+  // (it starts SLOT_AT after the answer lands and lasts about SLOT_MS).
+  const SLOT_AT = 1100, SLOT_MS = 1500;
+  const spun = new Set();
+  function slotUps(el) {
+    if (!el || typeof el.querySelectorAll !== 'function' || typeof requestAnimationFrame !== 'function') return;
+    el.querySelectorAll('[data-slot]').forEach((b) => {
+      const key = b.getAttribute('data-slot');
+      if (!key || spun.has(key)) return;
+      spun.add(key);
+      if (spun.size > 400) spun.delete(spun.values().next().value);
+      const to = Number(b.getAttribute('data-to')) || 0;
+      const t0 = performance.now() + SLOT_AT;
+      b.textContent = '0';
+      b.classList.add('spin');
+      (function step(t) {
+        if (b.getAttribute('data-slot') !== key) return;
+        const k = Math.max(0, Math.min(1, (t - t0) / SLOT_MS));
+        // Ticks that slow down near the end, like reels settling.
+        const e = 1 - Math.pow(1 - k, 2.2);
+        b.textContent = String(k >= 1 ? to : Math.floor(to * e));
+        if (k < 1) requestAnimationFrame(step); else b.classList.remove('spin');
+      })(performance.now());
+    });
+  }
+
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
@@ -184,7 +229,11 @@
     } else if (v.phase === 'reveal' && p.phase !== 'reveal') {
       if (v.noGuesses) { api.sfx('reveal'); return; } // nobody guessed: just the answer
       if (p.phase !== 'bet') { payoffSounds(v, api); return; }
-      if (v.hideBets && (v.chips || []).length) api.sfx('chips'); // every hidden bet lands at once
+      // Every hidden bet drops onto its guess, one after another, each with a chip clack.
+      if (v.hideBets) {
+        const land = landOrder(v);
+        land.list.slice(0, 12).forEach((c, ix) => soon(ix * land.step * 1000 + 120, () => api.sfx('chip', { force: true, vol: 0.8, rate: 0.95 + (ix % 4) * 0.04 })));
+      }
       api.sfx('drumroll');
       soon(SUS_MS, () => payoffSounds(v, api));
     } else if (v.phase === 'guess' && p.phase === 'guess' && v.guessedCount > (p.guessedCount || 0)) {
@@ -200,19 +249,28 @@
   // The payoff, when the drumroll ends: sting, cheer or groan as the winner
   // lights up, then the tally as the leaderboard lets go.
   function payoffSounds(v, api) {
-    const good = (v.payouts || []).some((x) => x.won > 0) || (v.bonusPids || []).length > 0;
+    const paid = (v.payouts || []).some((x) => x.won > 0);
+    const good = paid || (v.bonusPids || []).length > 0;
     api.sfx('reveal');
     soon(1000, () => api.sfx(good ? 'cheer' : 'bad'));
-    if (good) soon(HOLD_MS, () => api.sfx('score'));
+    // Someone backed the winner: the payout spins up like a slot machine.
+    if (paid) soon(SLOT_AT, () => api.sfx('slot'));
+    else if (good) soon(HOLD_MS, () => api.sfx('score'));
   }
 
   // ---------------------------------------------------------------- TV
+  // A shared first place names who shares it (up to three names).
+  function tieTitle(v) {
+    const names = (v.winners || []).map((id) => ((v.scores || []).find((s) => s.id === id) || {}).name).filter(Boolean);
+    if (names.length < 2) return 'Game over';
+    return 'A tie! ' + (names.length > 3 ? names.length + ' players' : esc(names.slice(0, -1).join(', ')) + ' and ' + esc(names[names.length - 1])) + ' share first.';
+  }
   function overHtml(v, api) {
     const win = v.winners && v.winners.length === 1 ? v.scores.find((s) => s.id === v.winners[0]) : null;
     const many = (v.scores || []).length > 8;
     return '<div class="wb-tv over' + (many ? ' many' : '') + '"><div class="wb-over">' +
       '<div class="wb-k">Game over</div>' +
-      '<h1>' + (win ? esc(win.name) + ' wins!' : 'It is a tie!') + '</h1>' +
+      '<h1>' + (win ? esc(win.name) + ' wins!' : tieTitle(v)) + '</h1>' +
       '<div class="wb-scoreboard' + (many ? ' many' : '') + '">' + scoreRows(v.scores, true) + '</div>' +
       statsHtml(v) +
       (api.isController ? '<div class="wb-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') +
@@ -264,7 +322,7 @@
     api.render(el, '<div class="wb-tv' + (many ? ' many' : '') + '" data-phase="' + v.phase + '"><main class="wb-main"><div class="wb-head">' + head + '</div><div class="wb-dev">' + main + '</div></main>' +
       '<aside class="wb-side"><div class="wb-side-h"><span class="wb-k">Chips</span><span class="wb-k wb-rd">' + (v.finalRound ? 'Final' : v.round + ' / ' + v.rounds) + '</span></div>' +
       '<div class="wb-rows">' + side + '</div><div class="wb-ctl">' + ctl + '</div></aside></div>');
-    if (v.phase === 'reveal') countUps(el);
+    if (v.phase === 'reveal') { countUps(el); slotUps(el); }
   }
   // The reveal is staged on this screen from the moment it arrives: the
   // drumroll (SUS_MS), then the answer and the mat's own staging while the
@@ -417,12 +475,17 @@
         statsHtml(v);
     } else if (v.phase === 'guess') {
       body += '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
-      if (me.guessed) {
-        body += '<div class="wb-pcard"><div class="big">Locked in: ' + fmtNum(me.guess) + '</div><p>Waiting for the others…</p></div>';
+      const gKey = v.round + ':' + (v.q ? v.q.text : '');
+      if (guessKey !== gKey) { guessKey = gKey; guessEdit = false; }
+      if (me.guessed && !guessEdit) {
+        body += '<div class="wb-pcard"><div class="big">Your guess: ' + fmtNum(me.guess) + fmtUnit(v.q) + '</div><p>Waiting for the others. You can change it until the board goes up.</p>' +
+          '<button class="btn btn-ghost btn-sm" id="wb-reguess" type="button">Change guess</button></div>';
       } else {
         body += '<form class="wb-form" data-act="guess" data-clear>' +
-          '<input class="input" type="number" step="any" name="value" inputmode="decimal" placeholder="Your number" autocomplete="off" required>' +
-          '<button class="btn btn-primary" type="submit">Lock in</button></form>' +
+          '<input class="input" type="number" step="any" name="value" inputmode="decimal" placeholder="Your number" autocomplete="off" required' + (me.guessed ? ' value="' + esc(me.guess) + '"' : '') + '>' +
+          '<button class="btn btn-primary" type="submit">' + (me.guessed ? 'Update' : 'Lock in') + '</button></form>' +
+          '<div class="wb-preview" id="wb-preview" data-unit="' + esc(v.q && v.q.unit ? v.q.unit : '') + '"></div>' +
+          (me.guessed ? '<button class="btn btn-ghost btn-sm wb-keep" id="wb-keep" type="button">Keep ' + fmtNum(me.guess) + '</button>' : '') +
           '<p class="wb-hint">Closest without going over wins. Write the winner: +' + (v.authorBonus || 10) + ' chips. Exact: +' + (v.exactBonus || 25) + '.</p>';
       }
       body += '<div class="wb-foot"><span>' + v.guessedCount + ' of ' + v.totalPlayers + ' guessed</span>' +
@@ -457,6 +520,42 @@
     }
     api.render(el, '<div class="wb-ph" data-phase="' + v.phase + '">' + body + '</div>');
     if (el && typeof el.querySelector === 'function' && el.querySelector('.wb-placebox')) syncBetUI();
+    if (el && typeof el.querySelector === 'function' && el.querySelector('#wb-preview')) syncPreview();
+  }
+
+  // Guess editing: a sent guess shows as a card with Change guess. Typing shows the number
+  // the way the board will print it (70000000 reads 70,000,000), so a slipped zero is easy to see.
+  let guessKey = null, guessEdit = false;
+  function syncPreview() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const pv = document.getElementById('wb-preview');
+    const inp = document.querySelector && document.querySelector('.wb-form input[name="value"]');
+    if (!pv || !inp) return;
+    const raw = String(inp.value || '').trim();
+    const n = raw === '' ? NaN : Number(raw);
+    const unit = pv.getAttribute('data-unit');
+    pv.innerHTML = Number.isFinite(n) ? 'Reads as <b>' + esc(fmtNum(n)) + '</b>' + (unit ? ' ' + esc(unit) : '') : '';
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('.wb-form')) syncPreview(); });
+    document.addEventListener('submit', (e) => {
+      if (!(e.target && e.target.classList && e.target.classList.contains('wb-form'))) return;
+      guessEdit = false;
+      setTimeout(() => { if (lastEl && lastV && lastApi && lastV.phase === 'guess') phone(lastEl, lastV, lastApi); }, 0);
+    });
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#wb-reguess')) {
+        guessEdit = true;
+        if (lastEl && lastV && lastApi) phone(lastEl, lastV, lastApi);
+        const inp = document.querySelector('.wb-form input[name="value"]');
+        if (inp) { inp.focus(); if (inp.select) inp.select(); }
+      } else if (t.closest('#wb-keep')) {
+        guessEdit = false;
+        if (lastEl && lastV && lastApi) phone(lastEl, lastV, lastApi);
+      }
+    });
   }
 
   // Phones stay silent; a short buzz says how your bet went.

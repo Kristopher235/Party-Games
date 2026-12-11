@@ -82,7 +82,7 @@ const meta = {
   color: '#4ade80',
   howTo: [
     'The TV asks a question with a number for an answer.',
-    'Type your guess on your phone. Closest without going over wins. A guess over the true answer can never win, even if it is nearer.',
+    'Type your guess on your phone. You can change it until the board goes up. Closest without going over wins. A guess over the true answer can never win, even if it is nearer.',
     'Guesses go up on the TV smallest to largest. Two players with the same number share one spot, and both get the bonus if it wins.',
     'Each guess pays odds by where it sits: the middle guess pays 2-to-1, the ones beside it pay more, up to 6-to-1 at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 2-to-1: the two middle guesses pay 3-to-1.',
     'Bet on any guess, yours or someone else\u2019s, or on "All guesses too high" if you think every guess is over the answer. That spot pays 6-to-1 and has no writer bonus.',
@@ -475,7 +475,8 @@ function gameOverStats(state) {
 const actions = {
   guess(state, actor, { value }, ctx) {
     if (state.phase !== 'guess') return;
-    if (state.guesses[actor.id] !== undefined) return; // first guess locks in
+    // A guess can be changed (a typo fixed) until the board goes up. Sending a new number
+    // replaces the old one; the board shows once everyone has a guess in.
     const v = Number(value);
     if (!Number.isFinite(v)) { ctx.fail('Type a number.'); return; }
     if (Math.abs(v) > MAX_GUESS) { ctx.fail('That number is too big.'); return; }
