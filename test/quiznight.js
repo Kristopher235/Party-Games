@@ -215,6 +215,22 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
   check('category counts are real (every category has questions)', cat.options.every((o) => !/\(0\)$/.test(o.label)));
 })();
 
+// ---------------------------------------------------------------- looks
+// The host's "Look" setting: every look plays a short game and renders TV, host phone and
+// player phone through the real client; themeOf names the look (or the default when unknown).
+(function () {
+  const look = mod.settings.find((x) => x.key === 'look');
+  check('look setting: Game Show default plus two looks', !!look && look.type === 'select' && look.default === 'show' &&
+    look.options.map((o) => o.value).join(',') === 'show,chalk,studio', look && look.options.map((o) => o.value + '=' + o.label).join(', '));
+  check('client themeOf falls back to Game Show', typeof reg.themeOf === 'function' && reg.themeOf({}) === 'show' && reg.themeOf({ look: 'nope' }) === 'show' && reg.themeOf(null) === 'show');
+  look.options.forEach((o) => {
+    const before = htmlProblems.length;
+    const g = botGame(3, { rounds: 7, look: o.value });
+    check('look ' + o.value + ': themeOf picks it', reg.themeOf(g.f.ctx.settings) === o.value);
+    check('look ' + o.value + ': full game renders TV and phones clean', g.state.phase === 'over' && htmlProblems.length === before, htmlProblems.slice(before, before + 3).join(' | '));
+  });
+})();
+
 // ---------------------------------------------------------------- client render
 check('client rendered every phase', ['bet', 'question', 'reveal', 'over'].every((p) => phasesRendered.has(p)), [...phasesRendered].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', htmlProblems.length === 0, htmlProblems.slice(0, 5).join(' | '));

@@ -2,6 +2,7 @@
    answers, a draining timer bar and a navy leaderboard panel on the side.
    --qa is the stage accent: sky blue in Party (the original neon look), gold in Themed,
    ink in Clean. Base rules = Party; Themed and Clean overrides at the bottom. */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Patrick+Hand&display=swap');
 .qn-tv, .qn-ph { --qa: #38bdf8; --qa-d: #0c4a6e; --qa-ink: #04121f; }
 .qn-art { display: grid; place-items: center; width: 88%; margin: 0 auto; }
 .qn-k { font-weight: 900; letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: var(--qa); line-height: 1.2; }
@@ -266,3 +267,171 @@ body.skin-clean .qn-pts { background: #eef0f5; }
 .qn-ph .qn-host .btn { min-height: 48px; }
 .qn-ph .qn-fcat { margin: 0 0 4px; }
 .qn-ph .player-row.qn-me { border-color: var(--qa); }
+
+/* ================================================================ LOOKS (host setting "Look")
+   Game Show is the default and is everything above. Pub Chalkboard and Studio Lights repaint the
+   stage in Themed and Party; in Clean they keep the light, flat page and only swap the accent and
+   the lettering. Right answers stay a solid bright green and wrong ones dim in every look. */
+
+/* ---------------- Pub Chalkboard: slate board in a wooden frame, chalk lettering */
+body.skin-themed.g-quiznight[data-gtheme="chalk"] {
+  --bg: #22302a; --bg-2: #2a3a33; --bg-3: #31443b;
+  --panel: rgba(242, 240, 230, .06); --panel-2: rgba(242, 240, 230, .11); --line: rgba(242, 240, 230, .24);
+  --ink: #f2f0e6; --muted: #bcc3b6; --dim: #8e978c; --soft: #dedccf;
+  --card: rgba(242, 240, 230, .07); --input-bg: rgba(0, 0, 0, .25); --ghost: rgba(242, 240, 230, .09); --ring: #f4a6b8;
+  --accent: #f4a6b8; --accent-dark: #a95b6e; --accent-ink: #22302a;
+  --tile-bg: #f2f0e6; --tile-dark: #8e978c; --tile-ink: #22302a;
+  --toast-bg: #f2f0e6; --toast-ink: #22302a;
+  --shadow: 0 18px 44px rgba(0, 0, 0, .45);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(201, 228, 202, .12), transparent 70%);
+  --font-display: 'Patrick Hand', 'Comic Sans MS', 'Chalkboard SE', cursive;
+}
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-ph { --qa: #f4a6b8; --qa-d: #a95b6e; --qa-ink: #22302a; --font-display: 'Patrick Hand', 'Comic Sans MS',
+  'Chalkboard SE', cursive; --chalk: #f2f0e6; --mint: #c9e4ca; }
+/* chalk pastel answers: pink, butter, sky, lilac (mint green is kept for the right answer) */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt:nth-child(1), body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer:nth-child(1) { --o: #f4a6b8; --od: #a95b6e; --oi: #22302a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt:nth-child(2), body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer:nth-child(2) { --o: #f5e19a; --od: #a8913d; --oi: #22302a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt:nth-child(3), body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer:nth-child(3) { --o: #a9d3f2; --od: #4f7fa3; --oi: #22302a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt:nth-child(4), body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer:nth-child(4) { --o: #d6c4f2; --od: #7d68a8; --oi: #22302a; }
+/* the board: slate green, chalk smudges, a wooden frame */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv { color: var(--chalk);
+  background:
+    radial-gradient(30% 22% at 22% 30%, rgba(242, 240, 230, .07), transparent 70%),
+    radial-gradient(26% 18% at 74% 68%, rgba(242, 240, 230, .06), transparent 70%),
+    radial-gradient(40% 14% at 50% 92%, rgba(242, 240, 230, .05), transparent 70%),
+    linear-gradient(170deg, #273830, #1d2924 80%);
+  box-shadow: inset 0 0 0 calc(var(--u) * .9) #6b4423, inset 0 0 0 calc(var(--u) * 1.15) #4a2d16, inset 0 0 0 calc(var(--u) * 1.3) #8a5a30, inset 0 0 calc(var(--u) * 4) calc(var(--u) * 1.3) rgba(0, 0, 0, .45); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv::before { background:
+    repeating-linear-gradient(-18deg, rgba(242, 240, 230, .022) 0 calc(var(--u) * .25), transparent calc(var(--u) * .25) calc(var(--u) * 1.6)),
+    repeating-linear-gradient(62deg, rgba(242, 240, 230, .016) 0 calc(var(--u) * .2), transparent calc(var(--u) * .2) calc(var(--u) * 2.3)); }
+/* chalk tray along the bottom of the frame */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv::after { content: ''; position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 6); bottom: calc(var(--u) * 1.3); height: calc(var(--u) * .5); z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 8%, #f2f0e6 8% 11%, transparent 11% 14%, #f4a6b8 14% 16%, transparent 16% 86%, #c9e4ca 86% 89%, transparent 89%); opacity: .7; border-radius: 999px; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-q { background: rgba(242, 240, 230, .03); color: var(--chalk); border: calc(var(--u) * .22) solid rgba(242, 240, 230, .8);
+  border-radius: calc(var(--u) * 3) calc(var(--u) * .6) calc(var(--u) * 2.6) calc(var(--u) * .8) / calc(var(--u) * .8) calc(var(--u) * 2.6) calc(var(--u) * .6) calc(var(--u) * 3);
+  box-shadow: none; text-shadow: 0 0 calc(var(--u) * .3) rgba(242, 240, 230, .35); font-weight: 400; font-size: calc(var(--u) * 3.4); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-q.small { font-size: calc(var(--u) * 2.5); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-head .qn-k { background: transparent; color: var(--qa); border: calc(var(--u) * .18) solid var(--qa); box-shadow: none; font-family: var(--font-display);
+  letter-spacing: .12em; font-size: calc(var(--u) * 1.3); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-k { color: var(--qa); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-mark { color: var(--qa); text-shadow: 0 0 calc(var(--u) * .5) rgba(244, 166, 184, .6); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-big, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-over h1 { color: var(--chalk); text-shadow: 0 0 calc(var(--u) * .4) rgba(242, 240, 230, .35); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-sub { color: #c9cfc4; }
+/* answers on the TV: chalk outlines in four colors, the letter chalked in solid */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv .qn-opt { background: rgba(242, 240, 230, .04); color: var(--chalk); border: calc(var(--u) * .22) solid var(--o); box-shadow: none; font-size: calc(var(--u) * 1.95);
+  border-radius: calc(var(--u) * 1.6) calc(var(--u) * .5) calc(var(--u) * 1.4) calc(var(--u) * .6) / calc(var(--u) * .6) calc(var(--u) * 1.4) calc(var(--u) * .5) calc(var(--u) * 1.6); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-letter { background: var(--o); color: #22302a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt.dim { opacity: .3; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt.dim .qn-text { text-decoration: line-through; text-decoration-color: rgba(244, 166, 184, .85); text-decoration-thickness: .12em; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt.right { background: #8fdc9a; color: #0d2a14; border-color: #f2f0e6; box-shadow: 0 0 calc(var(--u) * 2.4) rgba(143, 220, 154, .6); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt.right .qn-letter { background: #0d2a14; color: #8fdc9a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-ph .qn-opt { border-width: 2px; font-size: 17px; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-ph .qn-opt.right { box-shadow: 0 0 14px rgba(143, 220, 154, .55); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tbar { background: rgba(242, 240, 230, .14); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv .qn-timer { background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 2px rgba(242, 240, 230, .3); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-prog b { color: var(--qa); }
+/* the score side: a smaller board pinned on the big one */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-side { background: rgba(0, 0, 0, .2); color: var(--chalk); border: calc(var(--u) * .2) dashed rgba(242, 240, 230, .4); box-shadow: none; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-row { background: rgba(242, 240, 230, .05); font-family: var(--font-display); font-weight: 400; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-row .rk { color: rgba(242, 240, 230, .6); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-row b { color: var(--qa); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-row.lead { background: rgba(245, 225, 154, .12); box-shadow: inset 0 0 0 calc(var(--u) * .12) rgba(245, 225, 154, .6); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-row.lead b { color: #f5e19a; text-shadow: none; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-board .qn-row { background: rgba(0, 0, 0, .22); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-board .qn-row.lead { background: rgba(245, 225, 154, .16); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv em.up, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-ph em.up, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-mv.up { color: #8fdc9a; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-tv em.down, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-ph em.down, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-mv.down { color: #ff8a9b; }
+/* phone */
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-qcard { background: #1d2924; color: var(--chalk); border: 2px solid rgba(242, 240, 230, .75); font-weight: 400; font-size: 20px;
+  border-radius: 22px 8px 20px 8px / 8px 20px 8px 22px; box-shadow: 0 0 0 4px #6b4423; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-qcard.long { font-size: 18px; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer, body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-opt { font-family: var(--font-display); font-weight: 400; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-answer { font-size: 20px; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-pcard .big { font-weight: 400; font-size: 28px; }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-res-yes { border-top-color: #8fdc9a; background: rgba(143, 220, 154, .14); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-res-no { border-top-color: #ff8a9b; background: rgba(255, 138, 155, .12); }
+body.g-quiznight[data-gtheme="chalk"]:not(.skin-clean) .qn-res-yes .qn-pts { color: #8fdc9a; }
+
+/* ---------------- Studio Lights: navy TV studio, crossing light beams, marquee bulbs */
+body.skin-themed.g-quiznight[data-gtheme="studio"] {
+  --bg: #0a1e3f; --bg-2: #0f2850; --bg-3: #163463;
+  --panel: rgba(255, 243, 196, .06); --panel-2: rgba(255, 243, 196, .12); --line: rgba(58, 134, 255, .35);
+  --ink: #ffffff; --muted: #aebbd6; --dim: #7d8db0; --soft: #e3e9f6;
+  --card: rgba(255, 243, 196, .07); --input-bg: rgba(2, 8, 20, .4); --ghost: rgba(255, 255, 255, .08); --ring: #3a86ff;
+  --accent: #fff3c4; --accent-dark: #b39a4a; --accent-ink: #0a1e3f;
+  --tile-bg: #ffffff; --tile-dark: #7d8db0; --tile-ink: #0a1e3f;
+  --toast-bg: #fff3c4; --toast-ink: #0a1e3f;
+  --shadow: 0 18px 44px rgba(2, 6, 20, .55);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(58, 134, 255, .22), transparent 70%);
+  --font-display: 'Bebas Neue', 'Oswald', 'Impact', 'Arial Narrow', sans-serif;
+}
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-ph { --qa: #fff3c4; --qa-d: #b39a4a; --qa-ink: #0a1e3f; --blue: #3a86ff; --font-display: 'Bebas Neue',
+  'Oswald', 'Impact', 'Arial Narrow', sans-serif; font-synthesis-weight: none; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt:nth-child(1), body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-answer:nth-child(1) { --o: #2563eb; --od: #173e9c; --oi: #fff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt:nth-child(2), body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-answer:nth-child(2) { --o: #ffd166; --od: #a37a14; --oi: #231a00; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt:nth-child(3), body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-answer:nth-child(3) { --o: #8a3ee0; --od: #55208f; --oi: #fff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt:nth-child(4), body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-answer:nth-child(4) { --o: #ff6b9a; --od: #a8325a; --oi: #2a0614; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv { color: #fff;
+  background:
+    radial-gradient(60% 16% at 38% 104%, rgba(255, 243, 196, .2), transparent 70%),
+    radial-gradient(50% 40% at 38% 36%, rgba(58, 134, 255, .16), transparent 70%),
+    linear-gradient(#0d2550, #0a1e3f 45%, #050f22); }
+/* crossing light beams from the rig: two cream from the top corners, two blue from the floor */
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv::before { background:
+    conic-gradient(from 150deg at 8% -4%, transparent 0deg, rgba(255, 243, 196, .13) 10deg, rgba(255, 243, 196, .2) 15deg, rgba(255, 243, 196, .13) 20deg, transparent 30deg),
+    conic-gradient(from 180deg at 70% -4%, transparent 0deg, rgba(255, 243, 196, .13) 10deg, rgba(255, 243, 196, .2) 15deg, rgba(255, 243, 196, .13) 20deg, transparent 30deg),
+    conic-gradient(from -20deg at 2% 104%, transparent 0deg, rgba(58, 134, 255, .14) 8deg, rgba(58, 134, 255, .2) 12deg, rgba(58, 134, 255, .14) 16deg, transparent 24deg),
+    conic-gradient(from 2deg at 78% 104%, transparent 0deg, rgba(58, 134, 255, .14) 8deg, rgba(58, 134, 255, .2) 12deg, rgba(58, 134, 255, .14) 16deg, transparent 24deg); }
+/* the stage floor: a lit strip with a reflection line */
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 5); z-index: 0; pointer-events: none;
+  background: linear-gradient(transparent, rgba(58, 134, 255, .16)), repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px calc(var(--u) * 6)); border-top: 1px solid rgba(58, 134, 255, .5); }
+/* the question in a marquee frame of bulbs */
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-q { background: linear-gradient(#123064, #0a1e3f); border: calc(var(--u) * .5) dotted #fff3c4; border-radius: calc(var(--u) * 1);
+  box-shadow: 0 0 0 calc(var(--u) * .35) #3a86ff, 0 0 calc(var(--u) * 2.6) rgba(255, 243, 196, .4), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .5);
+  font-weight: 400; letter-spacing: .02em; font-size: calc(var(--u) * 3.6); line-height: 1.08; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-q.small { font-size: calc(var(--u) * 2.7); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-head .qn-k { font-family: var(--font-display); font-weight: 400; letter-spacing: .16em; font-size: calc(var(--u) * 1.5); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 243, 196, .5); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-mark { color: #fff3c4; text-shadow: 0 0 calc(var(--u) * 1) #fff3c4, 0 0 calc(var(--u) * 3) #3a86ff; font-weight: 400; font-size: calc(var(--u) * 7); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-big, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-over h1 { font-weight: 400; letter-spacing: .03em; text-shadow: 0 0 calc(var(--u) * 1.6) rgba(58, 134, 255, .8); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-big { font-size: calc(var(--u) * 4.6); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-over h1 { font-size: calc(var(--u) * 6); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-sub { color: #c5d0e6; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv .qn-opt { font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; font-size: calc(var(--u) * 2.1); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-letter { font-weight: 400; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tv .qn-letter { font-size: calc(var(--u) * 1.8); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt.right { background: #2fd27a; color: #062b16; box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 243, 196, .7), 0 0 0 calc(var(--u) * .25) #fff3c4, 0 calc(var(--u) * .35) 0 #0f6640; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-opt.dim { opacity: .25; filter: saturate(.2) brightness(.8); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-ph .qn-opt.right { box-shadow: 0 0 14px rgba(255, 243, 196, .6), 0 0 0 2px #fff3c4; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tbar i { background: #3a86ff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-tbar { background: rgba(58, 134, 255, .18); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-prog b { color: #fff3c4; font-weight: 400; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-side { background: rgba(5, 15, 34, .9); border-color: #3a86ff; box-shadow: 0 0 calc(var(--u) * 2) rgba(58, 134, 255, .35), 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .45); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-side .qn-k { color: #8fb8ff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pips i.done, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pips i.cur { background: #3a86ff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pips i.cur { box-shadow: 0 0 calc(var(--u) * .8) #3a86ff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-row b, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-row .rk { font-weight: 400; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-row b { color: #fff3c4; font-size: 1.35em; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-row.lead { background: rgba(255, 243, 196, .14); box-shadow: inset 0 0 0 calc(var(--u) * .12) rgba(255, 243, 196, .55); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-row.lead b { color: #fff3c4; text-shadow: 0 0 12px rgba(255, 243, 196, .8); }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-board .qn-row { background: rgba(10, 30, 63, .9); box-shadow: inset 0 0 0 1px rgba(58, 134, 255, .45); }
+/* phone */
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-qcard { background: linear-gradient(#123064, #0a1e3f); border: 4px dotted #fff3c4; box-shadow: 0 0 0 2px #3a86ff, 0 0 16px rgba(255, 243, 196, .3); font-weight: 400;
+  letter-spacing: .02em; font-size: 20px; line-height: 1.12; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-qcard.long { font-size: 17px; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-bet span, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pcard .big, body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-role span,
+  body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-ph .player-row b { font-weight: 400; letter-spacing: .02em; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pcard .big { font-size: 30px; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-pcard { border-top-color: #3a86ff; }
+body.g-quiznight[data-gtheme="studio"]:not(.skin-clean) .qn-strip b { color: #fff3c4; }
+
+/* ---------------- Clean skin: keep the light page, swap accent and lettering */
+body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-tv, body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-ph { --qa: #2f4a3d; --qa-d: #16251e; --qa-ink: #fff; --font-display: 'Patrick Hand', 'Comic Sans MS', 'Chalkboard SE', cursive; }
+body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-q { border: 2px solid #2f4a3d; border-radius: 28px 8px 24px 8px / 8px 24px 8px 28px; font-weight: 400; }
+body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-opt.dim .qn-text { text-decoration: line-through; text-decoration-thickness: .1em; }
+body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-mark, body.skin-clean.g-quiznight[data-gtheme="chalk"] .qn-prog b { color: #9c3a5c; }
+body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-tv, body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-ph { --qa: #0a1e3f; --qa-d: #000; --qa-ink: #fff3c4; --font-display: 'Bebas Neue', 'Oswald', 'Impact',
+  'Arial Narrow', sans-serif; font-synthesis-weight: none; }
+body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-q { border: 3px dotted #2563eb; font-weight: 400; letter-spacing: .02em; }
+body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-mark, body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-prog b { color: #1d4fd8; }
+body.skin-clean.g-quiznight[data-gtheme="studio"] .qn-tbar i { animation-name: qnDrainStudio; }
+@keyframes qnDrainStudio { 0% { transform: scaleX(1); background: #2563eb; } 72% { background: #2563eb; } 100% { transform: scaleX(0); background: #e5484d; } }
