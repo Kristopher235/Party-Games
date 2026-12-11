@@ -378,6 +378,16 @@ check('single-category game only draws that category',
   g.act('p2', 'vote', { pick: pickFor('p2') });
   check('away: all here voted -> reveal', g.st.phase === 'reveal' || (mod.autoSkip(g.st, 'p3', g.ctx()) && g.st.phase === 'reveal'), g.st.phase);
   check('away: the away player keeps their seat and score', 'p3' in g.st.scores);
+  // Reveal faces: the TV shows each fooled player's avatar on the answer they picked, popping in one by one.
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  global.PG = { games: {}, esc, register: (id, h) => { global.PG.games[id] = h; },
+    avatar: (pl) => '<span class="avatar" style="--c:' + (pl.color || '#888') + '">' + esc(pl.name) + '</span>' };
+  require('../public/games/fibbage.js');
+  const ui = global.PG.games.fibbage, el = {};
+  const tvv = JSON.parse(JSON.stringify(mod.view(g.st, { id: 'tv', isScreen: true, isController: true }, g.ctx())));
+  ui.tv(el, tvv, { prev: null, isController: true, render(e, h) { e.html = h; }, esc, avatar: global.PG.avatar, sfx() {}, now: Date.now });
+  const faces = (el.html.match(/class="fb-vchip" style="--i:\d+"><span class="avatar"/g) || []).length;
+  check('reveal: every vote shows as a face on its answer', g.st.phase === 'reveal' && faces === 2, faces + ' faces');
 })();
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

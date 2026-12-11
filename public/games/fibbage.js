@@ -129,14 +129,15 @@
           (a.starPick ? (a.truth ? '' : ' · ') + '\u2605 STAR\u2019S PICK +200' : '') +
           (!a.truth && a.author ? ' · ' : '') + (a.votes || 0) + ' vote' + ((a.votes || 0) === 1 ? '' : 's') +
           (a.pts ? ' · +' + a.pts : '') + '</span>' +
-          ((a.votedBy || []).length ? '<span class="fb-voters">' + a.votedBy.map((p) => '<i class="fb-vchip"><b>' + (letters[i] || '?') + '</b>' + esc(p.name) + '</i>').join('') + '</span>' : '') +
+          ((a.votedBy || []).length ? '<span class="fb-voters">' + a.votedBy.map((p, k) => '<i class="fb-vchip" style="--i:' + k + '">' + PG.avatar(p) + '<span>' + esc(p.name) + '</span></i>').join('') + '</span>' : '') +
           (rev ? fooledLabel(v, a) : '')
         : '') +
       '</div>').join('') + '</div>';
   }
   // TV sounds from Fibbage's own set (audio/sfx/fibbage): the case-file motif when a round or the vote
   // starts, a typewriter when an answer comes in, cards laid down when voting opens, a pencil tick per
-  // vote, and the reveal on revealClock: a card per lie, a "fooled" stamp when it fooled someone, then
+  // vote, and the reveal on revealClock: a card per lie, a "fooled" stamp when it fooled someone, a soft tick
+  // as each fooled player's face pops onto the card, then
   // the big stamp on the truth. Once per round and phase; timers die when the phase moves on.
   let sKey = null, sDone = 0, sVoted = 0;
   function sounds(v, api) {
@@ -161,6 +162,7 @@
         if (i === clk.last) { at(clk.dt, 'card', { force: true }); at(clk.dt + 0.25, 'stamp'); return; }
         at(clk.d[i], 'card', { force: true, rate: 0.96 + (i % 3) * 0.04 });
         if (a.votes && !a.truth) at(clk.d[i] + 0.3, v.mode === 'aboutyou' ? 'vote' : 'fooled', { force: true });
+        (a.votedBy || []).slice(0, 6).forEach((p, k) => at(clk.d[i] + 0.4 + k * 0.14, 'vote', { force: true, vol: 0.45, rate: 1 + k * 0.06 }));
       });
     }
   }
