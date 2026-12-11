@@ -6,24 +6,10 @@
   const esc = PG.esc;
   const timer = (v) => (v.timerEnds ? '<span class="tb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
 
-  // Logo: one Taboo card dead center (back card fanned symmetrically behind), purple band, coral TABOO
-  // strip, red banned lines, and a coral "no talking" badge.
+  // Logo (Dec 2026 set): No-sign wordmark. The word TABOO with a no sign in place of the last O.
+  // Fills the hub tile like the original six: 200x125 viewBox, no frame, lettering as paths.
   function art() {
-    return '<div class="tb-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Taboo">' +
-      '<defs><linearGradient id="tbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#695AB2"/><stop offset="1" stop-color="#150D40"/></linearGradient>' +
-      '<linearGradient id="tbBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d6ec4"/><stop offset="1" stop-color="#4a3c94"/></linearGradient></defs>' +
-      '<rect x="6" y="6" width="108" height="108" rx="26" fill="url(#tbG)"/>' +
-      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#c9c0ee" transform="rotate(-9 60 59)"/>' +
-      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#c9c0ee" transform="rotate(9 60 59)"/>' +
-      '<rect x="34" y="20" width="52" height="78" rx="7" fill="#fff" stroke="#150D40" stroke-width="2.5"/>' +
-      '<path d="M34 27a7 7 0 0 1 7-7h38a7 7 0 0 1 7 7v13H34z" fill="url(#tbBand)"/>' +
-      '<rect x="44" y="28" width="32" height="5" rx="2.5" fill="#fff"/>' +
-      '<rect x="34" y="40" width="52" height="9" fill="#F26873"/>' +
-      '<text x="60" y="47.3" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="7" fill="#fff" letter-spacing="2">TABOO</text>' +
-      '<g stroke="#F26873" stroke-width="3.2" stroke-linecap="round"><path d="M46 58h28"/><path d="M49 67h22"/><path d="M45 76h30"/><path d="M50 85h20"/></g>' +
-      '<circle cx="86" cy="88" r="13" fill="#F26873" stroke="#fff" stroke-width="3"/>' +
-      '<path d="M80 82 L92 94" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>' +
-      '</svg></div>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 125" role="img" aria-label="Taboo"><path d="M2.72 55.99H13.90V86.0H24.87V55.99H36.04V46.71H2.72ZM36.56 86.0H48.56L50.48 79.54H63.61L65.48 86.0H77.82L64.51 46.71H49.74ZM53.01 71.10 53.12 70.75C54.54 66.01 55.86 61.42 57.15 56.65C58.42 61.42 59.71 66.01 61.08 70.75L61.19 71.10ZM79.39 86.0H97.90C106.42 86.0 111.46 81.30 111.46 74.87C111.46 69.33 107.61 65.53 102.54 65.35V65.30C107.11 64.43 110.14 61.08 110.14 56.52C110.14 50.79 105.39 46.71 96.43 46.71H79.39ZM90.05 77.77V70.02H95.85C98.51 70.02 100.22 71.55 100.22 73.89C100.22 76.24 98.51 77.77 95.85 77.77ZM90.05 62.26V54.93H95.19C97.61 54.93 99.17 56.38 99.17 58.60C99.17 60.81 97.61 62.26 95.19 62.26ZM131.98 86.63C142.66 86.63 151.07 79.48 151.07 66.38C151.07 53.25 142.66 46.08 131.98 46.08C121.25 46.08 112.89 53.25 112.89 66.38C112.89 79.40 121.25 86.63 131.98 86.63ZM131.98 77.14C126.84 77.14 123.97 73.15 123.97 66.38C123.97 59.58 126.84 55.57 131.98 55.57C137.15 55.57 140.00 59.58 140.00 66.38C140.00 73.15 137.15 77.14 131.98 77.14Z" fill="#150D40" opacity=".45"/><path d="M2.72 51.99H13.90V82.0H24.87V51.99H36.04V42.71H2.72ZM36.56 82.0H48.56L50.48 75.54H63.61L65.48 82.0H77.82L64.51 42.71H49.74ZM53.01 67.10 53.12 66.75C54.54 62.01 55.86 57.42 57.15 52.65C58.42 57.42 59.71 62.01 61.08 66.75L61.19 67.10ZM79.39 82.0H97.90C106.42 82.0 111.46 77.30 111.46 70.87C111.46 65.33 107.61 61.53 102.54 61.35V61.30C107.11 60.43 110.14 57.08 110.14 52.52C110.14 46.79 105.39 42.71 96.43 42.71H79.39ZM90.05 73.77V66.02H95.85C98.51 66.02 100.22 67.55 100.22 69.89C100.22 72.24 98.51 73.77 95.85 73.77ZM90.05 58.26V50.93H95.19C97.61 50.93 99.17 52.38 99.17 54.60C99.17 56.81 97.61 58.26 95.19 58.26ZM131.98 82.63C142.66 82.63 151.07 75.48 151.07 62.38C151.07 49.25 142.66 42.08 131.98 42.08C121.25 42.08 112.89 49.25 112.89 62.38C112.89 75.40 121.25 82.63 131.98 82.63ZM131.98 73.14C126.84 73.14 123.97 69.15 123.97 62.38C123.97 55.58 126.84 51.57 131.98 51.57C137.15 51.57 140.00 55.58 140.00 62.38C140.00 69.15 137.15 73.14 131.98 73.14Z" fill="#FFFFFF"/><circle cx="176.73" cy="66.56" r="17.60" fill="none" stroke="#150D40" stroke-opacity=".45" stroke-width="8"/><circle cx="176.73" cy="62.56" r="17.60" fill="#FFFFFF" stroke="#F26873" stroke-width="8"/><path d="M164.29 50.12 L189.18 75.00" stroke="#F26873" stroke-width="8"/></svg>';
   }
 
   function teamOf(v, id) {
