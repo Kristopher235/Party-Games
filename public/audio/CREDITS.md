@@ -51,6 +51,10 @@ Converted: 44.1 kHz stereo, 96 kbps mp3, loudnorm about -18 LUFS, 1 s fade in. T
 ## Generated sounds
 Every sound effect not listed above from a pack, and every file under `sfx/<gameId>/` (each game's own voice), is made by `tools/make-sfx.py` (numpy + ffmpeg, original, no samples). Run `python3 tools/make-sfx.py` to rebuild them. It never overwrites the pack recordings or the shell's phase, needle, timeup and whoosh sounds.
 Quiplash's Comedy Club looks add three of these: `sfx/quiplash/rimshot.mp3` (ba dum tss on a clear win), `snap.mp3` (a finger snap per vote) and `spot.mp3` (the spotlight clunk on a reveal).
+Chameleon's rustle and unblend, and Mind Match's crumple: original, made by `tools/sfx-chameleon-justone.py`, no samples.
+Codenames' assassin alarm and Taboo's last-10-seconds count: original, made by `tools/sfx-codenames-taboo.py` (numpy + ffmpeg), no samples.
+Quiplash's laugh, ooh and groan, and Wavelength's tick, sweep and zone: original, made by `tools/sfx-quiplash-wavelength.py` (numpy + ffmpeg), no samples.
+Quiz Night's lock and drumroll, and Wits & Bets' chip and slot: original, made by `tools/sfx-quiznight-witsbets.py` (numpy + ffmpeg), no samples, no license needed.
 
 ## Sound effects
 Converted: mono 128 kbps mp3, leading silence trimmed, peak about -3 dBFS.
