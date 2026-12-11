@@ -189,6 +189,9 @@ let truthOk = true, truthDetail = '';
 check('exactly one truth in every round, matching the answer', truthOk, truthDetail || 'checked ' + (short.state.history.length + long.state.history.length) + ' rounds');
 
 // --- scoring adds up vs history --------------------------------------------
+// Identical lies are merged into one entry that every author shares, so
+// each author of an entry gets its points.
+const authors = (c) => (c.pids && c.pids.length ? c.pids : (c.pid ? [c.pid] : []));
 const { state } = runBotGame(4);
 let pointsOk = true, detail = '';
 state.history.forEach((h) => {
@@ -206,11 +209,11 @@ state.history.forEach((h) => {
       if (!pick) { pointsOk = false; detail += 'R' + h.round + ': vote for missing choice '; }
     });
     Object.keys(h.gained).forEach((pid) => {
-      const expect = h.choices.filter((c) => c.pid === pid).reduce((a, c) => a + c.pts, 0);
+      const expect = h.choices.filter((c) => authors(c).includes(pid)).reduce((a, c) => a + c.pts, 0);
       if (h.gained[pid] !== expect) { pointsOk = false; detail += 'R' + h.round + ': gained[' + pid + '] ' + h.gained[pid] + '!=' + expect + ' '; }
     });
     const roundTotal = Object.values(h.gained).reduce((a, b) => a + b, 0);
-    const expectTotal = mod.VOTE_PTS * Object.keys(h.votes).length + mod.STAR_BONUS;
+    const expectTotal = h.choices.reduce((a, c) => a + c.pts * authors(c).length, 0);
     if (roundTotal !== expectTotal) { pointsOk = false; detail += 'R' + h.round + ': gained total ' + roundTotal + '!=' + expectTotal + ' '; }
     return;
   }
@@ -229,14 +232,14 @@ state.history.forEach((h) => {
     const pick = h.choices.find((c) => c.key === h.votes[pid]);
     let expect = 0;
     if (pick && pick.truth) expect += mod.TRUTH_PTS;
-    h.choices.filter((c) => !c.truth && c.pid === pid).forEach((c) => { expect += mod.FOOL_PTS * c.votes; });
+    h.choices.filter((c) => !c.truth && authors(c).includes(pid)).forEach((c) => { expect += mod.FOOL_PTS * c.votes; });
     if ((h.gained[pid] || 0) !== expect) { pointsOk = false; detail += 'R' + h.round + ': gained[' + pid + '] ' + h.gained[pid] + '!=' + expect + ' '; }
   });
   const roundTotal = Object.values(h.gained).reduce((a, b) => a + b, 0);
   // Total points handed out this round: +100 per truth voter, +50 per vote on a lie.
   const expectTotal = Object.values(h.votes).reduce((a, key) => {
     const pick = h.choices.find((c) => c.key === key);
-    return a + (pick && pick.truth ? mod.TRUTH_PTS : mod.FOOL_PTS);
+    return a + (pick && pick.truth ? mod.TRUTH_PTS : mod.FOOL_PTS * authors(pick || {}).length);
   }, 0);
   if (roundTotal !== expectTotal) { pointsOk = false; detail += 'R' + h.round + ': gained total ' + roundTotal + '!=' + expectTotal + ' '; }
 });
@@ -268,21 +271,26 @@ check('single-category game only draws that category',
   const st = mod.setup(ctx(null));
   const actor = (id) => ({ id, name: id, isScreen: false, isHost: id === 'a', isController: id === 'a' });
   const truth = st.q.answer;
-  // a writes the actual truth as a "lie", b and c write the same lie.
-  mod.actions.lie(st, actor('a'), { text: truth }, ctx(actor('a')));
+  // a tries the actual truth as a "lie": refused, so a can write a real lie.
+  let refused = false;
+  try { mod.actions.lie(st, actor('a'), { text: truth }, ctx(actor('a'))); } catch (e) { refused = e.isGameError; }
+  check('typing the truth as a lie is refused (the phone is told)', refused && st.lies.a === undefined);
+  mod.actions.lie(st, actor('a'), { text: 'Free pizza' }, ctx(actor('a')));
+  // b and c write the same lie: merged into one entry that both share.
   mod.actions.lie(st, actor('b'), { text: 'A haunted toaster' }, ctx(actor('b')));
   mod.actions.lie(st, actor('c'), { text: 'a haunted TOASTER!' }, ctx(actor('c')));
-  check('truth-as-lie and duplicate lie are both dropped from the pile',
-    st.phase === 'vote' && st.shown.length === 2 &&
+  const dup = st.shown.find((x) => /toaster/i.test(x.text));
+  check('a duplicate lie is merged into one entry with both authors',
+    st.phase === 'vote' && st.shown.length === 3 &&
     st.shown.filter((x) => x.truth).length === 1 &&
-    st.shown.filter((x) => !x.truth).length === 1 &&
-    st.shown.find((x) => !x.truth).pid === 'b',
+    dup && dup.pid === 'b' && (dup.pids || []).join() === 'b,c',
     'shown=' + st.shown.map((x) => x.text + (x.truth ? '(T)' : '')).join(', '));
-  // b cannot vote for their own lie.
-  const ownKey = st.shown.find((x) => x.pid === 'b').key;
+  // b (and c, who typed the same thing) cannot vote for that lie.
   let failed = false;
-  try { mod.actions.vote(st, actor('b'), { pick: ownKey }, ctx(actor('b'))); } catch (e) { failed = e.isGameError; }
-  check('voting for your own lie is rejected', failed);
+  try { mod.actions.vote(st, actor('b'), { pick: dup.key }, ctx(actor('b'))); } catch (e) { failed = e.isGameError; }
+  let failedC = false;
+  try { mod.actions.vote(st, actor('c'), { pick: dup.key }, ctx(actor('c'))); } catch (e) { failedC = e.isGameError; }
+  check('voting for your own lie is rejected', failed && failedC);
   const truthKey = st.shown.find((x) => x.truth).key;
   mod.actions.vote(st, actor('a'), { pick: truthKey }, ctx(actor('a')));
   mod.actions.vote(st, actor('b'), { pick: truthKey }, ctx(actor('b')));

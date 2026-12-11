@@ -90,6 +90,17 @@ const CATS = ['general', 'science', 'history', 'geography', 'entertainment', 'sp
 const clean = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
 // Loose match so "the sun" and "The Sun" (or "8" and "8!") count as the same answer.
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Looser match used to refuse a lie that IS the truth in other words:
+// "Sun" for "The Sun", "three" for "3", "cats" for "cat".
+const NUMS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+  twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60', seventy: '70', eighty: '80', ninety: '90', hundred: '100' };
+const loose = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+  .map((w) => NUMS[w] || w).filter((w, i) => !(i === 0 && (w === 'the' || w === 'a' || w === 'an')))
+  .map((w) => (w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)).join('');
+// A pile entry can have several authors when players typed the same lie.
+const authorsOf = (a) => (a && a.pids ? a.pids : (a && a.pid ? [a.pid] : []));
+const isAuthor = (a, pid) => authorsOf(a).includes(pid);
 const fill = (text, name) => String(text || '').split('{name}').join(name || '???');
 
 function questionPool(s) {
@@ -143,7 +154,7 @@ function setup(ctx) {
     pool: questionPool(s), deck: [], used: [], skipped: [],
     promptPool: promptPool(s), promptDeck: [], usedPrompts: [], skippedPrompts: [],
     wordPool: WORDS.slice(), wordDeck: [], usedWords: [], skippedWords: [],
-    order: shuffle(ctx.players.map((p) => p.id)),
+    order: shuffle(ctx.players.map((p) => p.id)), starIdx: 0,
     names: {}, colors: {}, scores: {},
     q: null, prompt: null, promptObj: null, star: null, word: null, starPick: null,
     lies: {}, shown: [], votes: {},
@@ -232,10 +243,13 @@ function startRound(state, ctx) {
   if (state.mode === 'trivia') {
     state.q = drawQuestion(state);
   } else if (state.mode === 'aboutyou') {
-    // The star rotates through the room; skip anyone who has left.
+    // The star rotates through the room on About You rounds only (so with
+    // mixed modes everyone still gets a turn); skip anyone who has left.
+    const start = state.starIdx || 0;
     for (let i = 0; i < state.order.length; i++) {
-      const cand = state.order[(state.round - 1 + i) % state.order.length];
-      if (ctx.players.some((p) => p.id === cand)) { state.star = cand; break; }
+      const idx = (start + i) % state.order.length;
+      const cand = state.order[idx];
+      if (ctx.players.some((p) => p.id === cand)) { state.star = cand; state.starIdx = idx + 1; break; }
     }
     if (!state.star) { finish(state, ctx); return; }
     state.promptObj = drawPrompt(state);
@@ -259,10 +273,8 @@ function finishWrite(state, ctx) {
   state.timerEnds = null;
   if (state.mode === 'aboutyou') {
     // No truth here: just the room's answers about the star, shuffled.
-    const entries = writersOf(state, ctx)
-      .map((pid) => ({ pid, text: (state.lies[pid] || '').trim() }))
-      .filter((e) => e.text);
-    state.shown = shuffle(entries).map((e, i) => ({ key: 'k' + i, pid: e.pid, text: e.text, truth: false }));
+    const entries = mergeLies(state, ctx, null);
+    state.shown = shuffle(entries).map((e, i) => ({ key: 'k' + i, pid: e.pids[0], pids: e.pids, text: e.text, truth: false }));
     state.votes = {};
     state.starPick = null;
     if (!state.shown.length) { reveal(state, ctx, { counts: {}, pts: {} }); return; }
@@ -271,19 +283,15 @@ function finishWrite(state, ctx) {
     timer(state, ctx, state.voteTime, (st, c) => scoreRound(st, c));
     return;
   }
-  // Trivia and Definitions: the truth plus one lie/fake per player who
-  // wrote one. An entry that IS the truth (or a copy of another entry) is
-  // dropped silently — rejecting it would tell that player they guessed
-  // the answer.
+  // Trivia and Definitions: the truth plus one lie/fake per different
+  // answer. The lie action already refuses the truth itself; anything that
+  // still matches it is dropped here as a safety net. Identical lies are
+  // merged into one entry that all of their authors share.
   const truthText = state.mode === 'trivia' ? state.q.answer : state.word.definition;
-  const truthNorm = norm(truthText);
-  const seen = new Set([truthNorm]);
-  const entries = connectedIds(ctx)
-    .map((pid) => ({ pid, text: (state.lies[pid] || '').trim() }))
-    .filter((e) => e.text && !seen.has(norm(e.text)) && (seen.add(norm(e.text)), true));
-  const pile = shuffle(entries.map((e) => ({ pid: e.pid, text: e.text, truth: false }))
-    .concat([{ pid: null, text: truthText, truth: true }]));
-  state.shown = pile.map((e, i) => ({ key: 'k' + i, pid: e.pid, text: e.text, truth: e.truth }));
+  const entries = mergeLies(state, ctx, truthText);
+  const pile = shuffle(entries.map((e) => ({ pid: e.pids[0], pids: e.pids, text: e.text, truth: false }))
+    .concat([{ pid: null, pids: [], text: truthText, truth: true }]));
+  state.shown = pile.map((e, i) => ({ key: 'k' + i, pid: e.pid, pids: e.pids, text: e.text, truth: e.truth }));
   state.votes = {};
   if (!entries.length) {
     // Nobody wrote anything: nothing to vote on, straight to the reveal.
@@ -295,8 +303,31 @@ function finishWrite(state, ctx) {
   timer(state, ctx, state.voteTime, (st, c) => scoreRound(st, c));
 }
 
+// Every answer written by someone still in the room (a phone that locked
+// after sending keeps its lie), in join order. Answers that match each
+// other are merged into one entry with several authors.
+function mergeLies(state, ctx, truthText) {
+  const truthNorm = truthText ? norm(truthText) : null;
+  const truthLoose = truthText ? loose(truthText) : null;
+  const out = [];
+  ctx.players.forEach((p) => {
+    if (state.mode === 'aboutyou' && p.id === state.star) return;
+    const text = (state.lies[p.id] || '').trim();
+    if (!text) return;
+    if (truthText && (norm(text) === truthNorm || loose(text) === truthLoose)) return;
+    const same = out.find((e) => norm(e.text) === norm(text));
+    if (same) same.pids.push(p.id);
+    else out.push({ pids: [p.id], text });
+  });
+  return out;
+}
+
+// A voter with nothing to vote for (every entry is their own) is not waited on.
+function canVote(state, pid) {
+  return (state.shown || []).some((a) => !isAuthor(a, pid));
+}
 function allVoted(state, ctx) {
-  return votersOf(state, ctx).every((pid) => state.votes[pid] !== undefined);
+  return votersOf(state, ctx).every((pid) => state.votes[pid] !== undefined || !canVote(state, pid));
 }
 
 function scoreRound(state, ctx) {
@@ -314,11 +345,11 @@ function scoreRound(state, ctx) {
       let p = (counts[a.key] || 0) * VOTE_PTS;
       if (state.starPick === a.key) p += STAR_BONUS;
       pts[a.key] = p;
-      state.scores[a.pid] = (state.scores[a.pid] || 0) + p;
+      authorsOf(a).forEach((pid) => { state.scores[pid] = (state.scores[pid] || 0) + p; });
     });
     state.lastPts = {};
     Object.keys(state.scores).forEach((pid) => { state.lastPts[pid] = 0; });
-    state.shown.forEach((a) => { state.lastPts[a.pid] = (state.lastPts[a.pid] || 0) + pts[a.key]; });
+    state.shown.forEach((a) => { authorsOf(a).forEach((pid) => { state.lastPts[pid] = (state.lastPts[pid] || 0) + pts[a.key]; }); });
     reveal(state, ctx, { counts, pts, truthKey: null, starPick: state.starPick });
     return;
   }
@@ -335,7 +366,7 @@ function scoreRound(state, ctx) {
       const lie = state.shown.find((a) => a.key === key);
       if (lie && lie.pid) {
         pts[key] += FOOL_PTS;
-        state.scores[lie.pid] = (state.scores[lie.pid] || 0) + FOOL_PTS;
+        authorsOf(lie).forEach((aid) => { state.scores[aid] = (state.scores[aid] || 0) + FOOL_PTS; });
       }
     }
   });
@@ -346,7 +377,7 @@ function scoreRound(state, ctx) {
     if (key === truthKey) state.lastPts[pid] = (state.lastPts[pid] || 0) + TRUTH_PTS;
     else {
       const lie = state.shown.find((a) => a.key === key);
-      if (lie && lie.pid) state.lastPts[lie.pid] = (state.lastPts[lie.pid] || 0) + FOOL_PTS;
+      if (lie && lie.pid) authorsOf(lie).forEach((aid) => { state.lastPts[aid] = (state.lastPts[aid] || 0) + FOOL_PTS; });
     }
   });
   reveal(state, ctx, { counts, pts, truthKey });
@@ -374,7 +405,7 @@ function reveal(state, ctx, result) {
     starPick: state.mode === 'aboutyou' ? (result.starPick || null) : null,
     q: historyQ(state),
     choices: state.shown.map((a) => ({
-      key: a.key, pid: a.pid, text: a.text, truth: a.truth,
+      key: a.key, pid: a.pid, pids: authorsOf(a), text: a.text, truth: a.truth,
       votes: counts[a.key] || 0, pts: pts[a.key] || 0,
       starPick: state.mode === 'aboutyou' ? result.starPick === a.key : false
     })),
@@ -404,8 +435,10 @@ function finish(state, ctx) {
   state.timerEnds = null;
   state.phase = 'over';
   state.step += 1;
-  const best = Math.max(0, ...Object.values(state.scores));
-  state.winners = Object.keys(state.scores).filter((pid) => state.scores[pid] === best && best > 0);
+  // Only players still in the room can win.
+  const here = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid));
+  const best = Math.max(0, ...here.map((pid) => state.scores[pid] || 0));
+  state.winners = here.filter((pid) => state.scores[pid] === best && best > 0);
   if (state.winners.length) ctx.win(state.winners);
   // Best lie of the night: the single highest-voted lie/answer across all
   // rounds, picked from each round's best (most votes, then most points).
@@ -465,8 +498,11 @@ const actions = {
     const t = clean(text);
     if (!t) { ctx.fail('Type something, or tap Random.'); return; }
     if (state.mode === 'definitions') {
-      if (norm(t) === norm(state.word.definition)) { ctx.fail('That is the real definition — nice try!'); return; }
+      if (norm(t) === norm(state.word.definition) || loose(t) === loose(state.word.definition)) { ctx.fail('That is the real definition — nice try!'); return; }
       if (norm(t).includes(norm(state.word.word))) { ctx.fail('Your fake should not contain the word itself.'); return; }
+    }
+    if (state.mode === 'trivia' && (norm(t) === norm(state.q.answer) || loose(t) === loose(state.q.answer))) {
+      ctx.fail('You typed the real answer! Write a lie instead.'); return;
     }
     state.lies[actor.id] = t;
     if (writersOf(state, ctx).every((pid) => state.lies[pid] !== undefined)) finishWrite(state, ctx);
@@ -476,7 +512,7 @@ const actions = {
     if (!votersOf(state, ctx).includes(actor.id)) return;
     const a = state.shown.find((x) => x.key === pick);
     if (!a) return;
-    if (a.pid === actor.id) { ctx.fail('You can not vote for your own answer.'); return; }
+    if (isAuthor(a, actor.id)) { ctx.fail('You can not vote for your own answer.'); return; }
     state.votes[actor.id] = pick;
     // In About You the round is scored once everyone voted AND the star
     // picked a favorite. If the star never picks, the vote timer (or the
@@ -583,7 +619,7 @@ function bot(state, pid, ctx) {
     }
     // Trivia: never hand the bot a lie that matches the truth (it would be dropped).
     let text = anyOf(BOT_LIES);
-    for (let i = 0; i < 10 && norm(text) === norm(state.q.answer); i++) text = anyOf(BOT_LIES);
+    for (let i = 0; i < 10 && loose(text) === loose(state.q.answer); i++) text = anyOf(BOT_LIES);
     return { type: 'lie', text };
   }
   if (state.phase === 'vote') {
@@ -592,12 +628,12 @@ function bot(state, pid, ctx) {
         return { type: 'starPick', pick: anyOf(state.shown).key };
       }
       if (pid !== state.star && state.votes[pid] === undefined) {
-        const opts = state.shown.filter((a) => a.pid !== pid);
+        const opts = state.shown.filter((a) => !isAuthor(a, pid));
         if (opts.length) return { type: 'vote', pick: anyOf(opts).key };
       }
     } else if (state.votes[pid] === undefined) {
       const truth = state.shown.find((a) => a.truth);
-      const others = state.shown.filter((a) => a.pid !== pid);
+      const others = state.shown.filter((a) => !isAuthor(a, pid));
       if (truth && Math.random() < 0.4) return { type: 'vote', pick: truth.key };
       if (others.length) return { type: 'vote', pick: anyOf(others).key };
     }
@@ -612,26 +648,30 @@ function bot(state, pid, ctx) {
 function playerJoined(state, p) {
   state.names[p.id] = p.name; state.colors[p.id] = p.color;
   if (state.scores[p.id] === undefined) state.scores[p.id] = 0;
+  // Late joiners get a turn as the About You star too.
+  if (state.order && !state.order.includes(p.id)) state.order.push(p.id);
 }
 function playerLeft(state, pid, ctx) {
   if (state.phase === 'over') return;
-  // Their vote never counts: discard it. (The server calls this before
-  // removing the leaver from ctx.players, so every check below excludes
-  // pid by hand.)
+  // The server calls this before removing the leaver from ctx.players, so
+  // work on a copy of ctx without them (timers set from here still get a
+  // fresh ctx when they fire).
+  ctx = Object.assign({}, ctx, { players: ctx.players.filter((p) => p.id !== pid) });
+  // Their vote never counts: discard it.
   delete state.votes[pid];
   if (state.phase === 'write') {
     // The star left mid-round: skip to the next round (new star, new mode).
     if (state.mode === 'aboutyou' && pid === state.star) { state.round += 1; startRound(state, ctx); return; }
     delete state.lies[pid];
-    const rest = writersOf(state, ctx).filter((x) => x !== pid);
-    if (rest.every((x) => state.lies[x] !== undefined)) finishWrite(state, ctx);
+    if (writersOf(state, ctx).every((x) => state.lies[x] !== undefined)) finishWrite(state, ctx);
     return;
   }
   if (state.phase === 'vote') {
     // The star left mid-vote: score without the favorite bonus.
     if (state.mode === 'aboutyou' && pid === state.star) { state.starPick = null; scoreRound(state, ctx); return; }
-    const rest = votersOf(state, ctx).filter((x) => x !== pid);
-    if (rest.every((x) => state.votes[x] !== undefined)) scoreRound(state, ctx);
+    // In About You the star's pick is still waited for.
+    if (state.mode === 'aboutyou' && state.starPick === null) return;
+    if (allVoted(state, ctx)) scoreRound(state, ctx);
   }
 }
 
@@ -665,6 +705,7 @@ function view(state, viewer, ctx) {
     choices: showChoices ? state.shown.map((a) => ({
       key: a.key, text: a.text,
       author: revealed && a.pid ? P(a.pid) : null,
+      authors: revealed ? authorsOf(a).map(P) : null,
       truth: revealed ? a.truth : null,
       votes: revealed && state.result ? (state.result.counts[a.key] || 0) : null,
       pts: revealed && state.result ? (state.result.pts[a.key] || 0) : null,
@@ -690,18 +731,19 @@ function view(state, viewer, ctx) {
   };
   if (!viewer.isScreen) {
     const isStar = viewer.id === state.star;
-    const myLie = (state.shown || []).find((a) => a.pid === viewer.id);
+    const myLie = (state.shown || []).find((a) => isAuthor(a, viewer.id));
     v.me = {
       star: isStar,
       writer: writersOf(state, ctx).includes(viewer.id),
-      voter: votersOf(state, ctx).includes(viewer.id),
+      voter: votersOf(state, ctx).includes(viewer.id) && (state.phase !== 'vote' || canVote(state, viewer.id)),
       lie: state.lies[viewer.id] || null,
       // Which pile entry is mine (null if my entry was dropped as a dupe of
       // the truth or another entry). Sent as a key so the phone can disable
       // it without ever learning which entry is the truth.
       lieKey: myLie ? myLie.key : null,
       vote: state.votes[viewer.id] || null,
-      starPick: state.starPick,
+      // Only the star sees their own pick before the reveal.
+      starPick: isStar || revealed ? state.starPick : null,
       score: state.scores[viewer.id] || 0,
       lastPts: revealed ? (state.lastPts[viewer.id] || 0) : 0
     };
