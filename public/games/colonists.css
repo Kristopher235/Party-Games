@@ -789,12 +789,6 @@ body.skin-themed .co-over-title { font-weight: 700; }
 @keyframes coVk2 { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .co-mp-vp { display: inline-block; }
 
-/* VP race bar: light looks use the darker player color so White still shows; 5-6 players get a full-width line */
-:is(body.skin-clean, body.skin-themed) .co-vprace { background: var(--co-surf-2); box-shadow: inset 0 0 0 1px var(--co-edge); }
-:is(body.skin-clean, body.skin-themed) .co-vprace i { background: var(--pcd); box-shadow: none; }
-.co-tv-left.n5 .co-vprace, .co-tv-left.n6 .co-vprace { grid-column: 1 / 4; margin: 0; height: calc(var(--u) * .5); }
-.co-tv-left.n4 .co-vprace { margin-top: calc(var(--u) * .4); }
-
 /* phones only: mini score race under each player row */
 .co-mp { position: relative; }
 .co-mp.me { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 45%, transparent); }
@@ -864,3 +858,66 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 @keyframes coNews { 0% { opacity: 0; transform: translateY(-6px); } 6% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: .35; } }
 :is(body.skin-clean, body.skin-themed) .co-news { background: var(--co-hot-bg); box-shadow: inset 0 0 0 1.5px var(--co-hot-edge); color: var(--co-ink); }
 :is(body.skin-clean, body.skin-themed) .co-news.k-robber { background: var(--co-bad-bg); box-shadow: inset 0 0 0 1.5px var(--co-bad); }
+
+/* ---- polish (Dec 11) ---- */
+/* VP race bar: a slim strip along the bottom of each panel. Absolute, so it never takes a grid cell in the
+   5-6 player layout (it used to land in the avatar column) and adds no height to a full 4-player column. */
+.co-vprace { position: absolute; left: calc(var(--u) * 1.1); right: calc(var(--u) * 1.1); bottom: calc(var(--u) * .4); height: calc(var(--u) * .42); margin: 0; pointer-events: none; }
+.co-tv-left .co-pl { padding-bottom: calc(var(--u) * 1.4); }
+.co-tv-left.n4 .co-pl { padding-bottom: calc(var(--u) * 1.1); }
+.co-tv-left.n5 .co-pl, .co-tv-left.n6 .co-pl { padding-bottom: calc(var(--u) * .95); }
+.co-tv-left.n5 .co-vprace, .co-tv-left.n6 .co-vprace { left: calc(var(--u) * .8); right: calc(var(--u) * .8); bottom: calc(var(--u) * .3); height: calc(var(--u) * .35); }
+:is(body.skin-clean, body.skin-themed) .co-vprace { background: rgba(40, 30, 20, .12); }
+:is(body.skin-clean, body.skin-themed) .co-vprace i { background: var(--pcd, var(--pc)); box-shadow: none; }
+/* one point from winning: the bar glows */
+.co-pl.near .co-vprace i { animation: coNear 1.3s ease-in-out infinite; }
+@keyframes coNear { 50% { filter: brightness(1.35); box-shadow: 0 0 calc(var(--u) * 1) var(--pc, #ffd84a); } }
+.co-pl.near .co-pl-name small { color: var(--sun); }
+:is(body.skin-clean, body.skin-themed) .co-pl.near .co-pl-name small { color: var(--co-vp); }
+
+/* dice: a 7 shakes in red; the payout lands with the total */
+.co-dice.rolling.seven .co-dice-total b { animation: coSeven .65s .75s both; }
+@keyframes coSeven { 0% { transform: scale(.6); } 30% { transform: scale(1.35) rotate(-8deg); } 50% { transform: scale(1.2) rotate(7deg); } 70% { transform: rotate(-4deg); } 100% { transform: none; } }
+.co-pl-gains > *:nth-child(1) { animation-delay: .75s; }
+.co-pl-gains > *:nth-child(2) { animation-delay: .85s; }
+.co-pl-gains > *:nth-child(3) { animation-delay: .95s; }
+.co-pl-gains > *:nth-child(n+4) { animation-delay: 1.05s; }
+/* the number tokens that paid out bounce once */
+.co-token.hit { transform-box: fill-box; transform-origin: center; animation: coTok .7s .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes coTok { 0% { transform: none; } 40% { transform: scale(1.32); } 100% { transform: none; } }
+/* the robber lands with a dust ring (as its hop comes down, near the end of the slide) */
+.co-robring { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 5; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: coRobRing .8s .55s ease-out both; }
+@keyframes coRobRing { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+
+/* phone: bigger taps */
+.co-ph.tvm .co-tabs button { min-height: 48px; }
+.co-ans .btn { min-height: 48px; }
+.co-out .co-panel-title .btn-sm { min-height: 40px; }
+.co-discard .co-stepper button { width: 48px; height: 46px; }
+/* Discard: 5 columns (icon with how many you hold, +, count, -) so the Discard button fits a small phone */
+.co-discard { gap: 8px; padding: 10px; }
+.co-discard .co-steppers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.co-discard .co-stepper { flex-direction: column; gap: 4px; padding: 6px 2px; }
+.co-discard .co-stepper-ic { order: 0; font-size: 22px; width: auto; }
+.co-discard .co-stepper button[data-d="1"] { order: 1; }
+.co-discard .co-stepper b { order: 2; flex: none; font-size: 20px; line-height: 1.1; }
+.co-discard .co-stepper button[data-d="-1"] { order: 3; }
+.co-discard .co-stepper button { width: 100%; max-width: 52px; height: 44px; }
+.co-discard > .btn { min-height: 50px; }
+.co-dock .co-discard { margin: 0; }
+/* Trade / Cards sheet (full screen, one task) */
+.co-sheet .co-cbody { gap: 12px; }
+.co-tsub { display: flex; width: 100%; flex: none; }
+.co-tsub button { flex: 1; min-height: 48px; font-size: 16px; }
+.co-sheet .co-chip { min-height: 64px; font-size: 26px; justify-content: center; }
+.co-sheet .co-chip small { font-size: 13px; }
+.co-sheet .co-sub { margin-top: 2px; }
+.co-sheet .co-dev .btn-sm { min-height: 44px; padding: 0 16px; }
+.co-sheet .co-panel > .row .btn { min-height: 52px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .co-dice.rolling .co-die, .co-dice.rolling .co-dice-total, .co-dice.rolling.seven .co-dice-total b,
+  .co-token.hit, .co-robring, .co-drop, .co-pop, .co-pl.near .co-vprace i, .co-roll { animation: none !important; }
+  .co-robring { display: none; }
+  .co-vprace i { transition: none; }
+}

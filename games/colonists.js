@@ -440,10 +440,10 @@ function recalcTitles(s) {
   s.longest = pickTitle(s, s.longest, (pid) => s.ps[pid].roadLen, 5);
   s.army = pickTitle(s, s.army, (pid) => s.ps[pid].knights, 3);
   if (s.longest !== oldL) {
-    if (s.longest) { log(s, nameOf(s, s.longest) + ' takes Longest Road (' + s.ps[s.longest].roadLen + ').', null, 'title', s.longest); fx(s, 'ding'); }
+    if (s.longest) { log(s, nameOf(s, s.longest) + ' takes Longest Road (' + s.ps[s.longest].roadLen + ').', null, 'title', s.longest); fx(s, 'title'); }
     else log(s, 'Nobody holds Longest Road now.', null, 'title');
   }
-  if (s.army !== oldA && s.army) { log(s, nameOf(s, s.army) + ' takes Largest Army (' + s.ps[s.army].knights + ' knights).', null, 'title', s.army); fx(s, 'ding'); }
+  if (s.army !== oldA && s.army) { log(s, nameOf(s, s.army) + ' takes Largest Army (' + s.ps[s.army].knights + ' knights).', null, 'title', s.army); fx(s, 'title'); }
 }
 // You only win on your own turn.
 function checkWin(s, ctx) {
@@ -665,11 +665,18 @@ function moveRobber(s, mover, hi) {
   t.step = 'steal';
 }
 // End the current turn no matter where it is (timer or host skip).
-function forceTurn(s, ctx) {
+// waitOthers (away player's turn): after a 7, discard only for the player on turn and let the others
+// discard themselves; the robber step then comes back to autoSkip.
+function forceTurn(s, ctx, waitOthers) {
   if (s.phase === 'setup') { autoSetup(s, ctx); return; }
   for (let guard = 0; guard < 30 && s.phase === 'play'; guard++) {
     const t = s.turn;
     if (t.step === 'roll') rollDice(s, ctx);
+    else if (t.step === 'discard' && waitOthers) {
+      if (s.pendingDiscard[t.pid]) autoDiscard(s, t.pid);
+      afterDiscards(s);
+      if (t.step === 'discard') return;
+    }
     else if (t.step === 'discard') { Object.keys(s.pendingDiscard).forEach((pid) => autoDiscard(s, pid)); afterDiscards(s); }
     else if (t.step === 'robber') moveRobber(s, t.pid, pickOne(robberHexes(s, t.pid)));
     else if (t.step === 'steal') { stealCard(s, t.pid, pickOne(s.stealFrom)); s.stealFrom = []; t.step = t.after; }
@@ -868,7 +875,7 @@ const actions = {
       if (!RES.includes(r)) ctx.fail('Pick a resource.');
       let got = 0;
       s.order.forEach((pid) => {
-        if (pid === actor.id) return;
+        if (pid === actor.id || !active(s, pid)) return;
         got += s.ps[pid].hand[r];
         s.ps[pid].hand[r] = 0;
       });
@@ -991,20 +998,20 @@ const actions = {
   // Host or TV: skip a stuck turn (setup: places for them).
   skipTurn(s, actor, msg, ctx) {
     if (!actor.isController || (s.phase !== 'setup' && s.phase !== 'play')) return;
+    // After a 7: only the stuck discards are done for them (at random). The roller keeps their turn and the robber.
+    if (s.phase === 'play' && s.turn && s.turn.step === 'discard' && Object.keys(s.pendingDiscard).length) {
+      Object.keys(s.pendingDiscard).forEach((pid) => autoDiscard(s, pid));
+      afterDiscards(s);
+      return;
+    }
     const pid = currentPid(s);
     log(s, nameOf(s, pid) + "'s turn was skipped.", null, 'warn', pid);
     forceTurn(s, ctx);
   },
-  // Host or TV: someone who must discard is away (or slow), so discard random cards for them and play on.
-  discardFor(s, actor, { pid }, ctx) {
-    if (!actor.isController || s.phase !== 'play' || !s.turn || s.turn.step !== 'discard') return;
-    const who = pid ? [pid] : Object.keys(s.pendingDiscard);
-    who.forEach((x) => { if (s.pendingDiscard[x]) autoDiscard(s, x); });
-    afterDiscards(s);
-  },
-  // Test-only hooks (COLONISTS_TEST=1): give cards, force dice, hand out dev cards, expire the timer.
+  // Test-only hooks: give cards, force dice, hand out dev cards, expire the timer.
+  // Needs both the COLONISTS_TEST=1 server (test/colonists.js) and a test room.
   __test(s, actor, payload, ctx) {
-    if (!TEST) return;
+    if (!TEST || !ctx.test) return;
     const pid = payload.pid || actor.id;
     const p = s.ps[pid];
     if (payload.op === 'give' && p) {
@@ -1032,7 +1039,9 @@ function playerLeft(s, pid, ctx) {
   const p = s.ps[pid];
   if (!p || p.left || s.phase === 'over') return;
   p.left = true;
-  log(s, p.name + ' left the game. Their pieces stay on the island.', null, 'warn', pid);
+  // Their cards go back to the bank (nobody can trade, rob or Monopoly them now); their pieces stay.
+  RES.forEach((r) => { s.bank[r] += p.hand[r]; p.hand[r] = 0; });
+  log(s, p.name + ' left the game. Their pieces stay on the island, their cards go back to the bank.', null, 'warn', pid);
   if (s.trade) {
     if (s.trade.from === pid) s.trade = null;
     else { delete s.trade.responses[pid]; delete s.trade.counters[pid]; }
@@ -1053,6 +1062,32 @@ function playerLeft(s, pid, ctx) {
   if (t.pid === pid) { endTurn(s, ctx); return; }
   afterDiscards(s);
   if (t.step === 'steal' && !s.stealFrom.length) t.step = t.after;
+}
+
+// A phone that has been gone a while (server.js calls this every few seconds): move past them only
+// when the game is waiting on them right now. Setup: place for them (like Skip). Their turn: end it
+// (rolls first if needed, like the turn timer). A discard they owe: discard at random. Seat is kept.
+function autoSkip(s, pid, ctx) {
+  if (!active(s, pid)) return false;
+  if (s.phase === 'setup') {
+    if (currentPid(s) !== pid) return false;
+    log(s, nameOf(s, pid) + ' is away, so their pieces were placed for them.', null, 'warn', pid);
+    autoSetup(s, ctx);
+    return true;
+  }
+  if (s.phase !== 'play' || !s.turn) return false;
+  const t = s.turn;
+  if (t.step === 'discard') {
+    if (!s.pendingDiscard[pid]) return false;
+    autoDiscard(s, pid);
+    afterDiscards(s);
+    return true;
+  }
+  if (t.pid !== pid) return false;
+  if (s.trade && s.trade.from === pid) s.trade = null;
+  if (!t.awayLogged) { t.awayLogged = true; log(s, nameOf(s, pid) + ' is away. Their turn was skipped.', null, 'warn', pid); }
+  forceTurn(s, ctx, true);
+  return true;
 }
 
 // ---------------------------------------------------------------- views
@@ -1325,6 +1360,6 @@ function bot(s, pid, ctx) {
   return { type: 'endTurn' };
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };
 // Rule internals, for test/colonists.js only.
 module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, timeUp, PIECES, DEV_DECK };

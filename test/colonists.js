@@ -47,7 +47,7 @@ class Game {
     this.ps = Array.from({ length: this.n }, (_, i) => client('P' + (i + 1)));
     this.all = [this.tv, ...this.ps];
     await connected(this.all);
-    this.tv.emit('room:create', { role: 'screen', gameId: 'colonists' });
+    this.tv.emit('room:create', { role: 'screen', gameId: 'colonists', test: true }); // __test needs a test room
     await wait(150);
     this.code = this.tv.code;
     for (const p of this.ps) { p.emit('room:join', { code: this.code, name: p.label }); await wait(40); }
@@ -489,7 +489,7 @@ async function counterChecks() {
   await g.act(cur, '__test', { op: 'give', res: { wood: 1, brick: 1 } });
   if (cur.view.me.spots.road.length) {
     await g.act(cur, 'road', { edge: cur.view.me.spots.road[0] });
-    check(label + ': a road sends a build cue', g.tv.view.fx.list.some((e) => e.sfx === 'build' && e.id > 0) && ['build', 'ding'].includes(lastFx()));
+    check(label + ': a road sends a build cue', g.tv.view.fx.list.some((e) => e.sfx === 'build' && e.id > 0) && ['build', 'title'].includes(lastFx()));
   }
   pass(label + ': counter offers');
   g.close();
@@ -725,13 +725,12 @@ function ruleUnits() {
   check(label + ': 7 cards keeps them, 8 discards 4, 9 discards 4', !st.pendingDiscard[ids[0]] && st.pendingDiscard[ids[1]] === 4 && st.pendingDiscard[ids[2]] === 4 && !st.pendingDiscard[ids[3]], JSON.stringify(st.pendingDiscard));
   check(label + ': a 7 pays nobody', RES.every((r) => st.ps[ids[3]].hand[r] === (r === 'wood' ? 3 : 0)));
   check(label + ': a 7 sends the dice and a sting cue', st.fx.some((e) => e.sfx === 'dice') && st.fx.some((e) => e.sfx === 'sting'));
-  // Host / TV discards for someone who is away (players can not).
-  mod.actions.discardFor(st, { id: ids[0], isController: false }, { pid: ids[1] }, ctx({}));
-  check(label + ': only the host or TV can discard for someone', st.pendingDiscard[ids[1]] === 4);
-  mod.actions.discardFor(st, { id: 'tv', isController: true, isScreen: true }, { pid: ids[1] }, ctx({}));
-  check(label + ': discard for an away player takes half their cards', !st.pendingDiscard[ids[1]] && st.ps[ids[1]].hand.wood === 4 && st.turn.step === 'discard');
-  mod.actions.discardFor(st, { id: 'tv', isController: true, isScreen: true }, {}, ctx({}));
-  check(label + ': once every discard is in, the robber moves', !Object.keys(st.pendingDiscard).length && st.ps[ids[2]].hand.wood === 5 && st.turn.step === 'robber');
+  // An away phone (autoSkip) discards at random for that player only; Skip on the host or TV discards for the rest.
+  mod.actions.skipTurn(st, { id: ids[0], isController: false }, {}, ctx({}));
+  check(label + ': only the host or TV can skip the discards', st.pendingDiscard[ids[1]] === 4);
+  check(label + ': autoSkip discards for an away player', mod.autoSkip(st, ids[1], ctx({})) === true && !st.pendingDiscard[ids[1]] && st.ps[ids[1]].hand.wood === 4 && st.turn.step === 'discard');
+  mod.actions.skipTurn(st, { id: 'tv', isController: true, isScreen: true }, {}, ctx({}));
+  check(label + ': once every discard is in, the robber moves (the roller keeps the turn)', !Object.keys(st.pendingDiscard).length && st.ps[ids[2]].hand.wood === 5 && st.turn.step === 'robber' && st.turn.pid === ids[0]);
 
   // Finished trades are public for the TV swap animation; the turn timer running out plays a cue.
   ({ st, ctx, ids } = mk(3));

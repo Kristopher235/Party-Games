@@ -119,13 +119,13 @@
     if (h.res === 'desert') return '<use href="#co-s-cactus" x="' + n(h.x - 0.55) + '" y="' + n(h.y - 0.5) + '" width="' + n(1.1) + '" height="' + n(1.1) + '"/>';
     return DECOR[i % 3].map(([dx, dy, sz]) => '<use href="#co-s-' + sym + '" x="' + n(h.x + dx - sz / 2) + '" y="' + n(h.y + dy - sz / 2) + '" width="' + n(sz) + '" height="' + n(sz) + '"/>').join('');
   }
-  function token(h) {
+  function token(h, hit) {
     if (!h.num) return '';
     const red = h.num === 6 || h.num === 8;
     const p = PIPS(h.num);
     let pipsSvg = '';
     for (let k = 0; k < p; k++) pipsSvg += '<circle cx="' + n(h.x + (k - (p - 1) / 2) * 0.075) + '" cy="' + n(h.y + 0.2) + '" r="' + n(0.027) + '" fill="' + (red ? '#c62828' : '#3a2e1c') + '"/>';
-    return '<g class="co-token"><circle cx="' + n(h.x) + '" cy="' + n(h.y + 0.04) + '" r="' + n(0.34) + '" fill="#000" opacity=".3"/>' +
+    return '<g class="co-token' + (hit ? ' hit' : '') + '"><circle cx="' + n(h.x) + '" cy="' + n(h.y + 0.04) + '" r="' + n(0.34) + '" fill="#000" opacity=".3"/>' +
       '<circle cx="' + n(h.x) + '" cy="' + n(h.y) + '" r="' + n(0.34) + '" fill="#f7edd2" stroke="#b89c66" stroke-width="3"/>' +
       '<text x="' + n(h.x) + '" y="' + n(h.y + 0.1) + '" text-anchor="middle" class="co-num' + (red ? ' red' : '') + '" font-size="' + (red ? 34 : p >= 4 ? 31 : 28) + '">' + h.num + '</text>' + pipsSvg + '</g>';
   }
@@ -169,8 +169,9 @@
     const h = v.board.hexes[v.robber];
     if (!h) return '';
     const x = h.land ? h.x - 0.5 : h.x, y = h.y + 0.02;
-    // CSS transform (not the SVG attribute) so a move slides across the board; the hop plays on top of the slide.
-    return '<g class="co-robber-pos" style="transform:translate(' + n(x) + 'px,' + n(y) + 'px)"><g class="co-robber' + (fresh ? ' co-hop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
+    // CSS transform (not the SVG attribute) so a move slides across the board; the hop plays on top of the slide
+    // and a dust ring marks where it lands.
+    return '<g class="co-robber-pos" style="transform:translate(' + n(x) + 'px,' + n(y) + 'px)">' + (fresh ? '<ellipse class="co-robring" cy="25" rx="44" ry="15"/>' : '') + '<g class="co-robber' + (fresh ? ' co-hop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
       '<path d="M-16,23 C-16,6 -11,-1 -8,-5 A14,14 0 1 1 8,-5 C11,-1 16,6 16,23 Z" fill="url(#co-g-robber)" stroke="#0e0e12" stroke-width="3"/>' +
       '<ellipse cx="-4" cy="-16" rx="4" ry="5" fill="#fff" opacity=".18"/></g></g>';
   }
@@ -217,7 +218,7 @@
       '<path d="M' + n(h.x - 0.05) + ',' + n(h.y + 0.25) + ' q' + n(0.11) + ',' + n(-0.08) + ' ' + n(0.22) + ',0 t' + n(0.22) + ',0" class="co-wave"/>').join('');
     if (freshRoll) s += v.produced.hexes.map((hi) => '<polygon class="co-hit' + (hi === v.robber ? ' blocked' : '') + '" points="' + hexPts(b.hexes[hi].x, b.hexes[hi].y, 0.93) + '"/>').join('');
     if (b.hexes[v.robber] && b.hexes[v.robber].land) s += '<polygon class="co-robbed" points="' + hexPts(b.hexes[v.robber].x, b.hexes[v.robber].y, 0.965) + '"/>';
-    s += land.map(({ h }) => token(h)).join('');
+    s += land.map(({ h, i }) => token(h, freshRoll && i !== v.robber && v.produced.hexes.includes(i))).join('');
     s += v.roads.map((r) => roadSvg(v, r, fresh.has('r' + r.e))).join('');
     s += v.buildings.map((bd) => buildingSvg(v, bd, fresh.has('b' + bd.v + bd.kind))).join('');
     s += robberSvg(v, fresh.has('rob' + v.robber));
@@ -377,7 +378,7 @@
   }
   // Score race bar toward the target. vpKey cycles 3 class names so the number pops again whenever it changes.
   function raceBar(vp, target) {
-    return '<div class="co-vprace" title="' + vp + ' of ' + target + ' points"><i style="width:' + Math.min(100, Math.round(100 * vp / target)) + '%"></i></div>';
+    return '<div class="co-vprace" title="' + vp + ' of ' + target + ' points"><i style="width:' + Math.max(0, Math.min(100, Math.round(100 * vp / target))) + '%"></i></div>';
   }
   function vpKey(vp) { return 'co-vk' + (Math.max(0, vp) % 3); }
   function badgeRow(p) {
@@ -391,8 +392,11 @@
     if (turn) cls.push('turn');
     if (p.left) cls.push('gone');
     else if (!p.connected) cls.push('away');
-    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
-    const status = p.left ? 'left the game' : !p.connected ? 'away' : turn ? 'their turn' : p.colorName;
+    // Keyed by the roll, so the chips pop again on every roll (the DOM patcher would otherwise reuse them).
+    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains" id="co-gn-' + esc(p.id) + '-' + (v.dice ? v.dice.seq : 0) + '">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
+    const near = v.phase === 'play' && !p.left && p.vp >= v.target - 1;
+    if (near) cls.push('near'); // one point from winning
+    const status = p.left ? 'left the game' : !p.connected ? 'away' : turn ? 'their turn' : near ? '1 point to win' : p.colorName;
     // Public points only (hidden VP cards stay hidden); the real total shows once the game is over.
     const vp = v.phase === 'over' && typeof p.total === 'number' ? p.total : p.vp;
     return '<div class="' + cls.join(' ') + '" style="--pc:' + p.color + '">' +
@@ -409,22 +413,23 @@
       (p.owes ? '<div class="co-pl-owes">Must discard ' + p.owes + '</div>' : gains) +
       '</div>';
   }
+  // After a 7 the game waits on the discarders, not the roller: Skip then only discards for them.
+  function discardWait(v) {
+    if (v.phase !== 'play' || !v.turn || v.turn.step !== 'discard' || !v.discard) return null;
+    const ps = Object.keys(v.discard).map((pid) => P(v, pid)).filter((p) => p && p.id);
+    return ps.length ? { ps, names: ps.map((p) => esc(p.name)).join(', '), away: ps.some((p) => !p.connected && !p.left) } : null;
+  }
   function tvStatus(v, api) {
     const st = statusText(v);
-    const away = st.who && st.who.id && !st.who.connected && !st.who.left;
+    const dw = discardWait(v);
+    const away = dw ? dw.away : st.who && st.who.id && !st.who.connected && !st.who.left;
     return '<div class="co-status" style="--pc:' + (st.who ? st.who.color : '#fff') + '">' +
       '<div class="co-status-who">' + (st.who && st.who.id ? chip(st.who) + '<span>' + esc(st.who.name) + '</span>' : '') + timerHtml(v) + '</div>' +
       '<div class="co-status-big">' + st.big + '</div><div class="co-status-small">' + st.small + '</div>' +
-      (away ? '<div class="co-status-away">' + esc(st.who.name) + ' is away.</div>' : '') +
-      (api.isController && (v.phase === 'setup' || v.phase === 'play') ? '<button class="co-skip' + (away ? ' show' : '') + '" data-act="skipTurn" data-confirm="Skip ' + esc(st.who.name) + '\'s turn?">Skip turn</button>' : '') +
-      (api.isController ? discardForBtns(v, 'co-skip show') : '') +
+      (away && !dw ? '<div class="co-status-away">' + esc(st.who.name) + ' is away.</div>' : '') +
+      (api.isController && dw ? '<button class="co-skip' + (away ? ' show' : '') + '" data-act="skipTurn" data-confirm="Discard at random for ' + dw.names + '?">Skip discards</button>'
+        : api.isController && (v.phase === 'setup' || v.phase === 'play') ? '<button class="co-skip' + (away ? ' show' : '') + '" data-act="skipTurn" data-confirm="Skip ' + esc(st.who.name) + '\'s turn?">Skip turn</button>' : '') +
       '</div>';
-  }
-  // A 7 is waiting on someone who is away: the host or TV can discard random cards for them.
-  function discardForBtns(v, cls) {
-    if (!v.discard || !v.turn || v.turn.step !== 'discard') return '';
-    return Object.keys(v.discard).map((pid) => P(v, pid)).filter((p) => p.id && !p.connected && !p.left)
-      .map((p) => '<button class="' + cls + '" data-act="discardFor" data-pid="' + p.id + '" data-confirm="Discard ' + v.discard[p.id] + ' random cards for ' + esc(p.name) + '?">Discard for ' + esc(p.name) + '</button>').join('');
   }
   function tvBank(v) {
     return '<div class="co-bank"><div class="co-bank-title">Bank</div><div class="co-bank-row">' +
@@ -458,9 +463,10 @@
   }
   // ---------------------------------------------------------------- TV sounds
   // The server keeps a short public list of sound cues (view.fx = { g: game key, list: [{ id, sfx }] }).
-  // Play the cues that are new since the previous view: at most 2, the most important ones, in the order they happened.
-  const SFX_RANK = ['timeup', 'ding', 'upgrade', 'steal', 'trade', 'robber', 'card', 'build', 'dice', 'sting', 'pop'];
-  const SFX_GAP = { sting: 750 }; // a 7: the dice land first, then the sting
+  // New cues since the previous view become a short, spaced sequence (a few sounds), most important first.
+  // Small cues (pop, vote, ding, reveal, bad) use Catan's own wood-block voice (sfx/colonists/).
+  // sting (a 7) and pop (a new offer or counter) come from the server too.
+  const SFX_RANK = ['timeup', 'title', 'ding', 'upgrade', 'steal', 'trade', 'robber', 'card', 'build', 'dice', 'sting', 'pop'];
   let sfxView = null;
   function tvSounds(v, api) {
     if (v === sfxView) return; // the same view drawn again (a room update): already handled
@@ -471,10 +477,31 @@
     const seen = prev.fx.list.reduce((m, e) => Math.max(m, e.id), 0);
     const names = [];
     v.fx.list.forEach((e) => { if (e.id > seen && SFX_RANK.includes(e.sfx) && !names.includes(e.sfx)) names.push(e.sfx); });
+    const q = []; // [name, opts, delay ms]
     const top = names.slice().sort((a, b) => SFX_RANK.indexOf(a) - SFX_RANK.indexOf(b)).slice(0, 2);
-    names.filter((nm) => top.includes(nm)).forEach((nm, i) => {
-      if (i) setTimeout(() => api.sfx(nm), SFX_GAP[nm] || 420); else api.sfx(nm);
+    let at = 0, diceAt = null;
+    names.filter((nm) => top.includes(nm) || (nm === 'sting' && names.includes('dice'))).forEach((nm) => {
+      if (nm === 'dice') {
+        diceAt = at;
+        q.push(['dice', null, at]);
+        // The payout lands with the dice total (about 0.75 s): every player who collects gets a rising knock.
+        const d = v.dice;
+        if (d && d.total !== 7 && v.produced && v.produced.seq === d.seq) {
+          const got = v.players.filter((p) => p.gains && Object.keys(p.gains).length).length;
+          for (let i = 0; i < Math.min(got, 3); i++) q.push(['pop', { rate: 1 + i * 0.12, force: true }, at + 760 + i * 130]);
+        }
+        at += 380;
+      } else if (nm === 'sting') {
+        // A 7: the dice land first, then the sting with the total (about 0.75 s).
+        if (diceAt !== null) q.push(['sting', null, diceAt + 760]);
+        else { q.push(['sting', null, at]); at += 380; }
+      } else if (nm === 'title' || nm === 'ding') { q.push(['reveal', null, at]); at += 380; }
+      else { q.push([nm, null, at]); at += 380; }
     });
+    // One point from winning: a heartbeat, once per player as they get there.
+    const near = (p) => p && !p.left && p.vp >= v.target - 1;
+    if (v.phase === 'play' && v.players.some((p) => near(p) && !near((prev.players || []).find((x) => x.id === p.id)))) q.push(['heartbeat', { vol: 0.8 }, at + 500]);
+    q.slice(0, 6).forEach(([nm, o, ms]) => { if (ms) setTimeout(() => api.sfx(nm, o || undefined), ms); else api.sfx(nm, o || undefined); });
   }
 
   // A fresh roll: the number pops big over the island for a moment (a 7 calls the robber).
@@ -523,7 +550,7 @@
 
   // ---------------------------------------------------------------- phone: local UI state
   const ui = {
-    tab: null, mode: null, board: false, bank: { give: null, get: null }, offer: { give: {}, want: {} }, discard: {}, pick: null, picked: [],
+    tab: null, tsub: 'players', mode: null, board: false, bank: { give: null, get: null }, offer: { give: {}, want: {} }, discard: {}, pick: null, picked: [],
     counter: { open: false, id: null, give: {}, want: {} }, // my counter draft, from my side (give = what I give)
     spot: null // "Confirm placements": the picked spot { act, key, id } waiting for Confirm
   };
@@ -564,7 +591,8 @@
       case 'board': ui.board = !ui.board; break;
       case 'bgive': ui.bank.give = ui.bank.give === d.res ? null : d.res; if (ui.bank.get === ui.bank.give) ui.bank.get = null; break;
       case 'bget': ui.bank.get = ui.bank.get === d.res ? null : d.res; break;
-      case 'bgo': if (ui.bank.give && ui.bank.get) api.action('bank', { give: ui.bank.give, get: ui.bank.get }); break;
+      case 'bgo': if (ui.bank.give && ui.bank.get) { api.action('bank', { give: ui.bank.give, get: ui.bank.get }); ui.bank = { give: null, get: null }; ui.tab = null; } break;
+      case 'tsub': ui.tsub = d.sub; break;
       case 'step': {
         const draft = d.bag === 'counter' ? ui.counter : ui.offer;
         const bag = d.side === 'discard' ? ui.discard : draft[d.side];
@@ -596,7 +624,7 @@
       case 'pickgo':
         if (ui.pick === 'plenty' && ui.picked.length === 2) api.action('playDev', { card: 'plenty', a: ui.picked[0], b: ui.picked[1] });
         if (ui.pick === 'monopoly' && ui.picked.length === 1) api.action('playDev', { card: 'monopoly', res: ui.picked[0] });
-        ui.pick = null; ui.picked = [];
+        ui.pick = null; ui.picked = []; ui.tab = null;
         break;
       case 'pickcancel': ui.pick = null; ui.picked = []; break;
       default: return;
@@ -608,6 +636,9 @@
   function tidyUi(v) {
     const me = v.me;
     const t = v.turn;
+    // Trade ids restart every game: forget the last game's offer and counter ids on a rematch.
+    const g = v.fx && v.fx.g;
+    if (g && ui.game !== g) { ui.game = g; ui.sentTrade = null; ui.counter = { open: false, id: null, give: {}, want: {} }; resetOffer(); ui.tab = null; }
     const main = !!(me && me.myTurn && t && t.step === 'main');
     if (!main) { ui.mode = null; ui.bank = { give: null, get: null }; }
     if (ui.mode && !(me.can[ui.mode])) ui.mode = null;
@@ -812,25 +843,40 @@
         '<span class="co-btile-cost">' + costIcons(cost) + '</span><small>' + left + '</small></button>';
     }).join('') + '</div>';
   }
+  // Trade sheet: Bank or Players, one at a time, so each fits the screen with big taps.
   function phTrade(v) {
     const me = v.me;
     const t = v.turn;
     const main = me.myTurn && t && t.step === 'main';
-    let h = '';
     if (!main) return '<p class="co-note">Trading opens on your turn, after you roll. You can answer or counter offers any time.</p>' + phRates(v);
-    // bank
-    const g = ui.bank.give, gt = ui.bank.get;
-    h += '<div class="co-panel"><div class="co-panel-title">Trade with the bank</div><div class="co-sub">You give</div><div class="co-chips">' +
-      RES.map((r) => '<button class="co-chip r-' + r + (g === r ? ' on' : '') + '" data-co="bgive" data-res="' + r + '"' + (me.hand[r] >= me.rates[r] ? '' : ' disabled') + '>' + ICON[r] + '<small>' + me.rates[r] + ':1</small></button>').join('') + '</div>' +
-      '<div class="co-sub">You get</div><div class="co-chips">' +
-      RES.map((r) => '<button class="co-chip r-' + r + (gt === r ? ' on' : '') + '" data-co="bget" data-res="' + r + '"' + (r !== g && v.bank[r] > 0 ? '' : ' disabled') + '>' + ICON[r] + '<small>' + v.bank[r] + '</small></button>').join('') + '</div>' +
-      '<button class="btn btn-primary btn-block" data-co="bgo"' + (g && gt ? '' : ' disabled') + '>' + (g && gt ? 'Trade ' + me.rates[g] + ' ' + ICON[g] + ' for 1 ' + ICON[gt] : 'Pick both sides') + '</button></div>';
-    // players
+    const sub = ui.tsub === 'bank' ? 'bank' : 'players';
+    let h = '<div class="seg co-tsub"><button class="' + (sub === 'players' ? 'on' : '') + '" data-co="tsub" data-sub="players">🤝 Players</button><button class="' + (sub === 'bank' ? 'on' : '') + '" data-co="tsub" data-sub="bank">🏦 Bank</button></div>';
+    if (sub === 'bank') {
+      const g = ui.bank.give, gt = ui.bank.get;
+      h += '<div class="co-panel"><div class="co-sub">You give</div><div class="co-chips">' +
+        RES.map((r) => '<button class="co-chip r-' + r + (g === r ? ' on' : '') + '" data-co="bgive" data-res="' + r + '"' + (me.hand[r] >= me.rates[r] ? '' : ' disabled') + '>' + ICON[r] + '<small>' + me.rates[r] + ':1</small></button>').join('') + '</div>' +
+        '<div class="co-sub">You get</div><div class="co-chips">' +
+        RES.map((r) => '<button class="co-chip r-' + r + (gt === r ? ' on' : '') + '" data-co="bget" data-res="' + r + '"' + (r !== g && v.bank[r] > 0 ? '' : ' disabled') + '>' + ICON[r] + '<small>' + v.bank[r] + '</small></button>').join('') + '</div>' +
+        '<button class="btn btn-primary btn-big btn-block" data-co="bgo"' + (g && gt ? '' : ' disabled') + '>' + (g && gt ? 'Trade ' + me.rates[g] + ' ' + ICON[g] + ' for 1 ' + ICON[gt] : 'Pick both sides') + '</button></div>';
+      return h;
+    }
     const give = ui.offer.give, want = ui.offer.want;
     const sum = (o) => RES.reduce((a, r) => a + (o[r] || 0), 0);
-    h += '<div class="co-panel"><div class="co-panel-title">Offer to players</div>' + tradeBuilder(me, ui.offer, 'offer') +
-      '<div class="row"><button class="btn btn-ghost btn-sm" data-co="clearOffer">Clear</button><button class="btn btn-primary grow" data-co="offer"' + (sum(give) && sum(want) ? '' : ' disabled') + '>' + (v.trade && v.trade.from === me.id ? 'Replace offer' : 'Send offer') + '</button></div></div>';
+    h += '<div class="co-panel">' + tradeBuilder(me, ui.offer, 'offer') +
+      '<div class="row"><button class="btn btn-ghost" data-co="clearOffer">Clear</button><button class="btn btn-primary btn-big grow" data-co="offer"' + (sum(give) && sum(want) ? '' : ' disabled') + '>' + (v.trade && v.trade.from === me.id ? 'Replace offer' : 'Send offer') + '</button></div></div>';
     return h;
+  }
+  // Trade and Cards open as a full-screen sheet on top (one task per screen), with the hand along the bottom.
+  function phSheet(v) {
+    if (!ui.tab) return '';
+    const me = v.me;
+    const isTrade = ui.tab === 'trade';
+    const title = isTrade ? 'Trade' : 'Development cards';
+    const sub = isTrade ? (me.myTurn && v.turn && v.turn.step === 'main' ? 'Offer cards to everyone, or swap with the bank.' : 'Not your turn yet.') : 'Play one card per turn.';
+    return '<div class="co-overlay co-cover co-sheet"><div class="co-ov-head" style="--pc:' + me.color + '"><div class="co-ov-txt"><b>' + title + '</b><small>' + sub + '</small></div>' +
+      '<button class="btn btn-ghost btn-sm" data-co="tab" data-tab="' + ui.tab + '">Close</button></div>' +
+      '<div class="co-cbody">' + (isTrade ? phTrade(v) : phCards(v)) + '</div>' +
+      '<div class="co-ov-foot">' + phHand(v, true) + '</div></div>';
   }
   // The trade builder (offers and counters): one compact row per resource, what you give and what you get.
   // The small number on the icon is how many you hold.
@@ -949,11 +995,26 @@
         '<span class="co-mp-name"><b>' + esc(p.name) + (mine ? ' (you)' : '') + '</b><small>' + (p.longest ? '🛣️ ' : '') + (p.army ? '⚔️ ' : '') + (p.left ? 'left' : !p.connected ? 'away' : turn ? 'playing' : '') + '</small></span>' +
         '<span class="co-mp-st"><i class="co-mini res"></i>' + p.cards + '</span>' + (v.devOn ? '<span class="co-mp-st"><i class="co-mini dev"></i>' + p.dev + '</span>' : '') +
         '<span class="co-mp-vp ' + vpKey(vp) + '">' + vp + '</span>' +
-        '<span class="co-mp-race"><i style="width:' + Math.min(100, Math.round(100 * vp / v.target)) + '%"></i></span></div>';
+        '<span class="co-mp-race"><i style="width:' + Math.max(0, Math.min(100, Math.round(100 * vp / v.target))) + '%"></i></span></div>';
     }).join('') + '</div>';
+  }
+  // Phones stay silent; a short buzz marks the moments that need you (your turn, a discard, a new offer to you).
+  let buzzView = null;
+  function phoneBuzz(v, api) {
+    if (v === buzzView) return;
+    buzzView = v;
+    const pv = api.prev, me = v.me;
+    if (!pv || !pv.me || !me || !navigator.vibrate || v.phase === 'over') return;
+    let pat = null;
+    const mine = (x) => !!(x.me && x.me.id === x.current && (x.phase === 'setup' || x.phase === 'play'));
+    if (me.must === 'discard' && pv.me.must !== 'discard') pat = [80];
+    else if (mine(v) && !mine(pv)) pat = [40, 60, 40];
+    else if (v.trade && v.trade.from !== me.id && (!pv.trade || pv.trade.id !== v.trade.id)) pat = [25];
+    if (pat) { try { navigator.vibrate(pat); } catch (e) { /* not allowed before a tap */ } }
   }
   function phone(el, v, api) {
     last = { el, v, api };
+    phoneBuzz(v, api);
     const fresh = freshSet(v);
     trackHand(v);
     const me = v.me;
@@ -977,26 +1038,31 @@
     if (!v.devOn) tabs.pop();
     const tabBar = '<div class="seg co-tabs">' + tabs.map(([k, label]) => '<button class="' + (ui.tab === k ? 'on' : '') + '" data-co="tab" data-tab="' + k + '">' + label + '</button>').join('') +
       (phonesMode ? '' : '<button data-co="board">🗺️ Board</button>') + '</div>';
-    const tabPanel = ui.tab === 'trade' ? '<div class="co-tabpanel">' + phTrade(v) + '</div>' : ui.tab === 'cards' ? '<div class="co-tabpanel">' + phCards(v) + '</div>' : '';
+    // The board pops up for placing, a discard or a steal takes the main screen: close the Trade / Cards sheet then.
+    if (targets || me.must === 'discard' || me.must === 'steal' || (ui.tab === 'cards' && !v.devOn)) ui.tab = null;
+    const tabPanel = phSheet(v);
     const curName = esc(P(v, v.current).name);
-    const hostDiscard = api.isHost ? discardForBtns(v, 'link-btn') : '';
-    const hostSkip = (api.isHost && (v.phase === 'setup' || v.phase === 'play') && v.current !== me.id
-      ? '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + curName + '&#39;s turn?">Skip ' + curName + '&#39;s turn</button></p>' : '') +
-      (hostDiscard ? '<p class="center">' + hostDiscard + '</p>' : '');
-    const bigPanel = me.must === 'discard' || me.must === 'steal';
+    const dw = discardWait(v);
+    const dwOthers = dw && dw.ps.filter((p) => p.id !== me.id);
+    const hostSkip = !api.isHost || (v.phase !== 'setup' && v.phase !== 'play') ? ''
+      : dwOthers && dwOthers.length ? (me.must === 'discard' ? '' : '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Discard at random for ' + dw.names + '?">Discard for ' + dwOthers.map((p) => esc(p.name)).join(', ') + '</button></p>')
+      : v.current !== me.id ? '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + curName + '&#39;s turn?">Skip ' + curName + '&#39;s turn</button></p>' : '';
+    const discarding = me.must === 'discard';
+    const bigPanel = discarding || me.must === 'steal';
     let html;
     if (phonesMode) {
       // Board on top, the story in the middle, hand + actions docked at the bottom.
       // An open trade shrinks the board a little so the offer and its answers fit above the dock.
       html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v, true) + phBoardInline(v, fresh, targets) +
-        tradeCard + (bigPanel ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
+        tradeCard + (bigPanel && !discarding ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
         (v.log.length ? '<div class="co-log ph">' + logHtml(v, 5) + '</div>' : '') + hostSkip +
-        '<div class="co-dock">' + phHand(v, true) + (bigPanel ? '' : phMain(v, api)) + phBuild(v) + tabBar + '</div>' +
+        // Discarding: the dock is just the discard panel (its steppers show how many of each you hold).
+        '<div class="co-dock">' + (discarding ? phDiscard(v) : phHand(v, true) + (bigPanel ? '' : phMain(v, api)) + phBuild(v) + tabBar) + '</div>' +
         (targets ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     } else {
       // Everything you need fits one screen; extras (trade, cards) open below. An open trade uses the small hand.
       html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phNews(v, fresh) + tradeCard +
-        phHand(v, !!tradeCard) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + tabBar + tabPanel + hostSkip +
+        (discarding ? '' : phHand(v, !!tradeCard)) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + (discarding ? '' : tabBar) + tabPanel + hostSkip +
         (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     }
     // Every render rebuilds the DOM: fade a full-screen overlay in only when it first opens (no flicker on each tap).
