@@ -58,6 +58,7 @@
       <label for="mode">Mode</label><select id="mode"><option value="tv">TV + phones</option><option value="phones">Phones only</option></select>
       <label for="skin">Look</label><select id="skin"><option value="themed">Themed</option><option value="clean">Clean</option><option value="party">Party</option></select>
       <button id="start" class="primary">Start</button>
+      <button id="sounds" title="Hear every sound effect">🔊 Sounds</button>
     </div>
     <a class="home" href="/">Back to the game site</a>
   </div>
@@ -74,6 +75,7 @@
     <div class="sep"></div>
     <span id="status"></span>
   </div>
+  <div class="bar" id="sfxbar" style="display:none"></div>
   <div class="bar" id="players"></div>
 </header>
 <div id="stage"><div class="empty">Pick a game and press <b>Start</b>.<br>You get the TV, your own phone, and bots for everyone else.<br>Bots play by themselves. Tap 👁 on any bot to see its phone, or 🤖 to take it over.</div></div>
@@ -92,6 +94,20 @@ const ctrl = () => { try { return ctrlFrame && ctrlFrame.contentWindow; } catch 
 const sock = () => { const w = ctrl(); return w && w.__pgSocket; };
 const room = () => { const w = ctrl(); return w && w.__pg && w.__pg.room; };
 function setStatus(t) { $('status').textContent = t; }
+
+// Sound board: hear each effect file (games call these names with api.sfx). 'whoosh' now plays the phase chime.
+$('sounds').onclick = () => {
+  const bar = $('sfxbar');
+  const open = bar.style.display === 'none';
+  bar.style.display = open ? '' : 'none';
+  $('sounds').classList.toggle('on', open);
+  if (!open || bar.childElementCount) return;
+  fetch('/api/audio').then((r) => r.json()).then((d) => {
+    const names = Object.keys(d.sfx || {}).filter((n) => n !== 'whoosh').sort();
+    bar.innerHTML = '<label>Effects</label>' + names.map((n) => '<button data-sfx="' + n + '">' + n + '</button>').join('');
+    bar.onclick = (e) => { const b = e.target.closest('[data-sfx]'); if (b) { const a = new Audio(d.sfx[b.dataset.sfx]); a.volume = 0.6; a.play().catch(() => {}); } };
+  });
+};
 
 function slot(label, src, kind, pid) {
   const el = document.createElement('div');

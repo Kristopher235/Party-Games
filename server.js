@@ -199,9 +199,11 @@ function roomState(room) {
     settings: room.gameId ? room.settings[room.gameId] : null,
     players: room.players.map((p) => Object.assign({
       id: p.id, name: p.name, color: p.color, emoji: p.emoji, connected: p.connected,
-      isHost: p.id === room.hostId, wins: room.wins[p.id] || 0
+      isHost: p.id === room.hostId, wins: room.wins[p.id] || 0, played: room.played[p.id] || 0
     }, room.test ? { bot: !!p.bot, botMade: !!p.botMade } : {})),
-    screens: room.screens.filter((s) => s.connected).length
+    screens: room.screens.filter((s) => s.connected).length,
+    // Game night so far: how many games finished in this room, and the latest ones (newest last).
+    tonight: { games: room.gamesDone, history: room.history.slice(-12) }
   };
 }
 const SKINS = ['clean', 'themed', 'party'];
@@ -226,7 +228,13 @@ function makeCtx(room, actor) {
     meta: mod ? mod.meta : null,
     fail(message) { throw new GameError(message); },
     // Record a win for these players (shown on the lobby scoreboard for the whole session).
-    win(ids) { (ids || []).forEach((pid) => { if (getPlayer(room, pid)) room.wins[pid] = (room.wins[pid] || 0) + 1; }); },
+    win(ids) {
+      (ids || []).forEach((pid) => {
+        if (!getPlayer(room, pid)) return;
+        room.wins[pid] = (room.wins[pid] || 0) + 1;
+        if (room.run && !room.run.done && !room.run.winners.includes(pid)) room.run.winners.push(pid);
+      });
+    },
     // One-shot timer. fn(state, ctx) runs later, then every screen updates.
     setTimer(key, ms, fn) {
       clearTimeout(room.timers[key]);
@@ -263,8 +271,25 @@ function sendView(room, who) {
   }
   io.to(who.socketId).emit('game:view', { gameId: room.gameId, view });
 }
+// Game night history: the first time a game reaches phase 'over', note it once (game, winners, time).
+const HISTORY_MAX = 30;
+function noteFinished(room) {
+  const run = room.run;
+  if (!run || run.done || !room.state || room.state.phase !== 'over') return;
+  run.done = true;
+  const mod = GAMES[run.gameId];
+  const who = (pid) => { const p = getPlayer(room, pid); return p ? { id: p.id, name: p.name, emoji: p.emoji, color: p.color } : null; };
+  room.history.push({
+    gameId: run.gameId, name: mod ? mod.meta.name : run.gameId, emoji: mod ? mod.meta.emoji : '',
+    winners: run.winners.map(who).filter(Boolean), at: Date.now()
+  });
+  if (room.history.length > HISTORY_MAX) room.history.splice(0, room.history.length - HISTORY_MAX);
+  room.gamesDone += 1;
+  run.players.forEach((pid) => { if (getPlayer(room, pid)) room.played[pid] = (room.played[pid] || 0) + 1; });
+}
 function syncGame(room) {
   if (room.phase !== 'playing' || !room.state) return;
+  noteFinished(room);
   room.lastActive = Date.now();
   room.players.forEach((p) => sendView(room, p));
   room.screens.forEach((s) => sendView(room, s));
@@ -275,6 +300,8 @@ function startGame(room, actor, prev) {
   const n = room.players.length;
   if (n < mod.meta.min) throw new GameError(mod.meta.name + ' needs at least ' + mod.meta.min + ' players.');
   clearTimers(room);
+  // A new run for the game-night history (a game left before its end is not counted).
+  room.run = { gameId: room.gameId, players: room.players.map((p) => p.id), winners: [], done: false };
   // prev is the finished game (rematch only): team games keep their teams.
   room.state = mod.setup(makeCtx(room, actor), prev);
   room.phase = 'playing';
@@ -312,6 +339,7 @@ function removePlayer(room, pid, reason) {
   }
   room.players = room.players.filter((x) => x.id !== pid);
   delete room.wins[pid];
+  delete room.played[pid];
   if (room.hostId === pid) passHost(room);
   if (p.socketId) {
     const sock = io.sockets.sockets.get(p.socketId);
@@ -428,7 +456,7 @@ io.on('connection', (socket) => {
     const room = {
       code, mode: isScreen ? 'tv' : 'phones', phase: 'lobby',
       gameId: GAMES[gameId] ? gameId : null, settings: {}, state: null,
-      players: [], screens: [], hostId: null, wins: {}, timers: {},
+      players: [], screens: [], hostId: null, wins: {}, played: {}, history: [], gamesDone: 0, run: null, timers: {},
       skin: SKINS.includes(skin) ? skin : 'themed', board3d: false,
       test: !!test, botSpeed: 700, nextBotAt: 0,
       createdAt: Date.now(), lastActive: Date.now(), emptySince: null

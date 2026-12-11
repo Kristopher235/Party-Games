@@ -21,7 +21,7 @@ function client(name) {
 }
 const connected = (...cs) => Promise.all(cs.map((c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)))));
 
-const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, justone: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5 };
+const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, justone: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5, monopoly: 4 };
 // Short games so every game can reach game over inside the test.
 const SHORT = {
   quiplash: { rounds: 1, lastLash: false },
@@ -34,7 +34,8 @@ const SHORT = {
   quiznight: { rounds: 7 },
   witsbets: { rounds: 7 },
   taboo: { turnsPerTeam: 2 },
-  fibbage: { rounds: 7 }
+  fibbage: { rounds: 7 },
+  monopoly: { length: 60 }
 };
 
 async function lobbyKick() {

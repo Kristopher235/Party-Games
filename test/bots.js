@@ -23,7 +23,9 @@ function client() {
 const connected = (c) => new Promise((r) => (c.connected ? r() : c.once('connect', r)));
 
 const PLAYERS = { quiplash: 5, codenames: 6, chameleon: 5, wavelength: 4, secret: 7, colonists: 4, quiznight: 4, witsbets: 5, taboo: 6, fibbage: 5, monopoly: 4 };
-const SECONDS = { monopoly: 45 };
+const SECONDS = { monopoly: 90 };
+// Monopoly only has the phases play and over, so give it a turn limit that ends inside the time.
+const SETTINGS = { monopoly: { length: 60 } };
 
 async function playGame(gameId, seconds, settings, label) {
   const tag = label ? gameId + ' (' + label + ')' : gameId;
@@ -53,6 +55,10 @@ async function playGame(gameId, seconds, settings, label) {
   // Rematch: when a game did finish, one tap from the TV starts a new game
   // in the same room, with the same players.
   if (v && v.phase === 'over') {
+    await wait(150);
+    const tn = tv.last['room:state'].tonight;
+    const wins = tv.last['room:state'].players.filter((p) => p.wins).map((p) => p.id).sort().join(',');
+    check(tag + ': game night history has this game once, winners match session wins', tn && tn.games === 1 && tn.history[0].gameId === gameId && tn.history[0].winners.map((w) => w.id).sort().join(',') === wins, JSON.stringify(tn));
     const codeBefore = tv.last['room:joined'] && tv.last['room:joined'].code;
     const idsBefore = tv.last['room:state'].players.map((p) => p.id).join(',');
     tv.emit('room:rematch');
@@ -94,7 +100,7 @@ async function playGame(gameId, seconds, settings, label) {
     for (const g of games) {
       const mod = require(path.join(__dirname, '..', 'games', g + '.js'));
       if (!mod.bot) { console.log('SKIP ' + g + ': no bot() yet'); continue; }
-      await playGame(g, SECONDS[g] || Number(process.env.BOT_SECONDS) || 20);
+      await playGame(g, SECONDS[g] || Number(process.env.BOT_SECONDS) || 20, SETTINGS[g]);
     }
     // Fibbage modes over the wire: all modes on (default, covered above),
     // one mode on, and About You only.

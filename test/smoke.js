@@ -142,6 +142,14 @@ async function codenames({ tv, ps }) {
   check('key shown to everyone at game over', v.board.every((c) => c.color));
   await wait(100);
   check('session win recorded', tv.last['room:state'].players.some((p) => p.wins === 1));
+  // Game night history: the finished game is noted once, with its winners and who played.
+  let tn = tv.last['room:state'].tonight;
+  const cnWinners = tv.last['room:state'].players.filter((p) => p.wins === 1).map((p) => p.id).sort().join(',');
+  check('tonight: finished game is in the room history', tn && tn.games === 1 && tn.history.length === 1 && tn.history[0].gameId === 'codenames' && tn.history[0].name === 'Codenames', JSON.stringify(tn && tn.history));
+  check('tonight: history names the winners (same as the session wins)', tn.history[0].winners.map((w) => w.id).sort().join(',') === cnWinners && tn.history[0].winners.every((w) => w.name) && typeof tn.history[0].at === 'number');
+  check('tonight: every player has 1 game played', tv.last['room:state'].players.every((p) => p.played === 1));
+  act(spy2, 'chat', {}); await wait(120);
+  check('tonight: a finished game is noted only once', tv.last['room:state'].tonight.games === 1);
   // Rematch: same room, same players, same settings, same teams, straight in.
   const codeBefore = tv.last['room:state'].code;
   const idsBefore = tv.last['room:state'].players.map((p) => p.id).join(',');
@@ -159,6 +167,8 @@ async function codenames({ tv, ps }) {
   check('rematch deals a fresh board', v.board.length === 25 && v.board.every((c) => !c.revealed));
   tv.emit('room:lobby'); await wait(200);
   check('back to lobby', tv.last['room:state'].phase === 'lobby');
+  tn = tv.last['room:state'].tonight;
+  check('tonight: a game left before its end is not counted', tn.games === 1 && tn.history.length === 1 && tv.last['room:state'].players.every((p) => p.played === 1));
   // Clues both ways, any mode: typed word above, now "I said it out loud" + number
   check('no clue-entry setting any more', !('clueEntry' in tv.last['room:state'].settings));
   tv.emit('room:start'); await wait(250);

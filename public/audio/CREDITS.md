@@ -74,7 +74,8 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 - sfx/upgrade.mp3: stones_01 (rubberduck 100 CC0 SFX #2, CC0) mixed with confirmation_002 (Kenney Interface Sounds, CC0)
 - sfx/policy.mp3: card-shove-1 (Kenney Casino Audio, CC0) mixed with wood_slam_03 (rubberduck, CC0)
 - sfx/cheer.mp3: "Strong cheering - II - Short" from Free Crowd Cheering Sounds by Gregor Quendel, CC-BY 4.0
-- sfx/whoosh.mp3, start.mp3, win.mp3, reveal.mp3, sting.mp3, robber.mp3, needle.mp3, timeup.mp3: synthesized with ffmpeg (aevalsrc and noise filters) for this project, no third-party material
+- sfx/start.mp3, win.mp3, reveal.mp3, sting.mp3, robber.mp3: synthesized with ffmpeg (aevalsrc and noise filters) for this project, no third-party material
+- sfx/phase.mp3 (soft two-note phase chime), whoosh.mp3 (same chime; the old noise whoosh is gone), cash.mp3 (cash register), jail.mp3 (cell door clank), gavel.mp3 (two wood knocks), needle.mp3 (dial ratchet ticks), timeup.mp3 (soft three-note bell, replaces the buzzer): generated for this project (Dec 2026) from sine partials and filtered noise in a small Node script, encoded with ffmpeg (mono 128 kbps, peak about -3 dBFS; phase about -7 dBFS since it plays on every phase change). No third-party material.
 
 ## Code
 - public/vendor/three.module.js: three.js r160, MIT license (https://threejs.org), used for the optional 3D Catan board.

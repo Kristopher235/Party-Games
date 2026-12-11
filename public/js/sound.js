@@ -57,10 +57,13 @@ window.SFX = (function () {
     src.start(start);
   }
   const N = (n) => 440 * Math.pow(2, (n - 69) / 12); // midi note -> Hz
+  // Soft mallet / bell: a sine with a quiet octave, quick attack, smooth decay.
+  const bell = (n, t, dur, vol, out) => { tone(N(n), t, dur, { type: 'sine', vol, attack: 0.006, out }); tone(N(n + 12), t, dur * 0.5, { type: 'sine', vol: vol * 0.15, attack: 0.006, out }); };
   const SYNTH = {
     pop(t) { tone(N(84), t, 0.12, { type: 'triangle', slide: N(91), vol: 0.18 }); },
     join(t) { tone(N(76), t, 0.1, { type: 'triangle', vol: 0.15 }); tone(N(83), t + 0.08, 0.16, { type: 'triangle', vol: 0.15 }); },
-    whoosh(t) { noise(t, 0.3, 0.07, sfxGain, 1500); },
+    // Phase change: soft rising two-note chime (was a noise whoosh).
+    phase(t) { bell(79, t, 0.5, 0.06); bell(84, t + 0.09, 0.55, 0.07); },
     ding(t) { tone(N(88), t, 0.4, { type: 'sine', vol: 0.12 }); tone(N(95), t, 0.3, { type: 'sine', vol: 0.04 }); },
     start(t) { [72, 76, 79, 84].forEach((n, i) => tone(N(n), t + i * 0.09, 0.25, { type: 'triangle', vol: 0.12 })); },
     win(t) {
@@ -68,25 +71,35 @@ window.SFX = (function () {
       [60, 64, 67].forEach((n) => tone(N(n), t + 0.64, 0.9, { type: 'triangle', vol: 0.07 }));
     },
     bad(t) { tone(N(55), t, 0.3, { type: 'triangle', slide: N(48), vol: 0.12 }); },
+    timeup(t) { bell(84, t, 0.35, 0.09); bell(79, t + 0.16, 0.35, 0.09); bell(72, t + 0.32, 0.8, 0.11); },
     tick(t) { tone(N(96), t, 0.03, { type: 'sine', vol: 0.05 }); },
     vote(t) { tone(N(81), t, 0.06, { type: 'sine', vol: 0.08 }); },
     reveal(t) { [67, 71, 74].forEach((n, i) => tone(N(n), t + i * 0.1, 0.3, { type: 'triangle', vol: 0.09 })); },
     build(t) { tone(N(45), t, 0.12, { type: 'sine', slide: N(38), vol: 0.25 }); noise(t, 0.05, 0.06, sfxGain, 2500); },
-    dice(t) { for (let i = 0; i < 5; i++) noise(t + i * 0.07 + Math.random() * 0.03, 0.04, 0.12, sfxGain, 3000); }
+    dice(t) { for (let i = 0; i < 5; i++) noise(t + i * 0.07 + Math.random() * 0.03, 0.04, 0.12, sfxGain, 3000); },
+    // Dial: soft ticks that speed up then settle.
+    needle(t) { for (let i = 0; i < 12; i++) { const x = i / 11; tone(2600, t + 1.0 * (x < 0.5 ? 2 * x * x : 1 - Math.pow(2 - 2 * x, 2) / 2), 0.025, { type: 'sine', vol: 0.03 }); } bell(84, t + 1.05, 0.2, 0.05); },
+    cash(t) { noise(t, 0.04, 0.05, sfxGain, 3000); bell(93, t + 0.07, 0.3, 0.06); bell(98, t + 0.17, 0.55, 0.07); },
+    jail(t) { tone(N(43), t, 0.5, { type: 'triangle', slide: N(38), vol: 0.14 }); tone(N(55) * 2.32, t, 0.4, { type: 'sine', vol: 0.04 }); noise(t + 0.3, 0.03, 0.05, sfxGain, 2500); },
+    gavel(t) { [0, 0.2].forEach((d) => { tone(420, t + d, 0.12, { type: 'sine', slide: 190, vol: 0.2 }); noise(t + d, 0.02, 0.06, sfxGain, 1200); }); }
   };
-  const ALIAS = { timeup: 'bad', cheer: 'win', score: 'ding', upgrade: 'build', card: 'pop', trade: 'ding', robber: 'bad', steal: 'pop', flip: 'pop', policy: 'build', sting: 'reveal', needle: 'whoosh' };
+  const ALIAS = { cheer: 'win', score: 'ding', upgrade: 'build', card: 'pop', trade: 'ding', robber: 'bad', steal: 'pop', flip: 'pop', policy: 'build', sting: 'reveal' };
+  // Old names that now play another sound. Kris disliked the whoosh, so any game still asking
+  // for 'whoosh' gets the soft phase chime instead.
+  const REMAP = { whoosh: 'phase' };
 
   // ---------------------------------------------------------------- real files
   function loadBuffers() {
     if (!ctx || !filesReady) return;
     Object.keys(files.sfx).forEach((name) => {
-      if (buffers[name] !== undefined) return;
+      if (buffers[name] !== undefined || REMAP[name]) return;
       buffers[name] = null;
       fetch(files.sfx[name]).then((r) => r.arrayBuffer()).then((ab) => ctx.decodeAudioData(ab)).then((b) => { buffers[name] = b; }).catch(() => {});
     });
   }
   const lastPlayed = {};
   function play(name) {
+    name = REMAP[name] || name;
     if (muted || !ctx || ctx.state !== 'running') return;
     const now = performance.now();
     if (lastPlayed[name] && now - lastPlayed[name] < 120) return; // no machine-gun repeats
@@ -143,21 +156,26 @@ window.SFX = (function () {
     lastTrack[m] = pick;
     return pick;
   }
+  // Music can be switched off per game on this TV (saved). The lobby keeps its music.
+  let gameNow = null;
+  let gamesOff = (() => { try { return JSON.parse(localStorage.getItem('pg:musicGames') || '[]'); } catch (e) { return []; } })();
+  const want = () => (gameNow && gamesOff.includes(gameNow) && mood !== 'lobby' ? null : mood);
   function playMood(resumeOnly) {
     if (!ctx || muted || !filesReady) return;
-    if (resumeOnly && current && playingMood === mood) { if (current.paused) current.play().catch(() => {}); return; }
-    if (playingMood === mood && current && !current.paused) return;
-    const src = mood ? nextTrack(mood) : null;
+    const m = want();
+    if (resumeOnly && current && playingMood === m) { if (current.paused) current.play().catch(() => {}); return; }
+    if (playingMood === m && (m === null || (current && !current.paused) || synthTimer)) return;
+    const src = m ? nextTrack(m) : null;
     if (current) { fadeOut(current); current = null; }
     stopSynth();
-    playingMood = mood;
-    if (!mood) return;
-    if (!src) { if (mood === 'lobby') startSynth(); return; }
+    playingMood = m;
+    if (!m) return;
+    if (!src) { if (m === 'lobby') startSynth(); return; }
     const el = new Audio(src);
     el.volume = 0;
     el.addEventListener('ended', () => {
       if (current !== el) return;
-      const nx = nextTrack(mood);
+      const nx = nextTrack(m);
       if (nx) { el.src = nx; el.play().catch(() => {}); }
     });
     current = el;
@@ -169,9 +187,22 @@ window.SFX = (function () {
     mood = m;
     playMood();
   }
+  // Which game the TV is showing (null in the lobby), for the per-game music switch.
+  function setGame(g) {
+    g = g || null;
+    if (g === gameNow) return;
+    gameNow = g;
+    playMood();
+  }
+  function setGameMusic(g, on) {
+    gamesOff = gamesOff.filter((x) => x !== g);
+    if (!on) gamesOff.push(g);
+    localStorage.setItem('pg:musicGames', JSON.stringify(gamesOff));
+    playMood();
+  }
   // Skip to another song in the same mood.
   function skip() {
-    if (!mood) return;
+    if (!want()) return;
     playingMood = null;
     playMood();
   }
@@ -240,6 +271,7 @@ window.SFX = (function () {
     music: (on) => setMood(on ? 'lobby' : null), // old name
     musicVolume: () => musicVol, sfxVolume: () => sfxVol, setMusicVolume: setMusicVol, setSfxVolume: setSfxVol,
     ready: () => !!ctx && ctx.state === 'running', currentMood: () => mood,
-    skip, nowPlaying, setBanned, isBanned: (u) => banned.includes(u), titleOf, library: () => files.moods
+    skip, nowPlaying, setBanned, isBanned: (u) => banned.includes(u), banned: () => banned.slice(), titleOf, library: () => files.moods,
+    setGame, setGameMusic, gameMusicOn: (g) => !gamesOff.includes(g)
   };
 })();

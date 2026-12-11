@@ -84,13 +84,17 @@
   <div class="tvl">
     <div class="tvl-game" id="tvl-game"></div>
     <div class="tvl-how" id="tvl-how"></div>
-    <div class="tvl-join">
-      <div class="go">Join on your phone at</div>
-      <div class="url" id="tvl-url">...</div>
-      <div class="go">Room code</div>
-      <div class="code-tiles" id="tvl-code"></div>
-      <div class="qr-box"><img id="tvl-qr" alt="Scan to join"></div>
-      <div class="scan">or scan with your camera</div>
+    <div class="tvl-side">
+      <div class="tvl-join" id="tvl-joincard">
+        <div class="go">Join on your phone at</div>
+        <div class="url" id="tvl-url">...</div>
+        <div class="go go-code">Room code</div>
+        <div class="code-tiles" id="tvl-code"></div>
+        <div class="qr-box"><img id="tvl-qr" alt="Scan to join"></div>
+        <div class="scan">or scan with your camera</div>
+      </div>
+      <!-- Game night so far (after the first finished game). Shares .tvl-join so game looks style it too. -->
+      <div class="tvl-join tvl-tonight hidden" id="tvl-tonight"></div>
     </div>
     <div class="tvl-bottom">
       <div class="tvl-players" id="tvl-players"></div>
@@ -104,6 +108,8 @@
       </div>
     </div>
   </div>
+  <!-- "Tonight's standings": shown for a few seconds when a finished game goes back to the lobby. -->
+  <div class="tn-stage hidden" id="tn-stage"></div>
 </section>
 
 <!-- PHONE LOBBY -->
@@ -117,6 +123,7 @@
     <div id="pl-game"></div>
     <div id="pl-host"></div>
     <div id="pl-qr"></div>
+    <div id="pl-tonight"></div>
     <div class="section-title"><span>Players</span><span id="pl-count"></span></div>
     <div id="pl-players"></div>
     <div id="pl-wait"></div>

@@ -272,6 +272,18 @@ body.is-light .tile:hover { box-shadow: 0 18px 40px rgba(25, 28, 60, 0.16); }
 .snd-mood { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
 .snd-song { display: flex; align-items: center; gap: 10px; padding: 5px 2px; font-weight: 600; cursor: pointer; }
 .snd-song input { width: 18px; height: 18px; accent-color: var(--accent); }
+.snd-now .grow { min-width: 0; }
+.snd-now b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snd-ban { margin-top: 8px; color: var(--muted); }
+.snd-off { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 700; }
+.snd-off + .snd-off { margin-top: 6px; }
+.snd-off .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* tiny "playing" bars */
+.snd-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; flex: none; }
+.snd-eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; animation: sndEq 0.9s ease-in-out infinite; }
+.snd-eq i:nth-child(2) { animation-delay: -0.3s; } .snd-eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes sndEq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .snd-eq i { animation: none; transform: scaleY(0.6); } }
 /* Clean: clear edges so boxes read against the grey (Kris: "too much white") */
 body.skin-clean .panel, body.skin-clean .player-row, body.skin-clean .game-card, body.skin-clean .howto, body.skin-clean .tile, body.skin-clean .tvl-join { border: 1px solid rgba(22, 24, 48, 0.13); }
 body.skin-clean .panel, body.skin-clean .player-row { box-shadow: 0 1px 2px rgba(25, 28, 60, 0.06), 0 4px 14px rgba(25, 28, 60, 0.07); }

@@ -362,7 +362,12 @@
     if (S.role === 'screen') {
       if (r.players.length > prevCount && r.phase === 'lobby') SFX.play('join');
       if (prevPhase === 'lobby' && r.phase === 'playing') SFX.play('start');
-      if (r.phase === 'lobby') SFX.mood('lobby');
+      if (r.phase === 'lobby') { SFX.setGame(null); SFX.mood('lobby'); }
+      // Tonight's standings: a finished game (or more, after rematches) just went back to the lobby.
+      const done = r.tonight ? r.tonight.games : 0;
+      if (r.phase === 'playing' && prevPhase !== 'playing') S.doneAtStart = done;
+      if (prevPhase === 'playing' && r.phase === 'lobby' && S.doneAtStart !== undefined && done > S.doneAtStart) S.showStandings = true;
+      if (r.phase !== 'lobby') hideStandings();
     }
     S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
     // TV gone: in a TV-mode room, phones get a banner while no screen is connected mid-game.
@@ -377,7 +382,8 @@
     S.prevView = S.viewGame === gameId ? S.view : null;
     if (S.role === 'screen' && view) {
       if (S.prevView && view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
-      else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('whoosh');
+      // Soft two-note chime on a phase change (it replaced the old whoosh), unless the game plays its own sounds.
+      else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('phase');
       // Turn chime (TV only; phones stay silent): whoever is up changed inside the same phase.
       else if (S.prevView && view.phase === S.prevView.phase) {
         const tk = (x) => [x.turn, x.turnTeam, x.current, x.presidentId, x.giverId].join('|');
@@ -387,6 +393,7 @@
       const def = PG.games[gameId] || {};
       let mood = def.mood || 'chill';
       try { if (def.music) mood = def.music(view) || mood; } catch (e) { /* keep default */ }
+      SFX.setGame(gameId);
       SFX.mood(view.phase === 'over' ? 'results' : mood);
     }
     S.view = view; S.viewGame = gameId; S.lastEvent = Date.now();
@@ -422,43 +429,82 @@
     b.classList.toggle('hidden', S.role !== 'screen');
     b.textContent = SFX.isMuted() ? '🔇' : '🔊';
   }
+  // Sound sheet (TV): on/off, volumes, music on/off for this game, now playing with Skip and
+  // Remove, removed songs with Bring back, and the full song list.
   $('sound-btn').onclick = () => {
     SFX.unlock();
     const pct = (v) => Math.round(v * 100);
+    const g = S.room && S.room.phase === 'playing' ? meta() : null;
     openSheet('<h3>Sound</h3>' +
       '<label class="switch"><span><b>Sound on</b><div class="help" style="margin:2px 0 0">Music and effects play from this screen only. Phones stay quiet.</div></span><input type="checkbox" id="snd-on"' + (SFX.isMuted() ? '' : ' checked') + '></label>' +
       '<label class="field" style="margin-top:12px"><span>Music</span><input type="range" class="range" id="snd-music" min="0" max="100" value="' + pct(SFX.musicVolume()) + '"></label>' +
       '<label class="field" style="margin-top:16px"><span>Sound effects</span><input type="range" class="range" id="snd-sfx" min="0" max="100" value="' + pct(SFX.sfxVolume()) + '"></label>' +
-      '<div id="snd-now"></div>' + songListHtml() +
+      (g ? '<label class="switch" style="margin-top:6px"><span><b>Music in ' + esc(g.name) + '</b><div class="help" style="margin:2px 0 0">Saved on this TV. The lobby keeps its music.</div></span><input type="checkbox" id="snd-game"' + (SFX.gameMusicOn(g.id) ? ' checked' : '') + '></label>' : '') +
+      '<div id="snd-now"></div><div id="snd-removed"></div>' + songListHtml() +
       '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
     renderNowPlaying();
-    $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); setTimeout(renderNowPlaying, 1500); } });
+    renderRemoved();
+    const later = () => { setTimeout(renderNowPlaying, 1600); };
+    $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); renderRemoved(); later(); } });
     $('snd-now').addEventListener('click', (e) => {
       const b = e.target.closest('[data-snd]');
       if (!b) return;
       const np = SFX.nowPlaying();
       if (b.dataset.snd === 'skip') SFX.skip();
-      if (b.dataset.snd === 'ban' && np) { SFX.setBanned(np.url, true); const box = document.querySelector('[data-song="' + CSS.escape(np.url) + '"]'); if (box) box.checked = false; toast('Taken out: ' + np.title); }
-      setTimeout(renderNowPlaying, 1500);
+      if (b.dataset.snd === 'ban' && np) { SFX.setBanned(np.url, true); syncSongBox(np.url); renderRemoved(); toast('Removed: ' + np.title); }
+      b.disabled = true;
+      later();
     });
-    $('snd-on').onchange = (e) => { SFX.setMuted(!e.target.checked); syncSoundBtn(); if (e.target.checked) SFX.play('ding'); };
+    $('snd-removed').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-unban]');
+      if (!b) return;
+      SFX.setBanned(b.dataset.unban, false);
+      syncSongBox(b.dataset.unban);
+      renderRemoved();
+    });
+    if ($('snd-game')) $('snd-game').onchange = (e) => { SFX.setGameMusic(g.id, e.target.checked); later(); };
+    $('snd-on').onchange = (e) => { SFX.setMuted(!e.target.checked); syncSoundBtn(); if (e.target.checked) SFX.play('ding'); later(); };
     $('snd-music').oninput = (e) => SFX.setMusicVolume(e.target.value / 100);
     $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
     $('snd-sfx').onchange = () => SFX.play('ding');
   };
-  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing (Quiplash)', chill: 'Chill (voting)', spy: 'Codenames', quirky: 'Chameleon', playful: 'Mind Match', dreamy: 'Wavelength', tense: 'Secret Hitler', island: 'Catan', results: 'Game over' };
+  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing', chill: 'Chill', spy: 'Spy', quirky: 'Quirky', playful: 'Playful', dreamy: 'Dreamy', tense: 'Tense', island: 'Island', results: 'Game over' };
+  // "Quirky: Chameleon, Fibbage" so the song list says where each song plays.
+  function moodLabel(m) {
+    const users = Object.keys(PG.games).filter((id) => PG.games[id].mood === m && S.byId[id]).map((id) => S.byId[id].name);
+    if (m === 'writing') users.push('Quiplash writing');
+    if (m === 'chill' && PG.games.quiplash) users.push('Quiplash votes');
+    return (MOOD_NAMES[m] || m) + (users.length ? ': ' + users.join(', ') : '');
+  }
+  function syncSongBox(url) {
+    const box = document.querySelector('[data-song="' + CSS.escape(url) + '"]');
+    if (box) box.checked = !SFX.isBanned(url);
+  }
   function renderNowPlaying() {
     const el = $('snd-now');
     if (!el) return;
     const np = SFX.nowPlaying();
     el.innerHTML = np
-      ? '<div class="snd-now"><div class="grow"><small>NOW PLAYING</small><b>' + esc(np.title) + '</b></div><button class="btn btn-ghost btn-sm" data-snd="skip">Skip ⏭</button><button class="btn btn-ghost btn-sm" data-snd="ban" title="Never play this song again on this TV">Remove</button></div>'
-      : '<p class="help" style="margin-top:14px">No song playing right now.</p>';
+      ? '<div class="snd-now"><span class="snd-eq" aria-hidden="true"><i></i><i></i><i></i></span><div class="grow"><small>NOW PLAYING' + (np.mood ? ' · ' + esc((MOOD_NAMES[np.mood] || np.mood).toUpperCase()) : '') + '</small><b>' + esc(np.title) + '</b></div>' +
+        '<button class="btn btn-ghost btn-sm" data-snd="skip" title="Play another song">Skip ⏭</button></div>' +
+        '<button class="btn btn-ghost btn-sm btn-block snd-ban" data-snd="ban">Remove this song from the rotation</button>'
+      : '<p class="help" style="margin-top:14px">' + (SFX.isMuted() ? 'Sound is off.' : 'No song playing right now.') + '</p>';
+  }
+  function renderRemoved() {
+    const el = $('snd-removed');
+    if (!el) return;
+    const lib = SFX.library();
+    const all = Object.values(lib).flat();
+    const off = SFX.banned().filter((u) => all.includes(u));
+    el.innerHTML = off.length
+      ? '<div class="snd-mood" style="margin-top:16px">Removed songs (' + off.length + ')</div>' +
+        off.map((u) => '<div class="snd-off"><span class="grow">' + esc(SFX.titleOf(u)) + '</span><button class="btn btn-ghost btn-sm" data-unban="' + esc(u) + '">Bring back</button></div>').join('')
+      : '';
   }
   function songListHtml() {
     const lib = SFX.library();
-    return '<details class="howto snd-songs" id="snd-songs" style="margin-top:14px"><summary>Songs in the rotation</summary>' +
-      Object.keys(lib).map((m) => '<div class="snd-mood">' + esc(MOOD_NAMES[m] || m) + '</div>' + lib[m].map((u) =>
+    return '<details class="howto snd-songs" id="snd-songs" style="margin-top:14px"><summary>All songs</summary>' +
+      Object.keys(lib).map((m) => '<div class="snd-mood">' + esc(moodLabel(m)) + '</div>' + lib[m].map((u) =>
         '<label class="snd-song"><input type="checkbox" data-song="' + esc(u) + '"' + (SFX.isBanned(u) ? '' : ' checked') + '><span>' + esc(SFX.titleOf(u)) + '</span></label>').join('')).join('') +
       '<p class="help">Unticked songs never play on this TV.</p></details>';
   }
@@ -553,6 +599,8 @@
         '<div class="tvl-player" data-player="' + p.id + '">' + PG.avatar(p, { crown: p.isHost }) +
         '<div class="pname">' + esc(p.name) + '</div><div class="pwins">' + (p.wins ? '★ ' + p.wins : (p.connected ? '' : 'away')) + '</div></div>');
     }
+    renderTvTonight();
+    if (S.showStandings) { S.showStandings = false; showStandings(); }
     const st = lobbyStatus();
     $('tvl-status').textContent = st.text;
     $('tvl-change').textContent = g ? 'Change game' : 'Pick a game';
@@ -567,6 +615,97 @@
     const el = e.target.closest('[data-player]');
     if (el) openPlayerMenu(el.dataset.player);
   });
+
+  // ---------------------------------------------------------------- game night: Tonight
+  // The server keeps the room's finished games (room:state tonight = { games, history }) and each
+  // player's session wins and games played. Shown as a panel on the TV lobby, a fold on phones, and
+  // a short "Tonight's standings" moment on the TV when a finished game goes back to the lobby.
+  function tonightData() {
+    const t = S.room && S.room.tonight;
+    if (!t || !t.games) return null;
+    const rows = S.room.players.map((p, i) => ({ p, wins: p.wins || 0, played: p.played || 0, i }))
+      .sort((a, b) => b.wins - a.wins || b.played - a.played || a.i - b.i);
+    let rank = 0, last = null;
+    rows.forEach((r, k) => { if (r.wins !== last) { rank = k + 1; last = r.wins; } r.rank = rank; });
+    const top = rows.filter((r) => r.rank === 1 && r.wins > 0);
+    const seen = {}, lastByGame = [];
+    for (let i = t.history.length - 1; i >= 0; i--) { const h = t.history[i]; if (!seen[h.gameId]) { seen[h.gameId] = 1; lastByGame.push(h); } }
+    return { games: t.games, rows, leader: top.length === 1 ? top[0].p : null, tied: top.length > 1, lastByGame, latest: t.history[t.history.length - 1] };
+  }
+  function namesText(list, max) {
+    const n = list.map((w) => w.name);
+    if (n.length > max) return n.slice(0, max - 1).join(', ') + ' and ' + (n.length - max + 1) + ' more';
+    return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : (n[0] || '');
+  }
+  const wonText = (h, max) => (h.winners.length ? namesText(h.winners, max || 3) + ' won' : 'No winner');
+  const leadText = (d) => (d.leader ? d.leader.name + ' leads' : d.tied ? 'Tied at the top' : 'No wins yet');
+  const rankCls = (r) => 'tn-rank' + (r.wins > 0 && r.rank <= 3 ? ' m' + r.rank : '');
+  function renderTvTonight() {
+    const d = tonightData();
+    const box = $('tvl-tonight');
+    document.querySelector('#view-tv-lobby .tvl').classList.toggle('has-tonight', !!d);
+    box.classList.toggle('hidden', !d);
+    if (!d) { PG.render(box, ''); return; }
+    const many = d.rows.length > 4; // two columns from 5 players
+    const cap = many ? 8 : 4;
+    const shown = d.rows.length > cap ? d.rows.slice(0, cap - 1) : d.rows;
+    const more = d.rows.length - shown.length;
+    PG.render(box,
+      '<div class="tn-head"><b>🏆 Tonight</b><span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></div>' +
+      '<div class="tn-rows' + (many ? ' two' : '') + '">' + shown.map((r) =>
+        '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
+        '<span class="tn-name">' + esc(r.p.name) + '</span>' + (many ? '' : '<span class="tn-played">' + PG.plural(r.played, 'game') + '</span>') +
+        '<span class="tn-wins">★ ' + r.wins + '</span></div>').join('') +
+        (more ? '<div class="tn-row tn-more">+' + more + ' more</div>' : '') + '</div>' +
+      '<div class="tn-last">' + d.lastByGame.slice(0, 2).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div>');
+  }
+  function phoneTonightHtml() {
+    const d = tonightData();
+    if (!d) return '';
+    return '<details class="howto tn-fold"' + (S.room.mode === 'phones' ? ' open' : '') + '><summary>🏆 Tonight <span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></summary>' +
+      '<div class="tn-prows">' + d.rows.map((r) => '<div class="tn-prow"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
+        '<span class="tn-name">' + esc(r.p.name) + (S.you && r.p.id === S.you.id ? ' <span class="dim">(you)</span>' : '') + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">★ ' + r.wins + '</span></div>').join('') + '</div>' +
+      '<div class="tn-last">' + d.lastByGame.slice(0, 4).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div></details>';
+  }
+  // TV: a few seconds of "Tonight's standings" over the lobby, then the lobby. Tap to skip.
+  let standingsTimer = null;
+  function hideStandings() {
+    clearTimeout(standingsTimer);
+    const el = $('tn-stage');
+    if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); el.innerHTML = ''; }
+    $('view-tv-lobby').classList.remove('tn-on');
+  }
+  function showStandings() {
+    const d = tonightData();
+    const el = $('tn-stage');
+    if (!d || !el) return;
+    const two = d.rows.length > 7; // two columns from 8 players
+    const rows = d.rows.slice(0, 16);
+    const n = rows.length;
+    const h = d.latest;
+    const others = d.lastByGame.filter((x) => x !== h).slice(0, 4);
+    el.innerHTML = '<div class="tn-stage-in">' +
+      '<div class="tn-kicker">After ' + PG.plural(d.games, 'game') + (d.leader || d.tied ? ' · ' + esc(leadText(d)) : '') + '</div>' +
+      '<h2>Tonight\'s standings</h2>' +
+      '<div class="tn-stage-grid"><div class="tn-big' + (two ? ' two' : '') + '">' + rows.map((r, i) =>
+        '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '" style="--d:' + ((n - 1 - i) * 0.12 + 0.2).toFixed(2) + 's"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p, { crown: r.rank === 1 && r.wins > 0 && !d.tied }) +
+        '<span class="tn-name">' + esc(r.p.name) + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">★ ' + r.wins + '</span></div>').join('') + '</div>' +
+      '<div class="tn-side">' +
+        (h ? '<div class="tn-just"><small>Just played</small><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b><span>' + esc(wonText(h, 4)) + '</span></div>' : '') +
+        (others.length ? '<div class="tn-just tn-others"><small>Last winners</small>' + others.map((x) => '<div><b>' + esc(x.emoji || '') + ' ' + esc(x.name) + '</b> <span>' + esc(wonText(x)) + '</span></div>').join('') + '</div>' : '') +
+      '</div></div>' +
+      '<div class="tn-bar"><i></i></div></div>';
+    el.classList.remove('hidden', 'out');
+    $('view-tv-lobby').classList.add('tn-on');
+    SFX.play('reveal');
+    clearTimeout(standingsTimer);
+    standingsTimer = setTimeout(() => {
+      el.classList.add('out');
+      $('view-tv-lobby').classList.remove('tn-on');
+      standingsTimer = setTimeout(() => { el.classList.remove('out'); hideStandings(); }, 450);
+    }, 7000);
+  }
+  $('tn-stage').addEventListener('click', hideStandings);
 
   // ---------------------------------------------------------------- phone lobby
   function renderPhoneLobby() {
@@ -590,6 +729,7 @@
     PG.render($('pl-qr'), S.room.mode === 'phones'
       ? '<div class="section-title"><span>Invite</span></div><div class="panel qr-panel"><div class="qr-box" style="width:190px;height:190px"><img src="/qr/' + S.room.code + '.svg" alt="QR code"></div><p class="muted" style="margin-top:10px;font-weight:600">Friends scan this, or go to <b>' + esc(S.joinHost) + '/join</b> and enter <b style="color:var(--sun);letter-spacing:.2em">' + S.room.code + '</b></p></div>'
       : '');
+    PG.render($('pl-tonight'), phoneTonightHtml());
     $('pl-count').textContent = S.room.players.length + (g ? ' / ' + g.max : '');
     PG.renderKeyed($('pl-players'), S.room.players, (p) => p.id, (p) => {
       const mine = S.you && p.id === S.you.id;
