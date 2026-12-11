@@ -144,6 +144,63 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
   check('confirm: a typed close guess shows the guess, not "said it out loud"', r.state.phase === 'confirm' && !/said it out loud/.test(el.html) && el.html.includes(PG.esc(word + 's')), r.state.phase);
 })();
 
+// ---- TV mode: clue-givers judge a close guess on their phones, with the word shown; the guesser never sees it
+(function () {
+  const r = makeRoom(5, { rounds: 7 });
+  r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdef'[i] }));
+  const word = r.state.word, guesser = r.state.guesser;
+  r.act(guesser, { type: 'guess', text: word + 's' });
+  check('judge: a close guess waits for a judge', r.state.phase === 'confirm');
+  const giver = r.state.clueGivers.find((id) => id !== 'p0');
+  const gv = r.view(giver), el = {};
+  reg.phone(el, gv, api(giver, false, null));
+  check('judge: a clue-giver phone shows the secret word and the judge buttons', gv.me.word === word && el.html.includes('>' + PG.esc(word) + '<') && /data-act="confirm" data-correct="1"/.test(el.html) && /data-act="confirm" data-correct="0"/.test(el.html));
+  const gu = r.view(guesser), gel = {};
+  reg.phone(gel, gu, api(guesser, false, null));
+  check('judge: the guesser never gets the word or the judge buttons', gu.word === null && gu.me.word === null && !gel.html.includes('>' + PG.esc(word) + '<') && !/data-act="confirm"/.test(gel.html));
+  const tv = r.view('tv');
+  check('judge: the TV view never carries the word', tv.word === null && !JSON.stringify(tv).includes('"' + word + '"'));
+  check('judge: the guesser cannot judge their own guess', !r.act(guesser, { type: 'confirm', correct: 1 }) || r.state.phase === 'confirm');
+  r.act(guesser, { type: 'confirm', correct: 1 });
+  check('judge: ...so the round is still waiting', r.state.phase === 'confirm');
+  r.act(giver, { type: 'confirm', correct: 1 });
+  check('judge: a clue-giver judges it in TV mode', r.state.phase === 'reveal' && r.state.correct === true, r.state.phase);
+})();
+(function () {
+  // The host who is guessing can't judge their own guess; the clue-givers still can.
+  const r = makeRoom(4, { rounds: 7 });
+  while (r.state.guesser !== 'p0') { r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdef'[i] })); r.act(r.state.guesser, { type: 'pass' }); r.act('tv', { type: 'next' }); }
+  r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdef'[i] }));
+  r.act('p0', { type: 'guess', spoken: true });
+  r.act('p0', { type: 'confirm', correct: 1 });
+  check('judge: a host who is guessing does not judge their own guess', r.state.phase === 'confirm');
+  r.act(r.state.clueGivers[0], { type: 'confirm', correct: 0 });
+  check('judge: a clue-giver does', r.state.phase === 'reveal' && r.state.correct === false);
+})();
+(function () {
+  // Score label: "Score 3", never "Team 0", on the TV and the phones (co-op).
+  const r = makeRoom(4, { rounds: 7 });
+  const t = {}, p = {};
+  reg.tv(t, r.view('tv'), api(null, true, null));
+  reg.phone(p, r.view('p1'), api('p1', false, null));
+  check('score label reads Score, not Team', />Score 0</.test(t.html) && /Score <b>0<\/b>/.test(p.html) && !/Team 0|Team <b>/.test(t.html + p.html));
+})();
+(function () {
+  // Cancelled clues crumple away with the soft paper sound, not the sad note.
+  const r = makeRoom(5, { rounds: 7 });
+  const givers = r.state.clueGivers.slice();
+  givers.slice(0, -1).forEach((id) => r.act(id, { type: 'clue', text: 'Same' }));
+  const before = sounds.length;
+  const prev = r.view('tv');
+  r.act(givers[givers.length - 1], { type: 'clue', text: 'Other' });
+  const el = {};
+  const v = r.view('tv');
+  reg.tv(el, v, api(null, true, prev));
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'justone.css'), 'utf8');
+  check('crumple: cancelled notes crumple and fall away with a soft sound', v.cancelledCount > 0 && /jo-gone/.test(el.html) && sounds.slice(before).includes('crumple') && /@keyframes joCrumple/.test(css)
+    && fs.existsSync(path.join(__dirname, '..', 'public', 'audio', 'sfx', 'justone', 'crumple.mp3')), sounds.slice(before).join(','));
+})();
+
 // ---- official penalty: a wrong guess loses this card and the next; a pass loses only this one
 function toGuess(r) { r.state.clueGivers.forEach((id, i) => r.act(id, { type: 'clue', text: 'Clue' + 'abcdefghijk'[i] })); }
 function drawReveal(r) {
@@ -244,7 +301,7 @@ check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'cl
     check('looks: themeOf names ' + id, reg.themeOf({ look: id }) === id);
   });
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'justone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !/g-justone\[data-gtheme="(night|garden)"\]/.test(sel)));
+  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !/g-justone\[data-gtheme="(night|garden|warm)"\]/.test(sel)));
   check('looks: CSS for night and garden exists and is scoped to Mind Match', /g-justone\[data-gtheme="night"\]/.test(css) && /g-justone\[data-gtheme="garden"\]/.test(css) && !leaks.length, leaks.slice(0, 2).join(' | '));
 })();
 

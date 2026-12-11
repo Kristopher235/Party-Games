@@ -239,6 +239,17 @@ body.skin-themed .jo-tv { color: #473335; background:
   radial-gradient(60% 55% at 50% 40%, #FFFFC7, #fbefb5 70%, #f6dfa0),
   #FFFFC7; }
 body.skin-themed .jo-tv::after { opacity: .7; background-image: radial-gradient(rgba(71, 51, 53, .07) 1.5px, transparent 1.6px); }
+/* Batch 3: depth for the cream. Paper grain, a warm lamp from the top left,
+   a peach glow low on the right and a gentle ink vignette. Same palette. */
+body.skin-themed.g-justone[data-gtheme="warm"] .jo-tv { background:
+  radial-gradient(45% 40% at 18% 8%, rgba(255, 255, 199, .95), rgba(252, 170, 103, .22) 55%, transparent 80%),
+  radial-gradient(55% 50% at 92% 96%, rgba(252, 170, 103, .26), transparent 70%),
+  radial-gradient(130% 110% at 45% 40%, transparent 55%, rgba(71, 51, 53, .2) 100%),
+  radial-gradient(60% 55% at 45% 40%, #FFFFC7, #fbefb5 70%, #f2d89a),
+  #FFFFC7; }
+body.skin-themed.g-justone[data-gtheme="warm"] .jo-tv::after { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .2 0 0 0 0 .21 0.42 0 0 0 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 260px 260px; mix-blend-mode: multiply; }
+body.skin-themed.g-justone[data-gtheme="warm"] { --glow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .2 0 0 0 0 .21 0.42 0 0 0 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(60% 40% at 15% 0%, rgba(252, 170, 103, .26), transparent 70%), radial-gradient(70% 45% at 50% 110%, rgba(252, 170, 103, .28), transparent 70%), radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(71, 51, 53, .12)); }
+body.skin-themed.g-justone[data-gtheme="warm"] .jo-side, body.skin-themed.g-justone[data-gtheme="warm"] .jo-pcard { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .28 0 0 0 0 .2 0 0 0 0 .21 0.42 0 0 0 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 body.skin-themed .jo-k, body.skin-themed .jo-side .jo-k { color: #B0413E; }
 body.skin-themed .jo-prog b, body.skin-themed .jo-row b, body.skin-themed .jo-strip b { color: #B0413E; }
 body.skin-themed .jo-side { background: #fffde8; color: #473335; box-shadow: 0 0 0 calc(var(--u) * .3) #473335, 0 calc(var(--u) * .6) 0 calc(var(--u) * .3) #FCAA67; }
@@ -284,6 +295,18 @@ body.skin-clean .jo-k { color: #B0413E; }
   0% { transform: scale(.4) rotate(-8deg); opacity: 0; }
   35%, 55% { transform: scale(1) rotate(-2deg); opacity: 1; }
   100% { transform: scale(.85) rotate(6deg); opacity: .55; } }
+/* Batch 3: the cancelled note crumples into a ball and falls off the bottom of the TV. */
+.jo-tv .jo-chips .jo-chip.jo-gone { animation: joCrumple 1.6s var(--d, .4s) cubic-bezier(.4, 0, .6, 1) both, joCollapse .35s calc(var(--d, .4s) + 1.6s) ease both; }
+/* once it has fallen, its space closes so the clues that survived sit in the middle */
+@keyframes joCollapse { from { max-width: 8em; } to { max-width: 0; min-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin-left: -10px; } }
+@keyframes joCrumple {
+  0% { transform: scale(.4) rotate(-8deg); opacity: 0; border-radius: 4px; filter: none; }
+  18% { transform: scale(1) rotate(-2deg); opacity: 1; animation-timing-function: ease-in-out; }
+  42% { transform: scale(1) rotate(-2deg); opacity: 1; border-radius: 4px; filter: none; }
+  50% { transform: scale(.82, .7) rotate(14deg); border-radius: 30% 45% 25% 50%; filter: brightness(.9); }
+  58% { transform: scale(.55) rotate(-22deg); border-radius: 48% 38% 52% 42%; filter: brightness(.82) contrast(1.1); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  100% { transform: translateY(calc(var(--u, 10px) * 26)) scale(.45) rotate(160deg); opacity: 0; border-radius: 50%; filter: brightness(.82); } }
+.jo-tv .jo-chip.jo-gone::before { animation: joX .3s calc(var(--d, .4s) + .35s) cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes joX { from { transform: scale(2.6); opacity: 0; } }
 body.skin-clean .jo-chips .jo-chip.jo-gone { background: #fff; border: 2px dashed #d5d9e3; box-shadow: none; }
 
@@ -449,3 +472,6 @@ body.skin-party.g-justone[data-gtheme="garden"] .jo-cx-word { color: #f3b1af; }
 body.skin-party.g-justone[data-gtheme="garden"] .jo-cx-word::after { background: #E58C8A; }
 body.skin-party.g-justone[data-gtheme="garden"] .jo-role span { background: #a8cfae; color: #1b261e; }
 @media (prefers-reduced-motion: reduce) { body.g-justone[data-gtheme="night"] .jo-tv::after, body.g-justone[data-gtheme="garden"] .jo-tv::before { animation: none; } }
+
+/* Batch 3: the secret word on a clue-giver's phone while they judge a close guess */
+.jo-judge-word { margin: 0 0 10px; }

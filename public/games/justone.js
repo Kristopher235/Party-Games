@@ -42,7 +42,7 @@
     return '<div class="jo-chips">' + list.map((c) => '<span class="jo-chip ' + (cls || '') + '">' + esc(c.text) + '</span>').join('') + '</div>';
   }
   // Guess phase, TV only: one blank sticky note per cancelled clue. It lands,
-  // then crumples with an X. The text never shows (the guesser can see the TV).
+  // gets an X, then crumples into a ball and falls away. The text never shows (the guesser can see the TV).
   function goneNotes(v) {
     const n = v.cancelledCount || 0;
     if (!n) return '';
@@ -150,7 +150,8 @@
       if (p.phase === 'clue' && p.timerEnds && v.now >= p.timerEnds - 600) api.sfx('timeup'); // the clue timer ran out
       api.sfx('reveal');
       const shown = (v.shown || []).length;
-      if (v.cancelledCount) revealTimer = setTimeout(() => api.sfx('bad', { vol: 0.8 }), Math.round((0.35 + shown * 0.14 + 0.55) * 1000));
+      // the cancelled notes crumple and fall away: a soft paper scrunch as the first one balls up
+      if (v.cancelledCount) revealTimer = setTimeout(() => api.sfx('crumple', { vol: 0.75 }), Math.round((0.35 + shown * 0.14 + 0.68) * 1000));
     } else if (v.phase === 'confirm') api.sfx('lock');
     else if (v.phase === 'reveal') {
       api.sfx('riser', { vol: 0.7 });
@@ -178,7 +179,7 @@
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Guesser passes ›</button>' : '';
     } else if (v.phase === 'confirm') {
       head = '<div class="jo-k">' + esc(g.name) + (v.guessSpoken ? ' said it out loud' : ' made a close guess') + '</div><div class="jo-sub">' +
-        (v.sameHidden ? esc(v.currentTeam || 'Their team') + ' judges it on their phones.' : 'Host, did they get it right?') + '</div>' +
+        (v.sameHidden ? esc(v.currentTeam || 'Their team') + ' judges it on their phones.' : 'The clue-givers judge it on their phones.' + (api.isController ? ' Or tap here.' : '')) + '</div>' +
         (v.guess && !v.guessSpoken ? '<div class="jo-word">' + esc(v.guess) + '</div>' : '');
       main = v.sameHidden ? sameHiddenNote(v) : clueChips(v.shown, 'big');
       ctl = api.isController
@@ -197,7 +198,7 @@
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block jo-auto" data-act="next"' + autoStyle(v, api, 'tv') + '>Next round ›</button>' : '';
     }
     api.render(el, '<div class="jo-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
-      '<aside class="jo-side"><div class="jo-side-h"><span class="jo-k">Round ' + v.round + ' / ' + v.rounds + '</span><span class="jo-k sc" id="jo-sc-' + (v.teams ? v.teams.map((t) => t.score).join('-') : v.score) + '">' + (v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' · ') : 'Team ' + v.score) + '</span></div>' +
+      '<aside class="jo-side"><div class="jo-side-h"><span class="jo-k">Round ' + v.round + ' / ' + v.rounds + '</span><span class="jo-k sc" id="jo-sc-' + (v.teams ? v.teams.map((t) => t.score).join('-') : v.score) + '">' + (v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' · ') : 'Score ' + v.score) + '</span></div>' +
       '<div class="jo-rows">' + sideRows(v) + '</div><div class="jo-ctl">' + ctl + '</div></aside></div>');
   }
 
@@ -220,7 +221,7 @@
     // Teams mode: show your own team's score, not the combined total.
     const stripScore = v.teamsMode
       ? '<span>' + esc(me.team || 'Your team') + ' <b>' + (me.myTeamScore == null ? v.score : me.myTeamScore) + '</b></span>'
-      : '<span>Team <b>' + v.score + '</b></span>';
+      : '<span>Score <b>' + v.score + '</b></span>';
     let body = '<div class="jo-strip"><span>Round <b>' + v.round + '</b> / ' + v.rounds + '</span>' + stripScore + timer(v) + '</div>';
     if (v.phase === 'over') {
       const overBig = v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' · ') : v.score + ' / ' + v.rounds;
@@ -257,7 +258,7 @@
         body += '<div class="jo-role"><span>🤔 Your guess</span></div>' + clueChips(v.shown, '') + cancelledHint(v) +
           '<form data-act="guess" class="jo-form"><input class="input" id="jo-guess" name="text" data-keep maxlength="24" placeholder="Your one guess" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Guess</button></form>' +
-          '<p class="jo-hint">Close guesses go to the host to judge.</p>' +
+          '<p class="jo-hint">Close guesses go to your clue-givers to judge.</p>' +
           '<div class="jo-or"><span>or</span></div>' +
           '<div class="jo-confirm"><button class="btn btn-ghost" data-act="guess" data-spoken="1">🗣 Said it out loud</button>' +
           '<button class="btn btn-ghost" data-act="pass" data-confirm="Pass? You lose only this card.">Pass</button></div>' +
@@ -271,22 +272,21 @@
       }
     } else if (v.phase === 'confirm') {
       const phones = api.mode === 'phones';
-      // Clue-givers can judge on their phones (phones only, or Teams with the same word).
-      const giversJudge = phones || v.mode === 'teams-same';
+      // Clue-givers judge on their phones in every mode. They see the word; the guesser never does.
+      const wordCard = me.word ? '<div class="jo-wordcard jo-judge-word"><small>The secret word</small><b>' + esc(me.word) + '</b></div>' : '';
       const judgeBtns = '<div class="jo-confirm"><button class="btn btn-primary btn-big" data-act="confirm" data-correct="1">✓ Correct</button><button class="btn btn-red btn-big" data-act="confirm" data-correct="0">✗ Wrong</button></div>';
       if (me.guesser) {
         // Phones only: the clue-givers judge, so a host who is guessing is never stuck.
-        const who = giversJudge ? 'your clue-givers' : 'the host';
-        body += '<div class="jo-pcard"><div class="big">' + (v.guessSpoken ? 'You said it out loud' : 'Close guess, ' + who + ' will judge') + '</div><p>' + (v.guess && !v.guessSpoken ? 'You guessed “' + esc(v.guess) + '”. ' : '') + (giversJudge ? 'Your clue-givers are judging…' : 'The host is judging your guess…') + '</p></div>' +
+        body += '<div class="jo-pcard"><div class="big">' + (v.guessSpoken ? 'You said it out loud' : 'Close guess. Your clue-givers judge it.') + '</div><p>' + (v.guess && !v.guessSpoken ? 'You guessed “' + esc(v.guess) + '”. ' : '') + 'Your clue-givers are judging…</p></div>' +
           (api.isController && phones ? '<button class="btn btn-ghost btn-block jo-next" data-act="next" data-confirm="Skip? It counts as a miss.">Skip (counts as wrong) ›</button>' : '');
-      } else if (giversJudge && me.giver && !api.isController) {
-        body += '<div class="jo-pcard"><div class="big">Did they get it right?</div><p>' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud. ' : ' guessed “' + esc(v.guess || '') + '”. ') + 'Any clue-giver can judge.</p></div>' + judgeBtns;
+      } else if (me.giver && !api.isController) {
+        body += '<div class="jo-pcard"><div class="big">Did they get it right?</div><p>' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud. ' : ' guessed “' + esc(v.guess || '') + '”. ') + 'Any clue-giver can judge.</p></div>' + wordCard + judgeBtns;
       } else if (api.isController) {
-        body += '<div class="jo-pcard"><div class="big">Host: did they get it right?</div><p>' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud. ' : (v.guess ? ' guessed “' + esc(v.guess) + '”. ' : ' made a close guess. ')) + 'You decide, right here on your phone. No need to go to the TV.</p></div>' +
+        body += '<div class="jo-pcard"><div class="big">Host: did they get it right?</div><p>' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud. ' : (v.guess ? ' guessed “' + esc(v.guess) + '”. ' : ' made a close guess. ')) + 'You decide, right here on your phone. No need to go to the TV.</p></div>' + wordCard +
           '<div class="jo-confirm"><button class="btn btn-primary btn-big" data-act="confirm" data-correct="1">✓ Correct</button><button class="btn btn-red btn-big" data-act="confirm" data-correct="0">✗ Wrong</button></div>' +
           '<button class="btn btn-ghost btn-block jo-next" data-act="next">Skip (counts as wrong) ›</button>';
       } else {
-        body += '<div class="jo-pcard"><div class="big">' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud' : (v.guess ? ' guessed “' + esc(v.guess) + '”' : ' made a guess')) + '</div><p>' + (giversJudge ? 'Their team is judging the guess…' : 'The host is judging the guess…') + '</p></div>' +
+        body += '<div class="jo-pcard"><div class="big">' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud' : (v.guess ? ' guessed “' + esc(v.guess) + '”' : ' made a guess')) + '</div><p>' + 'The clue-givers are judging the guess…' + '</p></div>' +
           (v.sameHidden ? '' : clueChips(v.shown, ''));
       }
     } else if (v.phase === 'reveal' && v.sameHidden) {

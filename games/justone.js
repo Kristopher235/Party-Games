@@ -425,11 +425,11 @@ const actions = {
   },
   confirm(state, actor, { correct }, ctx) {
     if (state.phase !== 'confirm') return;
-    // The host/TV judges. Phones only: any clue-giver can judge too (they know
-    // the word), so a host who is the guesser never leaves the round stuck.
-    // Teams, same word: the guess stays hidden from the TV, so the team's own clue-givers judge it.
-    const giverJudges = ctx.mode === 'phones' || state.mode === 'teams-same';
-    const judge = actor.isController || (giverJudges && actor.id !== state.guesser && clueGivers(state, ctx).includes(actor.id));
+    // The host/TV judges, and so can any clue-giver on their phone (they see the
+    // word there), in every mode. A host who is the guesser never leaves the round stuck,
+    // and in TV mode nobody has to walk over to the TV. The guesser never judges.
+    const judge = (actor.isController && actor.id !== state.guesser) || actor.isScreen ||
+      (actor.id !== state.guesser && clueGivers(state, ctx).includes(actor.id));
     if (!judge) return;
     finishGuess(state, ctx, !!correct, state.guess || '(said out loud)');
   },
@@ -539,7 +539,8 @@ function view(state, viewer, ctx) {
     guesser: state.guesser ? P(state.guesser) : null,
     givers,
     // The secret word is only ever sent to clue-givers, never to the TV or the guesser.
-    word: isGiver && (state.phase === 'clue') ? state.word : null,
+    // Clue-givers get it again while a close guess waits, so they can judge it.
+    word: isGiver && !isGuesser && (state.phase === 'clue' || state.phase === 'confirm') ? state.word : null,
     shown: (state.phase === 'guess' || state.phase === 'confirm' || state.phase === 'reveal' || state.phase === 'over') && !hideLive
       ? state.shown.map((e) => Object.assign({}, e, P(e.pid))) : null,
     cancelled: (state.phase === 'reveal' || state.phase === 'over') && !hideLive
