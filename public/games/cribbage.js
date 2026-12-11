@@ -1,0 +1,369 @@
+// Cribbage screens. TV = the table: pegging board, starter, crib, the play to
+// 31 and every hand counted out loud ("fifteen two, fifteen four..."). Phone =
+// your hand (private), the crib pick, the cut, laying cards, your own count.
+(function () {
+  const esc = PG.esc;
+  const K = window.CARDS;
+  const card = (c, cls, attrs) => K.html(c, { cls, attrs });
+  const sideColor = (v, i) => (v.sides[i] ? v.sides[i].color : '#999');
+  const pl = (v, id) => v.players.find((p) => p.id === id) || { id, name: 'Someone' };
+  const nm = (v, id) => esc(pl(v, id).name);
+  const lastEvent = (v) => (v.events && v.events.length ? v.events[v.events.length - 1] : null);
+  const cribOwner = (v) => (v.sides[v.cribSide] && v.sides[v.cribSide].pids.length > 1 ? nm(v, v.dealer) : (v.sides[v.cribSide] ? esc(v.sides[v.cribSide].name) : ''));
+  const pts = (n) => n + (n === 1 ? ' point' : ' points');
+
+  // Logo: a maple cribbage board with pegs, a fanned pair of cards (5 + J).
+  function art() {
+    return '<svg viewBox="0 0 200 125" role="img" aria-label="Cribbage">' +
+      '<defs><linearGradient id="cbArtW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7a774"/><stop offset="1" stop-color="#9c6b40"/></linearGradient>' +
+      '<radialGradient id="cbArtF" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2c5047"/><stop offset="1" stop-color="#1E3A34"/></radialGradient></defs>' +
+      '<rect width="200" height="125" fill="url(#cbArtF)"/>' +
+      // board
+      '<g transform="rotate(-8 100 92)"><rect x="18" y="74" width="168" height="34" rx="11" fill="url(#cbArtW)" stroke="#5d3c22" stroke-width="2.5"/>' +
+      [0, 1, 2].map((r) => Array.from({ length: 15 }, (_, i) => '<circle cx="' + (32 + i * 10 + Math.floor(i / 5) * 4) + '" cy="' + (82 + r * 9) + '" r="1.9" fill="#4a2e18"/>').join('')).join('') +
+      '<rect x="99.6" y="66" width="5" height="16" rx="2.5" fill="#D9534F" stroke="#5d2020" stroke-width="1.2"/><rect x="128" y="75" width="5" height="16" rx="2.5" fill="#3C7DD9" stroke="#1d3a66" stroke-width="1.2"/>' +
+      '<rect x="61" y="84" width="5" height="16" rx="2.5" fill="#F3EDE2" stroke="#7a6a55" stroke-width="1.2"/></g>' +
+      // cards
+      '<g transform="translate(70 10) rotate(-12)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#2a2730" stroke-width="2"/>' +
+      '<text x="6" y="17" font-family="Georgia,serif" font-weight="900" font-size="15" fill="#c0262d">5</text><text x="22" y="44" font-size="22" text-anchor="middle" fill="#c0262d">♥</text></g>' +
+      '<g transform="translate(98 6) rotate(9)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#2a2730" stroke-width="2"/>' +
+      '<rect x="6" y="6" width="32" height="50" rx="3" fill="#f6e2b8" stroke="#1d1b22" stroke-width="1.6"/>' +
+      '<text x="22" y="40" font-family="Georgia,serif" font-weight="900" font-size="26" text-anchor="middle" fill="#1d1b22">J</text>' +
+      '<text x="11" y="17" font-size="9" text-anchor="middle" fill="#1d1b22">♠</text></g>' +
+      '<g font-family="Georgia,serif" font-weight="900" fill="#e7c27d" font-size="15"><text x="152" y="30" text-anchor="middle">15</text><text x="152" y="46" text-anchor="middle" font-size="10" fill="#9AB39F">for 2</text></g>' +
+      '</svg>';
+  }
+
+  // ---------------------------------------------------------------- the board
+  // Two legs: holes 1..L left to right on top, L+1..2L right to left below,
+  // the finish hole at the far left. One lane per side, two pegs each that
+  // leapfrog like real pegs (the back peg jumps past the front one).
+  function holeXY(v, lane, n, lanes) {
+    const L = (v.target - 1) / 2;
+    const x0 = 96, x1 = 960;
+    const groups = Math.ceil(L / 5);
+    const gap = 9;
+    const step = (x1 - x0 - (groups - 1) * gap) / (L - 1);
+    const laneGap = Math.min(15, 52 / Math.max(1, lanes));
+    if (n <= 0) return { x: 34 + (lanes > 2 ? (lane % 2) * 16 : 0), y: 46 + (lanes > 2 ? Math.floor(lane / 2) * 22 : lane * 22) + (lanes <= 2 ? 6 : 0) };
+    if (n >= v.target) return { x: 58, y: 82 };
+    const top = n <= L;
+    const i = top ? n - 1 : 2 * L - n;
+    const x = x0 + i * step + Math.floor(i / 5) * gap;
+    const y = top ? 22 + lane * laneGap : 103 + lane * laneGap;
+    return { x, y };
+  }
+  function board(v) {
+    const lanes = v.sides.length;
+    const L = (v.target - 1) / 2;
+    let holes = '';
+    for (let lane = 0; lane < lanes; lane++) {
+      for (let n = 1; n < v.target; n++) {
+        const p = holeXY(v, lane, n, lanes);
+        holes += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.1" class="cb-hole"/>';
+      }
+    }
+    // Lane color strips + start holes.
+    let strips = '';
+    const laneGap = Math.min(15, 52 / Math.max(1, lanes));
+    v.sides.forEach((sd, lane) => {
+      [22, 103].forEach((y0) => { strips += '<rect x="88" y="' + (y0 + lane * laneGap - 6) + '" width="880" height="12" rx="6" fill="' + sd.color + '" opacity=".16"/>'; });
+      const s0 = holeXY(v, lane, 0, lanes);
+      strips += '<circle cx="' + s0.x + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/><circle cx="' + (s0.x + 9) + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/>';
+    });
+    // Street marks every 30 (or 15 on a 61 board) and the skunk line.
+    let marks = '';
+    const every = v.target === 121 ? 30 : 15;
+    for (let n = every; n < v.target; n += every) {
+      const p = holeXY(v, lanes - 1, n, lanes);
+      const top = n <= L;
+      marks += '<text x="' + p.x.toFixed(1) + '" y="' + (top ? 10 : 160) + '" class="cb-mark" text-anchor="middle">' + n + '</text>';
+    }
+    const skunkAt = v.target - 30;
+    const sk = holeXY(v, 0, skunkAt, lanes);
+    const skX = sk.x + 6;
+    marks += '<line x1="' + skX.toFixed(1) + '" y1="92" x2="' + skX.toFixed(1) + '" y2="' + (103 + lanes * laneGap) + '" class="cb-skunk"/><text x="' + skX.toFixed(1) + '" y="160" class="cb-mark cb-sk" text-anchor="middle">S</text>';
+    // Pegs (drawn last, on top).
+    let pegs = '';
+    v.sides.forEach((sd, lane) => {
+      const front = holeXY(v, lane, sd.score, lanes);
+      const back = sd.moves > 0 ? holeXY(v, lane, sd.prev, lanes) : (() => { const p = holeXY(v, lane, 0, lanes); return { x: p.x + 9, y: p.y }; })();
+      // Peg A is the front one after an odd number of moves.
+      const a = sd.moves % 2 === 1 ? front : back;
+      const b = sd.moves % 2 === 1 ? back : front;
+      [a, b].forEach((p) => {
+        pegs += '<g class="cb-peg" style="transform:translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)"><ellipse cx="1.5" cy="3" rx="4.6" ry="2.6" fill="rgba(0,0,0,.35)"/>' +
+          '<circle r="5.2" fill="' + sd.color + '" stroke="rgba(0,0,0,.55)" stroke-width="1.4"/><circle cx="-1.6" cy="-1.8" r="1.6" fill="rgba(255,255,255,.55)"/></g>';
+      });
+    });
+    return '<svg class="cb-board-svg" viewBox="0 0 1000 166" preserveAspectRatio="xMidYMid meet">' +
+      '<defs><pattern id="cbGrain" width="90" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q22 3 45 7 T90 7" stroke="rgba(60,30,10,.14)" stroke-width="1.4" fill="none"/></pattern></defs>' +
+      '<rect x="4" y="2" width="992" height="162" rx="30" class="cb-wood"/><rect x="4" y="2" width="992" height="162" rx="30" fill="url(#cbGrain)"/>' +
+      '<circle cx="58" cy="82" r="5.5" class="cb-hole cb-fin"/><text x="58" y="70" class="cb-mark" text-anchor="middle">' + v.target + '</text>' +
+      strips + holes + marks + pegs + '</svg>';
+  }
+
+  // ---------------------------------------------------------------- pieces
+  function scoreChips(v) {
+    return '<div class="cb-scores">' + v.sides.map((sd, i) =>
+      '<div class="cb-sc' + (v.result && v.result.side === i ? ' win' : '') + '" style="--sc:' + sd.color + '"><span class="cb-sc-dot"></span><span class="cb-sc-n">' + esc(sd.name) + '</span><b>' + sd.score + '</b></div>').join('') + '</div>';
+  }
+  function seat(v, p) {
+    const turn = v.phase === 'peg' && v.peg && v.peg.turn === p.id;
+    const went = v.phase === 'peg' && v.peg && v.peg.passed.includes(p.id);
+    const res = v.show && v.show.results.find((r) => r.kind === 'hand' && r.pid === p.id);
+    const tags = [];
+    if (p.dealer) tags.push('<span class="cb-tag d">Dealer</span>');
+    if (v.phase === 'discard' && p.discarded) tags.push('<span class="cb-tag ok">✓ Crib</span>');
+    if (v.phase === 'cut' && p.cutter) tags.push('<span class="cb-tag hot">Cuts</span>');
+    if (went) tags.push('<span class="cb-tag">Go</span>');
+    if (res) tags.push('<span class="cb-tag ok">' + res.total + '</span>');
+    if (!p.connected) tags.push('<span class="cb-tag warn">Away</span>');
+    const played = (p.played || []).map((c) => card(c, 'cb-mini')).join('');
+    const held = p.cards ? K.backs(p.cards, 'cb-back-mini') : '';
+    return '<div class="cb-seat' + (turn ? ' turn' : '') + '" style="--sc:' + sideColor(v, p.side) + '">' +
+      '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span>' + tags.join('') + '</div>' +
+      '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + '</div></div>';
+  }
+  function deckAndCrib(v) {
+    const starter = v.starter ? card(v.starter, 'cb-starter cd-flip') : K.html(null, { back: true, cls: 'cb-starter' });
+    return '<div class="cb-side-stack">' +
+      '<div class="cb-pile"><div class="cb-stack">' + K.html(null, { back: true, cls: 'cb-deck-under' }) + starter + '</div><span class="cb-cap">' + (v.starter ? 'Starter' : 'Deck') + '</span></div>' +
+      '<div class="cb-pile"><div class="cb-stack">' + (v.cribCount ? K.backs(Math.min(4, v.cribCount), 'cb-crib-card') : '<span class="cb-empty"></span>') + '</div><span class="cb-cap">' + cribOwner(v) + '\'s crib</span></div>' +
+    '</div>';
+  }
+  function pegArea(v) {
+    const pg = v.peg;
+    const old = (pg.seqs || []).map((q) => '<div class="cb-old"><span class="cb-old-cards">' + q.cards.map((x) => card(x.c, 'cb-tiny')).join('') + '</span><b>' + q.count + '</b></div>').join('');
+    const seq = pg.seq.map((x, i) => '<div class="cb-sq" style="--i:' + i + '">' + card(x.c, 'cb-big' + (i === pg.seq.length - 1 ? ' cd-land' : '')) + '<span class="cb-by">' + PG.avatar(pl(v, x.by)) + '</span></div>').join('');
+    const who = pg.turn ? nm(v, pg.turn) + ' to play' : pg.done ? 'All cards played' : v.starter && !pg.seq.length ? 'Starter is up' : '';
+    return '<div class="cb-peg-area">' +
+      '<div class="cb-count' + (pg.count >= 25 ? ' hot' : '') + '"><span>Count</span><b>' + pg.count + '</b><i>of 31</i></div>' +
+      '<div class="cb-seq">' + (seq || '<div class="cb-seq-empty">' + (pg.done ? '' : 'Lay a card') + '</div>') + '</div>' +
+      '<div class="cb-old-list">' + old + '</div>' +
+      '<div class="cb-who">' + who + '</div></div>';
+  }
+  // "Fifteen two, fifteen four, and a pair is six."
+  function countList(cur) {
+    let run = 0;
+    const rows = cur.items.map((it, i) => {
+      run += it.pts;
+      return '<div class="cb-ci" style="--i:' + i + '"><span class="cb-ci-cards">' + it.cards.map(K.chip).join(' ') + '</span><span class="cb-ci-l">' + esc(it.label) + '</span><b>' + run + '</b></div>';
+    }).join('');
+    return '<div class="cb-ci-list">' + (rows || '<div class="cb-ci nineteen" style="--i:0"><span class="cb-ci-l">Nothing to count. Nineteen!</span><b>0</b></div>') + '</div>';
+  }
+  function showArea(v) {
+    const cur = v.show && v.show.current;
+    if (!cur) return '';
+    const who = cur.kind === 'crib' ? (cur.pid ? nm(v, cur.pid) + '\'s crib' : 'The crib') : nm(v, cur.pid) + '\'s hand';
+    const anim = 'cb-a' + (v.show.idx % 2);
+    return '<div class="cb-show ' + anim + '" style="--sc:' + sideColor(v, cur.side) + '">' +
+      '<div class="cb-show-head">' + (cur.pid ? PG.avatar(pl(v, cur.pid)) : '') + '<span>' + who + '</span><span class="cb-show-step">' + (v.show.idx + 1) + ' of ' + v.show.steps.length + '</span></div>' +
+      '<div class="cb-show-cards">' + cur.cards.map((c, i) => card(c, 'cb-show-card cd-deal', ' style="animation-delay:' + (i * 0.08) + 's"')).join('') +
+      '<span class="cb-plus">+</span>' + card(v.starter, 'cb-show-card cb-show-starter') + '</div>' +
+      countList(cur) +
+      '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><b>' + cur.total + '</b></div></div>';
+  }
+  function cutDealArea(v) {
+    const low = Math.min(...v.cutDeal.map((x) => K.order(x.card)));
+    return '<div class="cb-cutdeal"><h2>Cut for first deal</h2><p>Low card deals. Aces are low.</p><div class="cb-cd-row">' +
+      v.cutDeal.map((x, i) => '<div class="cb-cd' + (x.pid === v.dealer && K.order(x.card) === low ? ' low' : '') + '">' + card(x.card, 'cb-big cd-flip', ' style="animation-delay:' + (0.3 + i * 0.35) + 's"') + '<span>' + PG.avatar(pl(v, x.pid)) + nm(v, x.pid) + '</span></div>').join('') +
+      '</div><p class="cb-cd-res">' + nm(v, v.dealer) + ' deals first</p></div>';
+  }
+  function discardArea(v) {
+    const done = v.players.filter((p) => p.discarded).length;
+    return '<div class="cb-msg"><div class="cb-msg-big">Send ' + v.need + ' card' + (v.need > 1 ? 's' : '') + ' to ' + cribOwner(v) + '\'s crib</div>' +
+      '<div class="cb-msg-sub">Hand ' + v.hand + ' · ' + done + ' of ' + v.players.length + ' done</div>' +
+      '<div class="cb-crib-big">' + (v.cribCount ? K.backs(v.cribCount, 'cb-big cd-deal') : '') + '</div></div>';
+  }
+  function cutArea(v) {
+    return '<div class="cb-msg"><div class="cb-deck-big">' + K.backs(6, 'cb-big') + '</div><div class="cb-msg-big">' + nm(v, v.cutter) + ', cut the deck</div><div class="cb-msg-sub">A Jack gives ' + nm(v, v.dealer) + ' 2 for his heels</div></div>';
+  }
+  function overArea(v) {
+    const r = v.result;
+    const w = v.sides[r.side];
+    const rows = v.sides.map((sd, i) => ({ sd, i })).sort((a, b) => b.sd.score - a.sd.score).map(({ sd, i }) =>
+      '<div class="cb-row player-row" style="--sc:' + sd.color + '"><span class="cb-sc-dot"></span><b>' + esc(sd.name) + '</b><span class="cb-row-s">' + sd.score + '</span>' + (i === r.side ? '<span class="cb-tag ok">Winner</span>' : sd.score < v.target - 30 ? '<span class="cb-tag warn">Skunked</span>' : '') + '</div>').join('');
+    const best = (v.stats || []).filter((x) => x.best).sort((a, b) => b.best.total - a.best.total)[0];
+    const peg = (v.stats || []).slice().sort((a, b) => b.peg - a.peg)[0];
+    return '<div class="cb-over"><div class="cb-over-title">' + esc(w.name) + ' win' + (w.pids.length > 1 ? '' : 's') + '!</div>' +
+      (r.doubleSkunk ? '<div class="cb-skunk-badge">Double skunk!</div>' : r.skunk ? '<div class="cb-skunk-badge">Skunk!</div>' : '') +
+      '<div class="cb-over-rows">' + rows + '</div>' +
+      '<div class="cb-over-stats">' +
+      (best ? '<div><span>Best hand</span><b>' + esc(best.name) + ': ' + best.best.total + '</b><span class="cb-mini-hand">' + best.best.cards.map(K.chip).join(' ') + ' + ' + K.chip(best.best.starter) + '</span></div>' : '') +
+      (peg ? '<div><span>Top pegger</span><b>' + esc(peg.name) + ': ' + pts(peg.peg) + '</b></div>' : '') +
+      '</div></div>';
+  }
+  function awayText(v, myId) {
+    if (!v.away || v.away.pid === myId) return '';
+    const s = Math.max(0, Math.round(((v.away.autoAt || 0) - (v.now || Date.now())) / 1000));
+    return nm(v, v.away.pid) + ' looks away. Playing for them in ' + s + 's.';
+  }
+  function callout(v) {
+    const e = lastEvent(v);
+    if (!e) return '';
+    return '<div class="cb-callout cb-a' + (e.n % 2) + '" style="--sc:' + (e.side != null ? sideColor(v, e.side) : '#fff') + '">' +
+      (e.pid ? PG.avatar(pl(v, e.pid)) : '') + '<span>' + esc(e.text) + (e.pts && !/for \d/.test(e.text) ? ' for ' + e.pts : '') + '</span></div>';
+  }
+
+  // ---------------------------------------------------------------- sounds
+  function sounds(v, p, api) {
+    if (!p || p.phase === undefined) return;
+    if (v.phase === 'discard' && (p.phase !== 'discard' || p.hand !== v.hand)) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 700); return; }
+    if (v.cribCount > (p.cribCount || 0)) api.sfx('cg-deal');
+    if (v.starter && !p.starter) api.sfx('flip');
+    const ln = (x) => (x.peg ? x.peg.seq.length + x.peg.seqs.length * 10 : 0);
+    if (v.peg && p.peg && ln(v) > ln(p)) api.sfx('cg-play');
+    const e = lastEvent(v), pe = lastEvent(p);
+    if (e && (!pe || e.n !== pe.n)) {
+      if (e.pts) setTimeout(() => api.sfx('cg-peg'), 260);
+      else api.sfx('pop');
+    }
+    if (v.show && (!p.show || v.show.idx !== p.show.idx) && v.show.current) {
+      api.sfx('reveal');
+      if (v.show.current.total) setTimeout(() => api.sfx('cg-peg'), 900 + v.show.current.items.length * 250);
+      if (v.show.current.total >= 12) setTimeout(() => api.sfx('cheer'), 1100 + v.show.current.items.length * 250);
+    }
+    if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
+  }
+
+  // ---------------------------------------------------------------- TV
+  function tv(el, v, api) {
+    sounds(v, api.prev, api);
+    let center = '';
+    if (v.phase === 'cutdeal') center = cutDealArea(v);
+    else if (v.phase === 'discard') center = discardArea(v);
+    else if (v.phase === 'cut') center = cutArea(v);
+    else if (v.phase === 'peg') center = pegArea(v);
+    else if (v.phase === 'show') center = showArea(v);
+    else if (v.phase === 'over') center = overArea(v);
+    const away = awayText(v, null);
+    const showSide = v.phase === 'peg' || v.phase === 'show' || v.phase === 'cut';
+    const log = v.log.slice(-6).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    api.render(el, '<div class="cb-tv ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+      '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
+      '<div class="cb-main">' +
+        '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
+        '<div class="cb-center">' + center + callout(v) + '</div>' +
+        '<div class="cb-right"><div class="cb-log">' + log + '</div>' + (away ? '<div class="cb-away">' + away + '</div>' : '') +
+        (v.nextAt && v.phase !== 'over' ? '<div class="cb-next"><span class="cb-next-bar cb-a' + ((v.show ? v.show.idx : 0) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +
+      '</div>' +
+      '<div class="cb-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
+      '<div class="cb-board">' + board(v) + '</div>' +
+    '</div>');
+  }
+
+  // ---------------------------------------------------------------- phone
+  let picked = [];
+  let pickKey = '';
+  function phone(el, v, api) {
+    const me = v.me || {};
+    const myId = api.me && api.me.id;
+    const tableBits = phonesOnly(api) ? tableSummary(v) : '';
+    const top = '<div class="cb-ph-top">' + v.sides.map((sd, i) => '<span class="cb-ph-sc' + (me.side === i ? ' me' : '') + '" style="--sc:' + sd.color + '"><i></i>' + esc(sd.name) + ' <b>' + sd.score + '</b></span>').join('') + '<span class="cb-ph-to">to ' + v.target + '</span></div>';
+    const away = awayText(v, myId);
+    let body = '';
+    if (!me.seated) {
+      body = '<div class="cb-ph-msg"><b>You are watching</b><span>Cribbage seats 4. You\'re in next game.</span></div>';
+    } else if (v.phase === 'cutdeal') {
+      const mine = v.cutDeal.find((x) => x.pid === myId);
+      body = '<div class="cb-ph-msg"><b>Cut for first deal</b>' + (mine ? '<div class="cb-ph-one">' + card(mine.card, 'cd-flip') + '</div>' : '') + '<span>' + nm(v, v.dealer) + ' deals first</span></div>';
+    } else if (v.phase === 'discard') {
+      body = discardPhone(v, me, api);
+    } else if (v.phase === 'cut') {
+      body = v.cutter === myId
+        ? '<div class="cb-ph-msg"><b>Your cut</b><span>Tap to cut the deck and turn the starter.</span><button class="btn btn-big cb-btn" data-act="cut">Cut the deck</button></div>' + handRow(me.hand, null, false)
+        : '<div class="cb-ph-msg"><b>' + nm(v, v.cutter) + ' is cutting</b><span>Your hand</span></div>' + handRow(me.hand, null, false);
+    } else if (v.phase === 'peg') {
+      body = pegPhone(v, me);
+    } else if (v.phase === 'show') {
+      body = showPhone(v, me, myId, phonesOnly(api));
+    } else if (v.phase === 'over') {
+      const w = v.sides[v.result.side];
+      const won = w.pids.includes(myId);
+      body = '<div class="cb-ph-msg big"><b>' + (won ? 'You win!' : esc(w.name) + ' win' + (w.pids.length > 1 ? '' : 's')) + '</b>' + (v.result.skunk ? '<span class="cb-skunk-badge sm">' + (v.result.doubleSkunk ? 'Double skunk' : 'Skunk') + '</span>' : '') +
+        '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>';
+    }
+    api.render(el, '<div class="cb-ph ' + K.tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
+  }
+  const phonesOnly = (api) => api.mode === 'phones';
+  function tableSummary(v) {
+    if (!v.starter && v.phase !== 'peg') return '';
+    const pg = v.peg;
+    return '<div class="cb-ph-table">' + (v.starter ? '<span class="cb-ph-st">' + card(v.starter, 'cb-ph-mini') + '<i>Starter</i></span>' : '') +
+      (pg && v.phase === 'peg' ? '<span class="cb-ph-seq">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span>' : '') +
+      (v.events.length ? '<span class="cb-ph-ev">' + esc(lastEvent(v).text) + '</span>' : '') + '</div>';
+  }
+  function handRow(hand, opts, tappable) {
+    opts = opts || {};
+    return '<div class="cg-hand n' + (hand || []).length + '">' + (hand || []).map((c) => {
+      const sel = opts.sel && opts.sel.includes(c);
+      const dim = opts.playable && !opts.playable.includes(c);
+      const h = opts.hints && opts.hints[c];
+      const attrs = tappable && !dim ? ' data-pick="' + c + '"' + (opts.act ? ' data-act="' + opts.act + '"' : '') : '';
+      return '<span class="cg-slot">' + K.html(c, { cls: (sel ? 'cd-sel' : '') + (dim ? ' cd-dim' : '') + (opts.playable && !dim ? ' cd-glow' : ''), attrs }) +
+        (opts.hints ? '<span class="cg-hint">' + (h ? (h.pts ? esc(h.text) + ' +' + h.pts : h.count) : '') + '</span>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  function discardPhone(v, me, api) {
+    if (me.discarded) {
+      const waiting = v.players.filter((p) => !p.discarded).map((p) => esc(p.name)).join(', ');
+      return '<div class="cb-ph-msg"><b>Sent to the crib</b><span>Waiting on ' + waiting + '</span></div>' + handRow(me.hand, null, false);
+    }
+    const key = v.hand + ':' + me.hand.join('');
+    if (key !== pickKey) { picked = []; pickKey = key; }
+    picked = picked.filter((c) => me.hand.includes(c));
+    const ready = picked.length === v.need;
+    return '<div class="cb-ph-msg"><b>Pick ' + v.need + ' for ' + (me.myCrib ? 'your' : cribOwner(v) + '\'s') + ' crib</b><span>' + (me.myCrib ? 'The crib is yours this hand: give it good cards.' : 'The crib goes to ' + cribOwner(v) + ': keep the good cards.') + '</span></div>' +
+      handRow(me.hand, { sel: picked }, true) +
+      '<div class="cb-ph-act"><button class="btn btn-big cb-btn" data-act="discard" data-need="' + v.need + '" data-cards="' + picked.join(',') + '"' + (ready ? '' : ' disabled') + '>' +
+      (ready ? 'Send to the crib' : 'Tap ' + (v.need - picked.length) + ' more card' + (v.need - picked.length > 1 ? 's' : '')) + '</button></div>';
+  }
+  function pegPhone(v, me) {
+    const pg = v.peg;
+    const head = '<div class="cb-ph-count"><span>Count</span><b>' + pg.count + '</b><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>';
+    if (me.myTurn) {
+      return head + '<div class="cb-ph-msg turn"><b>Your turn</b><span>Tap a card to lay it. ' + (me.playable.length < me.hand.length ? 'Grey cards go over 31.' : '') + '</span></div>' +
+        handRow(me.hand, { playable: me.playable, hints: v.hints ? me.hints : null, act: 'play' }, true);
+    }
+    const went = pg.passed.includes(me.id);
+    const msg = !me.hand.length ? 'All your cards are down' : went ? 'Go: you can\'t play under 31' : pg.turn ? nm(v, pg.turn) + ' to play' : pg.done ? 'Counting next' : 'Starter is up';
+    return head + '<div class="cb-ph-msg"><b>' + msg + '</b></div>' + handRow(me.hand, null, false);
+  }
+  function showPhone(v, me, myId, all) {
+    const cur = v.show && v.show.current;
+    const mine = v.show && v.show.results.find((r) => r.kind === 'hand' && r.pid === myId);
+    let head = '';
+    if (cur) {
+      const who = cur.kind === 'crib' ? 'Crib' : cur.pid === myId ? 'Your hand' : nm(v, cur.pid);
+      head = '<div class="cb-ph-msg"><b>Counting: ' + who + '</b><span>' + cur.total + ' point' + (cur.total === 1 ? '' : 's') + '</span></div>';
+    }
+    const list = cur && (cur.pid === myId || all) ? '<div class="cb-ph-count-list">' + countList(cur) + '</div>' : '';
+    return head + list + '<div class="cb-ph-mine"><span>Your hand' + (mine ? ': <b>' + mine.total + '</b>' : '') + '</span>' + handRow(me.kept || [], null, false) + '</div>';
+  }
+
+  // Tapping a card in the crib pick toggles it (local only, no server call).
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('.cb-ph [data-pick]');
+    if (!c || c.hasAttribute('data-act')) return;
+    const id = c.getAttribute('data-pick');
+    picked = picked.includes(id) ? picked.filter((x) => x !== id) : picked.concat(id);
+    const root = c.closest('.cb-ph');
+    const btn = root && root.querySelector('[data-act="discard"]');
+    const need = btn ? Number(btn.getAttribute('data-need')) || 1 : 1;
+    if (picked.length > need) picked = picked.slice(-need);
+    root.querySelectorAll('.cg-hand .cd[data-pick]').forEach((x) => x.classList.toggle('cd-sel', picked.includes(x.getAttribute('data-pick'))));
+    if (btn) {
+      const ready = picked.length === need;
+      btn.disabled = !ready;
+      btn.setAttribute('data-cards', picked.join(','));
+      btn.textContent = ready ? 'Send to the crib' : 'Tap ' + (need - picked.length) + ' more card' + (need - picked.length > 1 ? 's' : '');
+    }
+  });
+
+  PG.register('cribbage', {
+    art, tv, phone,
+    quietPhases: true,
+    music(v) { return v.phase === 'over' ? 'results' : 'chill'; }
+  });
+})();

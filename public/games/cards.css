@@ -1,0 +1,113 @@
+/* Shared playing cards + card table looks (Card Games section).
+   Prefix: cd- for cards, cg- for the shared table. Each card game adds its own
+   file on top (Cribbage: cb-). */
+
+/* ---------------------------------------------------------------- hub section */
+.cg-hub-head { display: flex; align-items: baseline; gap: 14px; margin: 34px 0 16px; }
+.cg-hub-head h2 { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: -0.02em; margin: 0; display: flex; align-items: center; gap: 10px; }
+.cg-hub-head h2 .cg-suits { font-size: 22px; letter-spacing: 2px; }
+.cg-hub-head h2 .cg-suits i { font-style: normal; color: #e0565b; }
+.cg-hub-head .cg-hub-sub { color: var(--muted); font-size: 15px; font-weight: 600; }
+.pick-cards-head { margin: 16px 0 8px; font-weight: 800; font-size: 15px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+body.hub-night .cg-hub-head h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; }
+
+/* ---------------------------------------------------------------- one card */
+.cd {
+  --cw: 64px;
+  position: relative; display: inline-block; flex: none;
+  width: var(--cw); height: calc(var(--cw) * 1.4);
+  border-radius: calc(var(--cw) * 0.09);
+  background: linear-gradient(160deg, #fffdf8, #f3ede2);
+  box-shadow: 0 calc(var(--cw) * 0.03) calc(var(--cw) * 0.08) rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .12);
+  color: #1d1b22; font-family: 'Barlow Condensed', 'Inter', sans-serif; line-height: 1;
+  user-select: none; -webkit-user-select: none; vertical-align: top;
+}
+.cd-red { color: #c0262d; }
+.cd-cn { position: absolute; display: flex; flex-direction: column; align-items: center; width: calc(var(--cw) * 0.2); }
+.cd-cn.tl { left: calc(var(--cw) * 0.05); top: calc(var(--cw) * 0.06); }
+.cd-cn.br { right: calc(var(--cw) * 0.05); bottom: calc(var(--cw) * 0.06); transform: rotate(180deg); }
+.cd-rk { font-weight: 800; font-size: calc(var(--cw) * 0.24); letter-spacing: -0.04em; }
+.cd-st { font-size: calc(var(--cw) * 0.17); margin-top: calc(var(--cw) * 0.01); }
+.cd-face { position: absolute; inset: calc(var(--cw) * 0.12) calc(var(--cw) * 0.2); }
+.cd-pip { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--cw) * 0.22); }
+.cd-pip.fl { transform: translate(-50%, -50%) rotate(180deg); }
+.cd-ace { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cw) * 0.56); }
+.cd-court { position: absolute; inset: 0; border-radius: calc(var(--cw) * 0.05); border: calc(var(--cw) * 0.022) solid currentColor; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 40%, rgba(255, 214, 110, .5), rgba(255, 214, 110, 0) 70%), repeating-linear-gradient(45deg, rgba(0, 0, 0, .035) 0 3px, transparent 3px 6px); }
+.cd-crt-band { position: absolute; left: 0; right: 0; top: 50%; height: 12%; transform: translateY(-50%); background: currentColor; opacity: .12; }
+.cd-crt-l { position: absolute; inset: 0; display: grid; place-items: center; font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: calc(var(--cw) * 0.5); }
+.cd-crt-s { position: absolute; font-size: calc(var(--cw) * 0.16); }
+.cd-crt-s.a { left: 8%; top: 4%; }
+.cd-crt-s.b { right: 8%; bottom: 4%; transform: rotate(180deg); }
+.cd-chip { font-weight: 800; white-space: nowrap; }
+.cd-chip.cd-red { color: #e0565b; }
+.cd-chip.cd-black { color: inherit; }
+
+/* backs: the table look sets --cg-back / --cg-back-2 */
+.cd-back { background: #fffdf8; }
+.cd-back-in { position: absolute; inset: calc(var(--cw) * 0.06); border-radius: calc(var(--cw) * 0.05);
+  background:
+    radial-gradient(circle at 50% 50%, var(--cg-back-2, #e8d9b8) 0 14%, transparent 15%),
+    repeating-linear-gradient(45deg, var(--cg-back, #7A3B69) 0 calc(var(--cw) * 0.05), color-mix(in srgb, var(--cg-back, #7A3B69) 78%, #000) calc(var(--cw) * 0.05) calc(var(--cw) * 0.1)),
+    var(--cg-back, #7A3B69);
+  box-shadow: inset 0 0 0 calc(var(--cw) * 0.018) var(--cg-back-2, #e8d9b8); }
+.cd-backs { display: inline-flex; }
+.cd-backs .cd + .cd { margin-left: calc(var(--cw) * -0.72); }
+
+/* states */
+.cd.cd-dim { filter: saturate(.3) brightness(.62); }
+.cd.cd-sel { transform: translateY(-18%); box-shadow: 0 0 0 3px var(--cg-accent, #f0c85a), 0 10px 20px rgba(0, 0, 0, .4); }
+.cd.cd-glow { box-shadow: 0 0 0 3px var(--cg-accent, #f0c85a), 0 0 22px color-mix(in srgb, var(--cg-accent, #f0c85a) 70%, transparent); }
+@keyframes cdDeal { from { transform: translateY(-40%) rotate(-8deg) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cdFlip { 0% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
+@keyframes cdLand { 0% { transform: translateY(-60%) scale(1.15) rotate(6deg); opacity: 0; } 70% { transform: translateY(3%) scale(.98); opacity: 1; } 100% { transform: none; } }
+.cd.cd-deal { animation: cdDeal .38s cubic-bezier(.2, .8, .2, 1) both; }
+.cd.cd-flip { animation: cdFlip .5s ease-out both; }
+.cd.cd-land { animation: cdLand .42s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .cd.cd-deal, .cd.cd-flip, .cd.cd-land { animation: none; } }
+
+/* ---------------------------------------------------------------- table looks
+   --cg-felt / --cg-felt-2: table, --cg-ink: text, --cg-muted, --cg-accent,
+   --cg-wood / --cg-wood-2: board wood, --cg-back / --cg-back-2: card back,
+   --cg-panel: soft panel on the felt, --cg-line. */
+.cg-table { color: var(--cg-ink); background: radial-gradient(120% 90% at 50% 35%, var(--cg-felt), var(--cg-felt-2)); }
+/* 1. Sage felt and maple (Cribbage default): #1E3A34 #F3EDE2 #B5835A #7A3B69 #9AB39F */
+.cg-t-sage { --cg-felt: #2c5047; --cg-felt-2: #1E3A34; --cg-ink: #F3EDE2; --cg-muted: #9AB39F; --cg-accent: #e7c27d; --cg-wood: #B5835A; --cg-wood-2: #7d5432; --cg-back: #7A3B69; --cg-back-2: #e8d9b8; --cg-panel: rgba(243, 237, 226, .08); --cg-line: rgba(154, 179, 159, .35); --cg-hot: #e7c27d; }
+/* 2. Midnight and brass: #0E1A2B #F4EFE6 #C9A45C #3B5B8C #8FA3BF */
+.cg-t-midnight { --cg-felt: #1a2c47; --cg-felt-2: #0E1A2B; --cg-ink: #F4EFE6; --cg-muted: #8FA3BF; --cg-accent: #C9A45C; --cg-wood: #6b4a2e; --cg-wood-2: #3e2817; --cg-back: #3B5B8C; --cg-back-2: #C9A45C; --cg-panel: rgba(244, 239, 230, .07); --cg-line: rgba(143, 163, 191, .32); --cg-hot: #e6c47a; }
+/* 3. Oxblood leather: #3A0F14 #F6E9D7 #D4A373 #6E1F28 #B88B6A */
+.cg-t-oxblood { --cg-felt: #5a1a22; --cg-felt-2: #3A0F14; --cg-ink: #F6E9D7; --cg-muted: #d1b08f; --cg-accent: #D4A373; --cg-wood: #a0734f; --cg-wood-2: #5d3c22; --cg-back: #6E1F28; --cg-back-2: #D4A373; --cg-panel: rgba(246, 233, 215, .07); --cg-line: rgba(212, 163, 115, .32); --cg-hot: #f0c08a; }
+/* 4. Lodge: dark wood table, buffalo plaid backs: #2B1B12 #F2E8D5 #A6382E #1F1F1F #C9B79C */
+.cg-t-lodge { --cg-felt: #4a3020; --cg-felt-2: #2B1B12; --cg-ink: #F2E8D5; --cg-muted: #C9B79C; --cg-accent: #e0a458; --cg-wood: #c99b62; --cg-wood-2: #8a6237; --cg-back: #A6382E; --cg-back-2: #1F1F1F; --cg-panel: rgba(242, 232, 213, .08); --cg-line: rgba(201, 183, 156, .3); --cg-hot: #f0b66a; }
+.cg-t-lodge.cg-table { background:
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 140px),
+  repeating-linear-gradient(0deg, rgba(255, 220, 170, .035) 0 1px, transparent 1px 7px),
+  radial-gradient(120% 90% at 50% 35%, var(--cg-felt), var(--cg-felt-2)); }
+.cg-t-lodge .cd-back-in { background:
+  repeating-linear-gradient(0deg, rgba(0, 0, 0, .55) 0 calc(var(--cw) * .09), transparent calc(var(--cw) * .09) calc(var(--cw) * .18)),
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, .55) 0 calc(var(--cw) * .09), transparent calc(var(--cw) * .09) calc(var(--cw) * .18)),
+  #A6382E; box-shadow: inset 0 0 0 calc(var(--cw) * 0.018) #F2E8D5; }
+.cg-t-oxblood.cg-table { background:
+  radial-gradient(circle at 20% 20%, rgba(255, 255, 255, .04), transparent 40%),
+  repeating-radial-gradient(circle at 50% 50%, rgba(0, 0, 0, .04) 0 2px, transparent 2px 5px),
+  radial-gradient(120% 90% at 50% 35%, var(--cg-felt), var(--cg-felt-2)); }
+
+/* Shell skins: Clean = light app, Party = the original neon. Card faces stay. */
+body.skin-clean .cg-table { --cg-felt: #eef0f5; --cg-felt-2: #e2e6ee; --cg-ink: #171a2e; --cg-muted: #5a5f7a; --cg-accent: #5b4cf0; --cg-wood: #d9c3a0; --cg-wood-2: #b9986b; --cg-back: #5b4cf0; --cg-back-2: #ffffff; --cg-panel: #ffffff; --cg-line: #d5d9e3; --cg-hot: #5b4cf0; background: #e9ecf2; }
+body.skin-clean .cg-table.cg-t-lodge { background: #e9ecf2; }
+body.skin-clean .cg-t-lodge .cd-back-in { background: #5b4cf0; }
+body.skin-party .cg-table { --cg-felt: #2a1458; --cg-felt-2: #120830; --cg-ink: #ffffff; --cg-muted: #b9a8ff; --cg-accent: #ff4fd8; --cg-wood: #3b2a7a; --cg-wood-2: #1d1347; --cg-back: #8b5cff; --cg-back-2: #2fe0ff; --cg-panel: rgba(255, 255, 255, .07); --cg-line: rgba(185, 168, 255, .3); --cg-hot: #2fe0ff; }
+body.skin-party .cg-table.cg-t-lodge, body.skin-party .cg-table.cg-t-oxblood { background: radial-gradient(120% 90% at 50% 35%, var(--cg-felt), var(--cg-felt-2)); }
+body.skin-party .cg-t-lodge .cd-back-in { background: #8b5cff; }
+
+/* ---------------------------------------------------------------- phone hand */
+.cg-hand { display: flex; justify-content: center; gap: 6px; padding: 18px 4px 6px; flex-wrap: nowrap; }
+.cg-hand .cd { --cw: min(20vw, 82px); cursor: pointer; transition: transform .15s, box-shadow .15s, filter .15s; }
+.cg-hand.n5 .cd { --cw: min(17vw, 72px); }
+.cg-hand.n6 .cd { --cw: min(14.6vw, 62px); }
+.cg-hand.n7 .cd, .cg-hand.n8 .cd { --cw: min(12vw, 54px); }
+.cg-hand.n9 .cd, .cg-hand.n10 .cd, .cg-hand.n11 .cd, .cg-hand.n12 .cd, .cg-hand.n13 .cd { --cw: min(10.5vw, 46px); }
+.cg-hand.fan { gap: 0; flex-wrap: wrap; row-gap: 10px; }
+.cg-hand.fan .cg-slot + .cg-slot { margin-left: max(-4vw, -18px); }
+.cg-hand .cg-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.cg-hand .cg-hint { font-size: 11px; font-weight: 800; color: var(--cg-accent); min-height: 13px; text-align: center; line-height: 1.1; max-width: 68px; }
