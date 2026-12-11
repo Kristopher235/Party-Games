@@ -450,6 +450,25 @@ line.co-under { stroke-width: 26; }
 .co-over.ph .co-final-vp { grid-column: 4; grid-row: 1 / 3; }
 .co-over.ph .co-over-btns { gap: 10px; margin-top: 16px; }
 .co-over.ph .co-over-wait { font-size: 14px; margin-top: 12px; }
+/* Phones: a short phone, or 5-6 players, gets a tighter final card so it fits one screen (360x640 with 6 players). */
+.co-over.ph.tight .co-over-card { padding: 6px 12px 8px; }
+.co-over.ph.tight .co-over-kicker { font-size: 11px; }
+.co-over.ph.tight .co-over-title { font-size: 21px; gap: 8px; margin: 0; }
+.co-over.ph.tight .co-over-title .co-av { width: 32px; height: 32px; font-size: 13px; }
+.co-over.ph.tight .co-over-reason { font-size: 12px; margin-bottom: 6px; }
+.co-over.ph.tight .co-final { gap: 3px; }
+.co-over.ph.tight .co-final-row { font-size: 14px; padding: 3px 8px; row-gap: 1px; }
+.co-over.ph.tight .co-final-row .co-av { width: 24px; height: 24px; font-size: 10px; }
+.co-over.ph.tight .co-final-break em { font-size: 11px; padding: 0 4px; }
+.co-over.ph.tight .co-final-vp { font-size: 19px; }
+.co-over.ph.tight .go-stats { gap: 4px; margin-top: 4px; }
+.co-over.ph.tight .go-stat { padding: 3px 8px; }
+.co-over.ph.tight .go-stat .k { font-size: 9px; }
+.co-over.ph.tight .go-stat .v { font-size: 12px; }
+.co-over.ph.tight .go-best { display: none; }
+.co-over.ph.tight .co-over-btns { margin-top: 6px; }
+.co-over.ph.tight .co-over-btns .btn { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+.co-over.ph.tight .co-over-wait { margin-top: 6px; font-size: 13px; }
 
 /* ---------- skins ----------
    Base (no skin class) = clean flat colors. .co-skin-themed = textured island look.

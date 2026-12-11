@@ -509,7 +509,9 @@
       : '<p class="co-over-wait">The host can start a new game.</p>';
     // TV: the win gets its moment on the board first (a banner, and in 3D the camera visits the winner's towns), then the card.
     const flash = !phone && w ? '<div class="co-winflash" style="--pc:' + w.color + '">' + chip(w, 'lg') + '<span>' + esc(w.name) + ' wins!</span></div>' : '';
-    return flash + '<div class="co-over' + (phone ? ' ph' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
+    // A short phone or a big table gets the tighter phone card, so the final screen fits without scrolling.
+    const tight = phone && (rows.length >= 5 || window.innerHeight <= 720);
+    return flash + '<div class="co-over' + (phone ? ' ph' : '') + (tight ? ' tight' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
       '<div class="co-over-kicker">' + (w ? '🏆 WINNER' : 'GAME OVER') + '</div>' +
       (w ? '<div class="co-over-title">' + chip(w, 'xl') + '<span>' + esc(w.name) + ' wins!</span></div>' : '') +
       '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + statsHtml(v) + buttons + '</div></div>';
