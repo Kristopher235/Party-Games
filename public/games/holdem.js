@@ -38,14 +38,30 @@
       const x = 50 + 46 * Math.cos(a), y = 50 + 43 * Math.sin(a);
       // Seats at the top and bottom keep their bet beside their cards, so it
       // never sits on the board or the "to act" line.
-      if (Math.abs(Math.cos(a)) < 0.35) out.push({ x, y, bx: x + 10, by: y + (Math.sin(a) > 0 ? -7 : 7) });
+      if (Math.abs(Math.cos(a)) < 0.35) out.push({ x, y, bx: x + 13.5, by: y + (Math.sin(a) > 0 ? -7 : 7) });
+      // Upper side seats keep their bet near them, above the board.
+      else if (Math.sin(a) < -0.3) out.push({ x, y, bx: 50 + 40 * Math.cos(a), by: 50 + 31 * Math.sin(a) });
       else out.push({ x, y, bx: 50 + 30 * Math.cos(a), by: 50 + 26 * Math.sin(a) });
     }
     return out;
   }
-  function chipStack(amount) {
-    const n = Math.max(1, Math.min(5, Math.ceil(Math.log10(Math.max(1, amount)))));
-    return '<span class="he-stack">' + Array.from({ length: n }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>';
+  // A stack of chips that grows with the amount (in big blinds).
+  function chipStack(amount, bb) {
+    const n = Math.max(1, Math.min(8, Math.round(Math.log2(1 + amount / Math.max(1, bb || 1)) * 2)));
+    return '<span class="he-stack" style="--n:' + n + '">' + Array.from({ length: n }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>';
+  }
+  // The pot as a few stacks of chips in the middle of the felt.
+  function potChips(v) {
+    if (!v.pot) return '<div class="he-potchips"></div>';
+    const lg = Math.log2(1 + v.pot / Math.max(1, v.bb));
+    const cols = Math.max(1, Math.min(5, Math.ceil(lg)));
+    const h = Math.max(2, Math.min(9, Math.round(lg * 2.2)));
+    const stacks = [];
+    for (let c = 0; c < cols; c++) {
+      const n = Math.max(1, h - (c % 2) * 2 - Math.floor(c / 2));
+      stacks.push('<span class="he-stack big c' + (c % 3) + '" style="--n:' + n + '">' + Array.from({ length: n }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>');
+    }
+    return '<div class="he-potchips">' + stacks.join('') + '</div>';
   }
   function seat(v, p, sp) {
     const turn = v.turn === p.id;
@@ -61,27 +77,47 @@
     if (!p.connected) tags.push('<span class="he-tag warn">Away</span>');
     const handName = sd && !sd.fold && p.hand ? '<span class="he-hand-name' + (win ? ' win' : '') + '">' + esc(p.hand.name) + '</span>' : '';
     const won = win && p.won ? '<span class="he-won">+' + fmt(p.won) + '</span>' : '';
-    return '<div class="he-seat' + (turn ? ' turn' : '') + (p.folded ? ' folded' : '') + (p.out && !p.inHand ? ' busted' : '') + (win ? ' win' : '') + '" style="left:' + sp.x.toFixed(2) + '%;top:' + sp.y.toFixed(2) + '%;--pc:' + (p.color || '#888') + '">' +
+    return '<div class="he-seat' + (turn ? ' turn' : '') + (p.allIn && !p.folded && !sd ? ' allin' : '') + (p.folded ? ' folded' : '') + (p.out && !p.inHand ? ' busted' : '') + (win ? ' win' : '') + '" data-pid="' + esc(p.id) + '" style="left:' + sp.x.toFixed(2) + '%;top:' + sp.y.toFixed(2) + '%;--pc:' + (p.color || '#888') + '">' +
       '<div class="he-cards">' + cards + '</div>' +
-      '<div class="he-plate">' + PG.avatar(p) + '<div class="he-who"><span class="he-n">' + esc(p.name) + '</span><b class="he-chips">' + fmt(p.chips) + '</b></div>' + tags.join('') + '</div>' +
+      '<div class="he-plate">' + PG.avatar(p) + '<div class="he-who"><span class="he-n">' + esc(p.name) + '</span><b class="he-chips">' + fmt(p.chips) + '</b></div>' + tags.join('') +
+        (turn && v.turnEnds ? clockBar(v) : '') + '</div>' +
       handName + won + '</div>' +
-      (p.bet ? '<div class="he-bet" style="left:' + sp.bx.toFixed(2) + '%;top:' + sp.by.toFixed(2) + '%">' + chipStack(p.bet) + '<b>' + fmt(p.bet) + '</b></div>' : '');
+      (p.bet ? '<div class="he-bet" data-pid="' + esc(p.id) + '" style="left:' + sp.bx.toFixed(2) + '%;top:' + sp.by.toFixed(2) + '%">' + chipStack(p.bet, v.bb) + '<b>' + fmt(p.bet) + '</b></div>' : '');
   }
+  // Board cards flip over as they land: the flop one by one, then the turn and
+  // the river each after a short pause. The class stays on the card, so the
+  // flip only plays when the card first appears.
+  const DEAL_DELAY = [0.15, 0.55, 0.95, 0.45, 0.45];
   function boardRow(v) {
     const slots = [];
-    for (let i = 0; i < 5; i++) slots.push(v.board[i] ? card(v.board[i], 'he-board cd-flip', ' style="animation-delay:' + ((i < 3 && v.board.length === 3 ? i : 0) * 0.15) + 's"') : '<span class="he-slot"></span>');
+    for (let i = 0; i < 5; i++) slots.push(v.board[i] ? card(v.board[i], 'he-board he-dealt' + (i === 4 ? ' he-river' : ''), ' style="--d:' + DEAL_DELAY[i] + 's"') : '<span class="he-slot"></span>');
     return '<div class="he-board-row">' + slots.join('') + '</div>';
+  }
+  // The turn clock: a bar that runs down under the player to act.
+  let clockKey = '', clockFlip = 0;
+  function clockBar(v, cls) {
+    const key = v.turn + ':' + v.turnEnds;
+    if (key !== clockKey) { clockKey = key; clockFlip = 1 - clockFlip; }
+    const left = Math.max(0.2, (v.turnEnds - (v.now || Date.now())) / 1000);
+    return '<span class="he-clock k' + clockFlip + (cls ? ' ' + cls : '') + '"><i style="animation-duration:' + left.toFixed(2) + 's"></i></span>';
   }
   function potText(v) {
     if (v.showdown) {
       return v.showdown.pots.map((pt, i) => '<span class="he-pot-line">' + (v.showdown.pots.length > 1 ? (i ? 'Side pot ' : 'Main pot ') : 'Pot ') + fmt(pt.amt) + ': ' + pt.winners.map((w) => nm(v, w)).join(' and ') + '</span>').join('');
     }
     const side = v.pots && v.pots.length > 1 ? '<span class="he-pot-side">' + v.pots.map((pt, i) => (i ? 'Side ' : 'Main ') + fmt(pt.amt)).join(' · ') + '</span>' : '';
-    return '<span class="he-pot-main">Pot <b>' + fmt(v.pot) + '</b></span>' + side;
+    return potChips(v) + '<span class="he-pot-main">Pot <b>' + fmt(v.pot) + '</b></span>' + side;
+  }
+  // All in: a big banner across the felt for a moment.
+  function allInBanner(v) {
+    const e = (v.events || []).slice().reverse().find((x) => x.kind === 'allin');
+    if (!e || v.showdown || v.phase === 'over') return '';
+    const p = pl(v, e.pid);
+    return '<div class="he-allin a' + (e.n % 2) + '" style="--pc:' + (p.color || '#888') + '">' + PG.avatar(p) + '<div><b>All in!</b><span>' + esc(p.name) + ' puts in ' + fmt(p.total || 0) + '</span></div></div>';
   }
   function callout(v) {
     const e = v.events && v.events[v.events.length - 1];
-    if (!e) return '';
+    if (!e || e.kind === 'allin') return '';
     return '<div class="he-callout he-a' + (e.n % 2) + ' k-' + e.kind + '">' + (e.pid ? PG.avatar(pl(v, e.pid)) + '<b>' + nm(v, e.pid) + '</b> ' : '') + '<span>' + esc(e.text) + '</span></div>';
   }
   function awayText(v, myId) {
@@ -89,27 +125,30 @@
     const s = Math.max(0, Math.round(((v.away.autoAt || 0) - (v.now || Date.now())) / 1000));
     return nm(v, v.away.pid) + ' looks away. Auto check or fold in ' + s + 's.';
   }
-  function overArea(v) {
+  function overArea(v, api) {
     const r = v.result;
     const rows = r.order.slice(0, 10).map((pid, i) => {
       const p = pl(v, pid);
       return '<div class="he-row player-row' + (r.winners.includes(pid) ? ' win' : '') + '"><span class="he-place">' + (i + 1) + '</span>' + PG.avatar(p) + '<b>' + esc(p.name) + '</b><span class="he-row-c">' + (p.chips ? fmt(p.chips) + ' chips' : 'Out') + '</span></div>';
     }).join('');
     return '<div class="he-over"><div class="he-over-title">' + r.winners.map((w) => nm(v, w)).join(' and ') + ' win' + (r.winners.length > 1 ? '' : 's') + '!</div>' +
-      '<div class="he-over-sub">' + fmt(v.hand) + ' hands played · play chips only</div><div class="he-over-rows">' + rows + '</div></div>';
+      '<div class="he-over-sub">' + fmt(v.hand) + ' hands played · play chips only</div><div class="he-over-rows">' + rows + '</div>' +
+      (api.isController ? '<div class="cg-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
 
   // ---------------------------------------------------------------- sounds
   function sounds(v, p, api) {
     if (!p || p.phase === undefined) return;
     if (v.hand !== p.hand) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 650); return; }
-    if (v.board.length > (p.board || []).length) api.sfx('flip');
+    const pb = (p.board || []).length;
+    for (let i = pb; i < v.board.length; i++) setTimeout(() => api.sfx('flip'), DEAL_DELAY[i] * 1000);
+    if (betsOf(p) && !betsOf(v)) api.sfx('cg-chipslide');
     const la = v.lastAction, pa = p.lastAction;
     if (la && (!pa || la.n !== pa.n)) {
-      if (/Call|Bet|Raise|All in/.test(la.act)) api.sfx('cg-chips'); else api.sfx('pop');
-      if (la.act === 'All in') setTimeout(() => api.sfx('reveal'), 250);
+      if (la.act === 'All in') { api.sfx('cg-chips'); setTimeout(() => api.sfx('cg-allin'), 120); }
+      else if (/Call|Bet|Raise/.test(la.act)) api.sfx('cg-chips'); else api.sfx('pop');
     }
-    if (v.showdown && !p.showdown) { if (!v.showdown.fold) api.sfx('reveal'); setTimeout(() => api.sfx('cg-chips'), 700); }
+    if (v.showdown && !p.showdown) { if (!v.showdown.fold) api.sfx('reveal'); setTimeout(() => api.sfx('cg-chipslide'), 750); }
     if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
   }
 
@@ -119,18 +158,83 @@
     const sp = spots(v.players.length);
     const away = awayText(v, null);
     const blinds = 'Blinds ' + fmt(v.sb) + ' / ' + fmt(v.bb) + (v.rise ? ' · level ' + v.level : '');
-    const turnName = v.turn ? nm(v, v.turn) + ' to act' + (v.cur ? ' · ' + fmt(v.cur) + ' to call' : '') : '';
-    const center = v.phase === 'over' ? overArea(v) :
-      '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + potText(v) + '</div><div class="he-turn">' + turnName + '</div></div>';
-    const log = v.log.slice(-4).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
-    api.render(el, '<div class="he-tv ' + K.tableClass(v) + (v.phase === 'over' ? ' over' : '') + '">' +
+    // What the player to act has to put in: the table bet less what they already bet.
+    const actor = v.turn ? v.players.find((p) => p.id === v.turn) : null;
+    const owe = actor ? Math.max(0, Math.min(v.cur - (actor.bet || 0), actor.chips)) : 0;
+    const turnName = actor ? nm(v, v.turn) + ' to act · ' + (owe ? fmt(owe) + ' to call' : 'can check') : v.showdown ? potText(v) : '';
+    const ai = actor ? v.players.indexOf(actor) : -1;
+    const spot = '<div class="he-spot' + (ai < 0 || v.phase === 'over' ? ' off' : '') + '"' + (ai >= 0 ? ' style="left:' + sp[ai].x.toFixed(2) + '%;top:' + sp[ai].y.toFixed(2) + '%"' : '') + '></div>';
+    const betRects = {};
+    el.querySelectorAll('.he-bet[data-pid]').forEach((b) => { betRects[b.dataset.pid] = b.getBoundingClientRect(); });
+    const potWas = el.querySelector('.he-potchips');
+    const potRectWas = potWas ? potWas.getBoundingClientRect() : null;
+    const center = v.phase === 'over' ? overArea(v, api) :
+      '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>';
+    const log = v.log.slice(-3).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    api.render(el, '<div class="he-tv cg-lit ' + K.tableClass(v) + (v.phase === 'over' ? ' over' : '') + '">' +
       '<div class="he-top"><div class="he-title">Texas Hold\'em<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
-      '<div class="he-room"><div class="he-felt"><div class="he-rail"></div>' + center + '</div>' +
+      '<div class="he-room">' + spot + '<div class="he-felt"><div class="he-rail"></div>' + center + '</div>' + allInBanner(v) +
         (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) +
       '</div>' +
-      '<div class="he-foot"><div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') +
+      '<div class="he-foot"><div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + '<div class="he-turn">' + turnName + '</div>' +
         (v.nextAt && v.phase !== 'over' ? '<div class="he-next"><span class="he-next-bar he-a' + (v.hand % 2) + (v.board.length % 2 ? 'x' : '') + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +
     '</div>');
+    chipFlights(el, v, api.prev, betRects, potRectWas);
+  }
+
+  // ---------------------------------------------------------------- flying chips
+  // When a betting round ends the bets slide into the pot, and at the end of a
+  // hand the pot slides to the winner. They are drawn on top of the page,
+  // because the TV is redrawn from the game state and can't hold moving pieces.
+  const betsOf = (x) => (x && x.players ? x.players.reduce((a, q) => a + (q.bet || 0), 0) : 0);
+  function flyChips(root, from, to, n, delay) {
+    if (!from || !to || !root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cs = getComputedStyle(root);
+    const cols = [cs.getPropertyValue('--he-chip1').trim() || '#c23b3b', cs.getPropertyValue('--he-chip2').trim() || '#e9e2d0', cs.getPropertyValue('--he-chip3').trim() || '#2f5fa8'];
+    const u = Math.min(innerWidth / 100, innerHeight * 1.7778 / 100);
+    const size = Math.max(14, Math.round(u * 2.2));
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div');
+      d.className = 'he-fly';
+      d.style.cssText = 'position:fixed;left:0;top:0;width:' + size + 'px;height:' + Math.round(size * 0.45) + 'px;border-radius:50%;z-index:60;pointer-events:none;background:' + cols[i % 3] + ';box-shadow:inset 0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 4px rgba(0,0,0,.15),0 2px 0 rgba(0,0,0,.5),0 5px 10px rgba(0,0,0,.4)';
+      document.body.appendChild(d);
+      const jx = (i % 3 - 1) * size * 0.3, jy = -i * size * 0.1;
+      const x0 = from.left + from.width / 2 - size / 2 + jx, y0 = from.top + from.height / 2 + jy;
+      const x1 = to.left + to.width / 2 - size / 2 + jx * 0.4, y1 = to.top + to.height / 2 + jy * 0.5;
+      const lift = Math.min(70, Math.hypot(x1 - x0, y1 - y0) * 0.18);
+      const t = (x, y, sc) => 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + sc + ')';
+      const a = d.animate([
+        { transform: t(x0, y0, 1), opacity: 0 },
+        { transform: t(x0, y0, 1), opacity: 1, offset: 0.06 },
+        { transform: t((x0 + x1) / 2, (y0 + y1) / 2 - lift, 1.15), opacity: 1, offset: 0.55 },
+        { transform: t(x1, y1, 1), opacity: 1, offset: 0.9 },
+        { transform: t(x1, y1, 0.9), opacity: 0 }
+      ], { duration: 680, delay: delay + i * 40, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' });
+      a.onfinish = () => d.remove();
+      setTimeout(() => d.remove(), delay + i * 40 + 1500);
+    }
+  }
+  function chipFlights(el, v, p, betRects, potRectWas) {
+    if (!p || p.phase === undefined) return;
+    if (v.hand !== p.hand) { document.querySelectorAll('.he-fly').forEach((d) => d.remove()); return; }
+    const root = el.querySelector('.he-tv');
+    const potEl = el.querySelector('.he-potchips:not(:empty)') || el.querySelector('.he-pot');
+    const potRect = potEl ? potEl.getBoundingClientRect() : potRectWas;
+    // Bets swept into the pot (a new street, or the hand ends).
+    if (betsOf(p) && !betsOf(v)) {
+      Object.keys(betRects).forEach((pid, k) => {
+        const amt = (p.players.find((q) => q.id === pid) || {}).bet || 0;
+        flyChips(root, betRects[pid], potRect, Math.min(5, 1 + Math.round(Math.log2(1 + amt / Math.max(1, v.bb)))), k * 50);
+      });
+    }
+    // The pot slides to the winner or winners.
+    if (v.showdown && !p.showdown) {
+      v.showdown.winners.forEach((w, k) => {
+        const seatEl = Array.from(el.querySelectorAll('.he-seat[data-pid]')).find((x) => x.dataset.pid === w);
+        const plate = seatEl && seatEl.querySelector('.he-plate');
+        if (plate) flyChips(root, potRectWas || potRect, plate.getBoundingClientRect(), 8, 650 + k * 150);
+      });
+    }
   }
 
   // ---------------------------------------------------------------- phone
@@ -145,7 +249,8 @@
     } else if (v.phase === 'over') {
       const won = v.result.winners.includes(myId);
       const place = v.result.order.indexOf(myId) + 1;
-      body = '<div class="he-ph-msg big"><b>' + (won ? 'You win!' : 'You finished #' + place) + '</b><span>' + v.result.winners.map((w) => nm(v, w)).join(' and ') + ' took the table.</span></div>';
+      body = '<div class="he-ph-msg big"><b>' + (won ? 'You win!' : 'You finished #' + place) + '</b><span>' + (won && v.result.winners.length === 1 ? 'You took every chip at the table.' : v.result.winners.map((w) => nm(v, w)).join(' and ') + ' took the table.') + '</span></div>' +
+        (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     } else if (me.out && !me.inHand) {
       body = '<div class="he-ph-msg"><b>Out of chips</b><span>Watch the TV. You\'re back in next game.</span></div>';
     } else {
@@ -187,7 +292,7 @@
         '<input type="range" class="he-range" min="' + me.minTo + '" max="' + me.maxTo + '" step="' + v.sb + '" value="' + raiseTo + '">' +
         '<button class="btn he-btn raise" data-act="raise" data-to="' + raiseTo + '">' + raiseLbl + '</button></div>'
       : '';
-    return '<div class="he-ph-act"><div class="he-ph-turn">Your turn' + (me.owe ? ': ' + fmt(me.owe) + ' to call' : '') + '</div>' + raise +
+    return '<div class="he-ph-act"><div class="he-ph-turn">Your turn' + (me.owe ? ': ' + fmt(me.owe) + ' to call' : '') + '</div>' + (v.turnEnds ? clockBar(v, 'ph') : '') + raise +
       '<div class="he-ph-row"><button class="btn he-btn fold" data-act="fold">Fold</button><button class="btn he-btn call" data-act="' + (me.canCheck ? 'check' : 'call') + '">' + callLbl + '</button></div>' +
       (me.canRaise || me.owe < me.chips ? '<button class="btn he-btn allin" data-act="allin">All in (' + fmt(me.maxTo) + ')</button>' : '') + '</div>';
   }
@@ -213,6 +318,6 @@
   PG.register('holdem', {
     art, tv, phone,
     quietPhases: true,
-    music(v) { return v.phase === 'over' ? 'results' : 'chill'; }
+    music(v) { return v.phase === 'over' ? 'results' : 'cg-holdem'; }
   });
 })();

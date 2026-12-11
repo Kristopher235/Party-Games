@@ -148,6 +148,8 @@ function newHand(s, ctx, first) {
   const live = alive(s);
   if (live.length < 2 || (s.length && s.hand >= s.length)) { finish(s, ctx); return; }
   s.hand++;
+  // Last hand's callout (who won, all in) doesn't hang over the new hand.
+  s.events = [];
   if (s.rise && s.hand > 1 && (s.hand - 1) % s.rise === 0) {
     s.sb *= 2; s.bb *= 2; s.level++;
     log(s, 'Blinds go up to ' + fmt(s.sb) + ' / ' + fmt(s.bb) + '.', 'warn');
