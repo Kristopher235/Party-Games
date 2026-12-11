@@ -237,15 +237,15 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
 (function () {
   const look = mod.settings.find((x) => x.key === 'look');
   const ids = look ? look.options.map((o) => o.value) : [];
-  check('Look setting: Comedy Club Velvet (default), Comedy Club Brick, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar',
-    !!look && look.type === 'select' && look.default === 'club' && ids.join(',') === 'club,club2,cartoon,comic,late,sticker,dive', JSON.stringify(look));
-  check('Comedy Club labels name the two versions', look.options[0].label === 'Comedy Club: Velvet' && look.options[1].label === 'Comedy Club: Brick');
+  check('Look setting: Comedy Club Brick (default), Comedy Club Velvet, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar',
+    !!look && look.type === 'select' && look.default === 'club2' && ids.join(',') === 'club2,club,cartoon,comic,late,sticker,dive', JSON.stringify(look));
+  check('Comedy Club labels name the two versions', look.options[0].label === 'Comedy Club: Brick' && look.options[1].label === 'Comedy Club: Velvet');
   check('hub tile color is the club red', mod.meta.color === '#9e2a2b', mod.meta.color);
-  check('logo options: art follows the look, the hub (no settings) shows the Velvet logo', typeof qp.art === 'function' && qp.art(null) === qp.art({ look: 'club' }) && /<svg/.test(qp.art(null)) &&
-    ['club2', 'cartoon', 'sticker', 'dive'].every((k) => qp.art({ look: k }) !== qp.art(null) && /<svg/.test(qp.art({ look: k }))) &&
+  check('logo options: art follows the look, the hub (no settings) shows the Brick logo', typeof qp.art === 'function' && qp.art(null) === qp.art({ look: 'club2' }) && /<svg/.test(qp.art(null)) &&
+    ['club', 'cartoon', 'sticker', 'dive'].every((k) => qp.art({ look: k }) !== qp.art(null) && /<svg/.test(qp.art({ look: k }))) &&
     qp.art({ look: 'comic' }) === qp.art({ look: 'cartoon' }) && qp.art({ look: 'late' }) === qp.art({ look: 'cartoon' }));
   check('LOGOS has both Comedy Club versions', !!qp.logos && typeof qp.logos.club === 'function' && typeof qp.logos.club2 === 'function' && qp.logos.club() !== qp.logos.club2());
-  check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'club' && qp.themeOf({ look: 'nope' }) === 'club' && qp.themeOf(null) === 'club');
+  check('themeOf falls back to the default look', typeof qp.themeOf === 'function' && qp.themeOf({}) === 'club2' && qp.themeOf({ look: 'nope' }) === 'club2' && qp.themeOf(null) === 'club2');
   ids.forEach((id) => {
     check('look ' + id + ': themeOf returns it', qp.themeOf({ look: id }) === id);
     const g = botGame(5, { look: id }, 'look ' + id);

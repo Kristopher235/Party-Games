@@ -7,7 +7,7 @@
     const look = settings && settings.look;
     if (look && LOGOS[look]) return LOGOS[look]();
     if (look === 'comic' || look === 'late') return artCartoon(); // the two Cartoon Stage cousins share its logo
-    return artClub();
+    return artClub2(); // Brick is the default look
   }
   function artCartoon() {
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
@@ -428,10 +428,10 @@
   // Music: groovier while people write, playful game-show feel while they read and vote.
   function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : v.phase === 'scores' ? 'chill' : 'playful'; }
 
-  // Looks (the host's Look setting): Comedy Club Velvet (default) and Brick, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar.
+  // Looks (the host's Look setting): Comedy Club Brick (default) and Velvet, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar.
   // The shell puts the id on body[data-gtheme]; quiplash.css paints each one.
-  const LOOKS = ['club', 'club2', 'cartoon', 'comic', 'late', 'sticker', 'dive'];
-  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'club');
+  const LOOKS = ['club2', 'club', 'cartoon', 'comic', 'late', 'sticker', 'dive'];
+  const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'club2');
 
   PG.register('quiplash', { art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });
 })();
