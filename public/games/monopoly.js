@@ -14,7 +14,14 @@
   const COLORS = { brown: '#955436', lightblue: '#aae0fa', pink: '#d93a96', orange: '#f7941d', red: '#ed1b24', yellow: '#fef200', green: '#1fb25a', darkblue: '#0072bb' };
   const GROUP_LABEL = { brown: 'Brown', lightblue: 'Light Blue', pink: 'Pink', orange: 'Orange', red: 'Red', yellow: 'Yellow', green: 'Green', darkblue: 'Dark Blue', station: 'Railroads', utility: 'Utilities' };
   const GROUP_ORDER = ['brown', 'lightblue', 'pink', 'orange', 'red', 'yellow', 'green', 'darkblue', 'station', 'utility'];
-  const colorHex = (c) => COLORS[c] || '#8a8f98';
+  // Board theme (names come in v.board; colours and labels in v.theme). Set
+  // at the top of every render, so helpers below can use it.
+  let THEME = null;
+  const setTheme = (v) => { THEME = (v && v.theme) || null; };
+  const colorHex = (c) => (THEME && THEME.palette && THEME.palette[c]) || COLORS[c] || '#8a8f98';
+  const deckName = (k) => (THEME && THEME.decks && THEME.decks[k]) || (k === 'chance' ? 'Chance' : 'Community Chest');
+  const stationWord = () => (THEME && THEME.stationWord) || 'railroads';
+  const groupLabel = (k) => (k === 'station' ? stationWord().charAt(0).toUpperCase() + stationWord().slice(1) : GROUP_LABEL[k] || '');
   const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n || 0).toLocaleString('en-US');
   const groupKey = (sp) => sp.color || sp.type;
   const lastLogId = (v) => (v.log && v.log.length ? v.log[v.log.length - 1].id : 0);
@@ -52,6 +59,7 @@
 
   // ---------------------------------------------------------------- icons (simple inline SVG)
   const ICON = {
+    flag: '<svg viewBox="0 0 40 32" class="mo-svg"><ellipse cx="20" cy="28" rx="15" ry="3.2" fill="#3c9a3f" stroke="currentColor" stroke-width="1.5"/><path d="M14 28V3" stroke="currentColor" stroke-width="2.2"/><path d="M15 3l15 5-15 5z" fill="#ed1b24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="23" cy="26" r="2.3" fill="#fff" stroke="currentColor" stroke-width="1.2"/></svg>',
     train: '<svg viewBox="0 0 40 28" class="mo-svg"><path d="M4 22h28l4-6h-6V8h4V4H12v4h3v8H8l-4 6z" fill="currentColor"/><circle cx="10" cy="24" r="3.4" fill="currentColor"/><circle cx="20" cy="24" r="3.4" fill="currentColor"/><circle cx="30" cy="24" r="3.4" fill="currentColor"/><rect x="18" y="10" width="7" height="5" rx="1" fill="#fff" opacity=".85"/></svg>',
     bulb: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M16 3a9 9 0 0 0-5 16.5V23h10v-3.5A9 9 0 0 0 16 3z" fill="#fef200" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="24.5" width="9" height="2.6" rx="1" fill="currentColor"/><rect x="12.5" y="28" width="7" height="2.2" rx="1" fill="currentColor"/></svg>',
     tap: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M4 10h14a6 6 0 0 1 6 6v3h-6v-3H4z" fill="currentColor"/><rect x="9" y="5" width="4" height="5" fill="currentColor"/><rect x="5" y="3" width="12" height="3" rx="1.5" fill="currentColor"/><path d="M21 22c0 2-1.5 3.5-1.5 5a1.5 1.5 0 0 0 3 0c0-1.5-1.5-3-1.5-5z" fill="#0072bb"/></svg>',
@@ -83,31 +91,114 @@
     return { r: i - 29, c: 11 };
   }
   const sideOf = (i) => (i % 10 === 0 ? 'corner' : i < 10 ? 'b' : i < 20 ? 'l' : i < 30 ? 't' : 'r');
-  // Pick a font size (in --u) so the name wraps on spaces only, never
-  // mid-word, in at most maxLines lines of availU width. charW is the average
-  // letter width in em: Barlow Condensed caps (board cells) run near 0.5. The width does not
-  // depend on tokens (they get their own row), so a token can never force a
-  // mid-word break (the old "Pennsylvania Railroad" bug).
-  function fitName(name, availU, maxLines, base, charW) {
-    const words = String(name).split(' ');
-    const longest = Math.max(...words.map((w) => w.length));
-    for (let fs = base; fs > 0.4; fs -= 0.02) {
-      const cpl = availU / (fs * (charW || 0.62));
-      if (longest > cpl) continue;
-      let lines = 1, cur = 0;
-      words.forEach((w) => {
-        if (!cur) cur = w.length;
-        else if (cur + 1 + w.length <= cpl) cur += 1 + w.length;
-        else { lines++; cur = w.length; }
-      });
-      if (lines <= maxLines) return fs;
-    }
-    return 0.4;
-  }
   // Cell sizes in --u (board = 56.25u square: 9 cells + two 1.45x corners).
   const CELL_W = 56.25 / 11.9;
   const CELL_D = CELL_W * 1.45;
   const BAR = CELL_W * 0.26;
+
+  // Board name layout. Every cell of one kind (across or side, with or
+  // without an icon) uses the same letter size, like the printed board, so
+  // the names look even. Only a name that can not fit at that size gets a
+  // smaller one. Lines are set here (not by the browser) so a long word can
+  // break with a hyphen near its middle (MEDITER-RANEAN) instead of
+  // shrinking the whole board. Widths are Barlow Condensed bold caps, in em.
+  function capW(ch) {
+    if (ch === ' ') return 0.2;
+    if ('MW'.indexOf(ch) >= 0) return 0.72;
+    if ('I1'.indexOf(ch) >= 0) return 0.27;
+    if ('J.,\'’:'.indexOf(ch) >= 0) return 0.26;
+    if (ch === '-') return 0.32;
+    if (ch === '&') return 0.6;
+    if ('OQCDGHNU'.indexOf(ch) >= 0) return 0.55;
+    return 0.5;
+  }
+  const textW = (str) => { let w = 0; for (const ch of String(str).toUpperCase()) w += capW(ch) + 0.02; return w; };
+  // Break one word that is too long into two pieces, as near its middle as
+  // fits, never leaving fewer than 3 letters on a side.
+  function splitWord(word, maxEm) {
+    const n = word.length;
+    if (n < 7) return null;
+    const ks = [];
+    for (let k = 3; k <= n - 3; k++) ks.push(k);
+    ks.sort((a, b) => Math.abs(a - n / 2) - Math.abs(b - n / 2) || b - a);
+    for (const k of ks) {
+      const a = word.slice(0, k) + '-', b = word.slice(k);
+      if (textW(a) <= maxEm && textW(b) <= maxEm) return [a, b];
+    }
+    return null;
+  }
+  // Lines for name at size fs (in --u) in availU width, or null if it needs
+  // more than maxLines lines (or a word does not fit and hyph is off).
+  function wrapLines(name, availU, maxLines, fs, hyph) {
+    const maxEm = availU / fs;
+    const pieces = [];
+    for (const w of String(name).split(' ')) {
+      if (textW(w) <= maxEm) { pieces.push({ t: w, glue: true }); continue; }
+      const sp = hyph ? splitWord(w, maxEm) : null;
+      if (!sp) return null;
+      pieces.push({ t: sp[0], glue: true }, { t: sp[1], glue: false });
+    }
+    const lines = [];
+    pieces.forEach((pc, i) => {
+      const prev = lines.length ? lines[lines.length - 1] : null;
+      const joined = prev !== null && pieces[i - 1] && pieces[i - 1].t.slice(-1) !== '-' ? prev + ' ' + pc.t : null;
+      if (joined !== null && textW(joined) <= maxEm) lines[lines.length - 1] = joined;
+      else lines.push(pc.t);
+    });
+    return lines.length <= maxLines ? lines : null;
+  }
+  // Biggest size (base down to min) that fits, without hyphens if it can.
+  function bestFit(name, availU, maxLines, base, min) {
+    let plain = null;
+    for (let fs = base; fs >= min - 1e-9; fs -= 0.02) {
+      const l = wrapLines(name, availU, maxLines, fs, false);
+      if (l) { plain = { fs, lines: l }; break; }
+    }
+    // A hyphen is worth it only when it keeps the letters clearly bigger.
+    if (plain && plain.fs >= base * 0.86) return plain;
+    for (let fs = base; fs >= min - 1e-9; fs -= 0.02) {
+      const l = wrapLines(name, availU, maxLines, fs, true);
+      if (l) return plain && plain.fs >= fs - 0.06 ? plain : { fs, lines: l };
+    }
+    return plain || { fs: min, lines: [String(name)] };
+  }
+  // Name rules per kind of cell: [lines, biggest size, smallest size].
+  const NAME_RULE = {
+    a: [3, 0.74, 0.5], ai: [2, 0.66, 0.46], s: [3, 0.66, 0.46], si: [3, 0.6, 0.42]
+  };
+  const nameAvail = (kind) => (kind === 'a' || kind === 'ai' ? CELL_W - 0.55 : kind === 's' ? CELL_D - BAR - 0.95 : CELL_D - 0.95 - 2.35);
+  let layoutKey = '', layout = {};
+  function nameLayout(v) {
+    const key = v.board.map((sp) => sp.name).join('|');
+    if (key === layoutKey) return layout;
+    const fits = {}, byKind = {};
+    v.board.forEach((sp) => {
+      const side = sideOf(sp.i);
+      if (side === 'corner') return;
+      const kind = (side === 'b' || side === 't' ? 'a' : 's') + (cellIcon(sp) ? 'i' : '');
+      const r = NAME_RULE[kind];
+      fits[sp.i] = { kind, fit: bestFit(boardName(sp), nameAvail(kind), r[0], r[1], r[2]) };
+      (byKind[kind] = byKind[kind] || []).push(fits[sp.i].fit.fs);
+    });
+    // One size per kind: the smallest fit, but never below 88% of the
+    // middle one, so a single long name can not shrink all the rest.
+    const size = {};
+    Object.keys(byKind).forEach((k) => {
+      const list = byKind[k].slice().sort((a, b) => a - b);
+      const mid = list[Math.floor(list.length / 2)];
+      size[k] = Math.max(list[0], mid * 0.88);
+    });
+    layout = {};
+    Object.keys(fits).forEach((i) => {
+      const f = fits[i];
+      const r = NAME_RULE[f.kind];
+      const fs = Math.min(size[f.kind], f.fit.fs);
+      const lines = wrapLines(boardName(v.board[i]), nameAvail(f.kind), r[0], fs, true) || f.fit.lines;
+      layout[i] = { fs, lines };
+    });
+    layoutKey = key;
+    return layout;
+  }
 
   // ---------------------------------------------------------------- shared bits
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -146,7 +237,7 @@
     if (!c) return '';
     const chance = c.deck === 'chance';
     return '<div class="mo-card ' + (chance ? 'chance' : 'chest') + (extra ? ' ' + extra : '') + '">' +
-      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> Chance' : ICON.chest + ' Community Chest') + '</div>' +
+      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : ICON.chest + ' ' + esc(deckName('chest'))) + '</div>' +
       '<div class="mo-cardtxt">' + esc(c.text) + '</div></div>';
   }
   // Title deed card (TV centre, phone buy prompt).
@@ -160,7 +251,7 @@
         '<div class="mo-dr"><span>With hotel</span><b>' + money(sp.rent[5]) + '</b></div>' +
         '<div class="mo-dfoot"><span>Houses cost</span><b>' + money(sp.houseCost) + ' each</b></div>' + mort;
     } else if (sp.type === 'station') {
-      rows = [[1, 25], [2, 50], [3, 100], [4, 200]].map(([n, r]) => '<div class="mo-dr' + (n === 1 ? ' top' : '') + '"><span>' + (n === 1 ? 'Rent' : 'If ' + n + ' railroads are owned') + '</span><b>' + money(r) + '</b></div>').join('') + mort;
+      rows = [[1, 25], [2, 50], [3, 100], [4, 200]].map(([n, r]) => '<div class="mo-dr' + (n === 1 ? ' top' : '') + '"><span>' + (n === 1 ? 'Rent' : 'If ' + n + ' ' + stationWord() + ' are owned') + '</span><b>' + money(r) + '</b></div>').join('') + mort;
     } else if (sp.type === 'utility') {
       rows = '<p class="mo-dutil">If one utility is owned, rent is <b>4×</b> the dice roll.</p><p class="mo-dutil">If both are owned, rent is <b>10×</b> the dice roll.</p>' + mort;
     }
@@ -261,7 +352,7 @@
 
   // ---------------------------------------------------------------- TV board
   // Board names: railroads print as "RR" like the real board, Community Chest as "Chest".
-  const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.type === 'chest' ? 'Chest' : sp.name);
+  const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.type === 'chest' && sp.name === 'Community Chest' ? 'Chest' : sp.name);
   function cellIcon(sp) {
     if (sp.type === 'chance') return '<span class="mo-ic chance">?</span>';
     if (sp.type === 'chest') return '<span class="mo-ic">' + ICON.chest + '</span>';
@@ -283,14 +374,11 @@
     const icon = cellIcon(sp);
     const isProp = sp.type === 'property';
     // Side cells with an icon put it beside the words (icon | name over price),
-    // so a token landing there never pushes anything out of the cell.
-    const avail = across ? CELL_W - 0.5 : CELL_D - (isProp ? BAR : 0) - 0.8 - (icon ? 2.3 : 0);
-    const label = boardName(sp);
-    // Two big lines, or three a little smaller, whichever reads bigger. The caps
-    // (0.70 / 0.60) leave room for a row of tokens under a three-line name.
-    const fs = icon ? fitName(label, avail, 2, across ? 0.66 : 0.6, 0.52)
-      : Math.max(fitName(label, avail, 2, across ? 0.82 : 0.76, 0.52), fitName(label, avail, 3, across ? 0.7 : 0.6, 0.52));
-    const cls = 'mo-cell t-' + sp.type + ' s-' + side + (icon ? ' has-ic' : '') + (toks.length ? ' has-tok' : '') + (toks.length > 2 ? ' many' : '') + (toks.length > 6 ? ' lots' : '') +
+    // so a token landing there never pushes anything out of the cell. Across
+    // cells read like the real board: name on top, picture, then the price.
+    const lay = nameLayout(v)[sp.i] || { fs: 0.6, lines: [boardName(sp)] };
+    const fs = lay.fs;
+    const cls = 'mo-cell t-' + sp.type + ' s-' + side + (icon ? ' has-ic' : '') + (toks.length ? ' has-tok' : '') + (toks.length > 2 ? ' many' : '') + (toks.length > 6 ? ' lots' : '') + (lay.lines.length > 2 ? ' ln3' : '') +
       (sp.mortgaged ? ' mort' : '') + (owner ? ' owned' : '') + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '');
     // One price line only: unowned shows the price, owned shows what it charges now.
     let price = '';
@@ -302,9 +390,15 @@
     const bar = isProp ? '<span class="mo-bar" style="--gc:' + colorHex(sp.color) + '">' + houseIcons(sp.houses) + '</span>' : '';
     const toksHtml = toks.length ? '<span class="mo-toks">' + toks.map((t) => tokenHtml(t, v)).join('') + '</span>' : '';
     const own = owner ? '<span class="mo-own" style="--oc:' + owner.color + '"></span>' : '';
-    const content = icon + '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + esc(label) + '</span>' +
+    const nm = '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + lay.lines.map(esc).join('<br>') + '</span>';
+    const content = (across ? nm + icon : icon + nm) +
       '<span class="mo-mid">' + toksHtml + '</span>' + (price ? '<span class="mo-pr">' + price + '</span>' : '');
     return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + '</div>';
+  }
+  // A corner name as two lines: first word over the rest.
+  function cornerWords(name, a, b) {
+    const parts = String(name || '').split(' ');
+    return parts.length > 1 ? [parts[0], parts.slice(1).join(' ')] : [a, name || b];
   }
   // Corners: the picture sits low in the square and tokens get the top strip,
   // so nothing is ever cut off at the edge.
@@ -317,12 +411,15 @@
     } else if (sp.type === 'jail') {
       const inJail = toks.filter((t) => t.inJail);
       const visiting = toks.filter((t) => !t.inJail);
-      inner = '<span class="mo-jail"><span class="mo-jail-k">In</span><span class="mo-bars">' + tk(inJail) + '</span><span class="mo-jail-k">Jail</span></span>' +
+      const jIn = (THEME && THEME.jailIn) || 'In', jWord = (THEME && THEME.jailWord) || 'Jail';
+      inner = '<span class="mo-jail"><span class="mo-jail-k">' + esc(jIn) + '</span><span class="mo-bars">' + tk(inJail) + '</span><span class="mo-jail-k">' + esc(jWord) + '</span></span>' +
         '<span class="mo-visit">Just visiting</span>' + (visiting.length ? '<span class="mo-visitors">' + tk(visiting) + '</span>' : '');
     } else if (sp.type === 'free') {
-      inner = tk(toks) + '<span class="mo-cn">Free</span><span class="mo-cic">' + ICON.car + '</span><span class="mo-cn">Parking</span>';
+      const w = cornerWords(sp.name, 'Free', 'Parking');
+      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + (THEME && THEME.freeIcon === 'flag' ? ICON.flag : ICON.car) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     } else {
-      inner = tk(toks) + '<span class="mo-cn">Go to</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">Jail</span>';
+      const w = sp.name && /^go to /i.test(sp.name) ? ['Go to', sp.name.slice(6)] : ['Go to', 'Jail'];
+      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     }
     return '<div class="mo-cell mo-corner t-' + sp.type + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '') + '" style="' + style + '">' + inner + '</div>';
   }
@@ -330,7 +427,7 @@
   // What buying this deed would mean for the set, for the buyer (you = phone wording).
   function setNote(v, sp, pid, you) {
     const grp = v.board.filter((x) => groupKey(x) === groupKey(sp));
-    const label = GROUP_LABEL[groupKey(sp)] || '';
+    const label = groupLabel(groupKey(sp));
     const mine = grp.filter((x) => x.owner === pid).length;
     const others = {};
     grp.forEach((x) => { if (x.owner && x.owner !== pid) others[x.owner] = (others[x.owner] || 0) + 1; });
@@ -423,8 +520,9 @@
     return ev ? '<div class="mo-stagecard mo-evcard k-' + ev.kind + wait + '" id="mo-e-' + ev.id + '"' + waitStyle + '>' + esc(ev.text) + '</div>' : '';
   }
 
-  // The board: cells round the edge; in the middle the two decks, the logo
-  // (straight, dead centre), the dice and the Free Parking pot when it is on.
+  // The board: cells round the edge; in the middle the logo on a diagonal like
+  // the printed board, the two decks beside it (parallel to it), the dice at
+  // its top end and the Free Parking pot at its bottom end when it is on.
   function boardHtml(v) {
     const byId = {};
     v.players.forEach((p) => { byId[p.id] = p; });
@@ -432,11 +530,12 @@
     const hot = v.lastCard ? v.lastCard.deck : '';
     const deck = (k, inner) => '<div class="mo-deck ' + k + (hot === k ? ' hot' : '') + '"' + (hot === k ? ' id="mo-dk-' + v.cardSeq + '"' : '') + '>' + inner + '</div>';
     const pot = v.jackpot ? '<div class="mo-cpot"><small>Free Parking</small><b>' + money(v.pot) + '</b></div>' : '';
-    return '<div class="mo-board">' + cells +
-      '<div class="mo-center">' + deck('chance', '<span class="mo-q">?</span><span>Chance</span>') +
+    const paper = (THEME && THEME.cell ? '--mo-cell:' + THEME.cell + ';' : '') + (THEME && THEME.center ? '--mo-mid:' + THEME.center + ';' : '');
+    return '<div class="mo-board' + (THEME ? ' th-' + THEME.id : '') + '"' + (paper ? ' style="' + paper + '"' : '') + '>' + cells +
+      '<div class="mo-center">' + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
       '<div class="mo-cdice">' + diceHtml(v) + '</div>' +
-      '<div class="mo-logo"><span>MONOPOLY</span></div>' + pot +
-      deck('chest', ICON.chest + '<span>Community Chest</span>') + '</div>' + walkerHtml(v) + '</div>';
+      '<div class="mo-logowrap"><div class="mo-logo"><span>MONOPOLY</span></div>' + (THEME && THEME.sub ? '<div class="mo-edition">' + esc(THEME.sub) + '</div>' : '') + '</div>' + pot +
+      deck('chest', ICON.chest + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + '</div>';
   }
 
   // Side sheet: one row per player. Money changes float a +/- tag once.
@@ -483,6 +582,7 @@
 
   // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
+    setTheme(v);
     trackMoney(v);
     updateWalk(v, api);
     sounds(v, api);
@@ -627,7 +727,7 @@
       const full = by[k].length === all.length;
       const setOk = full && k !== 'station' && k !== 'utility' && !all.some((sp) => sp.mortgaged);
       const groupHouses = all.some((x) => x.houses);
-      out += '<div class="mo-dgroup"><div class="mo-grouphead"><span class="mo-gsw" style="--gc:' + (COLORS[k] || (k === 'station' ? '#1b1b1b' : '#7a8088')) + '"></span>' + GROUP_LABEL[k] +
+      out += '<div class="mo-dgroup"><div class="mo-grouphead"><span class="mo-gsw" style="--gc:' + (COLORS[k] ? colorHex(k) : (k === 'station' ? '#1b1b1b' : '#7a8088')) + '"></span>' + groupLabel(k) +
         '<span class="cnt">' + by[k].length + '/' + all.length + (full ? ' <span class="full">Full set</span>' : '') + '</span></div>' +
         by[k].sort((a, b) => a - b).map((i) => {
           const sp = v.board[i];
@@ -753,6 +853,7 @@
   }
 
   function phone(el, v, api) {
+    setTheme(v);
     last = { el, v, api };
     const myId = api.me && api.me.id;
     if (v.trade && v.trade.from === myId) resetDraft();

@@ -21,7 +21,7 @@ for (const n of [2, 4, 6]) {
     const settings = {};
     mod.settings.forEach((s) => { settings[s.key] = s.default; });
     settings.jackpot = on; settings.goBonus = on;
-    settings.auction = g % 3 !== 2; settings.houseLimit = g % 4 !== 3;
+    settings.auction = g % 3 !== 2; settings.theme = ['classic', 'fm', 'northpole', 'world', 'space', 'golf'][g % 6]; settings.houseLimit = g % 4 !== 3;
     const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
     const st = mod.setup(ctx(null));
     let lastSeq = 0;
@@ -185,6 +185,33 @@ for (const n of [2, 4, 6]) {
   const fast = Object.assign({}, settings, { walk: 'fast' });
   const s13 = mod.setup(Object.assign(ctx(null), { settings: fast }));
   check('walk: fast speed is in the view', mod.view(s13, { id: 'tv', isScreen: true }, ctx(null)).walk === 'fast');
+
+  // Board themes: names and colours change, prices and rules do not.
+  const { THEMES } = require('../games/data/monopoly-themes');
+  const SETS = ['brown', 'lightblue', 'pink', 'orange', 'red', 'yellow', 'green', 'darkblue'];
+  THEMES.forEach((t) => {
+    const okNames = t.names.length === 40 && t.names.every((n) => typeof n === 'string' && n.trim() && n.indexOf('—') < 0);
+    const okPal = SETS.every((k) => /^#[0-9a-f]{6}$/i.test(t.palette[k] || ''));
+    check('theme ' + t.id + ': 40 names and a colour for every set', okNames && okPal);
+    const own = mod.BOARD.filter((sp) => sp.type === 'property' || sp.type === 'station' || sp.type === 'utility' || sp.type === 'tax').map((sp) => t.names[mod.BOARD.indexOf(sp)]);
+    check('theme ' + t.id + ': every street, railroad, utility and tax has its own name', new Set(own).size === own.length);
+  });
+  check('themes: the setting lists every theme', mod.settings.find((x) => x.key === 'theme').options.length === THEMES.length);
+  const golf = Object.assign({}, settings, { theme: 'golf' });
+  const ctxG = (actor) => Object.assign(ctx(actor), { settings: golf });
+  const sg = mod.setup(ctxG(null));
+  const vg = mod.view(sg, { id: 'tv', isScreen: true }, ctxG(null));
+  check('theme: the view has the themed names', vg.board[39].name === 'Augusta National' && vg.board[5].name === 'Front Nine Cart');
+  check('theme: the view has the palette and labels', vg.theme.id === 'golf' && vg.theme.palette.green && vg.theme.decks.chance === 'Mulligan' && vg.theme.stationWord === 'carts');
+  check('theme: prices stay classic', vg.board[39].price === 400 && vg.board[1].price === 60);
+  const G = sg.turn.pid; sg.players[G].pos = 38; sg.turn.step = 'roll';
+  sg.players[G].pos = 1; sg.turn.step = 'buy'; sg.turn.pendingBuy = 1;
+  mod.actions.buy(sg, { id: G }, {}, ctxG({ id: G }));
+  check('theme: the log uses the themed name', sg.log.some((l) => /Chambers Bay/.test(l.text)) && !sg.log.some((l) => /Mediterranean/.test(l.text)));
+  const vc = mod.view(mod.setup(ctx(null)), { id: 'tv', isScreen: true }, ctx(null));
+  check('theme: classic is the default', vc.theme.id === 'classic' && vc.board[39].name === 'Boardwalk');
+  const bad = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'nope' }) }));
+  check('theme: an unknown theme falls back to classic', bad.theme === 'classic');
 }
 
 // Copy rule: no em dashes in any Monopoly text.

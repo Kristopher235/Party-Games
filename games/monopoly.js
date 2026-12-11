@@ -13,6 +13,7 @@
 // broke player can always raise cash before going under (the server does it
 // for them, cheapest loss first, when a debt is due).
 const { shuffle } = require('./_util');
+const { THEMES, getTheme } = require('./data/monopoly-themes');
 
 const meta = {
   id: 'monopoly',
@@ -35,6 +36,9 @@ const meta = {
 };
 
 const settings = [
+  { key: 'theme', label: 'Board', tv: true, type: 'select', default: 'classic',
+    options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label })),
+    help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },
     { value: 15, label: 'Quick · 15 rounds' },
@@ -174,6 +178,8 @@ function setup(ctx) {
     jackpot: !!ctx.settings.jackpot, goBonus: !!ctx.settings.goBonus,
     useAuction: ctx.settings.auction !== false, houseLimit: ctx.settings.houseLimit !== false,
     walk: ctx.settings.walk === 'fast' ? 'fast' : 'normal',
+    theme: getTheme(ctx.settings.theme).id,
+    names: getTheme(ctx.settings.theme).names.slice(),
     auction: null, auctionSeq: 0,
     turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
@@ -197,6 +203,9 @@ function log(state, text, kind) {
 }
 const alive = (s) => s.order.filter((pid) => !s.players[pid].bankrupt);
 const nameOf = (s, pid) => (s.players[pid] ? s.players[pid].name : 'Someone');
+// A board space with the theme's name (prices and rules are always BOARD's).
+const sq = (s, i) => (s.names && s.names[i] && s.names[i] !== BOARD[i].name ? Object.assign({}, BOARD[i], { name: s.names[i] }) : BOARD[i]);
+const jailName = (s) => getTheme(s.theme).jailName;
 const isTurn = (s, pid) => s.phase === 'play' && s.turn.pid === pid && !s.players[pid].bankrupt;
 // Money ledger: every dollar the bank creates or destroys is recorded, so
 // total cash + pot + destroyed - created always equals START_MONEY * players.
@@ -296,14 +305,14 @@ function raiseCash(s, pid, amt) {
       free.sort((a, b) => inSet(a) - inSet(b) || (BOARD[a].price || 0) - (BOARD[b].price || 0));
       const idx = free[0];
       s.mortgaged[idx] = true;
-      bankPay(s, pid, mortgageValue(idx), 'mortgaged ' + BOARD[idx].name);
+      bankPay(s, pid, mortgageValue(idx), 'mortgaged ' + sq(s, idx).name);
       continue;
     }
     // Sell from the most-built property first (keeps buildings even).
     withHouses.sort((a, b) => (s.houses[b] || 0) - (s.houses[a] || 0));
     const idx = withHouses[0];
     const r = sellLevel(s, idx);
-    bankPay(s, pid, r.back, 'sold a ' + (r.wasHotel ? 'hotel' : 'house') + ' on ' + BOARD[idx].name + (r.wasHotel && r.to < 4 ? ' (the bank had only ' + r.to + ' house' + (r.to === 1 ? '' : 's') + ' to give back)' : ''));
+    bankPay(s, pid, r.back, 'sold a ' + (r.wasHotel ? 'hotel' : 'house') + ' on ' + sq(s, idx).name + (r.wasHotel && r.to < 4 ? ' (the bank had only ' + r.to + ' house' + (r.to === 1 ? '' : 's') + ' to give back)' : ''));
   }
   return true;
 }
@@ -371,7 +380,7 @@ function sendToJail(s, pid) {
   p.inJail = true;
   p.jailTurns = 0;
   s.turn.doubles = 0;
-  log(s, '🚔 ' + p.name + ' goes to Jail.', 'jail');
+  log(s, '🚔 ' + p.name + ' goes to ' + jailName(s) + '.', 'jail');
 }
 function checkEnd(s, ctx) {
   const list = alive(s);
@@ -424,7 +433,7 @@ function resolveLanding(s, ctx, depth) {
   const p = s.players[pid];
   if (p.bankrupt) { endTurn(s, ctx); return; }
   const idx = p.pos;
-  const sp = BOARD[idx];
+  const sp = sq(s, idx);
   s.turn.pendingBuy = null;
   if (sp.type === 'go' || sp.type === 'jail' || sp.type === 'free') {
     if (sp.type === 'free' && s.pot > 0) {
@@ -510,7 +519,7 @@ function drawCard(s, ctx, deckType, depth) {
   const card = deck.pop();
   s.cardSeq = (s.cardSeq || 0) + 1;
   s.lastCard = { deck: deckType, text: card.text };
-  log(s, '🃏 ' + p.name + ' drew a ' + (deckType === 'chance' ? 'Chance' : 'Community Chest') + ': ' + card.text, 'card');
+  log(s, '🃏 ' + p.name + ' drew a ' + getTheme(s.theme).decks[deckType === 'chance' ? 'chance' : 'chest'] + ': ' + card.text, 'card');
   applyCard(s, ctx, card, depth);
 }
 function applyCard(s, ctx, card, depth) {
@@ -655,16 +664,16 @@ function rollDice(s, ctx) {
     if (doubles) {
       p.inJail = false;
       p.jailTurns = 0;
-      log(s, '🎲 ' + p.name + ' rolled doubles (' + a + '+' + b + ') and escaped Jail!', 'jail');
+      log(s, '🎲 ' + p.name + ' rolled doubles (' + a + '+' + b + ') and escaped ' + jailName(s) + '!', 'jail');
       movePlayer(s, ctx, total, false);
     } else {
       p.jailTurns += 1;
-      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in Jail. No doubles (' + p.jailTurns + '/3).', 'jail');
+      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in ' + jailName(s) + '. No doubles (' + p.jailTurns + '/3).', 'jail');
       if (p.jailTurns >= 3) {
         if (!collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
         p.inJail = false;
         p.jailTurns = 0;
-        log(s, p.name + ' paid the $50 fine and left Jail.', 'jail');
+        log(s, p.name + ' paid the $50 fine and left ' + jailName(s) + '.', 'jail');
         movePlayer(s, ctx, total, false);
       } else {
         t.step = 'end';
@@ -694,7 +703,7 @@ function movePlayer(s, ctx, total, collectGo) {
     else bankPay(s, s.turn.pid, GO_MONEY, 'passed GO');
   }
   moveTo(s, s.turn.pid, next, 'walk');
-  log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + BOARD[next].name + '.', 'roll');
+  log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + sq(s, next).name + '.', 'roll');
   resolveLanding(s, ctx, 0);
 }
 
@@ -708,7 +717,7 @@ function declineBuy(s, ctx, pid) {
   const idx = s.turn.pendingBuy;
   s.turn.pendingBuy = null;
   if (idx === null || idx === undefined) { afterLanding(s, ctx); return; }
-  log(s, nameOf(s, pid) + ' passed on ' + BOARD[idx].name + '.', 'info');
+  log(s, nameOf(s, pid) + ' passed on ' + sq(s, idx).name + '.', 'info');
   const bidders = alive(s);
   if (!s.useAuction || bidders.length < 2) { afterLanding(s, ctx); return; }
   // Offline phones sit this one out, so the table never waits on them.
@@ -716,8 +725,8 @@ function declineBuy(s, ctx, pid) {
   if (bidders.length - out.length < 1) { afterLanding(s, ctx); return; }
   s.auction = { seq: ++s.auctionSeq, idx, high: 0, leader: null, out, bids: 0, endsAt: Date.now() + AUCTION_MS };
   s.turn.step = 'auction';
-  s.lastEvent = BOARD[idx].name + ' is up for auction!';
-  log(s, '🔨 ' + BOARD[idx].name + ' goes up for auction. Everyone can bid from their phone.', 'auction');
+  s.lastEvent = sq(s, idx).name + ' is up for auction!';
+  log(s, '🔨 ' + sq(s, idx).name + ' goes up for auction. Everyone can bid from their phone.', 'auction');
   armAuction(s, ctx);
 }
 function armAuction(s, ctx) {
@@ -741,7 +750,7 @@ function finishAuction(s, ctx) {
   if (!a) return;
   s.auction = null;
   if (ctx && ctx.clearTimer) ctx.clearTimer('auction');
-  const sp = BOARD[a.idx];
+  const sp = sq(s, a.idx);
   const w = a.leader ? s.players[a.leader] : null;
   if (w && !w.bankrupt && w.money >= a.high && !s.owner[a.idx]) {
     bankTake(s, a.leader, a.high, '');
@@ -819,7 +828,7 @@ const actions = {
     const p = myTurn(s, actor, ctx, ['buy']);
     const idx = s.turn.pendingBuy;
     if (idx === null || idx === undefined) ctx.fail('Nothing to buy right now.');
-    const sp = BOARD[idx];
+    const sp = sq(s, idx);
     if (s.owner[idx]) ctx.fail('Someone already owns ' + sp.name + '.');
     if (p.money < sp.price) ctx.fail('You need $' + sp.price + ' to buy ' + sp.name + '.');
     bankTake(s, actor.id, sp.price, 'bought ' + sp.name);
@@ -847,7 +856,7 @@ const actions = {
     a.leader = actor.id;
     a.bids += 1;
     a.endsAt = Math.max(a.endsAt, Date.now() + AUCTION_BUMP_MS);
-    log(s, '🔨 ' + p.name + ' bid $' + amt + ' for ' + BOARD[a.idx].name + '.', 'bid');
+    log(s, '🔨 ' + p.name + ' bid $' + amt + ' for ' + sq(s, a.idx).name + '.', 'bid');
     if (!auctionSettled(s, ctx)) armAuction(s, ctx);
   },
   auctionPass(s, actor, msg, ctx) {
@@ -861,7 +870,7 @@ const actions = {
   build(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
     const idx = toInt(space);
-    const sp = BOARD[idx];
+    const sp = sq(s, idx);
     if (!sp || sp.type !== 'property') ctx.fail('Pick one of your streets to build on.');
     if (s.owner[idx] !== actor.id) ctx.fail('You do not own ' + sp.name + '.');
     const group = GROUP_OF[idx];
@@ -884,7 +893,7 @@ const actions = {
   sellHouse(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
     const idx = toInt(space);
-    const sp = BOARD[idx];
+    const sp = sq(s, idx);
     if (!sp || sp.type !== 'property') ctx.fail('Pick one of your streets.');
     if (s.owner[idx] !== actor.id) ctx.fail('You do not own ' + sp.name + '.');
     const h = s.houses[idx] || 0;
@@ -898,7 +907,7 @@ const actions = {
   mortgage(s, actor, { space }, ctx) {
     myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
     const idx = toInt(space);
-    const sp = BOARD[idx];
+    const sp = sq(s, idx);
     if (!sp || !sp.price) ctx.fail('Pick one of your deeds.');
     if (s.owner[idx] !== actor.id) ctx.fail('You do not own ' + sp.name + '.');
     if (s.mortgaged[idx]) ctx.fail(sp.name + ' is already mortgaged.');
@@ -909,7 +918,7 @@ const actions = {
   unmortgage(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
     const idx = toInt(space);
-    const sp = BOARD[idx];
+    const sp = sq(s, idx);
     if (!sp || s.owner[idx] !== actor.id) ctx.fail('Pick one of your deeds.');
     if (!s.mortgaged[idx]) ctx.fail(sp.name + ' is not mortgaged.');
     const cost = liftCost(idx);
@@ -924,7 +933,7 @@ const actions = {
     bankTake(s, actor.id, JAIL_FINE, 'Jail fine');
     p.inJail = false;
     p.jailTurns = 0;
-    log(s, p.name + ' paid $50 and walked out of Jail.', 'jail');
+    log(s, p.name + ' paid $50 and walked out of ' + jailName(s) + '.', 'jail');
   },
   useJailCard(s, actor, msg, ctx) {
     const p = myTurn(s, actor, ctx, ['roll']);
@@ -959,7 +968,7 @@ const actions = {
     if (wantProps.some((i) => s.owner[i] !== to)) ctx.fail(nameOf(s, to) + ' does not own everything you asked for.');
     if (giveProps.some((i) => wantProps.includes(i))) ctx.fail('You can not offer and ask for the same property.');
     s.trade = { id: ++s.tradeSeq, from: actor.id, to, giveMoney, wantMoney, giveProps, wantProps };
-    const fmt = (props, money) => (props.map((i) => BOARD[i].name).join(', ') + (money ? (props.length ? ' + ' : '') + '$' + money : '')) || 'nothing';
+    const fmt = (props, money) => (props.map((i) => sq(s, i).name).join(', ') + (money ? (props.length ? ' + ' : '') + '$' + money : '')) || 'nothing';
     log(s, '🤝 ' + p.name + ' offered ' + nameOf(s, to) + ': ' + fmt(giveProps, giveMoney) + ' for ' + fmt(wantProps, wantMoney) + '.', 'trade');
   },
   respondTrade(s, actor, { answer }, ctx) {
@@ -987,7 +996,7 @@ const actions = {
         const ownerId = s.owner[i];
         const back = h * Math.floor((BOARD[i].houseCost || 0) / 2);
         delete s.houses[i];
-        bankPay(s, ownerId, back, 'sold ' + (h >= 5 ? 'the hotel' : h + ' house' + (h === 1 ? '' : 's')) + ' on ' + BOARD[i].name + ' before the trade');
+        bankPay(s, ownerId, back, 'sold ' + (h >= 5 ? 'the hotel' : h + ' house' + (h === 1 ? '' : 's')) + ' on ' + sq(s, i).name + ' before the trade');
       }
     }));
     if (tr.giveMoney) transfer(s, tr.from, actor.id, tr.giveMoney);
@@ -1138,6 +1147,13 @@ function bot(state, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- view
+function themeView(s) {
+  const t = getTheme(s.theme);
+  return {
+    id: t.id, label: t.label, sub: t.sub, emoji: t.emoji, stationWord: t.stationWord, palette: t.palette,
+    decks: t.decks, jailWord: t.jailWord, jailIn: t.jailIn, freeIcon: t.freeIcon, cell: t.cell || null, center: t.center || null
+  };
+}
 function view(s, viewer, ctx) {
   const over = s.phase === 'over';
   const cur = s.turn ? s.turn.pid : null;
@@ -1154,7 +1170,7 @@ function view(s, viewer, ctx) {
     };
   }).sort((a, b) => b.netWorth - a.netWorth);
   const board = BOARD.map((sp, i) => ({
-    i, type: sp.type, name: sp.name, color: sp.color || null, price: sp.price || null,
+    i, type: sp.type, name: s.names && s.names[i] ? s.names[i] : sp.name, color: sp.color || null, price: sp.price || null,
     tax: sp.tax || null, rent: sp.rent || null, houseCost: sp.houseCost || null,
     owner: s.owner[i] || null, houses: s.houses[i] || 0, mortgaged: !!s.mortgaged[i],
     rentNow: s.owner[i] && !s.mortgaged[i] ? rentFor(s, i, 7) : null,
@@ -1171,6 +1187,7 @@ function view(s, viewer, ctx) {
     trade: s.trade, log: s.log.slice(-10),
     pendingBuy: s.phase === 'play' ? s.turn.pendingBuy : null,
     auction: s.auction && s.phase === 'play' ? { seq: s.auction.seq, idx: s.auction.idx, high: s.auction.high, leader: s.auction.leader, out: s.auction.out.slice(), bids: s.auction.bids, endsAt: s.auction.endsAt } : null,
+    theme: themeView(s),
     useAuction: s.useAuction !== false, houseLimit: s.houseLimit !== false, stock: bankStock(s), walk: s.walk || 'normal',
     winners: s.winners, winReason: s.winReason,
     stats: s.stats || null, bestMoment: s.bestMoment || null,
