@@ -641,3 +641,10 @@ body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-clue, body.skin-clean.g-wa
   .wl-ph.wl-ph-over .player-row .avatar { width: 34px; height: 34px; font-size: 16px; }
   .wl-ph.wl-ph-over .wl-more > summary { min-height: 40px; }
 }
+
+/* Layout pass (Dec 11): the best-moment line and stats sit tighter so the buttons and the
+   "Game over" label both stay on a 16:9 TV. */
+.wl-tv.over .go-best { font-size: calc(var(--u) * 2); margin-top: 0; }
+.wl-tv.over .go-stats { margin-top: 0; }
+.wl-tv.over .wl-champ { margin-top: calc(var(--u) * 2.6); }
+.wl-tv.over .wl-over-btns { margin-top: calc(var(--u) * .6); }
