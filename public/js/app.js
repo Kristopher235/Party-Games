@@ -196,7 +196,11 @@
   });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
-    const skin = store.get('pg:look2') || 'themed';
+    // Themed is the usual start. A game whose own Themed look is weaker can ask to start in Party
+    // (preferSkin). A Clean or Party pick on the home page still wins, and the host can switch in the lobby.
+    const pref = store.get('pg:look2') || 'themed';
+    const g = PG.games[gameId] || {};
+    const skin = pref === 'themed' && g.preferSkin ? g.preferSkin : pref;
     if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId, skin }); return; }
     const name = $('hub-name').value.trim();
     if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }

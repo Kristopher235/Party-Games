@@ -305,5 +305,6 @@
   // Look (host setting): warm (default), night, garden. The shell puts it on body[data-gtheme].
   const LOOKS = ['warm', 'night', 'garden'];
   const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'warm');
-  PG.register('justone', { art, tv, phone, mood: 'cozy', quietPhases: true, themeOf });
+  // The Party view reads better than Themed here (Themed is pale on a TV), so new rooms start in Party.
+  PG.register('justone', { art, tv, phone, mood: 'cozy', quietPhases: true, themeOf, preferSkin: 'party' });
 })();
