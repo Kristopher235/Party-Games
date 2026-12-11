@@ -1248,7 +1248,28 @@ function bot(state, pid, ctx) {
       if (h < 5 && h === minH && inStock(h) && p.money - (BOARD[i].houseCost || 0) > 150) buildable.push(i);
     });
   });
+  // Bank out of houses: move a house from a less-built set to my best set, the way a person would,
+  // so that set can reach hotels and hand houses back. Without this, two rich bots can sit with
+  // every set stuck short of hotels and the game never ends.
+  if (!buildable.length && state.houseLimit && stock.houses <= 0 && (t.step === 'end' || t.step === 'roll')) {
+    const sets = fullGroups(state, pid).filter((g) => !GROUPS[g].some((i) => state.mortgaged[i]));
+    const lvlOf = (g) => Math.min(...GROUPS[g].map((x) => state.houses[x] || 0));
+    const target = sets.filter((g) => lvlOf(g) < 4 && p.money - (BOARD[GROUPS[g][0]].houseCost || 0) > 150)
+      .sort((a, b) => lvlOf(b) - lvlOf(a) || GROUPS[b][0] - GROUPS[a][0])[0];
+    if (target) {
+      const src = sets.filter((g) => g !== target && GROUPS[g].some((i) => (state.houses[i] || 0) > 0) && GROUPS[g].every((i) => (state.houses[i] || 0) < 5))
+        .sort((a, b) => GROUPS[a][0] - GROUPS[b][0])[0];
+      if (src) {
+        const maxH = Math.max(...GROUPS[src].map((i) => state.houses[i] || 0));
+        return { type: 'sellHouse', space: GROUPS[src].find((i) => (state.houses[i] || 0) === maxH) };
+      }
+    }
+  }
   if (buildable.length && (t.step === 'end' || t.step === 'buy' || t.step === 'roll')) {
+    // Finish one set up to hotels before spreading houses thin. Hotels hand their 4 houses back to
+    // the bank, so the bank never runs dry with every set stuck at 3 (two rich bots could then go round forever).
+    const lvl = (i) => Math.min(...GROUPS[GROUP_OF[i]].map((x) => state.houses[x] || 0));
+    buildable.sort((a, b) => lvl(b) - lvl(a) || b - a);
     return { type: 'build', space: buildable[0] };
   }
   // Chase a set: when one deed is missing from a colour set, offer its owner

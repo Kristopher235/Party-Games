@@ -354,6 +354,24 @@ const fs = require('fs'), path = require('path');
   check('view: no buy offer outside the buy step', mod.view(st, { id: P }, c({ id: P })).pendingBuy === null);
 }
 
+// Bank out of houses with every set short of hotels: a bot moves a house to its best set instead of
+// waiting forever (two rich bots used to circle the board past 40,000 moves).
+{
+  const players = ['a', 'b'].map((id, i) => ({ id, name: 'P' + i, color: '#fff', emoji: '😎', connected: true, bot: true }));
+  const settings = {}; mod.settings.forEach((x) => { settings[x.key] = x.default; }); settings.houseLimit = true;
+  const c = (actor) => ({ mode: 'tv', test: true, settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
+  const st = mod.setup(c(null)); const P = st.turn.pid; const Q = players.find((x) => x.id !== P).id;
+  st.houseLimit = true; st.turn.step = 'end'; st.players[P].money = 100000; st.lastMove = null;
+  [1, 3, 21, 23, 24].forEach((i) => { st.owner[i] = P; });
+  [6, 8, 9, 11, 13, 14, 37, 39].forEach((i) => { st.owner[i] = Q; });
+  Object.assign(st.houses, { 1: 2, 3: 3, 21: 3, 23: 4, 24: 4, 6: 2, 8: 2, 9: 2, 11: 2, 13: 2, 14: 2, 37: 2, 39: 2 });
+  const m1 = mod.bot(st, P, c({ id: P }));
+  check('shortage: bot sells a house from its weaker set', m1 && m1.type === 'sellHouse' && m1.space === 3, JSON.stringify(m1));
+  mod.actions.sellHouse(st, { id: P }, m1, c({ id: P }));
+  const m2 = mod.bot(st, P, c({ id: P }));
+  check('shortage: then builds on its best set', m2 && m2.type === 'build' && m2.space === 21, JSON.stringify(m2));
+}
+
 const src = ['games/monopoly.js', 'public/games/monopoly.js', 'games/data/monopoly-themes.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 check('no em dashes in Monopoly copy', src.indexOf('—') < 0);
 
