@@ -253,6 +253,21 @@
 .mo-setnote.set { background: #fef200; box-shadow: 0 0 0 1px #c9b800; }
 .mo-setnote.block { background: #ffd9d6; color: #8e0c12; }
 .mo-buywho { font-weight: 600; font-size: calc(var(--u) * .9); color: #8a7a66; }
+/* Auction: gold price pill, leader, and a clock bar that drains. */
+.mo-aupill { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.9); line-height: 1.1; border-radius: calc(var(--u) * .8); padding: calc(var(--u) * .35) calc(var(--u) * 1);
+  background: #ffd23f; color: #2a1a12; box-shadow: 0 calc(var(--u) * .18) 0 #c99a00; font-variant-numeric: tabular-nums; }
+.mo-aupill[id] { animation: moBid .4s cubic-bezier(.2, .8, .2, 1); }
+.mo-aupill.none { font-size: calc(var(--u) * 1.2); background: rgba(42,26,18,.07); box-shadow: none; color: #6b4f33; }
+@keyframes moBid { 0% { transform: scale(1.18); } 100% { transform: none; } }
+.mo-aulead { display: flex; align-items: center; gap: calc(var(--u) * .45); font-weight: 700; font-size: calc(var(--u) * 1); min-width: 0; white-space: nowrap; overflow: hidden; }
+.mo-aulead b { overflow: hidden; text-overflow: ellipsis; }
+.mo-aulead .avatar { width: calc(var(--u) * 1.7); height: calc(var(--u) * 1.7); font-size: calc(var(--u) * .75); flex: none; }
+.mo-aubar { height: calc(var(--u) * .5); min-height: 4px; border-radius: 99px; background: rgba(42,26,18,.1); overflow: hidden; }
+.mo-aubar i { display: block; height: 100%; width: var(--from, 100%); border-radius: inherit; background: #ed1b24; animation: moDrain var(--rem, 15000ms) linear forwards; }
+@keyframes moDrain { from { width: var(--from, 100%); } to { width: 0; } }
+.mo-stock { font-weight: 800; font-size: calc(var(--u) * .8); padding: .2em .7em; border-radius: 99px; background: rgba(42,26,18,.07); color: #6b4f33; white-space: nowrap; }
+.mo-stock.out { background: #ffd9d6; color: #8e0c12; }
+.mo-sheet .mo-logline.k-bid, .mo-sheet .mo-logline.k-auction, .mo-sheet .mo-logline.k-sold { color: #8a6200; }
 .mo-evcard { font-weight: 700; font-size: calc(var(--u) * 1.6); line-height: 1.3; color: #2a1a12; }
 /* Trade offer */
 .mo-tradecard { flex-direction: column; align-items: stretch; gap: calc(var(--u) * .5); width: 100%; background: #fff; border: max(1px, calc(var(--u) * .1)) solid #2a1a12; border-radius: calc(var(--u) * .8); padding: calc(var(--u) * .7) calc(var(--u) * 1); }
@@ -342,9 +357,10 @@
 .mo-over .btn-ghost { --b: rgba(42,26,18,.05); --t: #2a1a12; box-shadow: inset 0 0 0 2px #d9cdb5; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mo-die[id], .mo-tk[id], .mo-tk.cur, .mo-stagecard[id], .mo-card.flip, .mo-delta, .mo-total[id], .mo-dice.dbl .mo-total em, .mo-deck.hot[id] { animation: none !important; }
+  .mo-die[id], .mo-tk[id], .mo-tk.cur, .mo-stagecard[id], .mo-aupill[id], .mo-card.flip, .mo-delta, .mo-total[id], .mo-dice.dbl .mo-total em, .mo-deck.hot[id] { animation: none !important; }
   .mo-walker { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .mo-aubar i { animation: none; } }
 /* ================================================================ phone */
 /* Wallet header + tabs. Everything for the current step fits one screen;
    long lists (deeds, trade builder, players) scroll inside their tab. */
@@ -536,3 +552,17 @@ body.skin-themed.g-monopoly {
 /* Phone: offline notice and the host's Skip in phones-only rooms */
 .mo-away.ph { font-size: 13px; padding: 8px 12px; border-radius: 12px; background: #fff1d6; color: #7a4a00; box-shadow: inset 0 0 0 1px #f0c56c; }
 .mo-hostskip { align-self: center; font: inherit; font-weight: 700; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; padding: 6px 10px; cursor: pointer; }
+
+/* ---------------------------------------------------------------- phone: auction */
+.mo-aucard { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); border-top: 8px solid var(--gc, #7a8088); }
+.mo-auhead { display: flex; flex-direction: column; gap: 2px; }
+.mo-auhead b { font-family: var(--font-display); font-weight: 800; font-size: 21px; line-height: 1.15; }
+.mo-auhead small { font-weight: 600; font-size: 13px; color: var(--muted); }
+.mo-ph .mo-sk { font-size: 12px; color: var(--muted); }
+.mo-autop { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 14px; color: var(--muted); }
+.mo-autop b { font-size: 28px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mo-ph .mo-aubar { height: 6px; background: var(--line); }
+.mo-aubtns .btn { min-width: 0; padding-left: 6px; padding-right: 6px; font-variant-numeric: tabular-nums; }
+.mo-auyou { font-weight: 800; font-size: 15px; text-align: center; padding: 10px; border-radius: 12px; background: rgba(255, 210, 63, .22); }
+.mo-aumoney { font-weight: 600; font-size: 13px; color: var(--muted); text-align: center; }
+.mo-hint.stock { color: var(--ink); }

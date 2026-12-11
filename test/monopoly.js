@@ -21,6 +21,7 @@ for (const n of [2, 4, 6]) {
     const settings = {};
     mod.settings.forEach((s) => { settings[s.key] = s.default; });
     settings.jackpot = on; settings.goBonus = on;
+    settings.auction = g % 3 !== 2; settings.houseLimit = g % 4 !== 3;
     const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
     const st = mod.setup(ctx(null));
     let lastSeq = 0;
@@ -105,9 +106,85 @@ for (const n of [2, 4, 6]) {
   check('away: first check only starts the clock', s4.away && s4.away.pid === W && s4.turnCount === before);
   s4.away.since -= 41000;
   timerFn(s4, ctx(null));
-  check('away: after 40 s their turn is played safely and passes on', s4.turn.pid !== W || s4.phase !== 'play', 'turn=' + s4.turn.pid);
+  // If their pass opened an auction, the others drop out and the turn moves on right after.
+  for (let k = 0; k < 6 && s4.auction; k++) { s4.order.forEach((x) => act(s4, x, 'auctionPass')); timerFn(s4, ctx(null)); }
+  check('away: after 40 s their turn is played safely and passes on', s4.turn.pid !== W || s4.phase !== 'play', 'turn=' + s4.turn.pid + ' step=' + s4.turn.step);
   check('away: nothing was bought for them', Object.values(s4.owner).every((o) => o !== W));
   players.find((x) => x.id === W).connected = true;
+
+  // ---- Auctions (real rule, host can turn off)
+  const ledgerOk = (st) => st.order.reduce((a, pid) => a + st.players[pid].money, 0) + st.pot + st.ledger.destroyed - st.ledger.created === 1500 * st.order.length;
+  const s5 = mod.setup(ctx(null)); const L = s5.turn.pid; const [B2, C2] = s5.order.filter((x) => x !== L);
+  s5.turn.step = 'buy'; s5.turn.pendingBuy = 39; s5.players[L].pos = 39;
+  act(s5, L, 'pass');
+  check('auction: passing on a deed opens an auction', s5.auction && s5.auction.idx === 39 && s5.turn.step === 'auction');
+  check('auction: no other moves while it runs', !act(s5, L, 'endTurn') && !act(s5, L, 'roll'));
+  check('auction: a bid must beat the top bid', act(s5, B2, 'bid', { amount: 50 }) && !act(s5, C2, 'bid', { amount: 50 }));
+  check('auction: cannot bid more cash than you have', !act(s5, C2, 'bid', { amount: 99999 }));
+  check('auction: the leader cannot drop out', !act(s5, B2, 'auctionPass'));
+  act(s5, C2, 'bid', { amount: 120 });
+  const cBefore = s5.players[C2].money;
+  act(s5, L, 'auctionPass'); act(s5, B2, 'auctionPass');
+  check('auction: last bidder standing wins and pays the bank', !s5.auction && s5.owner[39] === C2 && s5.players[C2].money === cBefore - 120, 'owner=' + s5.owner[39]);
+  check('auction: turn carries on after the sale', s5.turn.pid === L && (s5.turn.step === 'end' || s5.turn.step === 'roll'));
+  check('auction: money still reconciles', ledgerOk(s5));
+
+  const s6 = mod.setup(ctx(null)); const L6 = s6.turn.pid;
+  s6.turn.step = 'buy'; s6.turn.pendingBuy = 1;
+  act(s6, L6, 'pass');
+  s6.auction.endsAt = Date.now() - 1;
+  const fin = []; const tctx = Object.assign(ctx(null), { setTimer(k, ms, fn) { fin.push(fn); } });
+  mod.actions.next(s6, { id: 'tv', isController: true }, {}, tctx);
+  check('auction: host can close it, no bids leaves the deed with the bank', !s6.auction && !s6.owner[1] && s6.turn.pid === L6);
+
+  const off = Object.assign({}, settings, { auction: false });
+  const ctxOff = (actor) => Object.assign(ctx(actor), { settings: off });
+  const s7 = mod.setup(ctxOff(null)); const L7 = s7.turn.pid;
+  s7.turn.step = 'buy'; s7.turn.pendingBuy = 1;
+  mod.actions.pass(s7, { id: L7 }, {}, ctxOff({ id: L7 }));
+  check('auction off: passing leaves the deed unsold, no auction', !s7.auction && !s7.owner[1] && s7.turn.step !== 'auction');
+
+  // ---- House limit: 32 houses, 12 hotels
+  const s8 = mod.setup(ctx(null)); const H8 = s8.turn.pid; const O8 = s8.order.find((x) => x !== H8);
+  s8.turn.step = 'end';
+  [1, 3].forEach((i) => { s8.owner[i] = H8; });
+  [6, 8, 9, 11, 13, 14, 16, 18, 19].forEach((i) => { s8.owner[i] = O8; s8.houses[i] = 4; }); // 36 > 32: set 8 of them
+  s8.houses = { 6: 4, 8: 4, 9: 4, 11: 4, 13: 4, 14: 4, 16: 4, 18: 4 };
+  s8.players[H8].money = 5000;
+  check('houses: build refused when the bank has none left', !act(s8, H8, 'build', { space: 1 }) && /out of houses/.test(errs[errs.length - 1]));
+  s8.houses[18] = 3;
+  check('houses: build works once one comes back', act(s8, H8, 'build', { space: 1 }) && s8.houses[1] === 1);
+  const s9 = mod.setup(ctx(null)); const H9 = s9.turn.pid; s9.turn.step = 'end';
+  [1, 3].forEach((i) => { s9.owner[i] = H9; });
+  s9.houses = { 1: 4, 3: 4 };
+  const fillers = [6, 8, 9, 11, 13, 14, 16, 18, 19, 21, 23, 24]; // 12 hotels
+  fillers.forEach((i) => { s9.owner[i] = s9.order.find((x) => x !== H9); s9.houses[i] = 5; });
+  s9.players[H9].money = 5000;
+  check('houses: hotel refused when the bank has none left', !act(s9, H9, 'build', { space: 1 }) && /out of hotels/.test(errs[errs.length - 1]));
+  // Hotel break-down with only 2 houses in the bank drops to 2 houses.
+  const s10 = mod.setup(ctx(null)); const H10 = s10.turn.pid; s10.turn.step = 'end';
+  [37, 39].forEach((i) => { s10.owner[i] = H10; s10.houses[i] = 5; });
+  const other = s10.order.find((x) => x !== H10);
+  [6, 8, 9, 11, 13, 14, 16].forEach((i) => { s10.owner[i] = other; s10.houses[i] = 4; }); // 28 houses used
+  s10.houses[18] = 2; s10.owner[18] = other; // 30 used, 2 left
+  const m10 = s10.players[H10].money;
+  act(s10, H10, 'sellHouse', { space: 39 });
+  check('houses: breaking a hotel with 2 houses in the bank leaves 2 houses', s10.houses[39] === 2 && s10.players[H10].money === m10 + 3 * 100, 'h=' + s10.houses[39] + ' +$' + (s10.players[H10].money - m10));
+  check('houses: money reconciles after a short break-down', ledgerOk(s10));
+  const s11 = mod.setup(ctxOff(null));
+  const offH = Object.assign({}, settings, { houseLimit: false });
+  const ctxNoLimit = (actor) => Object.assign(ctx(actor), { settings: offH });
+  const s12 = mod.setup(ctxNoLimit(null)); const H12 = s12.turn.pid; s12.turn.step = 'end';
+  [1, 3].forEach((i) => { s12.owner[i] = H12; });
+  s12.houses = { 6: 4, 8: 4, 9: 4, 11: 4, 13: 4, 14: 4, 16: 4, 18: 4 };
+  s12.players[H12].money = 5000;
+  let okNL = true; try { mod.actions.build(s12, { id: H12 }, { space: 1 }, ctxNoLimit({ id: H12 })); } catch (e) { okNL = false; }
+  check('houses off: building ignores the bank supply', okNL && s12.houses[1] === 1 && !!s11);
+
+  // Walk speed reaches the screens.
+  const fast = Object.assign({}, settings, { walk: 'fast' });
+  const s13 = mod.setup(Object.assign(ctx(null), { settings: fast }));
+  check('walk: fast speed is in the view', mod.view(s13, { id: 'tv', isScreen: true }, ctx(null)).walk === 'fast');
 }
 
 // Copy rule: no em dashes in any Monopoly text.

@@ -193,7 +193,7 @@
     const c = (n) => ((n === 1 ? 0.725 : n === 11 ? 11.175 : 1.45 + (n - 2) + 0.5) / 11.9) * 100;
     return { x: c(p.c), y: c(p.r) };
   }
-  function walkPlan(lm) {
+  function walkPlan(lm, fast) {
     const stops = [];
     lm.legs.forEach((leg) => {
       if (leg.kind === 'jump') { stops.push({ i: leg.to, jump: true }); return; }
@@ -202,9 +202,9 @@
       while (i !== leg.to && guard++ < 40) { i = (i + dir + 40) % 40; stops.push({ i, back: dir < 0 }); }
     });
     const steps = stops.filter((x) => !x.jump).length;
-    const per = steps ? Math.max(95, Math.min(190, 2300 / steps)) : 0;
+    const per = !steps ? 0 : fast ? Math.max(55, Math.min(100, 1100 / steps)) : Math.max(95, Math.min(190, 2300 / steps));
     let t = 0;
-    const times = stops.map((x) => { t += x.jump ? 700 : per; return t; });
+    const times = stops.map((x) => { t += x.jump ? (fast ? 420 : 700) : per; return t; });
     const goAt = stops.findIndex((x, k) => x.i === 0 && !x.back && !x.jump && k < stops.length);
     return { start: lm.legs[0].from, stops, times, total: t, goTime: goAt >= 0 ? times[goAt] : null };
   }
@@ -237,7 +237,7 @@
       const fresh = walk.seen !== null && !!api.prev;
       walk.seen = lm.seq;
       walk.active = fresh && !REDUCED && lm.legs && lm.legs.length && v.phase === 'play'
-        ? { seq: lm.seq, pid: lm.pid, plan: walkPlan(lm), t0: Date.now() } : null;
+        ? { seq: lm.seq, pid: lm.pid, plan: walkPlan(lm, v.walk === 'fast'), t0: Date.now() } : null;
     }
     if (walk.active && Date.now() - walk.active.t0 > walk.active.plan.total + 600) walk.active = null;
   }
@@ -344,7 +344,55 @@
 
   // The focus card on the side sheet: one thing at a time, in priority order.
   // While the token is still walking, it waits until the token lands.
+  // Auction clock: a bar that drains over the time left. Each bid makes a new
+  // bar (new id), and its start is fixed the first time it is seen, so later
+  // views of the same bid never make it jump.
+  const AUCTION_MS = 15000;
+  const auBars = {};
+  function auctionBar(v) {
+    const a = v.auction;
+    const key = a.seq + '-' + a.bids;
+    if (!auBars[key]) {
+      const rem = Math.max(0, (a.endsAt || 0) - (v.now || Date.now()));
+      auBars[key] = { rem, from: Math.min(100, Math.round(rem / AUCTION_MS * 100)) };
+    }
+    const b = auBars[key];
+    return '<div class="mo-aubar"><i id="mo-aut-' + key + '" style="--rem:' + b.rem + 'ms;--from:' + b.from + '%"></i></div>';
+  }
+  function leaderOf(v) { return v.auction && v.auction.leader ? v.players.find((p) => p.id === v.auction.leader) : null; }
+  function auctionStage(v) {
+    const a = v.auction;
+    const sp = v.board[a.idx];
+    const lead = leaderOf(v);
+    return '<div class="mo-stagecard mo-buystage mo-austage" id="mo-au-' + a.seq + '">' + deedHtml(sp, 'tv') +
+      '<div class="mo-buyq"><div class="mo-sk">Auction</div>' +
+      (lead ? '<div class="mo-aupill" id="mo-aup-' + a.seq + '-' + a.bids + '">' + money(a.high) + '</div><div class="mo-aulead">' + PG.avatar(lead) + '<b>' + esc(lead.name) + '</b> leads</div>'
+        : '<div class="mo-aupill none">No bids yet</div><div class="mo-aulead">List price ' + money(sp.price) + '</div>') +
+      auctionBar(v) +
+      '<div class="mo-buywho">Bid on your phone</div></div></div>';
+  }
+  // Phone: the same auction, with bid buttons for anyone still in.
+  function auctionPanel(v, api) {
+    const a = v.auction;
+    const me = v.me || {};
+    const myId = api.me && api.me.id;
+    const sp = v.board[a.idx];
+    const lead = leaderOf(v);
+    const c = sp.type === 'property' ? colorHex(sp.color) : sp.type === 'station' ? '#1b1b1b' : '#7a8088';
+    let out = '<div class="mo-aucard" style="--gc:' + c + '"><div class="mo-auhead"><span class="mo-sk">Auction</span><b>' + esc(sp.name) + '</b><small>List price ' + money(sp.price) + '</small></div>' +
+      '<div class="mo-autop">' + (lead ? '<span>Top bid</span><b>' + money(a.high) + '</b><span>' + (lead.id === myId ? 'You lead' : esc(lead.name) + ' leads') + '</span>' : '<span>No bids yet</span>') + '</div>' + auctionBar(v);
+    if (me.bankrupt || a.out.indexOf(myId) >= 0) out += '<p class="mo-hint">You are out of this one. Watch the TV.</p>';
+    else if (a.leader === myId) out += '<p class="mo-auyou">You have the top bid. It is yours if nobody beats it.</p>';
+    else {
+      const step = (n) => { const amt = a.high + n; return '<button class="btn btn-primary grow" data-act="bid" data-amount="' + amt + '"' + (amt > (me.money || 0) ? ' disabled' : '') + '>' + money(amt) + '</button>'; };
+      out += '<div class="row mo-aubtns">' + step(10) + step(50) + step(100) + '</div>' +
+        '<button class="btn btn-ghost btn-block" data-act="auctionPass">Drop out</button>';
+    }
+    out += '<p class="mo-aumoney">You have ' + money(me.money || 0) + '</p></div>';
+    return out;
+  }
   function focusHtml(v) {
+    if (v.auction) return auctionStage(v);
     const cur = v.players.find((p) => p.id === v.current);
     const tr = v.trade;
     const left = walk.active ? Math.max(0, walk.active.plan.total - (Date.now() - walk.active.t0)) : 0;
@@ -455,14 +503,19 @@
     }
     const n = v.players.length;
     const cur = v.players.find((p) => p.id === v.current);
-    const skip = api.isController && cur ? '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Skip turn</button>' : '';
+    const skip = !api.isController || !cur ? '' : v.auction
+      ? '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Close the auction now? The top bid wins.">Close auction</button>'
+      : '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Skip turn</button>';
+    const st = v.stock;
+    const stock = v.houseLimit && st && (st.houses < 12 || st.hotels < 4)
+      ? '<span class="mo-stock' + (!st.houses || !st.hotels ? ' out' : '') + '" title="Left in the bank">Bank: ' + st.houses + ' house' + (st.houses === 1 ? '' : 's') + ' · ' + st.hotels + ' hotel' + (st.hotels === 1 ? '' : 's') + '</span>' : '';
     const turn = cur && !cur.bankrupt
       ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname">' + esc(cur.name) + '’s turn</span>' + (cur.inJail ? '<span class="mo-badge jail">In jail</span>' : '') + '</div>'
       : '';
     const away = awayText(v, null);
     api.render(el, '<div class="mo-tv"><main class="mo-main">' + boardHtml(v) + '</main>' +
       '<aside class="mo-side"><div class="mo-sheet">' +
-      '<div class="mo-shead"><span class="mo-round">' + roundText(v) + '</span>' + skip + '</div>' + turn +
+      '<div class="mo-shead"><span class="mo-round">' + roundText(v) + '</span>' + stock + skip + '</div>' + turn +
       (away ? '<div class="mo-away">' + away + '</div>' : '') +
       '<div class="mo-focus">' + focusHtml(v) + '</div>' +
       '<div class="mo-pcs n' + n + (n > 4 ? ' two' : '') + '">' + v.players.map((p) => playerCard(v, p)).join('') + '</div>' +
@@ -492,6 +545,8 @@
     else if (has('jail')) hit = 'sting';
     else if (has('deal')) hit = 'cheer';
     else if (has('trade')) hit = 'trade';
+    else if (has('sold') || has('auction')) hit = 'gavel';
+    else if (has('bid')) hit = 'vote';
     else if (has('build')) hit = 'upgrade';
     else if (built) hit = 'build';
     else if (has('buy')) hit = 'score';
@@ -558,10 +613,14 @@
   function deedsTab(v) {
     const me = v.me || {};
     if (!me.props || !me.props.length) return '<div class="mo-pcard"><div class="big">No deeds yet</div><p>Land on a street, railroad or utility nobody owns and buy it.</p></div>';
-    const can = me.myTurn && !me.bankrupt;
+    const can = me.myTurn && !me.bankrupt && !v.auction;
     const by = {};
     me.props.forEach((i) => { const k = groupKey(v.board[i]); (by[k] = by[k] || []).push(i); });
-    let out = can ? '' : '<p class="mo-hint">You can build, sell and mortgage on your turn.</p>';
+    let out = can ? '' : '<p class="mo-hint">' + (v.auction ? 'Building waits until the auction is over.' : 'You can build, sell and mortgage on your turn.') + '</p>';
+    const st = v.stock;
+    if (v.houseLimit && st && me.sets && me.sets.length && (st.houses < 8 || st.hotels < 3)) {
+      out += '<p class="mo-hint stock">The bank has ' + st.houses + ' house' + (st.houses === 1 ? '' : 's') + ' and ' + st.hotels + ' hotel' + (st.hotels === 1 ? '' : 's') + ' left.</p>';
+    }
     out += '<div class="mo-scroll">';
     GROUP_ORDER.filter((k) => by[k]).forEach((k) => {
       const all = v.board.filter((sp) => groupKey(sp) === k);
@@ -576,7 +635,8 @@
           const mv = Math.floor(sp.price / 2);
           const lift = Math.ceil(mv * 1.1);
           let btns = '';
-          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || h >= 5 || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
+          const noStock = v.houseLimit && v.stock && (h < 4 ? v.stock.houses <= 0 : v.stock.hotels <= 0);
+          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || h >= 5 || noStock || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
           if (h) btns += '<button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '"' + (can ? '' : ' disabled') + '>Sell</button>';
           else if (sp.mortgaged) btns += '<button class="btn btn-ghost btn-sm" data-act="unmortgage" data-space="' + i + '"' + (can && me.money >= lift ? '' : ' disabled') + '>Lift ' + money(lift) + '</button>';
           else btns += '<button class="btn btn-ghost btn-sm" data-act="mortgage" data-space="' + i + '" data-confirm="Mortgage ' + esc(sp.name) + ' for ' + money(mv) + '? It charges no rent until you lift it for ' + money(lift) + '."' + (can && !groupHouses ? '' : ' disabled') + '>Mortgage</button>';
@@ -645,11 +705,13 @@
     const cur = v.players.find((p) => p.id === v.current);
     let out = incomingHtml(v, myId);
     if (me.bankrupt) return out + '<div class="mo-pcard"><div class="big">Bankrupt</div><p>You’re out, but you can still watch the board on the TV.</p></div>';
+    if (v.auction) return out + auctionPanel(v, api);
     if (!me.myTurn) {
       const sp = me.pos !== undefined ? v.board[me.pos] : null;
       out += '<div class="mo-waitcard">' + (cur ? PG.avatar(cur) : '') + '<div><b>' + esc(cur ? cur.name : '') + '</b>’s turn<small>' + roundText(v) + ' · you’re on ' + esc(sp ? sp.name : '') + (me.inJail ? ' (in jail)' : '') + '</small></div></div>';
       // Phones-only rooms have no TV Skip button, so the host gets one here.
       if (api.isHost && api.mode === 'phones' && cur) out += '<button type="button" class="mo-hostskip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Host: skip ' + esc(cur.name) + '’s turn</button>';
+
       if (v.lastCard) out += cardHtml(v.lastCard, 'ph');
       else if (v.dice) out += diceHtml(v, 'ph');
       return out;
@@ -698,6 +760,9 @@
     // Jump back to Play whenever my turn starts.
     const turnKey = v.current + ':' + v.turnCount;
     if (turnKey !== ui.lastTurnKey) { if (v.current === myId) ui.tab = 'play'; ui.lastTurnKey = turnKey; }
+    // An auction pulls everyone to Play, once.
+    const auKey = v.auction ? v.auction.seq : null;
+    if (auKey && auKey !== ui.lastAu) { ui.tab = 'play'; ui.lastAu = auKey; }
     if (v.phase === 'over') {
       const rank = v.players.findIndex((p) => p.id === myId) + 1;
       const win = v.winners && v.winners[0] === myId;

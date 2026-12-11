@@ -25,8 +25,8 @@ const meta = {
   color: '#e0363c',
   howTo: [
     'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',
-    'Land on an unowned street to buy it. Land on someone else’s to pay rent. Rent doubles if they own the whole colour set.',
-    'Own a full colour set to build houses ($ then hotels). Stations and utilities pay by how many you own.',
+    'Land on an unowned street to buy it. Pass, and everyone bids on it in a quick auction. Land on someone else’s to pay rent. Rent doubles if they own the whole colour set.',
+    'Own a full colour set to build houses, then hotels. Build evenly. The bank has only 32 houses and 12 hotels. Railroads and utilities pay by how many you own.',
     'Chance and Community Chest cards can save you. Comeback Cash pays the poorest player, and Rent Holiday makes your next rent free.',
     'Short on cash? Sell houses back or mortgage a deed for half its price. No rent is paid on a mortgaged deed.',
     'Free Parking jackpot (optional): taxes and fines feed a pot. Land on Free Parking to take it all.',
@@ -42,7 +42,13 @@ const settings = [
     { value: 40, label: 'Long · 40 rounds' }
   ], help: 'A round is one turn for every player. With a limit, the richest player (cash + deeds + houses) wins when it runs out.' },
   { key: 'jackpot', label: 'Free Parking jackpot', type: 'toggle', default: false, help: 'House rule: taxes and fines go into a pot on Free Parking instead of the bank. Land there to take it all.' },
-  { key: 'goBonus', label: 'GO bonus', type: 'toggle', default: false, help: 'House rule: land exactly on GO to collect $400 instead of $200.' }
+  { key: 'goBonus', label: 'GO bonus', type: 'toggle', default: false, help: 'House rule: land exactly on GO to collect $400 instead of $200.' },
+  { key: 'auction', label: 'Auctions', type: 'toggle', default: true, help: 'Real rule: when a player passes on a deed, everyone bids on it from their phone. Turn off to leave passed deeds with the bank.' },
+  { key: 'houseLimit', label: 'Limited houses', type: 'toggle', default: true, help: 'Real rule: the bank has 32 houses and 12 hotels. When they run out, nobody can build until some are sold back.' },
+  { key: 'walk', label: 'Token speed', type: 'select', default: 'normal', options: [
+    { value: 'normal', label: 'Normal' },
+    { value: 'fast', label: 'Fast' }
+  ], help: 'How fast tokens walk around the TV board.' }
 ];
 
 const START_MONEY = 1500;
@@ -166,6 +172,9 @@ function setup(ctx) {
     order, players,
     turnLimit: Number(ctx.settings.length) || 0,
     jackpot: !!ctx.settings.jackpot, goBonus: !!ctx.settings.goBonus,
+    useAuction: ctx.settings.auction !== false, houseLimit: ctx.settings.houseLimit !== false,
+    walk: ctx.settings.walk === 'fast' ? 'fast' : 'normal',
+    auction: null, auctionSeq: 0,
     turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
     chanceDeck: shuffle(CHANCE.slice()), chestDeck: shuffle(CHEST.slice()),
@@ -238,6 +247,25 @@ function poorestAlive(s) {
   if (!list.length) return null;
   return list.reduce((a, b) => (netWorth(s, b) < netWorth(s, a) ? b : a));
 }
+// The real box has 32 houses and 12 hotels. A hotel hands its 4 houses back.
+const HOUSES = 32;
+const HOTELS = 12;
+function bankStock(s) {
+  let h = 0, H = 0;
+  Object.keys(s.houses).forEach((i) => { const n = s.houses[i] || 0; if (n >= 5) H += 1; else h += n; });
+  return { houses: HOUSES - h, hotels: HOTELS - H };
+}
+// Sell one building level on a street back to the bank for half price.
+// Breaking a hotel needs 4 houses from the bank; when it has fewer, the
+// street drops to as many houses as the bank can give (the real rule).
+function sellLevel(s, idx) {
+  const h = s.houses[idx] || 0;
+  let to = h - 1;
+  if (h === 5 && s.houseLimit) to = Math.min(4, Math.max(0, bankStock(s).houses));
+  const back = (h - to) * Math.floor((BOARD[idx].houseCost || 0) / 2);
+  if (to > 0) s.houses[idx] = to; else delete s.houses[idx];
+  return { wasHotel: h === 5, to, back };
+}
 function rentFor(s, idx, diceTotal) {
   const sp = BOARD[idx];
   const owner = s.owner[idx];
@@ -274,11 +302,8 @@ function raiseCash(s, pid, amt) {
     // Sell from the most-built property first (keeps buildings even).
     withHouses.sort((a, b) => (s.houses[b] || 0) - (s.houses[a] || 0));
     const idx = withHouses[0];
-    const wasHotel = (s.houses[idx] || 0) === 5;
-    const back = Math.floor((BOARD[idx].houseCost || 0) / 2);
-    s.houses[idx] -= 1;
-    if (!s.houses[idx]) delete s.houses[idx];
-    bankPay(s, pid, back, 'sold a ' + (wasHotel ? 'hotel' : 'house') + ' on ' + BOARD[idx].name);
+    const r = sellLevel(s, idx);
+    bankPay(s, pid, r.back, 'sold a ' + (r.wasHotel ? 'hotel' : 'house') + ' on ' + BOARD[idx].name + (r.wasHotel && r.to < 4 ? ' (the bank had only ' + r.to + ' house' + (r.to === 1 ? '' : 's') + ' to give back)' : ''));
   }
   return true;
 }
@@ -582,6 +607,7 @@ function applyCard(s, ctx, card, depth) {
 // ---------------------------------------------------------------- turns
 function endTurn(s, ctx) {
   if (s.phase !== 'play') return;
+  if (s.auction) { s.auction = null; if (ctx && ctx.clearTimer) ctx.clearTimer('auction'); }
   s.turn.pendingBuy = null;
   s.turn.cardDoubleRent = false;
   s.turn.cardUtilityMult = false;
@@ -672,6 +698,63 @@ function movePlayer(s, ctx, total, collectGo) {
   resolveLanding(s, ctx, 0);
 }
 
+// ---------------------------------------------------------------- auctions
+// Real rule: a deed the lander passes on goes up for auction to everyone,
+// the lander included. Bids start at $1. The clock is 15 s, and each bid
+// keeps at least 8 s on it so nobody gets sniped.
+const AUCTION_MS = 15000;
+const AUCTION_BUMP_MS = 8000;
+function declineBuy(s, ctx, pid) {
+  const idx = s.turn.pendingBuy;
+  s.turn.pendingBuy = null;
+  if (idx === null || idx === undefined) { afterLanding(s, ctx); return; }
+  log(s, nameOf(s, pid) + ' passed on ' + BOARD[idx].name + '.', 'info');
+  const bidders = alive(s);
+  if (!s.useAuction || bidders.length < 2) { afterLanding(s, ctx); return; }
+  // Offline phones sit this one out, so the table never waits on them.
+  const out = bidders.filter((x) => offline(ctx, x));
+  if (bidders.length - out.length < 1) { afterLanding(s, ctx); return; }
+  s.auction = { seq: ++s.auctionSeq, idx, high: 0, leader: null, out, bids: 0, endsAt: Date.now() + AUCTION_MS };
+  s.turn.step = 'auction';
+  s.lastEvent = BOARD[idx].name + ' is up for auction!';
+  log(s, '🔨 ' + BOARD[idx].name + ' goes up for auction. Everyone can bid from their phone.', 'auction');
+  armAuction(s, ctx);
+}
+function armAuction(s, ctx) {
+  if (s.auction && ctx && ctx.setTimer) ctx.setTimer('auction', Math.max(200, s.auction.endsAt - Date.now()), auctionTick);
+}
+function auctionTick(s, ctx) {
+  if (!s.auction || s.phase !== 'play') return;
+  if (Date.now() < s.auction.endsAt - 100) { armAuction(s, ctx); return; }
+  finishAuction(s, ctx);
+}
+// Ends the auction early once nobody is left to outbid the leader.
+function auctionSettled(s, ctx) {
+  const a = s.auction;
+  if (!a) return true;
+  const still = alive(s).filter((x) => !a.out.includes(x) && x !== a.leader);
+  if (still.length === 0) { finishAuction(s, ctx); return true; }
+  return false;
+}
+function finishAuction(s, ctx) {
+  const a = s.auction;
+  if (!a) return;
+  s.auction = null;
+  if (ctx && ctx.clearTimer) ctx.clearTimer('auction');
+  const sp = BOARD[a.idx];
+  const w = a.leader ? s.players[a.leader] : null;
+  if (w && !w.bankrupt && w.money >= a.high && !s.owner[a.idx]) {
+    bankTake(s, a.leader, a.high, '');
+    s.owner[a.idx] = a.leader;
+    s.lastEvent = w.name + ' won ' + sp.name + ' for $' + a.high + '.';
+    log(s, '🔨 SOLD! ' + w.name + ' won ' + sp.name + ' at auction for $' + a.high + (a.high < sp.price ? ' (list price $' + sp.price + ')' : '') + '.', 'sold');
+  } else {
+    s.lastEvent = 'Nobody bid on ' + sp.name + '.';
+    log(s, 'Nobody bid on ' + sp.name + '. It stays with the bank.', 'info');
+  }
+  if (s.phase === 'play' && s.turn.step === 'auction') afterLanding(s, ctx);
+}
+
 // ---------------------------------------------------------------- away players
 // A phone that dies or locks must not freeze the table. When the player the
 // game waits on has been offline for AWAY_MS, the game plays the safe moves
@@ -687,6 +770,8 @@ function offline(ctx, pid) {
 function awayTick(s, ctx) {
   if (s.phase !== 'play') return;
   armAway(ctx);
+  // An auction runs on its own clock.
+  if (s.auction) return;
   // Who is the game waiting on? A trade answer first, then the current player.
   const waitOn = s.trade && offline(ctx, s.trade.to) ? s.trade.to : s.turn.pid;
   if (!offline(ctx, waitOn)) { s.away = null; return; }
@@ -705,10 +790,12 @@ function autoPlay(s, ctx, pid) {
     const t = s.turn;
     if (k === 0) log(s, nameOf(s, pid) + ' is away. Playing safe moves for them (roll, no buying).', 'warn');
     if (t.step === 'roll') rollDice(s, ctx);
-    else if (t.step === 'buy') { log(s, nameOf(s, pid) + ' passed on ' + BOARD[t.pendingBuy].name + '.', 'info'); t.pendingBuy = null; afterLanding(s, ctx); }
+    else if (t.step === 'buy') declineBuy(s, ctx, pid);
+    else if (t.step === 'auction') break;
     else endTurn(s, ctx);
   }
-  s.away = null;
+  // Mid-auction: pick the turn up again as soon as the auction closes.
+  s.away = s.phase === 'play' && s.auction && s.turn.pid === pid ? { pid, since: 0 } : null;
 }
 
 // ---------------------------------------------------------------- actions
@@ -743,10 +830,33 @@ const actions = {
   },
   pass(s, actor, msg, ctx) {
     myTurn(s, actor, ctx, ['buy']);
-    const idx = s.turn.pendingBuy;
-    if (idx !== null && idx !== undefined) log(s, s.players[actor.id].name + ' passed on ' + BOARD[idx].name + '.', 'info');
-    s.turn.pendingBuy = null;
-    afterLanding(s, ctx);
+    declineBuy(s, ctx, actor.id);
+  },
+  // Auction: anyone still in raises the top bid; the top bidder wins when
+  // everyone else is out or the clock runs down.
+  bid(s, actor, { amount }, ctx) {
+    const a = s.auction;
+    if (!a || s.phase !== 'play') ctx.fail('There is no auction right now.');
+    const p = s.players[actor.id];
+    if (!p || p.bankrupt) ctx.fail('You are out of the game.');
+    if (a.out.includes(actor.id)) ctx.fail('You already dropped out of this auction.');
+    const amt = Math.floor(toInt(amount));
+    if (!Number.isInteger(amt) || amt <= a.high) ctx.fail('Bid more than $' + a.high + '.');
+    if (amt > p.money) ctx.fail('You only have $' + p.money + '.');
+    a.high = amt;
+    a.leader = actor.id;
+    a.bids += 1;
+    a.endsAt = Math.max(a.endsAt, Date.now() + AUCTION_BUMP_MS);
+    log(s, '🔨 ' + p.name + ' bid $' + amt + ' for ' + BOARD[a.idx].name + '.', 'bid');
+    if (!auctionSettled(s, ctx)) armAuction(s, ctx);
+  },
+  auctionPass(s, actor, msg, ctx) {
+    const a = s.auction;
+    if (!a) ctx.fail('There is no auction right now.');
+    if (a.leader === actor.id) ctx.fail('You have the top bid. Wait for the others.');
+    if (!s.players[actor.id] || a.out.includes(actor.id)) return;
+    a.out.push(actor.id);
+    auctionSettled(s, ctx);
   },
   build(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
@@ -761,6 +871,11 @@ const actions = {
     if (h >= 5) ctx.fail(sp.name + ' already has a hotel.');
     const minH = Math.min(...GROUPS[group].map((i) => s.houses[i] || 0));
     if (h > minH) ctx.fail('Build evenly: build on your least-built street in this set first.');
+    if (s.houseLimit) {
+      const st = bankStock(s);
+      if (h < 4 && st.houses <= 0) ctx.fail('The bank is out of houses. Someone has to sell some back first.');
+      if (h === 4 && st.hotels <= 0) ctx.fail('The bank is out of hotels. Someone has to sell one back first.');
+    }
     if (p.money < sp.houseCost) ctx.fail('A house on ' + sp.name + ' costs $' + sp.houseCost + '.');
     bankTake(s, actor.id, sp.houseCost, h === 4 ? 'built a hotel on ' + sp.name : 'built a house on ' + sp.name);
     s.houses[idx] = h + 1;
@@ -777,10 +892,8 @@ const actions = {
     const group = GROUP_OF[idx];
     const maxH = Math.max(...GROUPS[group].map((i) => s.houses[i] || 0));
     if (h < maxH) ctx.fail('Sell evenly: sell from your most-built street in this set first.');
-    const back = Math.floor((sp.houseCost || 0) / 2);
-    s.houses[idx] = h - 1;
-    if (!s.houses[idx]) delete s.houses[idx];
-    bankPay(s, actor.id, back, 'sold a ' + (h === 5 ? 'hotel' : 'house') + ' on ' + sp.name);
+    const r = sellLevel(s, idx);
+    bankPay(s, actor.id, r.back, 'sold a ' + (r.wasHotel ? 'hotel' : 'house') + ' on ' + sp.name + (r.wasHotel && r.to < 4 ? ' (the bank had only ' + r.to + ' house' + (r.to === 1 ? '' : 's') + ' to give back)' : ''));
   },
   mortgage(s, actor, { space }, ctx) {
     myTurn(s, actor, ctx, ['roll', 'buy', 'end']);
@@ -857,13 +970,15 @@ const actions = {
       s.trade = null;
       return;
     }
+    if (s.auction) ctx.fail('Wait for the auction to finish, then answer.');
     // accept: re-check both sides can still pay, sell houses on traded
     // properties first, then swap money and deeds.
     const from = s.players[tr.from];
     const me = s.players[actor.id];
     if (!from || from.bankrupt || me.bankrupt) { s.trade = null; return; }
-    if (tr.giveMoney > from.money || tr.wantMoney > me.money) { ctx.fail('Someone can no longer afford this trade.'); s.trade = null; return; }
-    if (tr.giveProps.some((i) => s.owner[i] !== tr.from) || tr.wantProps.some((i) => s.owner[i] !== actor.id)) { ctx.fail('Someone no longer owns what was offered.'); s.trade = null; return; }
+    // A stale offer falls through instead of erroring, so it can never block the table.
+    if (tr.giveMoney > from.money || tr.wantMoney > me.money) { s.trade = null; log(s, 'The trade fell through: someone can no longer afford it.', 'warn'); return; }
+    if (tr.giveProps.some((i) => s.owner[i] !== tr.from) || tr.wantProps.some((i) => s.owner[i] !== actor.id)) { s.trade = null; log(s, 'The trade fell through: a deed in it changed hands.', 'warn'); return; }
     // Real rule: a colour set must be cleared of buildings before any of its streets changes hands.
     const groupsHit = [...new Set([...tr.giveProps, ...tr.wantProps].map((i) => GROUP_OF[i]).filter(Boolean))];
     groupsHit.forEach((g) => GROUPS[g].forEach((i) => {
@@ -892,6 +1007,7 @@ const actions = {
   // Host/TV: push the game along when a turn stalls.
   next(s, actor, msg, ctx) {
     if (!actor.isController || s.phase !== 'play') return;
+    if (s.auction) { log(s, 'The host closed the auction.', 'warn'); finishAuction(s, ctx); return; }
     const pid = s.turn.pid;
     log(s, nameOf(s, pid) + "'s turn was skipped.", 'warn');
     if (s.turn.pendingBuy) { s.turn.pendingBuy = null; }
@@ -912,6 +1028,11 @@ function playerLeft(s, pid, ctx) {
     if (s.trade.from === pid || s.trade.to === pid) s.trade = null;
   }
   log(s, p.name + ' left the game. Their properties go back to the bank.', 'warn');
+  if (s.auction) {
+    if (s.auction.leader === pid) { s.auction.leader = null; s.auction.high = 0; }
+    if (!s.auction.out.includes(pid)) s.auction.out.push(pid);
+    if (s.turn.pid !== pid) auctionSettled(s, ctx);
+  }
   if (s.turn.pid === pid) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
   checkEnd(s, ctx);
 }
@@ -920,6 +1041,19 @@ function playerLeft(s, pid, ctx) {
 function bot(state, pid, ctx) {
   const p = state.players[pid];
   if (!p || p.bankrupt || state.phase !== 'play') return null;
+  // Auction: bid up to what the deed is worth to me, then drop out.
+  const au = state.auction;
+  if (au) {
+    if (au.out.includes(pid) || au.leader === pid) return null;
+    const sp = BOARD[au.idx];
+    const completes = GROUP_OF[au.idx] && GROUPS[GROUP_OF[au.idx]].filter((x) => x !== au.idx).every((x) => state.owner[x] === pid);
+    const blocks = GROUP_OF[au.idx] && GROUPS[GROUP_OF[au.idx]].filter((x) => x !== au.idx).some((x) => state.owner[x] && state.owner[x] !== pid);
+    const worth = Math.floor(sp.price * (completes ? 1.6 : blocks ? 0.7 : 0.9));
+    const cap = Math.min(worth, p.money - 120);
+    const next = au.high + (au.high < 100 ? 10 : 20);
+    if (next <= cap) return { type: 'bid', amount: next };
+    return { type: 'auctionPass' };
+  }
   // Answer a trade offer waiting for me.
   const tr = state.trade;
   if (tr && tr.to === pid) {
@@ -957,12 +1091,14 @@ function bot(state, pid, ctx) {
   }
   // Build a house when I own a full set and can afford it.
   const buildable = [];
+  const stock = bankStock(state);
+  const inStock = (h) => !state.houseLimit || (h < 4 ? stock.houses > 0 : stock.hotels > 0);
   fullGroups(state, pid).forEach((g) => {
     if (GROUPS[g].some((i) => state.mortgaged[i])) return;
     GROUPS[g].forEach((i) => {
       const h = state.houses[i] || 0;
       const minH = Math.min(...GROUPS[g].map((x) => state.houses[x] || 0));
-      if (h < 5 && h === minH && p.money - (BOARD[i].houseCost || 0) > 150) buildable.push(i);
+      if (h < 5 && h === minH && inStock(h) && p.money - (BOARD[i].houseCost || 0) > 150) buildable.push(i);
     });
   });
   if (buildable.length && (t.step === 'end' || t.step === 'buy' || t.step === 'roll')) {
@@ -1034,6 +1170,8 @@ function view(s, viewer, ctx) {
     dice: s.dice, diceSeq: s.diceSeq || 0, lastCard: s.lastCard, cardSeq: s.cardSeq || 0, lastEvent: s.lastEvent,
     trade: s.trade, log: s.log.slice(-10),
     pendingBuy: s.phase === 'play' ? s.turn.pendingBuy : null,
+    auction: s.auction && s.phase === 'play' ? { seq: s.auction.seq, idx: s.auction.idx, high: s.auction.high, leader: s.auction.leader, out: s.auction.out.slice(), bids: s.auction.bids, endsAt: s.auction.endsAt } : null,
+    useAuction: s.useAuction !== false, houseLimit: s.houseLimit !== false, stock: bankStock(s), walk: s.walk || 'normal',
     winners: s.winners, winReason: s.winReason,
     stats: s.stats || null, bestMoment: s.bestMoment || null,
     me: null
