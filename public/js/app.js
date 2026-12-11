@@ -745,6 +745,9 @@
       more.textContent = left + ' more ' + (left === 1 ? 'step' : 'steps') + ' under How to play on your phone.';
       if (fits()) return;
     }
+    // Not even one whole step fits: show only the pointer, never a step cut in half.
+    steps[0].hidden = true;
+    more.textContent = 'How to play is on your phone: ' + steps.length + (steps.length === 1 ? ' step.' : ' short steps.');
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.room) fitHow(); });
   window.addEventListener('resize', () => { if (S.room && $('view-tv-lobby') && $('view-tv-lobby').offsetParent !== null) fitHow(); });

@@ -484,3 +484,10 @@ body.fx-over .tv-root.active .fb-row em, body.fx-over .tv-root.active .qn-row em
 body.fx-over .tv-root.active .wl-row em, body.fx-over .tv-root.active .qp-row em, body.fx-over .tv-root.active .jo-row em, body.fx-over .tv-root.active .tb-row em,
 body.fx-over .tv-root.active [style*="min-width:1.9em"] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .fx-wait { opacity: 1 !important; transform: none; } }
+
+/* Layout pass (Dec 11): when the lobby's left side runs tall (long game blurbs, many players),
+   the join card gets short. Then it drops its two helper lines instead of cutting them in half. */
+.tvl:not(.has-tonight) #tvl-joincard { container-type: size; }
+@container (min-aspect-ratio: 11 / 10) {
+  #tvl-joincard > .go:not(.go-code), #tvl-joincard > .scan { display: none; }
+}
