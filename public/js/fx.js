@@ -72,8 +72,8 @@
     .observe(document.body, { childList: true, subtree: true });
 
   // ---- TV scoreboards: score count-up and rank slide (FLIP), keyed by player name.
-  const ROWS_SEL = '.jo-row, .qn-row, .wb-row, .tb-row, .fb-row, .wl-row, .player-row, .ch-row, .qp-row';
-  const ROWS = '.tv-root .jo-row, .tv-root .qn-row, .tv-root .wb-row, .tv-root .tb-row, .tv-root .fb-row, .tv-root .wl-row, .tv-root .player-row, .tv-root .ch-row, .tv-root .qp-row';
+  const ROWS_SEL = '.jo-row, .qn-row, .wb-row, .tb-row, .fb-row, .wl-row, .player-row, .ch-row, .qp-row, .mo-row';
+  const ROWS = '.tv-root .jo-row, .tv-root .qn-row, .tv-root .wb-row, .tv-root .tb-row, .tv-root .fb-row, .tv-root .wl-row, .tv-root .player-row, .tv-root .ch-row, .tv-root .qp-row, .tv-root .mo-row';
   const lastVal = new Map(), lastTop = new Map();
   let busy = false;
   function scan() {
