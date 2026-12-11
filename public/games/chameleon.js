@@ -141,7 +141,7 @@
     else if (v.phase === 'reveal') {
       // each player who has seen their card: a soft click, a little higher each time
       const r = (x) => x.players.filter((q) => q.ready).length;
-      if (r(v) > r(p)) out.push(['lock', { rate: 0.9 + 0.06 * r(v), vol: 0.6 }]);
+      if (r(v) > r(p)) out.push(['lock', { rate: 0.95 + 0.02 * Math.min(r(v), 8), vol: 0.6 }]);
     } else if (p.phase === 'reveal' && v.phase === 'clues') out.push(['ding']); // first clue giver is up
     else if (v.phase === 'clues' || (p.phase === 'clues' && v.phase === 'discuss')) {
       const fresh = v.players.find((q) => q.clue && !((p.players.find((x) => x.id === q.id) || {}).clue));
@@ -153,7 +153,7 @@
       if (v.phase === 'discuss') out.push(['transition']);
     } else if (p.phase === 'discuss' && v.phase === 'vote') out.push(['riser', { vol: 0.7 }]);
     else if (v.phase === 'vote' && p.phase === 'vote' && v.votesIn > p.votesIn) {
-      out.push(['vote', { rate: 0.9 + 0.3 * (v.votesIn / Math.max(1, v.votersCount)) }]); // climbs as the votes come in
+      out.push(['vote', { rate: 0.95 + 0.15 * (v.votesIn / Math.max(1, v.votersCount)) }]); // climbs as the votes come in
     } else if (p.phase === 'accuse' && !p.verdict && v.phase === 'vote') out.push(['riser', { vol: 0.7 }]); // second vote
     else if (p.phase === 'vote' && v.phase === 'accuse') {
       out.push(v.verdict ? ['reveal'] : ['buzz', { vol: 0.6 }]); // someone accused, or a tie

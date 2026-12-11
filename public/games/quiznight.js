@@ -148,7 +148,7 @@
       else soon(at, () => api.sfx('riser'));
       soon(susMs(v), () => payoffSounds(v, api));
     } else if (v.phase === p.phase && v.phase === 'question' && v.answeredCount > (p.answeredCount || 0)) {
-      api.sfx('lock', { rate: 0.9 + Math.min(v.answeredCount, 12) * 0.04 });
+      api.sfx('lock', { rate: 0.95 + Math.min(v.answeredCount, 8) * 0.02 });
     } else if (v.phase === p.phase && v.phase === 'bet' && (v.betDone || []).length > (p.betDone || []).length) api.sfx('chip');
   }
   // The payoff, when the suspense ends: the sting, a cheer if most got it

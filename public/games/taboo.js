@@ -91,7 +91,7 @@
     }
     if (v.phase !== 'play' || p.turn !== v.turn) return;
     // Each card in a streak rings a little higher.
-    if (v.turnGot > p.turnGot) api.sfx('correct', { rate: 1 + Math.min(v.turnGot - 1, 8) * 0.03, force: true });
+    if (v.turnGot > p.turnGot) api.sfx('correct', { rate: 1 + Math.min(v.turnGot - 1, 8) * 0.02, force: true });
     if (v.turnBuzzed > p.turnBuzzed) api.sfx('bad', { force: true });
     if (v.turnBuzzed < p.turnBuzzed) api.sfx('ding'); // a buzz was taken back
     if (v.turnPassed > p.turnPassed) api.sfx('skip', { vol: 0.8 });

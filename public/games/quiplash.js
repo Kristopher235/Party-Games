@@ -196,7 +196,8 @@
 
   // TV sounds: compare with the last view. Reveal: the bars fill with a blip, then about a second
   // later the payoff lands with the stamp (QUIPLASH = sting + crowd, jinx = comic double buzz,
-  // forfeit = flat buzz, a clear winner = score chime). Last Lash cards pop higher and higher.
+  // forfeit = flat buzz, a clear winner = score chime). Last Lash cards pop a little higher each time.
+  // The voice is a soft, low boop (tools/sfx-quiplash-soft.py) and the climbs are small, so nothing gets shrill.
   let later = [], heard = null;
   function sounds(v, p, api) {
     if (!p || v === heard) return; // same view drawn again (room update): no repeats
@@ -228,7 +229,7 @@
             if (x === y) api.sfx('groan', { vol: 0.75, force: true });
             else {
               if (club) api.sfx('rimshot', { force: true }); else api.sfx('score');
-              if (share >= 0.75) at(150, () => api.sfx('laugh', { vol: 1, force: true }));
+              if (share >= 0.75) at(150, () => api.sfx('laugh', { vol: 0.85, force: true }));
               else if (share > 0.6) at(150, () => api.sfx('laugh', { vol: 0.6, rate: 1.06, force: true }));
               else at(150, () => api.sfx('ooh', { vol: 0.75, force: true }));
             }
@@ -240,14 +241,14 @@
       return;
     }
     if (v.phase === 'vote' && newMatch) { api.sfx('transition'); return; }
-    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx(club ? 'snap' : 'vote', { rate: 0.9 + Math.min(v.matchup.votes, 10) * 0.04 });
-    if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx(club ? 'snap' : 'vote', { rate: 0.9 + Math.min(v.last.voted, 10) * 0.04 });
+    if (v.phase === 'vote' && p.matchup && v.matchup && v.matchup.votes > p.matchup.votes) api.sfx(club ? 'snap' : 'vote', { rate: 0.96 + Math.min(v.matchup.votes, 8) * 0.015, vol: 0.8 });
+    if (v.phase === 'lastVote' && v.last && p.last && v.last.voted > p.last.voted) api.sfx(club ? 'snap' : 'vote', { rate: 0.96 + Math.min(v.last.voted, 8) * 0.015, vol: 0.8 });
     if (v.phase === 'lastReveal' && v.last && p.last && v.last.shown > p.last.shown) {
       const n = v.last.answers ? v.last.answers.length : 0;
       if (v.last.shown >= n && n > 1) { api.sfx('sting', { force: true }); api.sfx('cheer', { force: true }); }
-      else api.sfx('pop', { rate: 0.85 + v.last.shown * 0.07, force: true });
+      else api.sfx('pop', { rate: 0.94 + Math.min(v.last.shown, 8) * 0.02, force: true });
     }
-    if ((v.phase === 'answer' || v.phase === 'lastAnswer') && v.progress.done > p.progress.done) api.sfx('pop', { rate: 0.9 + Math.min(v.progress.done, 10) * 0.04 });
+    if ((v.phase === 'answer' || v.phase === 'lastAnswer') && v.progress.done > p.progress.done) api.sfx('pop', { rate: 0.96 + Math.min(v.progress.done, 8) * 0.015, vol: 0.8 });
   }
   // A vote only changes the vote count, and a reveal step only reveals
   // one more card. Rebuilding the whole screen on those views replays the

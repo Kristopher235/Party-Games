@@ -130,7 +130,7 @@
     else if (v.phase === 'clue' && String(p.spectrum) !== String(v.spectrum)) api.sfx('flip'); // the psychic drew a new card
     else if (p.phase === 'clue' && v.phase === 'guess') api.sfx('pop');
     else if (v.teamsMode && p.phase === 'guess' && v.phase === 'guess' && dialStep(v.teamDial) !== dialStep(p.teamDial)) api.sfx('tick', tickOpts(v.teamDial));
-    else if (p.phase === 'guess' && v.phase === 'guess' && locked(v) > locked(p)) api.sfx('vote', { rate: 0.9 + Math.min(locked(v), 8) * 0.04 });
+    else if (p.phase === 'guess' && v.phase === 'guess' && locked(v) > locked(p)) api.sfx('vote', { rate: 0.95 + Math.min(locked(v), 8) * 0.02 });
     else if (p.phase !== 'reveal' && v.phase === 'reveal') {
       const pay = payoff(v);
       const at = (ms, fn) => later.push(setTimeout(fn, ms));

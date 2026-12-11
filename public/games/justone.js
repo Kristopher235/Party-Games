@@ -141,7 +141,7 @@
     const p = api.prev;
     if (!p || !api.sfx) return;
     if (p.phase === v.phase && p.round === v.round && (p.currentTeam || '') === (v.currentTeam || '')) {
-      if (v.phase === 'clue' && doneCount(v) > doneCount(p)) api.sfx('pop', { rate: 0.9 + Math.min(doneCount(v), 10) * 0.05, force: true });
+      if (v.phase === 'clue' && doneCount(v) > doneCount(p)) api.sfx('pop', { rate: 0.95 + Math.min(doneCount(v), 8) * 0.02, force: true });
       return;
     }
     clearTimeout(revealTimer);

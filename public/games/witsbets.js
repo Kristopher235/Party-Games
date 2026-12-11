@@ -237,7 +237,7 @@
       api.sfx('drumroll');
       soon(SUS_MS, () => payoffSounds(v, api));
     } else if (v.phase === 'guess' && p.phase === 'guess' && v.guessedCount > (p.guessedCount || 0)) {
-      api.sfx('lock', { rate: 0.9 + Math.min(v.guessedCount, 12) * 0.03 });
+      api.sfx('lock', { rate: 0.95 + Math.min(v.guessedCount, 8) * 0.02 });
     } else if (v.phase === 'bet' && p.phase === 'bet') {
       // Bets in the open: a big bet lands as a stack, a small one as a single chip.
       const before = new Set((p.chips || []).map(chipKey));
