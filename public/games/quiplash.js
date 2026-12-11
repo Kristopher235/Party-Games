@@ -137,7 +137,7 @@
   function tvScores(v, title, extra, compact) {
     const max = Math.max(1, ...v.scores.map((s) => s.score));
     const n = v.scores.length;
-    const boardCls = compact ? (n > 6 ? ' cols2' : ' tight') : (n > 8 ? ' cols2' : n > 6 ? ' tight' : '');
+    const boardCls = compact ? (n > 4 ? ' cols2' : ' tight') : (n > 8 ? ' cols2' : n > 6 ? ' tight' : '');
     return '<div class="qp-center' + (extra || '') + '"><div class="qp-kicker">' + title + '</div><div class="qp-board' + boardCls + '">' + v.scores.map((s, i) =>
       '<div class="qp-row" style="animation-delay:' + (i * 0.08) + 's"><span style="font-family:var(--font-display);font-weight:800;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="n">' + esc(s.name) + '</span>' +
       '<div class="qp-sbar"><span style="width:' + Math.max(3, pct(s.score, max)) + '%;background:' + s.color + '"></span></div><b>' + s.score + '</b>' +

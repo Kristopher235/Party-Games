@@ -864,3 +864,22 @@ body.skin-clean.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"], [data
   .qp-ph.qp-over .player-row .avatar { width: 32px; height: 32px; font-size: 17px; }
   .qp-ph.qp-over .qp-top-row { font-size: 14px; padding: 6px 10px; }
 }
+
+/* Game over on the TV: shorter rows so the stats and Play again fit without scrolling. */
+.qp-overbox { gap: calc(var(--u) * .4); }
+.qp-overbox .qp-winhead .qp-crown { font-size: calc(var(--u) * 3.2); }
+.qp-overbox .qp-winhead .qp-big { font-size: calc(var(--u) * 2.9); }
+.qp-overbox .qp-winhead .qp-sub { font-size: calc(var(--u) * 1.4); }
+.qp-overbox .qp-row { padding-top: calc(var(--u) * .25); padding-bottom: calc(var(--u) * .25); font-size: calc(var(--u) * 1.4); }
+.qp-overbox .qp-row .avatar { width: calc(var(--u) * 2.7); height: calc(var(--u) * 2.7); font-size: calc(var(--u) * 1.05); }
+.qp-overbox .qp-sbar { height: calc(var(--u) * 1.2); }
+.qp-overbox .qp-top { margin-top: calc(var(--u) * .2); gap: calc(var(--u) * .3); }
+.qp-overbox .qp-top-row { padding-top: calc(var(--u) * .2); padding-bottom: calc(var(--u) * .2); font-size: calc(var(--u) * 1.3); }
+.qp-overbox .qp-top-who .avatar { width: calc(var(--u) * 2.2); height: calc(var(--u) * 2.2); }
+.tv-root .qp-overbox .go-stats { margin-top: calc(var(--u) * .2); gap: calc(var(--u) * .5); }
+.tv-root .qp-overbox .go-stat { padding: calc(var(--u) * .35) calc(var(--u) * 1); }
+.tv-root .qp-overbox .go-stat .k { font-size: calc(var(--u) * 1); }
+.tv-root .qp-overbox .go-stat .v { font-size: calc(var(--u) * 1.6); }
+.tv-root .qp-overbox .go-best { font-size: calc(var(--u) * 1.6); margin-top: 0; }
+.qp-overbox .qp-overbtns { margin-top: 0; }
+.qp-overbox .qp-overbtns .btn { min-height: calc(var(--u) * 3.8); }
