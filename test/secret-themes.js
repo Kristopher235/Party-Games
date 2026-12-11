@@ -16,7 +16,7 @@ used.forEach((k) => { if (!global.PG[k]) global.PG[k] = (...a) => ''; });
 global.window = global; global.document = { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false } } }; global.localStorage = { getItem: () => null, setItem() {} }; global.setTimeout = (f) => 0;
 require(path.join(ROOT, 'public/games/secret.js'));
 const sd = global.__sd;
-const THEMES = ['hitler', 'mob', 'pirates', 'alien', 'vikings', 'vampire', 'krampus', 'zombie', 'west', 'dragon', 'heroes'];
+const THEMES = ['hitler', 'mob', 'pirates', 'alien', 'vikings', 'vampire', 'krampus', 'zombie', 'west', 'dragon', 'heroes', 'pets', 'ninja', 'robots'];
 const BANNED = /\b(Hitler|Fascists?|Liberals?|President|Chancellor|Ja|Nein|Dictator)\b/;
 let errs = 0, renders = 0;
 const samples = {};

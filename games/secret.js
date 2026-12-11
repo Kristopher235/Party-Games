@@ -158,6 +158,45 @@ const THEMES = {
     copy: { tracker: 'City panic', session: 'Briefing', law: 'Mission done', elected: 'Suited up', rejected: 'Benched',
       secret: 'Classified', role: 'Secret identity', party: 'Your mask', chaos: 'Meltdown', history: 'Case files',
       executed: 'locked in the vault', out: 'Vaulted', night: 'Masks on', round: 'Issue', policy: 'Mission', check: 'Scan', kill: 'Vault' }
+  },
+  pets: {
+    name: 'Secret Fat Cat', emoji: '🐱', tagline: 'The dogs run this house. For now. Find the Fat Cat.',
+    desc: 'A busy family house. Cats are posing as good dogs. One of them is the Fat Cat.',
+    liberal: { team: 'Dogs', member: 'Dog', party: 'the Pack', policy: 'Good boy rule', policies: 'Good boy rules', color: '#3a9bd9' },
+    fascist: { team: 'Cats', member: 'Cat', party: 'the Cat Club', policy: 'Cat scheme', policies: 'Cat schemes', color: '#e2507f' },
+    leader: 'the Fat Cat', Leader: 'The Fat Cat', leaderName: 'Fat Cat',
+    president: 'Top Dog', chancellor: 'Guard Dog', ja: 'Woof!', nein: 'Grr!', government: 'pack',
+    powers: power('Top Dog', ['Sniff test', 'Sniff', "The Top Dog sniffs one player to learn their side."], ['Peek in the treat jar', 'Treats'],
+      ['Pass the ball', 'Ball'], ['Out to the yard', 'Yard', 'The Top Dog sends a player out to the yard. They are out of the game.']),
+    copy: { tracker: 'Zoomie meter', session: 'Dog bed meeting', law: 'New house rule', elected: 'Good boy!', rejected: 'Bad dog',
+      secret: 'No peeking', role: 'Your collar tag', party: 'Pet tag', chaos: 'Zoomies', history: 'Paw log',
+      executed: 'sent to the yard', out: 'In the yard', night: 'Nap time', round: 'Day', policy: 'Rule', check: 'Sniff', kill: 'Yard' }
+  },
+  ninja: {
+    name: 'Secret Ninja', emoji: '🥷', tagline: 'There are shadows in the castle. Find the Shadow Master.',
+    desc: 'A castle in old Japan. Ninjas hide among the Samurai. One of them is the Shadow Master.',
+    liberal: { team: 'Samurai', member: 'Samurai', party: 'the Clan', policy: 'Honor code', policies: 'Honor codes', color: '#d14b36' },
+    fascist: { team: 'Ninjas', member: 'Ninja', party: 'the Shadow clan', policy: 'Smoke bomb', policies: 'Smoke bombs', color: '#4b3f72' },
+    leader: 'the Shadow Master', Leader: 'The Shadow Master', leaderName: 'Shadow Master',
+    president: 'Shogun', chancellor: 'General', ja: 'Hai!', nein: 'Iie!', government: 'council',
+    powers: power('Shogun', ['Test of honor', 'Test', "The Shogun tests one player's honor to learn their side."], ['Read the scroll', 'Scroll'],
+      ['Pass the fan', 'Fan'], ['Exile', 'Exile', 'The Shogun exiles a player from the castle. They are out of the game.']),
+    copy: { tracker: 'Unrest', session: 'Council', law: 'By order', elected: 'Hai!', rejected: 'Refused',
+      secret: 'Hidden', role: 'Your clan', party: 'Clan crest', chaos: 'Uprising', history: 'Castle scroll',
+      executed: 'exiled', out: 'Exiled', night: 'Moonless night', round: 'Day', policy: 'Order', check: 'Test', kill: 'Exile' }
+  },
+  robots: {
+    name: 'Secret Robot', emoji: '🤖', tagline: 'Some of the crew run on batteries. Find the Mainframe.',
+    desc: 'A neon city in 2099. Robots pass as Hackers on the crew. One of them is the Mainframe.',
+    liberal: { team: 'Hackers', member: 'Hacker', party: 'the Crew', policy: 'Patch', policies: 'Patches', color: '#00c2a8' },
+    fascist: { team: 'Robots', member: 'Robot', party: 'the Network', policy: 'Virus', policies: 'Viruses', color: '#ff2e4c' },
+    leader: 'the Mainframe', Leader: 'The Mainframe', leaderName: 'Mainframe',
+    president: 'Admin', chancellor: 'Coder', ja: 'Run it!', nein: 'Abort!', government: 'crew',
+    powers: power('Admin', ['Run a scan', 'Scan', 'The Admin scans one player to learn their side.'], ['Read the logs', 'Logs'],
+      ['Hand off root', 'Root'], ['Unplug', 'Unplug', 'The Admin unplugs a player. They are out of the game.']),
+    copy: { tracker: 'System load', session: 'Server room', law: 'Update pushed', elected: 'Access granted', rejected: 'Access denied',
+      secret: 'Encrypted', role: 'Your ID chip', party: 'Chip scan', chaos: 'Crash', history: 'Commit log',
+      executed: 'unplugged', out: 'Unplugged', night: 'Sleep mode', round: 'Cycle', policy: 'Update', check: 'Scan', kill: 'Unplug' }
   }
 };
 Object.keys(THEMES).forEach((id) => { THEMES[id].id = id; THEMES[id].copy = Object.assign({}, COPY_DEFAULT, THEMES[id].copy); });
@@ -206,6 +245,8 @@ const settings = [
     { value: 'krampus', label: 'Secret Krampus (Elves vs Goblins)' }, { value: 'zombie', label: 'Secret Zombie (Survivors vs Zombies)' },
     { value: 'west', label: 'Secret Outlaw (Lawmen vs Outlaws)' }, { value: 'dragon', label: 'Secret Dragon (Knights vs Cultists)' },
     { value: 'heroes', label: 'Secret Supervillain (Heroes vs Villains)' },
+    { value: 'pets', label: 'Secret Fat Cat (Dogs vs Cats)' }, { value: 'ninja', label: 'Secret Ninja (Samurai vs Ninjas)' },
+    { value: 'robots', label: 'Secret Robot (Hackers vs Robots)' },
     { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
