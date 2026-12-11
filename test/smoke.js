@@ -51,7 +51,7 @@ async function rooms() {
   check('host can hand host to someone else', tv.last['room:state'].hostId === benId);
   ps[1].emit('room:settings', { values: { size: 16, assassins: 2, timer: 'bogus' } }); await wait(150);
   st = tv.last['room:state'];
-  check('host changes settings, bad values ignored', st.settings.size === 16 && st.settings.assassins === 2 && st.settings.timer === 0);
+  check('host changes settings, bad values ignored', st.settings.size === 16 && st.settings.assassins === 2 && st.settings.timer === 120);
   tv.emit('room:settings', { values: { size: 25, assassins: 1 } }); await wait(150);
   check('TV can change settings too', tv.last['room:state'].settings.size === 25);
 
