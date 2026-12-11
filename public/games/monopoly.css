@@ -165,10 +165,10 @@
 
 /* Tokens: their own row inside the cell, never over the name. */
 .mo-toks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u) * .12); }
-.mo-tk { width: calc(var(--u) * 1.35); height: calc(var(--u) * 1.35); border-radius: 50%; display: grid; place-items: center; flex: none; font-size: calc(var(--u) * .82); line-height: 1;
-  background: var(--c); border: max(1.5px, calc(var(--u) * .12)) solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
-.mo-cell.many .mo-tk { width: calc(var(--u) * 1.05); height: calc(var(--u) * 1.05); font-size: calc(var(--u) * .64); border-width: max(1px, calc(var(--u) * .08)); }
-.mo-cell.ln3 .mo-tk { width: calc(var(--u) * 1.05); height: calc(var(--u) * 1.05); font-size: calc(var(--u) * .64); border-width: max(1px, calc(var(--u) * .08)); }
+.mo-tk { width: calc(var(--u) * 1.7); height: calc(var(--u) * 1.7); border-radius: 50%; display: grid; place-items: center; flex: none; font-size: calc(var(--u) * 1.05); line-height: 1;
+  background: var(--c); border: max(2px, calc(var(--u) * .14)) solid #fff; box-shadow: 0 0 0 max(1px, calc(var(--u) * .05)) rgba(0,0,0,.35), 0 calc(var(--u) * .12) calc(var(--u) * .3) rgba(0,0,0,.45); }
+.mo-cell.many .mo-tk { width: calc(var(--u) * 1.25); height: calc(var(--u) * 1.25); font-size: calc(var(--u) * .76); border-width: max(1px, calc(var(--u) * .08)); }
+.mo-cell.ln3 .mo-tk { width: calc(var(--u) * 1.25); height: calc(var(--u) * 1.25); font-size: calc(var(--u) * .76); border-width: max(1px, calc(var(--u) * .08)); }
 /* Across cells with a picture (railroads, utilities, taxes, cards): name on
    top, the picture in the middle, the price at the bottom, and a token that
    lands there stands on the picture instead of pushing it out. */
@@ -181,7 +181,7 @@
 .mo-tk.hide { visibility: hidden; animation: none; }
 /* The walker: a copy of the moving token that steps cell by cell above the board. */
 .mo-walker { position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%);
-  width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--u) * .98); line-height: 1;
+  width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--u) * 1.3); line-height: 1;
   background: var(--c); border: max(2px, calc(var(--u) * .14)) solid #fff; box-shadow: 0 0 0 max(1.5px, calc(var(--u) * .1)) #fef200, 0 calc(var(--u) * .35) calc(var(--u) * .6) rgba(0,0,0,.45); }
 /* Focus cards wait for the token to land. */
 .mo-stagecard[id].after-walk { animation-delay: var(--wd, 0ms); animation-fill-mode: both; }

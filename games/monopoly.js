@@ -983,9 +983,10 @@ const actions = {
       if (h === 4 && st.hotels <= 0) ctx.fail('The bank is out of hotels. Someone has to sell one back first.');
     }
     if (p.money < sp.houseCost) ctx.fail('A house on ' + sp.name + ' costs $' + sp.houseCost + '.');
-    bankTake(s, actor.id, sp.houseCost, h === 4 ? 'built a hotel on ' + sp.name : 'built a house on ' + sp.name);
+    // One log line per build (a hotel gets the big one, not a second money line too).
+    bankTake(s, actor.id, sp.houseCost, h === 4 ? '' : 'built a house on ' + sp.name);
     s.houses[idx] = h + 1;
-    if (h + 1 === 5) log(s, '🏨 ' + p.name + ' built a HOTEL on ' + sp.name + '!', 'build');
+    if (h + 1 === 5) log(s, '🏨 ' + p.name + ' built a HOTEL on ' + sp.name + ' (−$' + sp.houseCost + ')!', 'build');
   },
   sellHouse(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end', 'debt']);

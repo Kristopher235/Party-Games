@@ -906,6 +906,9 @@
       const full = by[k].length === all.length;
       const setOk = full && k !== 'station' && k !== 'utility' && !all.some((sp) => sp.mortgaged);
       const groupHouses = all.some((x) => x.houses);
+      // Build and sell evenly (the real rule): only the least-built street can take the next house,
+      // only the most-built can sell one.
+      const minH = Math.min(...all.map((x) => x.houses || 0)), maxH = Math.max(...all.map((x) => x.houses || 0));
       out += '<div class="mo-dgroup"><div class="mo-grouphead"><span class="mo-gsw" style="--gc:' + (COLORS[k] ? colorHex(k) : (k === 'station' ? '#1b1b1b' : '#7a8088')) + '"></span>' + groupLabel(k) +
         '<span class="cnt">' + by[k].length + '/' + all.length + (full ? ' <span class="full">Full set</span>' : '') + '</span></div>' +
         by[k].sort((a, b) => a - b).map((i) => {
@@ -915,8 +918,8 @@
           const lift = Math.ceil(mv * 1.1);
           let btns = '';
           const noStock = v.houseLimit && v.stock && (h < 4 ? v.stock.houses <= 0 : v.stock.hotels <= 0);
-          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || owing || h >= 5 || noStock || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
-          if (h) btns += '<button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '"' + (can ? '' : ' disabled') + '>Sell</button>';
+          if (setOk) btns += '<button class="btn btn-ghost btn-sm" data-act="build" data-space="' + i + '"' + (!can || owing || h >= 5 || h > minH || noStock || me.money < sp.houseCost ? ' disabled' : '') + '>+' + (h === 4 ? 'Hotel' : 'House') + '</button>';
+          if (h) btns += '<button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '"' + (can && h >= maxH ? '' : ' disabled') + '>Sell</button>';
           else if (sp.mortgaged) btns += '<button class="btn btn-ghost btn-sm" data-act="unmortgage" data-space="' + i + '"' + (can && !owing && me.money >= lift ? '' : ' disabled') + '>Lift ' + money(lift) + '</button>';
           else btns += '<button class="btn btn-ghost btn-sm" data-act="mortgage" data-space="' + i + '" data-confirm="Mortgage ' + esc(sp.name) + ' for ' + money(mv) + '? It charges no rent until you lift it for ' + money(lift) + '."' + (can && !groupHouses ? '' : ' disabled') + '>Mortgage</button>';
           const info = sp.mortgaged ? 'Mortgaged, no rent' : (sp.type === 'utility' ? 'Rent 4× / 10× dice' : 'Rent ' + money(sp.rentNow || 0)) +
@@ -992,8 +995,10 @@
       const h = sp.houses || 0;
       if (h) {
         const back = Math.floor((sp.houseCost || 0) / 2);
-        opts.push('<div class="mo-drow">' + miniDeed(sp) + '<span class="nm">' + esc(sp.name) + '<small>' + (h >= 5 ? 'Hotel' : h + ' house' + (h > 1 ? 's' : '')) + ' · sells back for ' + money(back) + ' each</small></span>' +
-          '<span class="mo-dbtns"><button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '">Sell +' + money(back) + '</button></span></div>');
+        const most = Math.max(...v.board.filter((x) => groupKey(x) === groupKey(sp)).map((x) => x.houses || 0));
+        const even = h >= most; // sell evenly: the most-built street in the set goes first
+        opts.push('<div class="mo-drow">' + miniDeed(sp) + '<span class="nm">' + esc(sp.name) + '<small>' + (h >= 5 ? 'Hotel' : h + ' house' + (h > 1 ? 's' : '')) + (even ? ' · sells back for ' + money(back) + ' each' : ' · sell evenly, other streets first') + '</small></span>' +
+          '<span class="mo-dbtns"><button class="btn btn-ghost btn-sm" data-act="sellHouse" data-space="' + i + '"' + (even ? '' : ' disabled') + '>Sell +' + money(back) + '</button></span></div>');
       } else if (!sp.mortgaged) {
         const mv = Math.floor((sp.price || 0) / 2);
         const blocked = withHouses(groupKey(sp));

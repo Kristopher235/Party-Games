@@ -307,6 +307,19 @@ for (const n of [2, 4, 6]) {
 
 // Copy rule: no em dashes in any Monopoly text.
 const fs = require('fs'), path = require('path');
+// A hotel is one log line, with its cost.
+{
+  const players = ['a', 'b'].map((id, i) => ({ id, name: 'P' + i, color: '#fff', emoji: '😎', connected: true }));
+  const settings = {}; mod.settings.forEach((x) => { settings[x.key] = x.default; });
+  const cx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
+  const st = mod.setup(cx(null)); const P = st.turn.pid;
+  st.owner[1] = P; st.owner[3] = P; st.houses[1] = 4; st.houses[3] = 4;
+  const before = st.log.length;
+  mod.actions.build(st, { id: P }, { space: 1 }, cx({ id: P }));
+  const added = st.log.slice(before - st.log.length).map((e) => e.text);
+  check('hotel: one log line with the cost', st.houses[1] === 5 && added.length === 1 && /HOTEL/.test(added[0]) && /\$50/.test(added[0]), JSON.stringify(added));
+}
+
 // Test-page bots wait for the TV to finish the dice and the walk before their next move.
 {
   const players = ['a', 'b', 'c'].map((id, i) => ({ id, name: 'P' + i, color: '#fff', emoji: '😎', connected: true, bot: true }));
