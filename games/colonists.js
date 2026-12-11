@@ -3,6 +3,7 @@
 // (q + A/3, r + B/3), so the integer pair (3q + A, 3r + B) names a vertex exactly.
 const { shuffle, maxBy } = require('./_util');
 const MAPS = require('./data/colonists-maps');
+const { THEMES, themeView } = require('./data/colonists-themes');
 
 const TEST = process.env.COLONISTS_TEST === '1';
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
@@ -38,6 +39,8 @@ const meta = {
   max: 6,
   color: '#e9a23b',
   board3d: true, // Settings shows "3D board on the TV" (public/games/colonists3d.js)
+  board3dDefault: true, // the TV opens on the 3D island; Settings can switch back to 2D
+  board3dHelp: 'Real 3D island. The camera follows the play, the dice roll on the table and cards fly to their owners.',
   howTo: [
     'Everyone places 2 settlements and 2 roads to start.',
     'Roll the dice each turn. Tiles with that number pay anyone next to them.',
@@ -50,6 +53,9 @@ const settings = [
   { key: 'vp', label: 'Points to win', type: 'select', default: 10, options: [
     { value: 8, label: '8 (quick)' }, { value: 10, label: '10 (standard)' }, { value: 12, label: '12' }, { value: 15, label: '15 (long)' }
   ] },
+  { key: 'theme', label: 'Theme', tv: true, type: 'select', default: 'classic',
+    options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].emoji + ' ' + THEMES[id].label })),
+    help: 'Renames and redraws the resources and the land. Costs, numbers and rules stay the same.' },
   { key: 'map', label: 'Map', type: 'select', default: 'random', options: [
     { value: 'random', label: 'Random balanced' },
     { value: 'beginner', label: 'Beginner (fixed starter island)' },
@@ -260,6 +266,7 @@ function setup(ctx) {
   const order = ids.slice();
   const s = {
     mapId: st.map in MAPS ? st.map : 'random', mapName: def.name, large,
+    theme: THEMES[st.theme] ? st.theme : 'classic',
     target: Number(st.vp) || 10, discardLimit: Number(st.discard) || 7, friendly: !!st.friendly,
     startBoth: st.start === 'both', devOn: st.dev !== false, timerSecs: Number(st.timer) || 0,
     confirmPlace: st.confirm !== false,
@@ -280,7 +287,7 @@ function setup(ctx) {
     fx: [], fxSeq: 0, fxGame: Math.random().toString(36).slice(2, 8),
     winner: null, winReason: '', timerEnds: null
   };
-  log(s, 'The island is ready. ' + ps[order[0]].name + ' places first.', null, 'info');
+  log(s, (s.theme === 'classic' ? 'The island is ready. ' : 'Welcome to ' + THEMES[s.theme].island + '. ') + ps[order[0]].name + ' places first.', null, 'info');
   startTimer(s, ctx);
   return s;
 }
@@ -325,7 +332,10 @@ function publicVP(s, pid) {
 const totalVP = (s, pid) => publicVP(s, pid) + s.ps[pid].vpCards;
 function has(p, cost) { return Object.keys(cost).every((r) => p.hand[r] >= cost[r]); }
 function pay(s, p, cost) { Object.keys(cost).forEach((r) => { p.hand[r] -= cost[r]; s.bank[r] += cost[r]; }); }
-function costText(cost) { return Object.keys(cost).map((r) => cost[r] + ' ' + RES_NAME[r]).join(', '); }
+// Resource and robber words in the picked theme (log lines only; the rules use the plain keys).
+function rn(s, r) { const t = THEMES[s && s.theme]; return t && t.res[r] ? t.res[r][0].toLowerCase() : (RES_NAME[r] || r); }
+function robWord(s) { const t = THEMES[s && s.theme]; return t ? t.robber : 'robber'; }
+function costText(cost, s) { return Object.keys(cost).map((r) => cost[r] + ' ' + rn(s, r)).join(', '); }
 const toInt = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
 
 function rates(s, pid) {
@@ -528,7 +538,7 @@ function placeSetupSettlement(s, pid, vid) {
       gains[r] = (gains[r] || 0) + 1;
     });
   }
-  const got = Object.keys(gains).length ? ' and collected ' + Object.keys(gains).map((r) => gains[r] + ' ' + r).join(', ') : '';
+  const got = Object.keys(gains).length ? ' and collected ' + Object.keys(gains).map((r) => gains[r] + ' ' + rn(s, r)).join(', ') : '';
   log(s, nameOf(s, pid) + ' placed a settlement' + got + '.', null, 'build', pid);
   fx(s, 'build');
   s.setup.step = 'road';
@@ -615,12 +625,12 @@ function produce(s, total) {
     const pids = Object.keys(d);
     const need = pids.reduce((a, pid) => a + d[pid], 0);
     if (need <= s.bank[r]) pids.forEach((pid) => grant(pid, r, d[pid]));
-    else if (pids.length === 1) { grant(pids[0], r, s.bank[r]); log(s, 'The bank is short on ' + r + '.', null, 'warn'); }
-    else log(s, 'The bank ran out of ' + r + '. Nobody gets any.', null, 'warn');
+    else if (pids.length === 1) { grant(pids[0], r, s.bank[r]); log(s, 'The bank is short on ' + rn(s, r) + '.', null, 'warn'); }
+    else log(s, 'The bank ran out of ' + rn(s, r) + '. Nobody gets any.', null, 'warn');
   });
   s.produced = { seq: s.dice.seq, hexes: hit };
   if (s.robber !== null && hit.includes(s.robber) && s.geo.hexes[s.robber].corners.some((v) => s.buildings[v])) {
-    log(s, 'The robber blocks the ' + total + '.', null, 'robber');
+    log(s, 'The ' + robWord(s) + ' blocks the ' + total + '.', null, 'robber');
   }
 }
 function afterDiscards(s) {
@@ -649,8 +659,8 @@ function stealCard(s, mover, victim) {
   noteSwap(s, mover, victim, {}, {}, true);
   fx(s, 'steal');
   log(s, nameOf(s, mover) + ' stole a card from ' + nameOf(s, victim) + '.', {
-    [mover]: 'You stole 1 ' + r + ' from ' + nameOf(s, victim) + '.',
-    [victim]: nameOf(s, mover) + ' stole 1 ' + r + ' from you.'
+    [mover]: 'You stole 1 ' + rn(s, r) + ' from ' + nameOf(s, victim) + '.',
+    [victim]: nameOf(s, mover) + ' stole 1 ' + rn(s, r) + ' from you.'
   }, 'robber', mover);
 }
 function moveRobber(s, mover, hi) {
@@ -658,7 +668,7 @@ function moveRobber(s, mover, hi) {
   s.robber = hi;
   fx(s, 'robber');
   const victims = victimsAt(s, hi, mover).filter((pid) => handCount(s.ps[pid]) > 0 && !protectedPid(s, pid));
-  log(s, nameOf(s, mover) + ' moved the robber.', null, 'robber', mover);
+  log(s, nameOf(s, mover) + ' moved the ' + robWord(s) + '.', null, 'robber', mover);
   if (!victims.length) { t.step = t.after; return; }
   if (victims.length === 1) { stealCard(s, mover, victims[0]); t.step = t.after; return; }
   s.stealFrom = victims;
@@ -693,7 +703,7 @@ function mainTurn(s, actor, ctx, steps) {
   if (!ok.includes(s.turn.step)) {
     if (s.turn.step === 'roll') ctx.fail('Roll the dice first.');
     if (s.turn.step === 'discard') ctx.fail('Waiting for discards.');
-    if (s.turn.step === 'robber') ctx.fail('Move the robber first.');
+    if (s.turn.step === 'robber') ctx.fail('Move the ' + robWord(s) + ' first.');
     if (s.turn.step === 'steal') ctx.fail('Pick who to steal from first.');
     if (s.turn.step === 'roads') ctx.fail('Place your free roads first.');
     ctx.fail('You can not do that right now.');
@@ -706,7 +716,7 @@ function cleanCounts(obj) {
   return out;
 }
 const sumCounts = (c) => Object.keys(c).reduce((a, r) => a + c[r], 0);
-const countsText = (c) => Object.keys(c).map((r) => c[r] + ' ' + r).join(' + ');
+const countsText = (c, s) => Object.keys(c).map((r) => c[r] + ' ' + rn(s, r)).join(' + ');
 const sameCounts = (a, b) => RES.every((r) => (a[r] || 0) === (b[r] || 0));
 // p gives `give` to o, o gives `want` to p.
 function swapCards(p, o, give, want) {
@@ -728,7 +738,7 @@ const actions = {
     const p = mainTurn(s, actor, ctx);
     const err = canSettle(s, actor.id, vid, false);
     if (err) ctx.fail(err);
-    if (!has(p, COSTS.settlement)) ctx.fail('A settlement costs ' + costText(COSTS.settlement) + '.');
+    if (!has(p, COSTS.settlement)) ctx.fail('A settlement costs ' + costText(COSTS.settlement, s) + '.');
     pay(s, p, COSTS.settlement);
     s.buildings[vid] = { pid: actor.id, kind: 'settlement' };
     log(s, p.name + ' built a settlement.', null, 'build', actor.id);
@@ -771,7 +781,7 @@ const actions = {
       log(s, p.name + ' placed a free road.', null, 'build', actor.id);
       if (t.freeRoads <= 0 || !roadSpots(s, actor.id, null).length) { t.freeRoads = 0; t.step = t.after; }
     } else {
-      if (!has(p, COSTS.road)) ctx.fail('A road costs ' + costText(COSTS.road) + '.');
+      if (!has(p, COSTS.road)) ctx.fail('A road costs ' + costText(COSTS.road, s) + '.');
       pay(s, p, COSTS.road);
       s.roads[eid] = actor.id;
       log(s, p.name + ' built a road.', null, 'build', actor.id);
@@ -786,7 +796,7 @@ const actions = {
     const b = s.buildings[vid];
     if (!b || b.pid !== actor.id || b.kind !== 'settlement') ctx.fail('Pick one of your settlements to upgrade.');
     if (countPieces(s, actor.id).city >= PIECES.city) ctx.fail('You have no cities left.');
-    if (!has(p, COSTS.city)) ctx.fail('A city costs ' + costText(COSTS.city) + '.');
+    if (!has(p, COSTS.city)) ctx.fail('A city costs ' + costText(COSTS.city, s) + '.');
     pay(s, p, COSTS.city);
     b.kind = 'city';
     log(s, p.name + ' built a city.', null, 'build', actor.id);
@@ -820,13 +830,13 @@ const actions = {
     mainTurn(s, actor, ctx, ['robber']);
     const hi = toInt(hex);
     if (!s.geo.hexes[hi] || !s.geo.hexes[hi].land) ctx.fail('Pick a land tile.');
-    if (hi === s.robber) ctx.fail('The robber has to move to a new tile.');
+    if (hi === s.robber) ctx.fail('The ' + robWord(s) + ' has to move to a new tile.');
     if (!robberHexes(s, actor.id).includes(hi)) ctx.fail('Friendly robber: that tile touches a player with 2 points or less.');
     moveRobber(s, actor.id, hi);
   },
   steal(s, actor, { target }, ctx) {
     mainTurn(s, actor, ctx, ['steal']);
-    if (!s.stealFrom.includes(target)) ctx.fail('Pick a player next to the robber.');
+    if (!s.stealFrom.includes(target)) ctx.fail('Pick a player next to the ' + robWord(s) + '.');
     stealCard(s, actor.id, target);
     s.stealFrom = [];
     s.turn.step = s.turn.after;
@@ -835,7 +845,7 @@ const actions = {
     const p = mainTurn(s, actor, ctx);
     if (!s.devOn) ctx.fail('Development cards are off in this game.');
     if (!s.deck.length) ctx.fail('No development cards left.');
-    if (!has(p, COSTS.dev)) ctx.fail('A development card costs ' + costText(COSTS.dev) + '.');
+    if (!has(p, COSTS.dev)) ctx.fail('A development card costs ' + costText(COSTS.dev, s) + '.');
     pay(s, p, COSTS.dev);
     const card = s.deck.pop();
     p.dev.push({ type: card, bought: s.turn.n });
@@ -869,7 +879,7 @@ const actions = {
       if (Object.keys(want).some((r) => s.bank[r] < want[r])) ctx.fail('The bank does not have that many.');
       Object.keys(want).forEach((r) => { s.bank[r] -= want[r]; p.hand[r] += want[r]; });
       noteSwap(s, actor.id, 'bank', {}, want);
-      log(s, p.name + ' played Year of Plenty and took ' + countsText(want) + '.', null, 'dev', actor.id);
+      log(s, p.name + ' played Year of Plenty and took ' + countsText(want, s) + '.', null, 'dev', actor.id);
     } else if (card === 'monopoly') {
       const r = payload.res;
       if (!RES.includes(r)) ctx.fail('Pick a resource.');
@@ -881,7 +891,7 @@ const actions = {
       });
       p.hand[r] += got;
       if (got) noteSwap(s, actor.id, 'all', {}, { [r]: got });
-      log(s, p.name + ' played Monopoly and took all ' + r + ' (' + got + ').', null, 'dev', actor.id);
+      log(s, p.name + ' played Monopoly and took all ' + rn(s, r) + ' (' + got + ').', null, 'dev', actor.id);
     } else {
       p.knights += 1;
       t.after = t.step;
@@ -903,11 +913,11 @@ const actions = {
     const p = mainTurn(s, actor, ctx);
     if (!RES.includes(give) || !RES.includes(get) || give === get) ctx.fail('Pick what to give and what to get.');
     const rate = rates(s, actor.id)[give];
-    if (p.hand[give] < rate) ctx.fail('You need ' + rate + ' ' + give + ' for that trade.');
-    if (s.bank[get] < 1) ctx.fail('The bank is out of ' + get + '.');
+    if (p.hand[give] < rate) ctx.fail('You need ' + rate + ' ' + rn(s, give) + ' for that trade.');
+    if (s.bank[get] < 1) ctx.fail('The bank is out of ' + rn(s, get) + '.');
     p.hand[give] -= rate; s.bank[give] += rate;
     p.hand[get] += 1; s.bank[get] -= 1;
-    log(s, p.name + ' traded ' + rate + ' ' + give + ' for 1 ' + get + ' with the bank.', null, 'trade', actor.id);
+    log(s, p.name + ' traded ' + rate + ' ' + rn(s, give) + ' for 1 ' + rn(s, get) + ' with the bank.', null, 'trade', actor.id);
     noteSwap(s, actor.id, 'bank', { [give]: rate }, { [get]: 1 });
     fx(s, 'trade');
   },
@@ -919,7 +929,7 @@ const actions = {
     if (Object.keys(give).some((r) => p.hand[r] < give[r])) ctx.fail('You do not have those cards.');
     // A new offer replaces the old one, so every answer and counter starts over.
     s.trade = { id: ++s.tradeSeq, from: actor.id, give, want, responses: {}, counters: {} };
-    log(s, p.name + ' offers ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
+    log(s, p.name + ' offers ' + countsText(give, s) + ' for ' + countsText(want, s) + '.', null, 'trade', actor.id);
     fx(s, 'pop');
   },
   respond(s, actor, { answer, id }, ctx) {
@@ -956,7 +966,7 @@ const actions = {
     }
     tr.responses[actor.id] = 'counter';
     tr.counters[actor.id] = { give: want, want: give };
-    log(s, p.name + ' counters with ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
+    log(s, p.name + ' counters with ' + countsText(give, s) + ' for ' + countsText(want, s) + '.', null, 'trade', actor.id);
     fx(s, 'pop');
   },
   confirmTrade(s, actor, payload, ctx) {
@@ -969,7 +979,7 @@ const actions = {
     if (!has(p, tr.give)) ctx.fail('You no longer have the cards you offered.');
     if (!has(o, tr.want)) { delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
     swapCards(p, o, tr.give, tr.want);
-    log(s, p.name + ' traded ' + countsText(tr.give) + ' to ' + o.name + ' for ' + countsText(tr.want) + '.', null, 'trade', actor.id);
+    log(s, p.name + ' traded ' + countsText(tr.give, s) + ' to ' + o.name + ' for ' + countsText(tr.want, s) + '.', null, 'trade', actor.id);
     noteSwap(s, actor.id, other, tr.give, tr.want);
     fx(s, 'trade');
     s.trade = null;
@@ -987,7 +997,7 @@ const actions = {
     if (!has(p, c.give)) ctx.fail('You do not have the cards for that counter.');
     if (!has(o, c.want)) { delete tr.counters[other]; delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
     swapCards(p, o, c.give, c.want);
-    log(s, p.name + ' took ' + o.name + "'s counter: " + countsText(c.give) + ' for ' + countsText(c.want) + '.', null, 'trade', actor.id);
+    log(s, p.name + ' took ' + o.name + "'s counter: " + countsText(c.give, s) + ' for ' + countsText(c.want, s) + '.', null, 'trade', actor.id);
     noteSwap(s, actor.id, other, c.give, c.want);
     fx(s, 'trade');
     s.trade = null;
@@ -1140,6 +1150,7 @@ function view(s, viewer, ctx) {
   const out = {
     phase: s.phase,
     map: { id: s.mapId, name: s.mapName, large: s.large },
+    theme: themeView(s.theme),
     target: s.target, discardLimit: s.discardLimit, friendly: s.friendly, devOn: s.devOn,
     confirm: s.confirmPlace !== false, // phones preview a tap and ask to confirm before placing
 

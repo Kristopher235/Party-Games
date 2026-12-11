@@ -191,6 +191,8 @@ async function codenames({ tv, ps }) {
 async function chameleon({ tv, ps }) {
   tv.emit('room:choose', { gameId: 'monopoly' }); await wait(120);
   check('Monopoly opens on the 3D TV board', tv.last['room:state'].board3d === true);
+  tv.emit('room:choose', { gameId: 'colonists' }); await wait(120);
+  check('Catan opens on the 3D TV board', tv.last['room:state'].board3d === true);
   tv.emit('room:choose', { gameId: 'chameleon' }); await wait(120);
   check('a game without a 3D default goes back to 2D', tv.last['room:state'].board3d === false);
   tv.emit('room:choose', { gameId: 'monopoly' }); await wait(120);
@@ -328,6 +330,39 @@ function monopolyNames() {
   check('no invented Monopoly names remain (Wild Card / Lucky Dip gone)', leftovers.length === 0, leftovers.join(', '));
 }
 
+// Catan themes rename the resources and the robber everywhere the players read them, and change no rules.
+function catanThemes() {
+  const mod = require('../games/colonists');
+  const { THEMES } = require('../games/data/colonists-themes');
+  const opt = mod.settings.find((x) => x.key === 'theme');
+  check('Catan has a theme setting with every built theme', opt && Object.keys(THEMES).every((id) => opt.options.some((o) => o.value === id)), opt && opt.options.map((o) => o.value).join(' '));
+  const players = ['a', 'b', 'c'].map((id, i) => ({ id, name: 'P' + (i + 1) }));
+  for (const id of Object.keys(THEMES)) {
+    const settings = {};
+    mod.settings.forEach((x) => { settings[x.key] = x.default; });
+    settings.theme = id; settings.timer = 0;
+    const ctx = { players, settings, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} };
+    const s = mod.setup(ctx);
+    const v = mod.view(s, { id: 'tv' }, ctx);
+    const names = Object.values(THEMES[id].res).map((r) => r[0]);
+    const ok = v.theme && v.theme.id === id && names.every((nm, k) => v.theme.names[['wood', 'brick', 'sheep', 'wheat', 'ore'][k]] === nm) && v.theme.robber === THEMES[id].robber;
+    check('Catan ' + id + ' theme reaches the view', ok);
+    // finish setup with the bots, then try a road with an empty hand: the error names the themed resources
+    for (let k = 0; k < 200 && s.phase === 'setup'; k++) {
+      for (const p of players) { const a = mod.bot(s, p.id, ctx); if (a) { try { mod.actions[a.type](s, p, a, ctx); } catch (e) { /* next */ } } }
+    }
+    const pid = s.turn && s.turn.pid;
+    let msg = '';
+    if (pid) {
+      s.turn.step = 'main';
+      Object.keys(s.ps[pid].hand).forEach((r) => { s.ps[pid].hand[r] = 0; });
+      for (let e = 0; e < 80 && !/costs/.test(msg); e++) { try { mod.actions.road(s, { id: pid }, { edge: e }, ctx); } catch (er) { msg = er.message; } }
+    }
+    const want = THEMES[id].res.wood[0] + '.*' + THEMES[id].res.brick[0];
+    check('Catan ' + id + ' costs use the theme words', new RegExp(want, 'i').test(msg), msg);
+  }
+}
+
 function monopolyBots() {
   const mod = require('../games/monopoly');
   const players = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, name: 'Bot ' + (i + 1), color: '#fff', emoji: '😎', connected: true }));
@@ -410,7 +445,7 @@ const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')]
 (async () => {
   await wait(1200);
   let ctx;
-  try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); monopolyNames(); monopolyBots(); await phonesOnly(); }
+  try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); monopolyNames(); catanThemes(); monopolyBots(); await phonesOnly(); }
   catch (e) { failed++; console.log('FAIL crashed: ' + (e.stack || e.message)); }
   if (ctx) [ctx.tv, ...ctx.ps].forEach((c) => c.close());
   server.kill();

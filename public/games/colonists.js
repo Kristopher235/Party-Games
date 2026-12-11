@@ -5,6 +5,32 @@
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
   const ICON = { wood: '🌲', brick: '🧱', sheep: '🐑', wheat: '🌾', ore: '⛰️' };
   const LABEL = { wood: 'Wood', brick: 'Brick', sheep: 'Sheep', wheat: 'Wheat', ore: 'Ore' };
+  // Themes (Lake Country, Pirate Islands, ...) rename the resources and the robber and recolor the land.
+  // The server sends view.theme; applyTheme() swaps the names and icons used everywhere on this screen.
+  const BASE_ICON = Object.assign({}, ICON), BASE_LABEL = Object.assign({}, LABEL);
+  let THEME = 'classic', ROB = 'robber', ROB_ICON = '🦹', DESERT = 'Desert';
+  const THEME_TILES = { // [light, dark] for the 2D tiles
+    lakes: { wood: ['#3f7a48', '#1f4a2a'], brick: ['#bfaba2', '#857068'], sheep: ['#5f9fd4', '#2f6aa0'], wheat: ['#c4c86a', '#8f9a3e'], ore: ['#b8664a', '#7a3c2c'], desert: ['#5a9fd8', '#2a6aa8'] },
+    pirate: { wood: ['#57b04a', '#2f7a2a'], brick: ['#b07a3e', '#7a4a22'], sheep: ['#7ad05a', '#3f9a3a'], wheat: ['#f2dc5a', '#c8a82a'], ore: ['#e6c25a', '#a8862a'], desert: ['#f4e4b0', '#d8bc7a'] },
+    frozen: { wood: ['#e8f0f4', '#b8c8d2'], brick: ['#cfe8f6', '#8cc0e0'], sheep: ['#e2d6c4', '#a8906e'], wheat: ['#9cc8e4', '#5a8ab0'], ore: ['#8a929c', '#555c66'], desert: ['#ffffff', '#cfe2ee'] },
+    mars: { wood: ['#d8e8f4', '#9cb8d0'], brick: ['#c8603a', '#8a3a20'], sheep: ['#8ad8a0', '#3f9a62'], wheat: ['#e8a85a', '#b06a2a'], ore: ['#8a7068', '#4e3a34'], desert: ['#d08a5a', '#9a5a32'] }
+  };
+  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', mars: '🛰️' };
+  function applyTheme(v) {
+    const th = v && v.theme;
+    THEME = th && th.id ? th.id : 'classic';
+    Object.keys(BASE_ICON).forEach((r) => {
+      ICON[r] = th && th.icons && th.icons[r] ? th.icons[r] : BASE_ICON[r];
+      LABEL[r] = th && th.names && th.names[r] ? th.names[r] : BASE_LABEL[r];
+    });
+    ROB = (th && th.robber) || 'robber';
+    ROB_ICON = (th && th.robberIcon) || '🦹';
+    DESERT = (th && th.desert) || 'Desert';
+    if (typeof LOG_ICON !== 'undefined') { LOG_ICON.robber = ROB_ICON; LOG_ICON.seven = ROB_ICON; }
+    DEV.knight.text = 'Move the ' + ROB + ' and steal 1 card.';
+    SPOT.robber.label = 'Move the ' + ROB;
+  }
+  const Rob = () => ROB.charAt(0).toUpperCase() + ROB.slice(1);
   const DEV = {
     knight: { name: 'Knight', icon: '⚔️', text: 'Move the robber and steal 1 card.' },
     vp: { name: 'Victory Point', icon: '🏛️', text: 'Worth 1 point. Hidden from the others.' },
@@ -83,7 +109,10 @@
   const SYM = { wood: 'tree', brick: 'brick', sheep: 'sheep', wheat: 'wheat', ore: 'mount', desert: 'cactus' };
 
   function defs() {
-    const grad = (id, a, b) => '<radialGradient id="co-g-' + id + '" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>';
+    const tt = THEME_TILES[THEME];
+    const grad0 = (id, a, b) => '<radialGradient id="co-g-' + id + '" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>';
+    // a themed island colors every tile its own way (both looks)
+    const grad = (id, a, b) => { const r = id.replace(/^t-/, ''); return tt && tt[r] ? grad0(id, tt[r][0], tt[r][1]) : grad0(id, a, b); };
     return '<defs>' +
       grad('wood', '#4caf50', '#2a6e2e') + grad('brick', '#e07a4c', '#b24a25') + grad('sheep', '#b5e06b', '#7fb33f') +
       grad('wheat', '#ffd95a', '#e0a722') + grad('ore', '#a9b2c0', '#717b8b') + grad('desert', '#f4ddae', '#dcbb7c') +
@@ -116,6 +145,10 @@
   function tileDecor(h, i) {
     const sym = SYM[h.res];
     if (!sym) return '';
+    if (THEME !== 'classic') { // themed islands draw their own icons on the land
+      if (h.res === 'desert') return '<text class="co-emo" x="' + n(h.x) + '" y="' + n(h.y + 0.14) + '" text-anchor="middle" font-size="62">' + DESERT_ICON[THEME] + '</text>';
+      return DECOR[i % 3].map(([dx, dy, sz]) => '<text class="co-emo" x="' + n(h.x + dx) + '" y="' + n(h.y + dy + sz * 0.3) + '" text-anchor="middle" font-size="' + Math.round(sz * 72) + '">' + ICON[h.res] + '</text>').join('');
+    }
     if (h.res === 'desert') return '<use href="#co-s-cactus" x="' + n(h.x - 0.55) + '" y="' + n(h.y - 0.5) + '" width="' + n(1.1) + '" height="' + n(1.1) + '"/>';
     return DECOR[i % 3].map(([dx, dy, sz]) => '<use href="#co-s-' + sym + '" x="' + n(h.x + dx - sz / 2) + '" y="' + n(h.y + dy - sz / 2) + '" width="' + n(sz) + '" height="' + n(sz) + '"/>').join('');
   }
@@ -140,7 +173,8 @@
     const generic = port.type === 'generic';
     let inner;
     if (generic) inner = '<text x="' + n(port.x) + '" y="' + n(port.y + 0.03) + '" text-anchor="middle" class="co-port-t big">3:1</text><text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t small">ANY</text>';
-    else inner = '<use href="#co-s-' + SYM[port.type] + '" x="' + n(port.x - 0.14) + '" y="' + n(port.y - 0.25) + '" width="' + n(0.28) + '" height="' + n(0.28) + '" filter="url(#co-outline)"/>' +
+    else inner = (THEME !== 'classic' ? '<text class="co-emo" x="' + n(port.x) + '" y="' + n(port.y - 0.03) + '" text-anchor="middle" font-size="22">' + ICON[port.type] + '</text>'
+      : '<use href="#co-s-' + SYM[port.type] + '" x="' + n(port.x - 0.14) + '" y="' + n(port.y - 0.25) + '" width="' + n(0.28) + '" height="' + n(0.28) + '" filter="url(#co-outline)"/>') +
       '<text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t">2:1</text>';
     return '<g class="co-port">' + dock(a) + dock(b) +
       '<circle class="co-port-badge ' + (generic ? 'generic' : 'r-' + port.type) + '" cx="' + n(port.x) + '" cy="' + n(port.y) + '" r="' + n(0.3) + '" filter="url(#co-shadow)"/>' +
@@ -172,8 +206,9 @@
     // CSS transform (not the SVG attribute) so a move slides across the board; the hop plays on top of the slide
     // and a dust ring marks where it lands.
     return '<g class="co-robber-pos" style="transform:translate(' + n(x) + 'px,' + n(y) + 'px)">' + (fresh ? '<ellipse class="co-robring" cy="25" rx="44" ry="15"/>' : '') + '<g class="co-robber' + (fresh ? ' co-hop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
+      (THEME !== 'classic' ? '<circle cy="-4" r="24" fill="#1c1c22" opacity=".55"/><text class="co-emo" y="10" text-anchor="middle" font-size="36">' + ROB_ICON + '</text></g></g>' :
       '<path d="M-16,23 C-16,6 -11,-1 -8,-5 A14,14 0 1 1 8,-5 C11,-1 16,6 16,23 Z" fill="url(#co-g-robber)" stroke="#0e0e12" stroke-width="3"/>' +
-      '<ellipse cx="-4" cy="-16" rx="4" ry="5" fill="#fff" opacity=".18"/></g></g>';
+      '<ellipse cx="-4" cy="-16" rx="4" ry="5" fill="#fff" opacity=".18"/></g></g>');
   }
   // Fit the view box around the tap targets (so small road choices are easy to hit).
   function zoomBox(v, pts) {
@@ -320,7 +355,7 @@
         const names = Object.keys(v.discard || {}).map((pid) => esc(P(v, pid).name) + ' (' + v.discard[pid] + ')');
         return { who: cur, big: 'A 7! Discarding', small: 'Waiting on ' + names.join(', ') };
       }
-      case 'robber': return { who: cur, big: 'Moving the robber', small: esc(cur.name) + ' picks a tile to block' };
+      case 'robber': return { who: cur, big: 'Moving the ' + ROB, small: esc(cur.name) + ' picks a tile to block' };
       case 'steal': return { who: cur, big: 'Robbery!', small: esc(cur.name) + ' picks who to steal from' };
       case 'roads': return { who: cur, big: 'Road Building', small: esc(cur.name) + ' places ' + t.freeRoads + ' free road' + (t.freeRoads === 1 ? '' : 's') };
       default: return { who: cur, big: 'Building and trading', small: esc(cur.name) + "'s turn" };
@@ -510,11 +545,11 @@
     const seven = v.dice.total === 7;
     const red = v.dice.total === 6 || v.dice.total === 8;
     let sub = '';
-    if (seven) sub = 'Robber!';
+    if (seven) sub = Rob() + '!';
     else if (v.produced && v.produced.seq === v.dice.seq) {
       const paid = RES.filter((r) => v.players.some((p) => p.gains && p.gains[r] > 0)).map((r) => ICON[r]);
       const blocked = v.produced.hexes.includes(v.robber);
-      sub = paid.length ? paid.join(' ') : blocked ? 'Blocked by the robber' : 'Nobody collects';
+      sub = paid.length ? paid.join(' ') : blocked ? 'Blocked by the ' + ROB : 'Nobody collects';
     }
     return '<div class="co-rollpop' + (seven ? ' seven' : red ? ' red' : '') + '"><b>' + v.dice.total + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
   }
@@ -532,6 +567,7 @@
   }
 
   function tv(el, v, api) {
+    applyTheme(v);
     tvSounds(v, api);
     const fresh = freshSet(v);
     const many = v.players.length > 4;
@@ -540,12 +576,15 @@
     const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
       '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</aside>' +
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
-        '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly robber</span>' : '') + '</div></main>' +
+        '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly ' + esc(ROB) + '</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
         '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
       overHtml(v, api, false) + '</div>';
     api.render(el, html);
-    if (is3d) window.CO3D.render(el.querySelector('#co3d'), v, { themed: document.body.classList.contains('skin-themed'), fallback: () => boardSvg(v, { fresh }) });
+    if (is3d) {
+      const bc = document.body.classList;
+      window.CO3D.render(el.querySelector('#co3d'), v, { skin: bc.contains('skin-clean') ? 'clean' : bc.contains('skin-party') ? 'party' : 'themed', fallback: () => boardSvg(v, { fresh }) });
+    }
   }
 
   // ---------------------------------------------------------------- phone: local UI state
@@ -671,7 +710,7 @@
         mine = true;
         if (t.step === 'roll') { big = 'Your turn!'; small = 'Roll the dice to collect resources.'; }
         else if (t.step === 'discard') { big = 'Waiting for discards'; small = Object.keys(v.discard || {}).map((pid) => esc(P(v, pid).name)).join(', ') + ' must discard.'; }
-        else if (t.step === 'robber') { big = 'Move the robber'; small = 'Tap a tile to block it and rob a neighbor.'; }
+        else if (t.step === 'robber') { big = 'Move the ' + ROB; small = 'Tap a tile to block it and rob a neighbor.'; }
         else if (t.step === 'steal') { big = 'Pick who to rob'; small = 'You take 1 random card.'; }
         else if (t.step === 'roads') { big = 'Place ' + t.freeRoads + ' free road' + (t.freeRoads === 1 ? '' : 's'); small = 'Tap a glowing spot.'; }
         else if (ui.mode) { big = 'Build a ' + ui.mode; small = 'Tap a glowing spot on the board.'; }
@@ -1013,6 +1052,7 @@
     if (pat) { try { navigator.vibrate(pat); } catch (e) { /* not allowed before a tap */ } }
   }
   function phone(el, v, api) {
+    applyTheme(v);
     last = { el, v, api };
     phoneBuzz(v, api);
     const fresh = freshSet(v);

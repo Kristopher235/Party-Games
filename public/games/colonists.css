@@ -811,6 +811,9 @@ body.skin-themed .co-over-title { font-weight: 700; }
 .co-rollpop { position: absolute; left: 50%; top: 46%; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); animation: coRollPop 2.3s .45s ease-out both; }
 .co-rollpop b { display: grid; place-items: center; width: calc(var(--u) * 10.5); height: calc(var(--u) * 10.5); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #eddcb2); color: #2b2216; font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: calc(var(--u) * 6); line-height: 1; box-shadow: 0 0 0 calc(var(--u) * .4) #b89c66, 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .5); }
 .co-rollpop.red b { color: #c62828; }
+/* 3D board: the number waits for the dice to land and sits above the island so the flying cards stay in view */
+.b3d .co-rollpop { top: 20%; animation-delay: 1.15s; }
+.b3d .co-rollpop b { width: calc(var(--u) * 8); height: calc(var(--u) * 8); font-size: calc(var(--u) * 4.6); }
 .co-rollpop.seven b { background: radial-gradient(circle at 40% 35%, #55556a, #17171d); color: #ff5d6a; box-shadow: 0 0 0 calc(var(--u) * .4) #ff4d5e, 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .55); }
 .co-rollpop small { margin-top: calc(var(--u) * .8); background: rgba(10, 10, 25, .78); color: #fff; padding: calc(var(--u) * .35) calc(var(--u) * 1.3); border-radius: 999px; font-weight: 900; font-size: calc(var(--u) * 1.7); white-space: nowrap; }
 @keyframes coRollPop {
@@ -921,3 +924,7 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
   .co-robring { display: none; }
   .co-vprace i { transition: none; }
 }
+
+/* themed islands draw emoji on the 2D land */
+.co-emo { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; pointer-events: none; }
+.co-decor .co-emo { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
