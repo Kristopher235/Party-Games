@@ -37,7 +37,7 @@ const settings = [
     { value: 'plus1', label: 'Number + 1 (standard)' }, { value: 'exact', label: 'Exactly the number' }, { value: 'unlimited', label: 'Unlimited' }
   ] },
   // On by default so one phone that stops answering can't hold the game forever (the host can still pick Off).
-  { key: 'timer', label: 'Turn timer', short: 'Timer', type: 'select', default: 120, options: [
+  { key: 'timer', label: 'Turn timer', short: 'Timer', type: 'select', default: 0, options: [
     { value: 0, label: 'Off' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' },
     { value: 120, label: '2 minutes' }, { value: 180, label: '3 minutes' }
   ], help: 'Time for each clue and for each round of guessing. When it runs out, the turn passes.' },
