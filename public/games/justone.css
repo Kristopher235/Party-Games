@@ -475,3 +475,12 @@ body.skin-party.g-justone[data-gtheme="garden"] .jo-role span { background: #a8c
 
 /* Batch 3: the secret word on a clue-giver's phone while they judge a close guess */
 .jo-judge-word { margin: 0 0 10px; }
+
+/* Layout pass (Dec 11): it's a team score, so the player list on the game-over TV is a compact
+   grid of names, which leaves room for the logo, the stats and the buttons on a 16:9 screen. */
+.jo-tv.over:not(.many) .jo-board:not(:has(b)) { width: calc(var(--u) * 72); grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 16), 1fr)); }
+.jo-tv.over .go-best { font-size: calc(var(--u) * 2); margin-top: 0; }
+.jo-tv.over .go-stats { margin-top: 0; }
+.tv-root .jo-tv.over .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * 1.1); }
+.tv-root .jo-tv.over .go-stat .k { font-size: calc(var(--u) * 1.05); }
+.tv-root .jo-tv.over .go-stat .v { font-size: calc(var(--u) * 1.9); }
