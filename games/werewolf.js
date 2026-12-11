@@ -308,7 +308,7 @@ function setup(ctx) {
     peaceful: !!s.peaceful,
     narrator: s.narrator !== false,
     // Short pauses in test rooms so bot games finish.
-    pauseMs: fast ? { dawn: 1400, verdict: 1400, shot: 1200, minNight: 600 } : { dawn: 7000, verdict: 7500, shot: 6000, minNight: 9000 }
+    pauseMs: fast ? { dawn: 1400, verdict: 1400, shot: 1200, minNight: 600 } : { dawn: 7000, verdict: 7500, shot: 6000, minNight: 20000 }
   };
   players.forEach((p, i) => {
     state.names[p.id] = p.name;
@@ -419,6 +419,8 @@ function startNight(state, ctx) {
     witch: {},               // witch pid -> { save: bool, poison: pid|null, done }
     done: {},                // pid -> true once their move is in
     skip: {},
+    suspect: {},             // pid -> pid: a pick that does nothing, so every phone has a name to tap
+    rest: {},                // pid -> true once they tapped Done (does nothing either)
     peaceful: state.peaceful && state.night === 1
   };
   state.votes = {}; state.readyVote = {}; state.revote = null;
@@ -655,6 +657,19 @@ const actions = {
     a.witch[actor.id] = { save: useSave, poison: p, done: true };
     a.done[actor.id] = true;
     maybeEndNight(state, ctx);
+  },
+  // Anyone awake at night can tap a name and Done. Neither does anything: every phone looks busy the same way.
+  suspect(state, actor, { target }, ctx) {
+    if (state.phase !== 'night' || !state.acts || !state.alive[actor.id]) return;
+    const a = state.acts;
+    a.suspect = a.suspect || {};
+    if (!target || a.suspect[actor.id] === target) { delete a.suspect[actor.id]; return; }
+    if (!state.alive[target]) ctx.fail('Pick someone else.');
+    a.suspect[actor.id] = target;
+  },
+  rest(state, actor, msg, ctx) {
+    if (state.phase !== 'night' || !state.acts || !state.alive[actor.id]) return;
+    (state.acts.rest = state.acts.rest || {})[actor.id] = true;
   },
   readyVote(state, actor, msg, ctx) {
     if (state.phase !== 'day' || !state.alive[actor.id]) return;
@@ -973,8 +988,10 @@ function view(state, viewer, ctx) {
         me.task = { kind: 'brew', waiting: !locked, attacked: locked ? wolfTarget(state, false) : null, targets: others,
           save: state.potions.save, poison: state.potions.poison, done: !!a.done[viewer.id], chose: a.witch[viewer.id] || null };
       } else {
-        me.task = { kind: 'sleep' };
+        me.task = { kind: 'sleep', targets: others };
       }
+      me.task.suspect = (a.suspect || {})[viewer.id] || null;
+      me.task.rest = !!(a.rest || {})[viewer.id];
     }
     v.me = me;
   }

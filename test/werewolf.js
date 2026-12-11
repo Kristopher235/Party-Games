@@ -35,6 +35,7 @@ function renderCheck(theme, where, html) {
   renders++;
   const t = vis(html);
   check(theme + ' ' + where + ': no undefined/NaN', !/undefined|NaN|\[object Object\]/.test(t), (t.match(/.{0,50}(undefined|NaN|\[object Object\]).{0,50}/) || [])[0]);
+  if (/\bYou was\b/.test(t)) check(theme + ' ' + where + ': says "You were"', false, (t.match(/.{0,30}You was.{0,30}/) || [])[0]);
   if (theme !== 'classic') { const m = t.match(CLASSIC); check(theme + ' ' + where + ': only its own words', !m, m && JSON.stringify(t.slice(Math.max(0, m.index - 60), m.index + 40).replace(/\s+/g, ' '))); }
 }
 
@@ -300,6 +301,67 @@ for (let i = 0; i < 8 && g.state.phase !== 'night'; i++) act(g, 'p0', 'forceSkip
   g.state.nightAt = Date.now() - 60000;
   g.timers.away(g.state, g.ctx());
   check('a dropped phone does not freeze the night', g.state.phase === 'pause' && g.state.pause.kind === 'dawn');
+})();
+
+// ---------------------------------------------------------------- night phones look alike (playtest)
+// A glance at any phone at night must not show the role: same tags and classes for everyone, only words differ.
+(function nightLook() {
+  if (!ui) return;
+  const shape = (html) => html
+    .replace(/<div class="ww-nnote">[\s\S]*?<\/div>(?=<div class="ww-targets)/, '<div class="ww-nnote"></div>')
+    .replace(/<small>[^<]*<\/small>/g, '').replace(/<span class="ww-picks">[\s\S]*?<\/span><\/span>/g, '')
+    .replace(/<span class="avatar[^>]*>[\s\S]*?<\/span>/g, '<i></i>')
+    .replace(/>[^<]+</g, '><')
+    .replace(/<([a-z0-9]+)([^>]*)>/g, (m, tag, at) => { const c = at.match(/class="[^"]*"/); return '<' + tag + (c ? ' ' + c[0] : '') + '>'; })
+    .replace(/class="([^"]*)"/g, (m, c) => 'class="' + c.split(' ').filter((x) => !['on', 'blocked', 'done'].includes(x)).join(' ') + '"');
+  const draw = (g, pid) => {
+    const v = JSON.parse(JSON.stringify(mod.view(g.state, phoneViewer(g.players.find((p) => p.id === pid)), g.ctx())));
+    const el = {}; ui.phone(el, v, { prev: null, isHost: false, isController: false, mode: 'tv', role: 'player', me: { id: pid }, sfx() {}, render(e, h) { e.html = h; }, action() {}, now: () => Date.now(), esc, avatar: PG.avatar, toast() {} });
+    return el.html;
+  };
+  const same = (g, where) => {
+    const alive = g.players.filter((p) => g.state.alive[p.id]).map((p) => p.id);
+    const shapes = {};
+    alive.forEach((pid) => { const k = shape(draw(g, pid)); (shapes[k] = shapes[k] || []).push(g.state.roles[pid]); });
+    check('night look: ' + where + ': every phone has the same shape', Object.keys(shapes).length === 1, Object.values(shapes).map((r) => r.join('/')).join(' | '));
+  };
+  for (const th of Object.keys(THEMES)) {
+    const g = makeGame(10, { theme: th, witch: 'on', healer: 'on' });
+    act(g, 'p0', 'forceSkip');
+    if (g.state.phase !== 'night') { check('night look: ' + th + ' reached the night', false, g.state.phase); continue; }
+    same(g, th + ' start');
+    const ids = g.players.map((p) => p.id);
+    const wolves = ids.filter((pid) => g.state.roles[pid] === 'wolf');
+    const vill = ids.find((pid) => g.state.roles[pid] === 'villager');
+    const seer = ids.find((pid) => g.state.roles[pid] === 'seer');
+    const prey = ids.find((pid) => g.state.roles[pid] !== 'wolf' && pid !== vill);
+    if (vill) act(g, vill, 'suspect', { target: prey });
+    if (vill) act(g, vill, 'rest');
+    if (seer) act(g, seer, 'see', { target: wolves[0] });
+    wolves.forEach((w) => act(g, w, 'bite', { target: prey }));
+    same(g, th + ' after picks');
+    if (vill) {
+      const tvv = JSON.stringify(mod.view(g.state, tvViewer, g.ctx()));
+      check('night look: ' + th + ': the TV never sees a suspect', !/suspect/.test(tvv));
+      const other = mod.view(g.state, phoneViewer(g.players.find((p) => p.id === wolves[0])), g.ctx());
+      check('night look: ' + th + ': a suspect stays on its own phone', other.me.task.suspect === null);
+      check('night look: ' + th + ': the suspect pick is kept', mod.view(g.state, phoneViewer(g.players.find((p) => p.id === vill)), g.ctx()).me.task.suspect === prey);
+    }
+    if (seer) check('night look: ' + th + ': no red or green result card', !/ww-result/.test(draw(g, seer)));
+  }
+  // A suspect does nothing: the night ends the same without it.
+  const g = makeGame(8, { witch: 'off', healer: 'off' });
+  act(g, 'p0', 'forceSkip');
+  const ids = g.players.map((p) => p.id);
+  const vill = ids.find((pid) => g.state.roles[pid] === 'villager');
+  const other = ids.find((pid) => g.state.roles[pid] !== 'wolf' && pid !== vill);
+  act(g, vill, 'suspect', { target: other });
+  act(g, vill, 'rest');
+  act(g, 'p0', 'forceSkip');
+  check('night look: a suspect pick hurts nobody', g.state.alive[other] || g.state.pause.died.length === 1);
+  // The minimum night is 20 s outside tests, longer than the narrator's opening line.
+  const live = mod.setup(Object.assign({}, g.ctx(), { test: false }));
+  check('night look: minimum night is 20 s', live.pauseMs.minNight === 20000);
 })();
 
 // ---------------------------------------------------------------- bot games in every theme

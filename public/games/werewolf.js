@@ -435,7 +435,7 @@
     const team = me.team;
     const mates = (me.wolves || []).map((id) => '<span>' + av(seatOf(v, id)) + nm(v, id) + '</span>').join('');
     const turned = me.turned ? '<p class="ww-turned">You were bitten on ' + esc(t.w.night) + ' ' + me.turned + '. Now you hunt with them.</p>' : '';
-    const extra = turned + (r === 'wolf' ? (mates ? '<div class="ww-mates"><small>Your pack</small>' + mates + '</div>' : '<div class="ww-mates"><small>You hunt alone</small></div>') : '');
+    const extra = turned + (r === 'wolf' ? (mates ? '<div class="ww-mates"><small>Your pack</small>' + mates + '</div>' : '<div class="ww-mates"><small>You hunt alone</small></div>') : '') + secretBits(v);
     return '<div class="ww-rolecard r-' + r + ' t-' + team + (o.open ? ' open' : '') + (o.small ? ' small' : '') + '" data-ww-peek>' +
       '<div class="ww-rc-in"><div class="ww-rc-back"><div class="ww-rc-pattern">' + svg('moon') + '</div><b>Tap to see your role</b><small>Keep it hidden from your neighbors</small></div>' +
       '<div class="ww-rc-front"><div class="ww-rc-art">' + svg(r) + '</div><div class="ww-rc-team">' + esc(up(teamName(t, team))) + '</div>' +
@@ -449,63 +449,83 @@
       const picks = o.picks ? Object.keys(o.picks).filter((w) => o.picks[w] === id) : [];
       const blocked = o.blocked === id;
       const on = o.mine === id;
-      return '<button class="ww-target' + (on ? ' on' : '') + (blocked ? ' blocked' : '') + '"' + (blocked || o.disabled ? ' disabled' : '') +
+      const off = o.off ? o.off.includes(id) : false;
+      const tag = o.tags && o.tags[id];
+      return '<button class="ww-target' + (on ? ' on' : '') + (blocked ? ' blocked' : '') + '"' + (blocked || off || o.disabled ? ' disabled' : '') +
         ' data-act="' + act + '" data-target="' + esc(id) + '"' + (o.confirm ? ' data-confirm="' + esc(o.confirm.replace('{name}', s.name)) + '"' : '') + '>' +
         av(s) + '<span class="ww-tn">' + esc(s.name) + (id === v.me.id ? ' (you)' : '') + '</span>' +
-        (blocked ? '<small>Last night</small>' : '') +
+        (blocked ? '<small>Last night</small>' : tag ? '<small>' + esc(tag) + '</small>' : '') +
         (picks.length ? '<span class="ww-picks">' + picks.map((w) => av(seatOf(v, w), 'tiny')).join('') + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
+  // Night: every phone looks the same from across the room. Same title, same name grid, same note box, same Done
+  // button, same colours and motion. Only the small note and the row you tapped say what your role is doing.
+  // Players with no move pick a "suspect", which does nothing.
   function nightPhone(v, api) {
     const t = v.theme, w = t.w, me = v.me, task = me.task || { kind: 'sleep' };
-    const head = (title, sub) => '<div class="ww-ph-head"><small>' + esc(up(w.night + ' ' + v.night)) + ' · ' + timer(v) + '</small><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>';
-    const r = me.role;
-    let html = '';
+    const all = v.seats.filter((s) => s.alive).map((s) => s.id);
+    const offExcept = (ok) => all.filter((id) => !(ok || []).includes(id));
+    const names = (ids) => ids.map((id) => nm(v, id)).join(', ');
+    let act = 'suspect';
+    let opt = { mine: task.suspect, off: offExcept(task.targets) };
+    let note = '';
+    let foot = { act: 'rest', done: !!task.rest, off: false };
     switch (task.kind) {
-      case 'meet':
-        html = head(esc(roleName(t, 'wolf')) + ': meet your pack', esc(w.peaceful)) +
-          '<div class="ww-mates big">' + (me.wolves.length ? me.wolves.map((id) => '<span>' + av(seatOf(v, id)) + nm(v, id) + '</span>').join('') : '<span>You hunt alone</span>') + '</div>' +
-          (task.done ? '<p class="ww-done">Done. Close your eyes.</p>' : '<button class="btn btn-primary btn-block btn-big" data-act="meet">Got it</button>');
+      case 'meet': {
+        const pack = me.wolves || [];
+        note = (pack.length ? 'Your pack: <b>' + names(pack) + '</b>.' : 'You hunt alone.') + ' ' + esc(w.peaceful);
+        foot = { act: 'meet', done: !!task.done };
         break;
+      }
       case 'bite': {
-        const pickedBy = Object.keys(task.picks).length;
-        html = head(esc(w.kill) + ' who?', task.locked ? 'The pack agreed. Close your eyes.' : me.wolves.length ? 'All of you must pick the same player. You can see each other\'s picks.' : 'Pick your target.') +
-          targetList(v, task.targets, 'bite', { picks: task.picks, mine: task.mine, disabled: task.locked }) +
-          (!task.locked && pickedBy && me.wolves.length ? '<p class="ww-note">Not agreed yet. When time runs out, the most picked player is chosen.</p>' : '');
+        const pack = me.wolves || [];
+        const tags = {}; pack.forEach((id) => { tags[id] = 'pack'; });
+        act = 'bite';
+        opt = { picks: task.picks, mine: task.mine, disabled: task.locked, off: offExcept(task.targets), tags };
+        const agreed = task.locked && task.mine ? nm(v, task.mine) : '';
+        note = task.locked ? 'The pack agreed' + (agreed ? ' on <b>' + agreed + '</b>' : '') + '.' :
+          pack.length ? (Object.keys(task.picks || {}).length ? 'Not agreed yet. ' : '') + 'Your pack must all pick the same player. When time runs out, the most picked player is chosen.' :
+          'Pick your target.';
         break;
       }
       case 'see':
         if (task.result) {
-          const s = seatOf(v, task.result.target);
-          html = head(esc(w.check) + ': done', '') +
-            '<div class="ww-result ' + (task.result.wolf ? 'bad' : 'good') + '">' + av(s) + '<b>' + esc(s.name) + '</b><span>' +
-            (task.result.wolf ? 'IS ' + esc(up(t.wolves.one)) : 'is not ' + esc(t.wolves.one)) + '</span>' + svg(task.result.wolf ? 'wolf' : 'villager') + '</div>' +
-            '<p class="ww-note">Remember it. Close your eyes when you are done.</p>';
+          act = 'see';
+          opt = { mine: task.result.target, disabled: true };
+          note = '<b>' + nm(v, task.result.target) + '</b> ' + (task.result.wolf ? 'IS ' + esc(t.wolves.one) : 'is not ' + esc(t.wolves.one)) + '. Remember it.';
         } else {
-          html = head(esc(w.check) + ' at who?', 'You learn if they are ' + esc(t.wolves.one) + '.') + targetList(v, task.targets, 'see');
+          act = 'see';
+          opt = { off: offExcept(task.targets) };
+          note = esc(w.check) + ': pick a player to learn if they are ' + esc(t.wolves.one) + '.';
         }
         break;
       case 'protect':
-        html = head(esc(w.protect) + ' who?', task.done ? 'Done. Close your eyes.' : 'They are safe from the ' + esc(t.wolves.team) + ' tonight.') +
-          targetList(v, task.targets, 'protect', { blocked: task.blocked, mine: task.mine, disabled: task.done });
+        act = 'protect';
+        opt = { blocked: task.blocked, mine: task.mine, disabled: task.done, off: offExcept(task.targets) };
+        note = esc(w.protect) + ': they are safe from the ' + esc(t.wolves.team) + ' tonight.';
         break;
       case 'brew': {
-        if (task.done) { html = head(esc(roleName(t, 'witch')), 'Done. Close your eyes.'); break; }
-        if (task.waiting) { html = head(esc(roleName(t, 'witch')), 'Wait for the ' + esc(t.wolves.team) + ' to choose…') + '<div class="ww-wait">' + svg('witch') + '</div>'; break; }
         const ch = task.chose || {};
+        foot = { act: 'brew', done: !!task.done, off: !!task.waiting };
+        if (task.waiting) { note = 'Wait for the ' + esc(t.wolves.team) + ' to choose…'; break; }
+        if (task.poison && !task.done) { act = 'witchPoison'; opt = { mine: ch.poison, off: offExcept(task.targets) }; }
+        else opt = { mine: ch.poison || task.suspect, off: offExcept(task.targets), disabled: !!task.done };
         const att = task.attacked ? seatOf(v, task.attacked) : null;
-        html = head(esc(roleName(t, 'witch')), att ? 'The ' + esc(t.wolves.team) + ' chose <b>' + esc(att.name) + '</b>.' : 'Nobody was attacked.') +
-          (task.save && att ? '<button class="ww-potion save' + (ch.save ? ' on' : '') + '" data-act="witchSave" data-on="' + (ch.save ? 0 : 1) + '">' + svg('healer') + '<span><b>' + esc(w.save) + '</b>' + (ch.save ? 'Saving ' + esc(att.name) : 'Save ' + esc(att.name)) + '</span></button>' : '<p class="ww-note">' + (task.save ? '' : 'Your ' + esc(w.save.toLowerCase()) + ' is used up.') + '</p>') +
-          (task.poison ? '<div class="ww-sect">' + esc(w.poison) + (ch.poison ? ': ' + nm(v, ch.poison) : ' (optional)') + '</div>' + targetList(v, task.targets, 'witchPoison', { mine: ch.poison }) : '<p class="ww-note">Your ' + esc(w.poison.toLowerCase()) + ' is used up.</p>') +
-          '<button class="btn btn-primary btn-block btn-big" data-act="brew">Done</button>';
+        note = (att ? 'The ' + esc(t.wolves.team) + ' chose <b>' + esc(att.name) + '</b>. ' : 'Nobody was attacked. ') +
+          (task.save && att && !task.done ? '<button class="ww-nchip' + (ch.save ? ' on' : '') + '" data-act="witchSave" data-on="' + (ch.save ? 0 : 1) + '">' + (ch.save ? '✓ ' : '') + esc(w.save) + '</button> ' : '') +
+          (task.poison ? esc(w.poison) + ': tap a name, or none.' : 'Your ' + esc(w.poison.toLowerCase()) + ' is used up.');
         break;
       }
       default:
-        html = '<div class="ww-sleep"><div class="ww-zz">' + svg('moon') + '</div><h2>Eyes closed</h2><p>Nothing to do tonight. Tap below now and then so it looks like you have a move.</p>' +
-          '<button class="ww-busy" data-ww-busy><span>' + esc(w.busy) + '</span><b>0</b></button></div>';
+        note = 'Nothing to do tonight. Pick a suspect anyway. It changes nothing, and it looks like a move.';
     }
-    void r;
-    return '<div class="ww-night-ph">' + html + '</div>';
+    void api;
+    return '<div class="ww-night-ph">' +
+      '<div class="ww-ph-head"><small>' + esc(up(w.night + ' ' + v.night)) + ' · ' + timer(v) + '</small><h2>Pick a name</h2></div>' +
+      '<div class="ww-nnote">' + note + '</div>' +
+      targetList(v, all, act, opt) +
+      '<button class="ww-nfoot' + (foot.done ? ' done' : '') + '" data-act="' + foot.act + '"' + (foot.done || foot.off ? ' disabled' : '') + '>' + (foot.done ? 'Done ✓ Close your eyes' : 'Done') + '</button>' +
+      '</div>';
   }
   function deadPhone(v) {
     const t = v.theme, me = v.me;
@@ -550,12 +570,14 @@
     } else if (v.phase === 'night') {
       html = nightPhone(v, api);
     } else {
-      html = stagePhone(v) + roleCard(v, { small: true }) + secretBits(v);
+      html = stagePhone(v) + roleCard(v, { small: true });
     }
     if (phonesOnly && me && v.phase !== 'night' && v.phase !== 'roles' && v.phase !== 'over') html += tablePhone(v);
     if (api.isHost && v.phase !== 'over' && v.phase !== 'pause') html += '<p class="center"><button class="link-btn" data-act="forceSkip" data-confirm="Skip this step? Use it if someone is stuck or away.">Host: skip this step</button></p>';
     api.render(el, '<div class="ww-ph th-' + TH + ' ph-' + v.phase + (me && !me.alive ? ' is-dead' : '') + (phonesOnly ? ' phones' : '') + '" style="' + style + '">' + html + '</div>');
   }
+  // "was found dead" -> "You were found dead".
+  const you = (s) => 'You ' + String(s).replace(/^was\b/, 'were');
   // The middle of the phone by day: what is going on and your move.
   function stagePhone(v) {
     const t = v.theme, w = t.w, me = v.me;
@@ -564,9 +586,9 @@
         const p = v.pause;
         if (p.kind === 'dawn') {
           const meDied = p.died.includes(me.id);
-          return '<div class="ww-ph-head"><small>' + esc(up(w.day + ' ' + (v.day + 1))) + '</small><h2>' + (meDied ? 'You ' + esc(w.died) : p.died.length ? p.dead.map((d) => esc(d.name)).join(' and ') + ' ' + esc(w.died) : esc(w.nobody)) + '</h2><p>Look at the TV.</p></div>';
+          return '<div class="ww-ph-head"><small>' + esc(up(w.day + ' ' + (v.day + 1))) + '</small><h2>' + (meDied ? esc(you(w.died)) : p.died.length ? p.dead.map((d) => esc(d.name)).join(' and ') + ' ' + esc(w.died) : esc(w.nobody)) + '</h2><p>Look at the TV.</p></div>';
         }
-        if (p.kind === 'verdict') return '<div class="ww-ph-head"><small>' + esc(up(w.vote)) + '</small><h2>' + (p.banished === me.id ? 'You ' + esc(w.banished) : p.banished ? nm(v, p.banished) + ' ' + esc(w.banished) : p.revote ? 'A tie. Vote again.' : esc(w.spared)) + '</h2><p>Look at the TV.</p></div>';
+        if (p.kind === 'verdict') return '<div class="ww-ph-head"><small>' + esc(up(w.vote)) + '</small><h2>' + (p.banished === me.id ? esc(you(w.banished)) : p.banished ? nm(v, p.banished) + ' ' + esc(w.banished) : p.revote ? 'A tie. Vote again.' : esc(w.spared)) + '</h2><p>Look at the TV.</p></div>';
         return '<div class="ww-ph-head"><h2>' + (p.died.includes(me.id) ? 'You were taken down' : 'Look at the TV') + '</h2></div>';
       }
       case 'day':
@@ -592,7 +614,14 @@
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('click', (e) => {
       const card = e.target.closest && e.target.closest('[data-ww-peek]');
-      if (card) { card.classList.toggle('open'); return; }
+      if (card) {
+        const open = !(card.classList.contains('open') || card.classList.contains('fx-ww-open'));
+        card.classList.remove('open');
+        card.classList.toggle('fx-ww-open', open); // fx- classes survive re-renders
+        clearTimeout(card.wwHide);
+        if (open) card.wwHide = setTimeout(() => card.classList.remove('fx-ww-open'), 7000);
+        return;
+      }
       const busy = e.target.closest && e.target.closest('[data-ww-busy]');
       if (busy) {
         const b = busy.querySelector('b');
