@@ -158,7 +158,7 @@ playGame(5, { guessTime: 30 }, 'solo with a guess timer');
 // ---- sounds: no whoosh, and the key moments make a sound
 // The reveal's needle and payoff sounds are timed after the riser: run the kept timeouts.
 pending.splice(0).forEach((fn) => { try { fn(); } catch (e) { /* stale fake DOM */ } });
-check('reveal starts with the riser', sounds.includes('riser'));
+check('reveal starts with the slow sweep', sounds.includes('sweep'));
 check('no whoosh in Wavelength sounds', !sounds.includes('whoosh'));
 check('reveal plays the needle', sounds.includes('needle'));
 check('a new turn deals a card', sounds.includes('card'));
@@ -314,6 +314,78 @@ check('default clue timer is 90 seconds', mod.settings.find((x) => x.key === 'cl
     reg.phone(ph, room.view('p1'), api('p1', false, null));
     check('look ' + id + ': game over TV and phone render cleanly', el.html.length > 100 && ph.html.length > 50 && !/undefined|NaN/.test(el.html + ph.html));
   });
+})();
+
+// ---- batch 3: team turns default, end-screen wording, turn counter at game over, clear average labels
+(function () {
+  const turns = mod.settings.find((x) => x.key === 'turns');
+  check('turns setting still defaults to once each', turns.default === 1);
+  [[4, 8], [6, 8], [8, 8], [10, 10]].forEach(([n, want]) => {
+    const r = makeRoom(n, { mode: 'teams' });
+    check('teams default with ' + n + ' players: ' + want / 2 + ' turns per team', r.state.totalTurns === want, 'totalTurns=' + r.state.totalTurns);
+  });
+  const r2 = makeRoom(4, { mode: 'teams', turns: 2 });
+  check('teams twice each with 4 players: 8 turns per team', r2.state.totalTurns === 16, 'totalTurns=' + r2.state.totalTurns);
+  check('solo default is unchanged: once each', makeRoom(5).state.totalTurns === 5);
+  // Play a 4 player teams game to the end: it lasts more than 2 turns now, and the phone counter stays in range.
+  const r = makeRoom(4, { mode: 'teams' });
+  let steps = 0;
+  while (r.state.phase !== 'over' && steps++ < 400) {
+    if (r.state.phase === 'clue') r.act(r.state.psychic, { type: 'clue', spoken: true });
+    // Only Team B finds the target, so Team B wins outright.
+    else if (r.state.phase === 'guess') r.act(r.state.captain, { type: 'guess', value: r.state.guessingTeam === 'B' ? r.state.target : (r.state.target > 50 ? 0 : 100) });
+    else if (r.state.phase === 'reveal') r.fire('w');
+  }
+  check('teams 4 players: the game plays 8 turns', r.state.phase === 'over' && r.state.history.length === 8, 'turns played=' + r.state.history.length);
+  const ov = r.view('p1');
+  check('game over: turn counter reads 8 / 8, not 9 / 8', ov.turn === ov.turns && ov.turns === 8, ov.turn + ' / ' + ov.turns);
+  const ph = fakeEl(); ph.querySelector = () => null;
+  reg.phone(ph, ov, api('p1', false, null));
+  check('game over phone strip shows Turn 8 / 8', /Turn <b>8<\/b> \/ 8/.test(ph.html), (ph.html.match(/Turn <b>\d+<\/b> \/ \d+/) || [''])[0]);
+  const tv = fakeEl();
+  reg.tv(tv, r.view('tv'), api(null, true, null));
+  const all = tv.html + JSON.stringify(tv.kids && Object.keys(tv.kids).map((k) => tv.kids[k].html));
+  check('team win title says "Team B wins!"', /Team B wins!/.test(all) && !/Team [AB] win!/.test(all), (all.match(/Team [AB][^<]{0,8}!/) || [''])[0]);
+  // Labels: "Average score N pts" on the reveal (points), "avg dial N" in the history (dial position).
+  const s = makeRoom(4);
+  s.act(s.state.psychic, { type: 'clue', spoken: true });
+  s.players.filter((p) => p.id !== s.state.psychic).forEach((p, i) => s.act(p.id, { type: 'guess', value: Math.min(99, s.state.target + i * 4) }));
+  const rv = s.view('tv');
+  const t2 = fakeEl();
+  reg.tv(t2, rv, api(null, true, null));
+  const st = t2.kids['wl-status'] ? t2.kids['wl-status'].html : '';
+  check('reveal labels the points average as a score in pts', /Average score <b>[\d.]+ pts<\/b>/.test(st) && !/Room average/.test(st), st.slice(0, 120));
+  s.fire('w');
+  const p2 = fakeEl(); p2.querySelector = () => null;
+  reg.phone(p2, s.view('p1'), api('p1', false, null));
+  check('history labels the dial average as avg dial', /avg dial \d+/.test(p2.html) && !/room avg/.test(p2.html), (p2.html.match(/target \d+[^<]*/) || [''])[0]);
+})();
+
+// ---- the dial: zones light in order on the reveal, a halo glows behind it, and a reveal plays sweep + zone chimes
+(function () {
+  const r = makeRoom(4);
+  r.act(r.state.psychic, { type: 'clue', spoken: true });
+  const prev = r.view('tv');
+  r.players.filter((p) => p.id !== r.state.psychic).forEach((p) => r.act(p.id, { type: 'guess', value: r.state.target }));
+  const tv = fakeEl();
+  sounds.length = 0; pending.length = 0;
+  reg.tv(tv, r.view('tv'), api(null, true, prev));
+  pending.splice(0).forEach((fn) => { try { fn(); } catch (e) { /* stale fake DOM */ } });
+  const dev = tv.kids['wl-dev'].html;
+  check('reveal dial is marked opening (zones light in order)', /class="wl-dial[^"]* opening"/.test(dev) && /wl-dialbox rv/.test(dev));
+  check('reveal plays the sweep, then three zone chimes', sounds[0] === 'sweep' && sounds.filter((x) => x === 'zone').length === 3, sounds.join(','));
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'wavelength.css'), 'utf8');
+  check('zone light delays in the CSS match the chimes (1.25 s, +.15, +.3)', /\.wl-dial\.opening \{ --wl-z0: 1\.25s; \}/.test(css) && /calc\(var\(--wl-z0\) \+ \.15s\)/.test(css) && /calc\(var\(--wl-z0\) \+ \.3s\)/.test(css));
+  check('reveal auto-advance is unchanged (8 s)', r.timers.w && r.timers.w.ms === 8000, r.timers.w && r.timers.w.ms);
+  // Teams: the TV ticks as the captain turns the live dial, one click per 5 points.
+  const t = makeRoom(6, { mode: 'teams' });
+  t.act(t.state.psychic, { type: 'clue', spoken: true });
+  const a = t.view('tv');
+  t.act(t.state.captain, { type: 'dial', value: 63 });
+  const b = t.view('tv');
+  sounds.length = 0;
+  reg.tv(fakeEl(), b, api(null, true, a));
+  check('teams: the TV ticks while the captain turns the dial', b.teamDial === 63 && sounds.includes('tick'), 'dial=' + b.teamDial + ' sounds=' + sounds.join(','));
 })();
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');

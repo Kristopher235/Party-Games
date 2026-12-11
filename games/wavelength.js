@@ -334,7 +334,7 @@ const settings = [
     help: 'One per line, left and right ends split with a | bar.' },
   { key: 'turns', label: 'Turns as psychic', short: 'Turns', type: 'select', default: 1, options: [
     { value: 1, label: 'Once each' }, { value: 2, label: 'Twice each' }, { value: 3, label: 'Three times each' }
-  ], help: 'Individual: how many times each player is psychic. Teams: how many times each team is psychic.' },
+  ], help: 'How many times each player is psychic. In Teams each team also gets at least 4 turns per round of clues.' },
   { key: 'clueTime', label: 'Time to give the clue', short: 'Clue time', type: 'select', default: 90, options: [
     { value: 0, label: 'No limit' }, { value: 60, label: '1 minute' }, { value: 90, label: '90 seconds' }, { value: 120, label: '2 minutes' }
   ], help: 'If the psychic runs out of time, their turn is skipped. The host can still tap Clue given.' },
@@ -451,6 +451,13 @@ function pool(s) {
   return p.concat(custom);
 }
 
+// Teams: "Once each" means every player gets a turn as psychic, with at
+// least 4 turns per team, so a small room still gets a real game (4 players
+// used to end after 2 turns). Twice and three times multiply that.
+const MIN_TEAM_TURNS = 4;
+function teamTurns(turns, members) {
+  return turns * Math.max(MIN_TEAM_TURNS, members.A.length, members.B.length);
+}
 function setup(ctx, prev) {
   const ids = ctx.players.map((p) => p.id);
   const turns = Number(ctx.settings.turns) || 1;
@@ -470,7 +477,7 @@ function setup(ctx, prev) {
     teamScores: teamsMode ? { A: 0, B: 0 } : null,
     psychicIdx: { A: -1, B: -1 }, captainIdx: { A: -1, B: -1 },
     psychicTeam: null, guessingTeam: null, captain: null, teamGuess: null, teamDial: 50,
-    totalTurns: teamsMode ? turns * 2 : order.length
+    totalTurns: teamsMode ? teamTurns(turns, members) * 2 : order.length
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
   nextTurn(state, ctx);
@@ -903,7 +910,8 @@ function view(state, viewer, ctx) {
     : Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: state.guesses[pid], pts: state.result.pts[pid] }));
   const v = {
     phase: state.phase,
-    turn: state.turn + 1, turns: state.totalTurns,
+    // Capped, so game over reads "Turn 5 / 5", not "Turn 6 / 5".
+    turn: Math.min(state.turn + 1, state.totalTurns), turns: state.totalTurns,
     psychic: state.psychic ? P(state.psychic) : null,
     spectrum: state.spectrum,
     target: showTarget ? state.target : null,

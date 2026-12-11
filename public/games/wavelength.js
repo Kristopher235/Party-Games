@@ -19,7 +19,8 @@
   // The dial. o = { id, target, bands, shutter: 'closed'|'open', needles: [{value,color}], swing, needle: value (red), wobble, pick, cls }
   function dial(o) {
     const id = o.id || 'x';
-    let s = '<svg class="wl-dial' + (o.cls ? ' ' + o.cls : '') + '"' + (o.pick ? ' id="wl-pick"' : '') + ' viewBox="0 0 ' + VW + ' ' + VH + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    // "opening": the reveal. The scoring zones light up one after another as the shutter clears.
+    let s = '<svg class="wl-dial' + (o.cls ? ' ' + o.cls : '') + (o.shutter === 'open' ? ' opening' : '') + '"' + (o.pick ? ' id="wl-pick"' : '') + ' viewBox="0 0 ' + VW + ' ' + VH + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
     if (o.shutter) s += '<defs><clipPath id="wl-clip-' + id + '"><path d="' + half(R - 3) + '"/></clipPath></defs>';
     s += '<rect class="wl-base" x="2" y="194" width="396" height="28" rx="8"/><path class="wl-body" d="' + half(197) + '"/><path class="wl-face" d="' + half(R) + '"/>';
     s += '<g' + (o.shutter ? ' clip-path="url(#wl-clip-' + id + ')"' : '') + '>';
@@ -64,7 +65,7 @@
   }
   // o.late: the phone holds its reveal back while the TV dial opens. o.pay: the TV's payoff stamp.
   function dialBox(o, needles, opts) {
-    return '<div class="wl-dialbox' + (o.late ? ' late' : '') + '">' + dial(o) + toks(needles, opts) + (o.pay ? payStamp(o.pay) : '') + '</div>';
+    return '<div class="wl-dialbox' + (o.late ? ' late' : '') + (o.shutter === 'open' ? ' rv' : '') + '">' + dial(o) + toks(needles, opts) + (o.pay ? payStamp(o.pay) : '') + '</div>';
   }
   // The reveal payoff, sized to the best guess: 4 bullseye, 3 close, 2 in the zone, 0 a miss.
   function payoff(v) {
@@ -108,10 +109,17 @@
 
   // ---------------------------------------------------------------- sound (TV only)
   // Compare the previous view: new card -> card (a reroll flips it), clue given -> pop, a guess
-  // locked -> vote. Reveal: the buzzer first if time ran out, a riser while the
-  // shutter turns, the needle ratchet as the guesses swing in, then a payoff sized to the best guess
-  // (bullseye = chime + crowd, 3 = chime, 2 = soft ding, miss = comic buzz) when the stamp lands.
+  // locked -> vote. Teams: a detent tick as the captain turns the live dial. Reveal: the buzzer first
+  // if time ran out, a slow sweep while the shutter turns, the needle ratchet as the guesses swing in,
+  // a rising chime as each scoring zone lights (2, then 3, then 4), then a payoff sized to the best
+  // guess (bullseye = chime + crowd, 3 = chime, 2 = soft ding, miss = comic buzz) when the stamp lands.
+  // All inside the same 1.9 s as before, so the reveal is no longer.
   let heard = null, later = [];
+  // When each scoring zone lights on the reveal (ms): matches the wlZone delays in wavelength.css.
+  const ZONE_AT = [1250, 1400, 1550];
+  // Dial detents: one click every 5 points (20 across the dial), a touch higher in pitch to the right.
+  const dialStep = (x) => (x === null || x === undefined ? null : Math.floor(clamp(x) / 5));
+  const tickOpts = (x) => ({ vol: 0.55, rate: 0.9 + clamp(x || 0) / 400 });
   function sounds(v, api) {
     if (v === heard) return; // same view re-drawn (room update): no repeat
     heard = v;
@@ -121,13 +129,15 @@
     if (v.phase === 'clue' && (p.phase !== 'clue' || p.turn !== v.turn)) api.sfx('card'); // new turn, new card
     else if (v.phase === 'clue' && String(p.spectrum) !== String(v.spectrum)) api.sfx('flip'); // the psychic drew a new card
     else if (p.phase === 'clue' && v.phase === 'guess') api.sfx('pop');
+    else if (v.teamsMode && p.phase === 'guess' && v.phase === 'guess' && dialStep(v.teamDial) !== dialStep(p.teamDial)) api.sfx('tick', tickOpts(v.teamDial));
     else if (p.phase === 'guess' && v.phase === 'guess' && locked(v) > locked(p)) api.sfx('vote', { rate: 0.9 + Math.min(locked(v), 8) * 0.04 });
     else if (p.phase !== 'reveal' && v.phase === 'reveal') {
       const pay = payoff(v);
       const at = (ms, fn) => later.push(setTimeout(fn, ms));
       if (p.timerEnds && v.now >= p.timerEnds - 600) api.sfx('timeup'); // ran out of time
-      api.sfx('riser', { vol: 0.8 });
+      api.sfx('sweep', { vol: 0.85 });
       at(1000, () => api.sfx('needle', { vol: 0.7 }));
+      if (!pay.none) ZONE_AT.forEach((ms, i) => at(ms, () => api.sfx('zone', { vol: 0.45 + i * 0.1, rate: [1, 1.122, 1.335][i], force: true })));
       at(1900, () => {
         if (pay.none) return;
         if (pay.best === 4) { api.sfx('correct', { force: true }); api.sfx('cheer', { force: true }); }
@@ -198,7 +208,8 @@
     if (v.phase === 'guess') return '<span class="wl-st">Turn the dial on your phone · <b>' + locked(v) + '</b> of ' + v.guessers.length + ' locked in</span>' + timer(v);
     // Reveal: plain facts only. Bullseyes already show on the dial (+4 badges)
     // and in the scoreboard (+gained), so no verdict line here.
-    return '<span class="wl-st rev">Room average <b>' + (v.avg || 0) + '</b> · ' + pname(v) + ' (psychic) <b>+' + (v.psychicPts || 0) + '</b></span>';
+    // "Average score" is points per guess (0 to 4); the history's "avg dial" is a dial position (0 to 100).
+    return '<span class="wl-st rev">Average score <b>' + (v.avg || 0) + ' pts</b> · ' + pname(v) + ' (psychic) <b>+' + (v.psychicPts || 0) + '</b></span>';
   }
   // Team mode: a dot in the team's color before each name. The score
   // shown is the team's total (the server sends it per player).
@@ -251,7 +262,7 @@
     if (!items.length) return '';
     return (noHead ? '' : '<div class="wl-hist-k">Past turns</div>') + items.map((h) => {
       const sp = h.spectrum || [];
-      const off = h.avgGuess === null || h.avgGuess === undefined ? '' : ' · room avg ' + h.avgGuess;
+      const off = h.avgGuess === null || h.avgGuess === undefined ? '' : ' · ' + (v.teamsMode ? 'dial ' : 'avg dial ') + Math.round(h.avgGuess);
       return '<div class="wl-hist-row"><span class="rk">T' + h.turn + '</span><span class="sp">' + esc(sp[0] || '') + ' | ' + esc(sp[1] || '') + '</span>' +
         '<span class="tg">target ' + h.target + off + '</span>' +
         (h.psychic ? '<span class="psy">' + esc(h.psychic.name) + '</span>' : '') + '</div>';
@@ -274,7 +285,7 @@
     if (v.teamsMode && v.teams) {
       const top = Math.max.apply(null, v.teams.map((t) => t.score));
       const wt = v.teams.filter((t) => t.score === top);
-      title = wt.map((t) => esc(t.name)).join(' & ') + (wt.length > 1 ? ' tie!' : ' win!');
+      title = wt.map((t) => esc(t.name)).join(' & ') + (wt.length > 1 ? ' tie!' : ' wins!');
     } else {
       title = w.length ? w.map((x) => esc(x.name)).join(' & ') + (w.length > 1 ? ' tie!' : ' wins!') : 'Thanks for playing!';
     }
@@ -343,7 +354,7 @@
 
   // ---------------------------------------------------------------- phone
   // Drag the red needle on the dial (or use the slider). Local only; sent on Lock in.
-  let dragging = false, dragMode = 'angle', lastTen = null;
+  let dragging = false, dragMode = 'angle', lastTen = null, lastStep = null;
   let lastPick = null;
   // Team mode: the captain's live dial. phone() sets liveDial while the
   // captain is aiming; setMine sends throttled updates so the TV needle
@@ -357,10 +368,13 @@
     if (r && Number(r.value) !== val) r.value = val;
     const h = document.getElementById('wl-val');
     if (h) h.value = val;
-    // A light tick under the thumb every 10 steps while aiming.
+    // A light buzz under the thumb every 10 steps while aiming, and a detent click every 5.
     const ten = Math.floor(val / 10);
     if (feel && lastTen !== null && ten !== lastTen && navigator.vibrate) { try { navigator.vibrate(4); } catch (_) {} }
     lastTen = ten;
+    const step = dialStep(val);
+    if (feel && lastStep !== null && step !== lastStep && typeof SFX !== 'undefined') SFX.play('wavelength/tick', tickOpts(val));
+    lastStep = step;
     if (liveDial && val !== lastLiveVal && Date.now() - lastLiveAt > 120) { lastLiveVal = val; lastLiveAt = Date.now(); liveDial(val); }
   }
   function valueAt(svg, e) {
@@ -387,6 +401,7 @@
     dragMode = e.target.closest('#wl-pick') && y > 0 && Math.hypot(x, y) > R * 0.32 ? 'angle' : 'line';
     dragging = true;
     lastTen = null;
+    lastStep = dialStep(Number((document.getElementById('wl-val') || {}).value));
     e.preventDefault();
     setMine(aimAt(svg, e), true);
   });
@@ -404,6 +419,7 @@
     const h = document.getElementById('wl-val');
     if (!h) return;
     setMine(Number(h.value) + Number(b.dataset.wlNudge));
+    if (typeof SFX !== 'undefined') SFX.play('wavelength/tick', tickOpts(Number(h.value)));
     if (navigator.vibrate) { try { navigator.vibrate(6); } catch (_) {} }
   });
 
@@ -453,8 +469,8 @@
             : '<div class="wl-wait">Everyone is guessing<i class="wl-dots"></i> <b>' + locked(v) + '/' + v.guessers.length + '</b></div>') +
           (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Reveal now ›</button>' : '');
       } else {
-        body += '<div class="wl-pcard' + (remote ? '' : ' late') + '"><div class="big">+' + (v.psychicPts || 0) + ' for ' + (v.teamsMode ? 'Team ' + v.psychicTeam : 'you') + '</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
-          dialBox({ late: !remote, target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
+        body += '<div class="wl-pcard' + (remote ? '' : ' late') + '"><div class="big">+' + (v.psychicPts || 0) + ' for ' + (v.teamsMode ? 'Team ' + v.psychicTeam : 'you') + '</div><p>' + (v.teamsMode ? 'Team ' + v.guessingTeam + ' scored ' + (v.avg || 0) + ' pts' : 'Average score ' + (v.avg || 0) + ' pts') + '</p></div>' +
+          dialBox({ late: !remote, target: v.target, bands: v.bands, needles: v.guesses, cls: 'zones' }, v.guesses, { pts: true }) + spec(v) +
           '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>';
       }
     } else if (v.phase === 'clue') {
@@ -503,8 +519,8 @@
         const teamEntry = (v.guesses || [])[0] || null;
         const teamOff = teamEntry ? Math.abs(teamEntry.value - v.target) : null;
         if (me.isPsychicTeam) {
-          body += '<div class="wl-pcard' + (remote ? '' : ' late') + '"><div class="big">+' + (v.psychicPts || 0) + ' for Team ' + v.psychicTeam + '</div><p>Room average ' + (v.avg || 0) + '</p></div>' +
-            dialBox({ late: !remote, target: v.target, bands: v.bands, needles: v.guesses }, v.guesses, { pts: true }) + spec(v) +
+          body += '<div class="wl-pcard' + (remote ? '' : ' late') + '"><div class="big">+' + (v.psychicPts || 0) + ' for Team ' + v.psychicTeam + '</div><p>Team ' + v.guessingTeam + ' scored ' + (v.avg || 0) + ' pts</p></div>' +
+            dialBox({ late: !remote, target: v.target, bands: v.bands, needles: v.guesses, cls: 'zones' }, v.guesses, { pts: true }) + spec(v) +
             (api.isHost ? '<button class="btn btn-primary btn-big btn-block wl-next wl-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next turn ›</button>' : '');
         } else {
           body += '<div class="wl-pcard' + late + '"><div class="big">' + (teamEntry ? (teamEntry.pts ? '+' + teamEntry.pts + ' points' : '0 points') : 'No guess') + '</div><p>' +
