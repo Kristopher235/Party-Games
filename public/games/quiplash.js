@@ -156,7 +156,7 @@
   // points only once that answer has been revealed ("?" until then, and
   // nothing extra while voting).
   function lcardInner(a, i, rev) {
-    return '<span class="num">' + (i + 1) + '</span><div class="qp-text">' + esc(a.text) + '</div>' +
+    return '<span class="num">' + (a.n || i + 1) + '</span><div class="qp-text">' + esc(a.text) + '</div>' +
       (a.shown
         ? '<div class="qp-author">' + (a.author ? PG.avatar(a.author) + '<span>' + esc(a.author.name) + '</span>' : '') + '<em>' + a.votes + ' vote' + (a.votes === 1 ? '' : 's') + ' · +' + a.pts + '</em></div>'
         : (rev ? '<div class="qp-lhidden">?</div>' : ''));
@@ -214,12 +214,24 @@
         const r = v.matchup && v.matchup.result;
         const tag = r && r.tag;
         api.sfx('reveal');
-        if (club) at(900, () => api.sfx('spot', { vol: 0.8 }));
+        if (club) at(1000, () => api.sfx('spot', { vol: 0.8 }));
         at(1100, () => {
           if (tag === 'quiplash') { api.sfx('sting', { force: true }); api.sfx('cheer', { force: true }); }
-          else if (tag === 'jinx') api.sfx('wrong');
+          else if (tag === 'jinx') { api.sfx('wrong'); api.sfx('groan', { vol: 0.8, force: true }); }
           else if (tag === 'forfeit' || tag === 'blank') api.sfx('bad');
-          else if (r && r.total && v.matchup.a && r.counts[v.matchup.a.id] !== r.counts[v.matchup.b.id]) api.sfx(club ? 'rimshot' : 'score', { force: club });
+          else if (r && r.total && v.matchup.a) {
+            // The crowd reacts to the vote split: a big laugh for a blowout, a smaller one for a clear win,
+            // an "ooh" for a squeaker and an "aww" for a dead tie.
+            const x = r.counts[v.matchup.a.id] || 0, y = r.counts[v.matchup.b.id] || 0;
+            const share = Math.max(x, y) / r.total;
+            if (x === y) api.sfx('groan', { vol: 0.75, force: true });
+            else {
+              if (club) api.sfx('rimshot', { force: true }); else api.sfx('score');
+              if (share >= 0.75) at(150, () => api.sfx('laugh', { vol: 1, force: true }));
+              else if (share > 0.6) at(150, () => api.sfx('laugh', { vol: 0.6, rate: 1.06, force: true }));
+              else at(150, () => api.sfx('ooh', { vol: 0.75, force: true }));
+            }
+          }
         });
       } else if (v.phase === 'lastReveal') api.sfx('drumroll', { vol: 0.7 });
       else if (v.phase === 'scores') api.sfx('score');
@@ -413,7 +425,7 @@
     } else if (v.phase === 'lastVote') {
       // Numbered like the TV cards, so "number 4" means the same thing on both.
       const all = v.last.answers || [];
-      const mine = all.map((a, i) => Object.assign({ n: i + 1 }, a)).filter((a) => !(api.me && a.id === api.me.id));
+      const mine = all.map((a, i) => Object.assign({ n: i + 1 }, a, { n: a.n || i + 1 })).filter((a) => !(api.me && a.id === api.me.id));
       body += '<div class="qp-pcard small">' + esc(v.last.prompt) + '</div><div class="qp-pick-t">Vote for your favorite</div>' +
         '<div class="qp-lvs' + (mine.length > 4 ? ' many' : '') + (mine.length > 8 ? ' lots' : '') + '">' + mine.map((a) =>
         '<button class="qp-pick lv' + (me.lastVote === a.id ? ' on' : '') + '" data-act="lastVote" data-pick="' + a.id + '"><span class="qp-lnum">' + a.n + '</span>' + esc(a.text) + '</button>').join('') + '</div>';

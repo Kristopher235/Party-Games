@@ -279,5 +279,78 @@ check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp
   check('reveal marks the winning side for the spotlight', rv.phase === 'reveal' && /class="qp-tv phase-reveal" data-win="(a|b)"/.test(html) && /qp-stage/.test(html), rv.phase);
 })();
 
+// Jinx: both authors wrote the same answer, so there is nothing to vote on.
+// The matchup skips the vote and goes straight to the reveal, tagged jinx.
+(function () {
+  const f = fakeCtx({ rounds: 1, lastLash: false, answerTime: 0, voteTime: 0, pack: ['classic'] });
+  const st = mod.setup(f.ctx);
+  const first = st.matchups[0];
+  PLAYERS.forEach((p) => st.matchups.forEach((m, i) => {
+    if (m.authors.includes(p.id) && m.answers[p.id] === undefined) {
+      mod.actions.answer(st, actor(p.id), { index: i, text: m === first ? (p.id === first.authors[0] ? 'A wet sock' : '  a WET sock ') : p.name + ' says ' + i }, f.ctx);
+    }
+  }));
+  const jv = viewTv(st, f.ctx);
+  check('jinx skips the vote and goes straight to the reveal', st.current === 0 && jv.phase === 'reveal', jv.phase);
+  check('jinx reveal is tagged jinx with no votes', jv.matchup && jv.matchup.result && jv.matchup.result.tag === 'jinx' && !jv.matchup.result.total, JSON.stringify(jv.matchup && jv.matchup.result));
+  check('jinx reveal has an auto-advance timer', Object.keys(f.timers).length > 0, Object.keys(f.timers).join(','));
+  mod.actions.next(st, actor('p0', { isController: true }), {}, f.ctx);
+  check('after the jinx the next matchup is voted as normal', viewTv(st, f.ctx).phase === 'vote', viewTv(st, f.ctx).phase);
+  const heard = [];
+  const realST = global.setTimeout; global.setTimeout = (fn) => { fn(); return 0; };
+  global.document = { body: { dataset: { gtheme: 'club2' } } };
+  render(qp.tv, JSON.parse(JSON.stringify(jv)), { prev: Object.assign({}, jv, { phase: 'answer' }), sfx: (x) => heard.push(x) });
+  delete global.document; global.setTimeout = realST;
+  check('jinx reveal plays the groan', heard.includes('groan'), heard.join(','));
+})();
+
+// Crowd reaction scales with the vote split: a clear win gets a laugh, a tie gets an "aww" (groan).
+(function () {
+  function reactTo(split) {
+    const f = fakeCtx({ rounds: 1, lastLash: false, answerTime: 0, voteTime: 0, pack: ['classic'] });
+    const st = mod.setup(f.ctx);
+    PLAYERS.forEach((p) => st.matchups.forEach((m, i) => { if (m.authors.includes(p.id) && m.answers[p.id] === undefined) mod.actions.answer(st, actor(p.id), { index: i, text: p.name + ' line ' + i }, f.ctx); }));
+    const m = st.matchups[st.current];
+    const voters = PLAYERS.filter((p) => !m.authors.includes(p.id));
+    const prev = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+    voters.forEach((p, i) => mod.actions.vote(st, actor(p.id), { pick: split === 'tie' && i === 1 ? m.authors[1] : m.authors[0] }, f.ctx));
+    const rv = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+    const heard = [];
+    const realST = global.setTimeout; global.setTimeout = (fn) => { fn(); return 0; };
+    global.document = { body: { dataset: { gtheme: 'club2' } } };
+    render(qp.tv, rv, { prev, sfx: (x) => heard.push(x) });
+    delete global.document; global.setTimeout = realST;
+    return heard;
+  }
+  const big = reactTo('all'), tie = reactTo('tie');
+  check('a clean sweep gets a big reaction', big.includes('laugh') || big.includes('cheer'), big.join(','));
+  check('a tied vote gets the groan, not a laugh', tie.includes('groan') && !tie.includes('laugh'), tie.join(','));
+})();
+
+// Last Lash: each card keeps its vote number in the reveal, even though the reveal reorders them.
+(function () {
+  const f = fakeCtx({ rounds: 1, lastLash: true, answerTime: 0, voteTime: 0, pack: ['classic'] });
+  const st = mod.setup(f.ctx);
+  let g = 0;
+  while (viewTv(st, f.ctx).phase !== 'lastAnswer' && g++ < 60) {
+    const cur = viewTv(st, f.ctx);
+    if (cur.phase === 'answer') PLAYERS.forEach((p) => st.matchups.forEach((m, i) => { if (m.authors.includes(p.id) && m.answers[p.id] === undefined) mod.actions.answer(st, actor(p.id), { index: i, text: p.name + ' ' + i }, f.ctx); }));
+    else if (cur.phase === 'vote') { const m = st.matchups[st.current]; PLAYERS.filter((p) => !m.authors.includes(p.id)).forEach((p) => { if (!m.votes[p.id]) mod.actions.vote(st, actor(p.id), { pick: m.authors[0] }, f.ctx); }); }
+    else mod.actions.next(st, actor('p0', { isController: true }), {}, f.ctx);
+  }
+  PLAYERS.forEach((p) => mod.actions.lastAnswer(st, actor(p.id), { text: p.name + ' closer' }, f.ctx));
+  const vv = JSON.parse(JSON.stringify(viewTv(st, f.ctx)));
+  const numAt = {}; vv.last.answers.forEach((a) => { numAt[a.id] = a.n; });
+  // Votes that make the reveal order (lowest first) differ from the vote order: p0 wins, p1 second.
+  ['p1', 'p2', 'p3'].forEach((pid) => mod.actions.lastVote(st, actor(pid), { pick: 'p0' }, f.ctx));
+  mod.actions.lastVote(st, actor('p0'), { pick: 'p1' }, f.ctx);
+  const rv = viewTv(st, f.ctx);
+  check('last lash vote cards are numbered 1 to 4', vv.phase === 'lastVote' && vv.last.answers.map((a) => a.n).join() === '1,2,3,4', JSON.stringify(vv.last.answers.map((a) => a.id + ':' + a.n)));
+  check('last lash reveal keeps each card\'s vote number', rv.phase === 'lastReveal' && rv.last.answers.every((a) => a.n === numAt[a.id]), JSON.stringify(rv.last.answers.map((a) => a.id + ':' + a.n + ' was ' + numAt[a.id])));
+  check('last lash reveal order differs from the vote order here', rv.last.answers.map((a) => a.n).join() !== '1,2,3,4', JSON.stringify(rv.last.answers.map((a) => a.n)));
+  const h = render(qp.tv, JSON.parse(JSON.stringify(rv)), { prev: { phase: 'lastVote' } });
+  check('TV last reveal renders cleanly with kept numbers', h.length > 100 && !/undefined|NaN/.test(h));
+})();
+
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

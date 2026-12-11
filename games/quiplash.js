@@ -188,8 +188,8 @@ function startVote(state, ctx) {
   const m = state.matchups[state.current];
   if (!m) { endRound(state, ctx); return; }
   const [a, b] = m.authors;
-  // forfeit: nobody needs to vote if one side is blank
-  if (!m.answers[a] || !m.answers[b]) { score(state, ctx, m); state.phase = 'reveal'; state.step += 1; timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c)); return; }
+  // Forfeit (one side blank) or Jinx (same answer): there is nothing to vote on, so go straight to the reveal.
+  if (!m.answers[a] || !m.answers[b] || sameAnswer(m.answers[a].trim(), m.answers[b].trim())) { score(state, ctx, m); state.phase = 'reveal'; state.step += 1; timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c)); return; }
   state.phase = 'vote';
   state.step += 1;
   timer(state, ctx, Number(ctx.settings.voteTime) || 0, (st, c) => { score(st, c, st.matchups[st.current]); st.phase = 'reveal'; st.step += 1; timer(st, c, REVEAL_MS / 1000, (s2, c2) => nextMatchup(s2, c2)); });
@@ -574,9 +574,11 @@ function view(state, viewer, ctx) {
     // first); while voting they stay in the order they were written.
     const ids = rev && L.order ? L.order : Object.keys(L.answers);
     const shown = state.phase === 'over' ? ids.length : (L.shown || 0);
+    // Each card keeps the number it had during the vote, so "number 4" means the same card in the reveal.
+    const voteNo = {}; Object.keys(L.answers).forEach((pid, i) => { voteNo[pid] = i + 1; });
     v.last = {
       prompt: L.prompt,
-      answers: state.phase === 'lastAnswer' ? null : ids.map((pid, i) => ({ id: pid, text: L.answers[pid], author: rev ? P(pid) : null, votes: rev && L.result ? (L.result.counts[pid] || 0) : null, pts: rev && L.result ? L.result.pts[pid] : null, shown: rev && i < shown })),
+      answers: state.phase === 'lastAnswer' ? null : ids.map((pid, i) => ({ id: pid, n: voteNo[pid], text: L.answers[pid], author: rev ? P(pid) : null, votes: rev && L.result ? (L.result.counts[pid] || 0) : null, pts: rev && L.result ? L.result.pts[pid] : null, shown: rev && i < shown })),
       done: ids.length, total: ctx.players.filter((p) => p.connected).length,
       voted: Object.keys(L.votes).length, shown
     };

@@ -662,14 +662,15 @@ body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean)
 body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-flash { inset: 0; background: radial-gradient(60% 60% at 50% 45%, #fff6e2, rgba(255, 246, 226, .2)); opacity: 0; }
 body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv > :not(.qp-stage) { z-index: 1; }
 /* Reveal: the beam swings to the winner, the other answer drops back, a QUIPLASH gets a flash. Times match the stamp (1.1 s). */
-body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="a"] .qp-spot { animation: qpSpotA 1s .95s cubic-bezier(.55, 0, .2, 1) forwards; }
-body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="b"] .qp-spot { animation: qpSpotB 1s .95s cubic-bezier(.55, 0, .2, 1) forwards; }
-body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="a"] .qp-pool { animation: qpPoolA 1s .95s cubic-bezier(.55, 0, .2, 1) forwards; }
-body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="b"] .qp-pool { animation: qpPoolB 1s .95s cubic-bezier(.55, 0, .2, 1) forwards; }
-@keyframes qpSpotA { to { transform: rotate(15deg) scaleX(.78); } }
-@keyframes qpSpotB { to { transform: rotate(-15deg) scaleX(.78); } }
-@keyframes qpPoolA { to { transform: translateX(-30%) scaleX(.8); } }
-@keyframes qpPoolB { to { transform: translateX(30%) scaleX(.8); } }
+body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="a"] .qp-spot { animation: qpSpotA 1.05s .05s cubic-bezier(.45, 0, .25, 1) forwards; }
+body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="b"] .qp-spot { animation: qpSpotB 1.05s .05s cubic-bezier(.45, 0, .25, 1) forwards; }
+body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="a"] .qp-pool { animation: qpPoolA 1.05s .05s cubic-bezier(.45, 0, .25, 1) forwards; }
+body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="b"] .qp-pool { animation: qpPoolB 1.05s .05s cubic-bezier(.45, 0, .25, 1) forwards; }
+/* The beam hunts across the stage, then lands on the winner (about 1.1 s in) as the rimshot hits. */
+@keyframes qpSpotA { 0% { transform: none; } 22% { transform: rotate(-10deg) scaleX(.9); } 46% { transform: rotate(9deg) scaleX(.9); } 66% { transform: rotate(-5deg) scaleX(.86); } 100% { transform: rotate(15deg) scaleX(.78); } }
+@keyframes qpSpotB { 0% { transform: none; } 22% { transform: rotate(10deg) scaleX(.9); } 46% { transform: rotate(-9deg) scaleX(.9); } 66% { transform: rotate(5deg) scaleX(.86); } 100% { transform: rotate(-15deg) scaleX(.78); } }
+@keyframes qpPoolA { 22% { transform: translateX(20%) scaleX(.9); } 46% { transform: translateX(-18%) scaleX(.9); } 66% { transform: translateX(10%) scaleX(.86); } 100% { transform: translateX(-30%) scaleX(.8); } }
+@keyframes qpPoolB { 22% { transform: translateX(-20%) scaleX(.9); } 46% { transform: translateX(18%) scaleX(.9); } 66% { transform: translateX(-10%) scaleX(.86); } 100% { transform: translateX(30%) scaleX(.8); } }
 body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="a"] .qp-bubble.b,
 body.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"]):not(.skin-clean) .qp-tv[data-win="b"] .qp-bubble.a { animation: qpIn .55s both, qpDropBack .6s 1.15s forwards; }
 @keyframes qpDropBack { to { transform: scale(.96); filter: saturate(.55) brightness(.62); } }
