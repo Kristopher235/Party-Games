@@ -81,4 +81,5 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 - public/vendor/three.module.js: three.js r160, MIT license (https://threejs.org), used for the optional 3D Catan board.
 
 ## Secret Hitler theme sounds
-- sfx/sd-<theme>-<event>.mp3 (mob, lizard, alien, vikings, vampire; events law, bad, power, reveal, vote, phase): original sounds made from scratch for this project by synthesis (no samples). Free to use, no credit needed.
+- sfx/sd-<theme>-<event>.mp3 (mob, pirates, alien, vikings, vampire, krampus, zombie; events law, bad, power, reveal, vote, phase): original sounds made from scratch for this project by synthesis (no samples). Free to use, no credit needed.
+- music/secret-<theme>/ (Speakeasy Shadows, Kraken Tide, Signal From Beyond, Purple Sunday, Castle at Midnight, Naughty List, Last Safe Room): original songs composed and synthesized from scratch for this project (no samples). Free to use, no credit needed. To use other songs for a theme, drop mp3 files in that folder; untick a song in Sound settings to stop it playing.

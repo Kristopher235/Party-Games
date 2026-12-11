@@ -42,18 +42,18 @@ const THEMES = {
       secret: 'Confidential', role: 'Your file', party: 'Member card', chaos: 'Riot', history: 'Rap sheet',
       executed: 'whacked', out: 'Whacked', night: 'Midnight', round: 'Day', policy: 'Order', check: 'Check', kill: 'Whack' }
   },
-  lizard: {
-    name: 'Secret Lizard King', emoji: '🦎', tagline: 'Some of you are not human. One of you is their king.',
-    desc: 'A cruise ship lost at sea. Some of the crew are lizard people. One of them is the Lizard King.',
-    liberal: { team: 'Humans', member: 'Human', party: 'Team Human', policy: 'Human law', policies: 'Human laws', color: '#e4572e' },
-    fascist: { team: 'Lizards', member: 'Lizard', party: 'the Lizard People', policy: 'Lizard law', policies: 'Lizard laws', color: '#5e8f2c' },
-    leader: 'the Lizard King', Leader: 'The Lizard King', leaderName: 'Lizard King',
+  pirates: {
+    name: 'Secret Kraken', emoji: '🐙', tagline: 'Something fishy is on board. Find the Kraken.',
+    desc: 'A pirate ship far out at sea. Fish in disguise have joined the crew. One of them is the Kraken.',
+    liberal: { team: 'Pirates', member: 'Pirate', party: 'the Crew', policy: 'Pirate code', policies: 'Pirate codes', color: '#b3261e' },
+    fascist: { team: 'Fish', member: 'Fish', party: 'the School', policy: 'Fish rule', policies: 'Fish rules', color: '#1a8f87' },
+    leader: 'the Kraken', Leader: 'The Kraken', leaderName: 'Kraken',
     president: 'Captain', chancellor: 'First Mate', ja: 'Aye!', nein: 'Nay!', government: 'crew',
-    powers: power('Captain', ['Temperature check', 'Temp check', 'The Captain checks if one player is cold-blooded.'], ['Spyglass', 'Spyglass'],
-      ['Promote', 'Promote'], ['Walk the plank', 'Plank', 'The Captain makes a player walk the plank. They are out of the game.']),
+    powers: power('Captain', ['Check for gills', 'Gill check', 'The Captain checks one player for gills to learn their side.'], ['Spyglass', 'Spyglass'],
+      ['Hand over the wheel', 'Wheel'], ['Walk the plank', 'Plank', 'The Captain makes a player walk the plank. They are out of the game.']),
     copy: { tracker: 'Mutiny meter', session: "Captain's table", law: 'New ship rule', elected: 'Aye aye', rejected: 'Voted down',
-      secret: 'Classified', role: 'Who you really are', party: 'Blood type', chaos: 'Mutiny', history: "Captain's log",
-      executed: 'sent overboard', out: 'Overboard', night: 'Night watch', round: 'Day', policy: 'Law', check: 'Check', kill: 'Plank' }
+      secret: 'Sealed', role: 'Who you really are', party: 'Ship papers', chaos: 'Mutiny', history: "Captain's log",
+      executed: 'sent overboard', out: 'Overboard', night: 'Night watch', round: 'Day', policy: 'Rule', check: 'Check', kill: 'Plank' }
   },
   alien: {
     name: 'Secret Alien', emoji: '👽', tagline: 'Some of you are not human. One of you is their lord.',
@@ -93,6 +93,32 @@ const THEMES = {
     copy: { tracker: 'Fear meter', session: 'Midnight council', law: 'Decree', elected: 'Welcomed', rejected: 'Turned away',
       secret: 'Sealed', role: 'True nature', party: 'Bloodline', chaos: 'Panic', history: 'Village records',
       executed: 'staked', out: 'Staked', night: 'Nightfall', round: 'Night', policy: 'Decree', check: 'Inspect', kill: 'Stake' }
+  },
+  krampus: {
+    name: 'Secret Krampus', emoji: '🎄', tagline: 'Someone at the workshop is naughty. Find Krampus before Christmas.',
+    desc: "Christmas Eve at the North Pole. Krampus's goblins are hiding among the Elves. One of them is Krampus.",
+    liberal: { team: 'Elves', member: 'Elf', party: 'the Workshop', policy: 'Present', policies: 'Presents', color: '#17804b' },
+    fascist: { team: 'Goblins', member: 'Goblin', party: "Krampus's gang", policy: 'Lump of coal', policies: 'Lumps of coal', color: '#4a4650' },
+    leader: 'Krampus', Leader: 'Krampus', leaderName: 'Krampus',
+    president: 'Head Elf', chancellor: 'Toymaker', ja: 'Jolly!', nein: 'Humbug!', government: 'workshop',
+    powers: power('Head Elf', ['Check the list', 'The list', "The Head Elf checks the naughty list to learn one player's side."], ['Shake the presents', 'Shake'],
+      ['Pass the hat', 'Hat'], ['Banish to the snow', 'Banish', 'The Head Elf sends a player out into the snow. They are out of the game.']),
+    copy: { tracker: 'Snowstorm', session: 'Workshop', law: 'Wrapped', elected: 'Jolly!', rejected: 'Humbug',
+      secret: 'Do not open', role: 'Your stocking', party: 'List card', chaos: 'Blizzard', history: 'Naughty or nice',
+      executed: 'banished', out: 'Banished', night: 'Silent night', round: 'Day', policy: 'Gift', check: 'Check', kill: 'Banish' }
+  },
+  zombie: {
+    name: 'Secret Zombie', emoji: '🧟', tagline: 'Some of you are already bitten. Find Patient Zero.',
+    desc: 'The last safe mall in town. Zombies are hiding among the Survivors. One of them is Patient Zero.',
+    liberal: { team: 'Survivors', member: 'Survivor', party: 'the Survivors', policy: 'Supply run', policies: 'Supply runs', color: '#e0661f' },
+    fascist: { team: 'Zombies', member: 'Zombie', party: 'the Horde', policy: 'Outbreak', policies: 'Outbreaks', color: '#6f8f2a' },
+    leader: 'Patient Zero', Leader: 'Patient Zero', leaderName: 'Patient Zero',
+    president: 'Leader', chancellor: 'Medic', ja: "Let's go!", nein: 'No way!', government: 'group',
+    powers: power('Leader', ['Blood test', 'Test', "The Leader tests one player's blood to learn their side."], ['Scout the shelves', 'Scout'],
+      ['Hand off the radio', 'Radio'], ['Lock them out', 'Lock out', 'The Leader locks a player outside with the horde. They are out of the game.']),
+    copy: { tracker: 'Horde meter', session: 'Safe room', law: 'New rule', elected: 'Approved', rejected: 'Shot down',
+      secret: 'Quarantine', role: 'Your status', party: 'Test result', chaos: 'Overrun', history: 'Survival log',
+      executed: 'locked out', out: 'Locked out', night: 'Lights out', round: 'Day', policy: 'Rule', check: 'Test', kill: 'Lock out' }
   }
 };
 Object.keys(THEMES).forEach((id) => { THEMES[id].id = id; THEMES[id].copy = Object.assign({}, COPY_DEFAULT, THEMES[id].copy); });
@@ -136,8 +162,9 @@ Object.keys(THEMES).forEach((id) => {
 const settings = [
   { key: 'theme', label: 'Theme', short: 'Theme', tv: true, type: 'select', default: 'hitler', options: [
     { value: 'hitler', label: 'Secret Hitler (Liberals vs Fascists)' },
-    { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'lizard', label: 'Secret Lizard King (Humans vs Lizards)' },
+    { value: 'mob', label: 'Secret Mob Boss (Cops vs Mobsters)' }, { value: 'pirates', label: 'Secret Kraken (Pirates vs Fish)' },
     { value: 'alien', label: 'Secret Alien (Humans vs Aliens)' }, { value: 'vampire', label: 'Secret Vampire (Villagers vs Vampires)' },
+    { value: 'krampus', label: 'Secret Krampus (Elves vs Goblins)' }, { value: 'zombie', label: 'Secret Zombie (Survivors vs Zombies)' },
     { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
@@ -207,9 +234,10 @@ const nameOf = (state, pid) => state.names[pid] || 'Someone';
 // ---------------------------------------------------------------- setup
 function setup(ctx) {
   const s = ctx.settings;
-  const players = ctx.players.slice(0, meta.max);
+  const players = ctx.players.slice();
   const n = players.length;
   if (n < meta.min) ctx.fail(meta.name + ' needs at least ' + meta.min + ' players.');
+  if (n > meta.max) ctx.fail(meta.name + ' is for ' + meta.min + ' to ' + meta.max + ' players. ' + (n - meta.max) + ' will need to watch this one.');
   const [libs, fas] = ROLE_COUNTS[n];
   const pile = shuffle([].concat(Array(libs).fill('liberal'), Array(fas).fill('fascist'), ['dictator']));
   const state = {
@@ -261,6 +289,7 @@ function setup(ctx) {
   state.deck = shuffle([].concat(Array(libCards).fill('liberal'), Array(fasCards).fill('fascist')));
   state.totalCards = libCards + fasCards;
   state.log.push('Roles are dealt. Check your phone.');
+  armAwayWatch(ctx);
   return state;
 }
 
@@ -400,7 +429,7 @@ function resolveVote(state, ctx) {
 function afterVote(state, ctx) {
   const v = state.lastVote;
   if (v.passed) {
-    state.tracker = 0;
+    // the tracker resets only when a policy is enacted, so a veto still moves it forward
     state.lastPres = v.president;
     state.lastChan = v.chancellor;
     if (state.fas >= state.zone && state.roles[v.chancellor] === 'dictator') {
@@ -431,6 +460,7 @@ function failElection(state, ctx) {
   nextRound(state, ctx);
 }
 function enactPolicy(state, ctx, card, chaos) {
+  state.tracker = 0;
   if (card === 'liberal') state.lib += 1; else state.fas += 1;
   reshuffleIfNeeded(state);
   state.presHand = null;
@@ -608,11 +638,10 @@ const actions = {
       case 'legChan': actions.enact(state, { id: state.chancellor }, { index: Math.floor(Math.random() * 2) }, ctx); break;
       case 'veto': actions.vetoReply(state, { id: state.president }, { accept: false }, ctx); break;
       case 'power': {
+        // never act at random: a random Execution could hit the Leader and end the game
         const p = state.power;
-        if (p.type === 'peek' || p.target) { nextRound(state, ctx); break; }
-        const t = powerTargets(state);
-        if (!t.length) { nextRound(state, ctx); break; }
-        usePower(state, { id: state.president }, t[Math.floor(Math.random() * t.length)], p.type, ctx);
+        if (!p.target && p.type !== 'peek') state.log.push(pres + "'s power was skipped.");
+        nextRound(state, ctx);
         break;
       }
       case 'pause': endPause(state, ctx); break;
@@ -790,6 +819,38 @@ function playerJoined(state, p) {
 }
 
 // Leaving mid-game counts as being executed.
+// A phone that dies (battery, lock screen) freezes the step that waits on it. On the real server a watch
+// looks every 15 s; once the player the game waits on has been gone for 45 s, the step moves on the
+// same way the host's Skip would (powers are skipped, never used at random). Tests' fake rooms have no
+// connection info, so the watch only runs on the real server. It stops when no person is connected.
+const AWAY_MS = 45000, WATCH_MS = 15000;
+function armAwayWatch(ctx) {
+  if (ctx.players.some((p) => typeof p.connected === 'boolean')) ctx.setTimer('away', WATCH_MS, watchAway);
+}
+function watchAway(state, ctx) {
+  if (state.phase === 'over') return;
+  if (!ctx.players.some((p) => p.connected && !p.bot)) return;
+  const conn = {};
+  ctx.players.forEach((p) => { conn[p.id] = p.connected; });
+  const now = Date.now();
+  state.away = state.away || {};
+  state.seats.forEach((pid) => { if (conn[pid]) delete state.away[pid]; else if (!state.away[pid]) state.away[pid] = now; });
+  const gone = (pid) => !!pid && !!state.away[pid] && now - state.away[pid] >= AWAY_MS;
+  const note = (pid) => state.log.push(nameOf(state, pid) + "'s phone is not connected, so the game moved on.");
+  const ph = state.phase;
+  if (ph === 'roles') {
+    const late = aliveIds(state).filter((pid) => !state.ready[pid]);
+    if (late.length && late.every(gone)) { late.forEach((pid) => { state.ready[pid] = true; }); afterRoles(state, ctx); }
+  } else if (ph === 'vote') {
+    const missing = aliveIds(state).filter((pid) => state.votes[pid] === undefined);
+    if (missing.length && missing.every(gone)) { missing.forEach(note); actions.forceSkip(state, { isController: true }, {}, ctx); }
+  } else if ((ph === 'nominate' || ph === 'legPres' || ph === 'veto' || ph === 'power') && gone(state.president)) {
+    note(state.president); actions.forceSkip(state, { isController: true }, {}, ctx);
+  } else if (ph === 'legChan' && gone(state.chancellor)) {
+    note(state.chancellor); actions.forceSkip(state, { isController: true }, {}, ctx);
+  }
+  armAwayWatch(ctx);
+}
 function playerLeft(state, pid, ctx) {
   if (!isSeated(state, pid) || state.phase === 'over' || !state.alive[pid]) return;
   const leader = killPlayer(state, ctx, pid);

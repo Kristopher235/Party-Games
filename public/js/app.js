@@ -476,7 +476,8 @@
     $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
     $('snd-sfx').onchange = () => SFX.play('ding');
   };
-  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing', chill: 'Chill', spy: 'Spy', quirky: 'Quirky', playful: 'Playful', dreamy: 'Dreamy', tense: 'Tense', island: 'Island', results: 'Game over' };
+  const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing', chill: 'Chill', spy: 'Spy', quirky: 'Quirky', playful: 'Playful', dreamy: 'Dreamy', tense: 'Tense', island: 'Island', results: 'Game over',
+    'secret-mob': 'Secret Mob Boss', 'secret-pirates': 'Secret Kraken', 'secret-alien': 'Secret Alien', 'secret-vikings': 'Vikings vs Packers', 'secret-vampire': 'Secret Vampire', 'secret-krampus': 'Secret Krampus', 'secret-zombie': 'Secret Zombie' };
   // "Quirky: Chameleon, Fibbage" so the song list says where each song plays.
   function moodLabel(m) {
     const users = Object.keys(PG.games).filter((id) => PG.games[id].mood === m && S.byId[id]).map((id) => S.byId[id].name);

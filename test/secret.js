@@ -274,7 +274,7 @@ function runBotGames() {
   plan.push({ n: 6, settings: { discussTimer: 60 } }, { n: 7, settings: { powers: 'more', dictatorKnows: 'always' } },
     { n: 9, settings: { powers: 'none' } }, { n: 10, settings: { powers: 'fewer', fascistCards: 12 } },
     { n: 5, settings: { dictatorKnows: 'never', liberalCards: 8, fascistCards: 9 } }, { n: 8, settings: { dictatorZone: 2, veto: false } },
-    { n: 6, settings: { theme: 'mob', revealDead: true } }, { n: 7, settings: { nightTimer: 0 } }, { n: 5, settings: { night: 'off' } }, { n: 7, settings: { theme: 'lizard', showVotes: false } }, { n: 8, settings: { theme: 'vampire' } }, { n: 5, settings: { theme: 'alien' } }, { n: 9, settings: { theme: 'vikings' } });
+    { n: 6, settings: { theme: 'mob', revealDead: true } }, { n: 7, settings: { nightTimer: 0 } }, { n: 5, settings: { night: 'off' } }, { n: 7, settings: { theme: 'pirates', showVotes: false } }, { n: 6, settings: { theme: 'krampus' } }, { n: 10, settings: { theme: 'zombie' } }, { n: 8, settings: { theme: 'vampire' } }, { n: 5, settings: { theme: 'alien' } }, { n: 9, settings: { theme: 'vikings' } });
   const seen = new Set();
   const wins = {};
   let ended = 0, worst = 0;
