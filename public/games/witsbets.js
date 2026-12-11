@@ -471,5 +471,9 @@
   function music(v) { return v && v.finalRound && v.phase !== 'over' ? 'tense' : 'casino'; }
 
   // quietPhases: no shell whoosh on phase changes; tv() plays its own sounds.
-  PG.register('witsbets', { art, tv, phone, mood: 'casino', music, quietPhases: true });
+  // Look setting: Casino Felt (default), Monte Carlo or Vegas Neon. The shell puts the id on
+  // body[data-gtheme]; witsbets.css does the rest.
+  const LOOKS = ['felt', 'monaco', 'vegas'];
+  const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'felt');
+  PG.register('witsbets', { art, tv, phone, mood: 'casino', music, quietPhases: true, themeOf });
 })();

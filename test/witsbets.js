@@ -791,11 +791,11 @@ function render(fn, v, extra, label) {
   if (/—/.test(html)) problems.push(label + ' has an em dash');
   return html;
 }
-function timedBotGame(n) {
+function timedBotGame(n, extra) {
   const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + i, color: '#4ade80', emoji: '🙂', connected: true }));
   const timers = {};
   const wins = [];
-  const ctx = { settings: { rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 }, players, actor: null,
+  const ctx = { settings: Object.assign({ rounds: 7, category: 'all', startingChips: 10, guessTime: 45, betTime: 45 }, extra || {}), players, actor: null,
     fail(m) { throw new GameError(m); }, win(ids) { wins.push(...(ids || [])); },
     setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } };
   const state = mod.setup(ctx);
@@ -826,7 +826,7 @@ function timedBotGame(n) {
     }
   }
   draw();
-  return { state, stalled, wins, sawChips };
+  return { state, stalled, wins, sawChips, ctx };
 }
 [3, 5, 12].forEach((n) => {
   const g = timedBotGame(n);
@@ -870,6 +870,20 @@ function timedBotGame(n) {
   check('negative: game over phone says "#5 with -10 chips"', /You finished #5 with <b class="wb-neg">-10<\/b> chips/.test(oh));
   const ot = render(reg.tv, mod.view(state, { id: 'tv', isScreen: true }, ctx), { isController: true }, 'tv/negative-over');
   check('negative: game over TV lists -10 last in red', neg.test(ot) && ot.lastIndexOf('wb-neg') > ot.lastIndexOf('<b>10</b>'));
+})();
+// The host's "Look" setting: every look plays a short game and renders TV, host phone and
+// player phone through the real client; themeOf names the look (or the default when unknown).
+(function () {
+  const look = mod.settings.find((x) => x.key === 'look');
+  check('look setting: Casino Felt default plus two looks', !!look && look.type === 'select' && look.default === 'felt' &&
+    look.options.map((o) => o.value).join(',') === 'felt,monaco,vegas', look && look.options.map((o) => o.value + '=' + o.label).join(', '));
+  check('client themeOf falls back to Casino Felt', typeof reg.themeOf === 'function' && reg.themeOf({}) === 'felt' && reg.themeOf({ look: 'nope' }) === 'felt' && reg.themeOf(null) === 'felt');
+  look.options.forEach((o) => {
+    const before = problems.length;
+    const g = timedBotGame(4, { look: o.value });
+    check('look ' + o.value + ': themeOf picks it', reg.themeOf(g.ctx.settings) === o.value);
+    check('look ' + o.value + ': full game renders TV and phones clean', !g.stalled && g.state.phase === 'over' && problems.length === before, problems.slice(before, before + 3).join(' | '));
+  });
 })();
 check('client rendered every phase', ['guess', 'bet', 'reveal', 'over'].every((p) => phases.has(p)), [...phases].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', problems.length === 0, problems.slice(0, 5).join(' | '));

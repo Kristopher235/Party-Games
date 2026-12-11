@@ -119,7 +119,12 @@ const settings = [
     { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '60 seconds' }
   ] },
   { key: 'hideBets', label: 'Hide bets until everyone bets', type: 'toggle', default: true,
-    help: 'On: the TV only shows who has bet, and all the chips land at the reveal. Off: chips show on the table as people bet.' }
+    help: 'On: the TV only shows who has bet, and all the chips land at the reveal. Off: chips show on the table as people bet.' },
+  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', default: 'felt', options: [
+    { value: 'felt', label: 'Casino Felt' },
+    { value: 'monaco', label: 'Monte Carlo' },
+    { value: 'vegas', label: 'Vegas Neon' }
+  ], help: 'Same game, different table. Only the colors and lettering change.' }
 ];
 
 // Reveal: about 1.6 s of drumroll suspense on the TV (hidden bets land on the

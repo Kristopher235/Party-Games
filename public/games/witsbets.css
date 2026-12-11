@@ -3,6 +3,7 @@
    the spots, and at the reveal the winning spot lights up and the losing chips are swept off.
    Base rules = Party (dark table, neon green). Themed (green felt, gold rail) and Clean
    (light, flat) override the variables and a few rules at the bottom. */
+@import url('https://fonts.googleapis.com/css2?family=Monoton&family=Playfair+Display:wght@400;700;800;900&display=swap');
 .wb-tv, .wb-ph {
   --wa: #4ade80; --wa-ink: #052e16;
   --spot-line: rgba(74, 222, 128, .55); --spot-bg: rgba(0, 0, 0, .25); --spot-ink: #eafff1; --spot-muted: #9fd8b3;
@@ -333,3 +334,157 @@ body.skin-clean .wb-side .wb-auto { color: #5a5f7a; }
 .wb-foot .btn { min-height: 44px; padding: 0 14px; }
 .wb-ph .player-row.wb-me { border-color: var(--wa); }
 @media (prefers-reduced-motion: reduce) { .wb-suspense b, .wb-suspense-card .big { animation: none !important; } }
+
+/* ================================================================ LOOKS (host setting "Look")
+   Casino Felt is the default and is everything above. Monte Carlo and Vegas Neon repaint the
+   table in Themed and Party; in Clean they keep the light, flat page and only swap the accent and
+   the lettering. Negative chip totals stay a clear red in every look. */
+
+/* ---------------- Monte Carlo: burgundy velvet, brass trim, ivory score card */
+body.skin-themed.g-witsbets[data-gtheme="monaco"] {
+  --bg: #2a0d15; --bg-2: #3a1220; --bg-3: #4a1828;
+  --panel: rgba(245, 235, 221, .07); --panel-2: rgba(245, 235, 221, .13); --line: rgba(176, 141, 87, .4);
+  --ink: #f5ebdd; --muted: #d3bfa6; --dim: #a48c74; --soft: #eadcc6;
+  --card: rgba(245, 235, 221, .08); --input-bg: rgba(20, 4, 9, .45); --ghost: rgba(176, 141, 87, .14); --ring: #d9b97a;
+  --accent: #d9b97a; --accent-dark: #7d6035; --accent-ink: #2a0d15;
+  --tile-bg: #f5ebdd; --tile-dark: #a48c74; --tile-ink: #2a0d15;
+  --toast-bg: #d9b97a; --toast-ink: #2a0d15;
+  --shadow: 0 18px 44px rgba(10, 2, 5, .55);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(176, 141, 87, .2), transparent 70%);
+  --font-display: 'Playfair Display', 'Didot', 'Georgia', serif;
+}
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-ph {
+  --wa: #d9b97a; --wa-ink: #2a0d15;
+  --spot-line: rgba(217, 185, 122, .75); --spot-bg: rgba(20, 4, 9, .28); --spot-ink: #f5ebdd; --spot-muted: #dcc8ad;
+  --odds-bg: linear-gradient(#e6cb91, #b08d57); --odds-ink: #2a0d15; --win: #f0d38a; --win-glow: rgba(240, 211, 138, .55);
+  --pos: #7fdc9a; --neg: #ff7a85;
+  --font-display: 'Playfair Display', 'Didot', 'Georgia', serif;
+}
+/* velvet: a deep burgundy pile with a soft sheen, and a brass rail with an ivory pinstripe */
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv { color: #f5ebdd;
+  background:
+    radial-gradient(55% 55% at 40% 40%, rgba(255, 190, 200, .1), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .07) 0 2px, transparent 2px 5px),
+    radial-gradient(75% 75% at 40% 45%, #6e2233, #2a0d15 78%), #2a0d15; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: 1;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .04) 45%, transparent 60%); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv::after { content: ''; position: absolute; inset: calc(var(--u) * 1); border: calc(var(--u) * .45) solid #b08d57; border-radius: calc(var(--u) * 2.2); pointer-events: none; z-index: 0;
+  box-shadow: inset 0 0 0 calc(var(--u) * .2) #2a0d15, inset 0 0 0 calc(var(--u) * .32) rgba(245, 235, 221, .55), 0 0 0 calc(var(--u) * .12) #e6cb91, inset 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(0, 0, 0, .35); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-q { color: #f8efe2; font-weight: 700; letter-spacing: -.005em; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-head .wb-k, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-k { color: #d9b97a; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv .wb-spot { border-style: solid; border-width: calc(var(--u) * .14); border-radius: calc(var(--u) * .5); box-shadow: inset 0 0 0 calc(var(--u) * .3) rgba(20, 4, 9,
+  .35), inset 0 0 0 calc(var(--u) * .4) rgba(217, 185, 122, .3); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv .wb-spot.th { border-style: dashed; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv .wb-spot.win { border-width: calc(var(--u) * .22); box-shadow: 0 0 calc(var(--u) * 3) var(--win-glow), inset 0 0 calc(var(--u) * 1.5) rgba(240, 211, 138, .25); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv .wb-odds { background: var(--odds-bg); box-shadow: 0 0 0 calc(var(--u) * .14) #7d6035, 0 calc(var(--u) * .25) 0 rgba(0, 0, 0, .4); font-weight: 900; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-spot .wb-val, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-answer, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-over h1 { font-weight: 800; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-chip > b { background: #f5ebdd; color: #2a0d15; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tbar { background: rgba(245, 235, 221, .12); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-pay-p { background: rgba(20, 4, 9, .4); box-shadow: inset 0 0 0 1px rgba(217, 185, 122, .4); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-pay-p small { color: #f0d38a; }
+/* the score card: ivory with brass edging */
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side { background: #f5ebdd; color: #2a0d15; border: 0; box-shadow: 0 0 0 calc(var(--u) * .3) #b08d57, 0 0 0 calc(var(--u) * .45) #7d6035,
+  0 calc(var(--u) * 1) calc(var(--u) * 2.4) rgba(0, 0, 0, .5); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side .wb-k, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side .wb-auto { color: #7a2436; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-row { background: rgba(92, 26, 43, .06); }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-row b { color: #2a0d15; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-row.lead { background: #efdcae; box-shadow: inset 0 0 0 calc(var(--u) * .12) #b08d57; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-row.lead b { color: #6b1a2c; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tv .wb-side .wb-row b.wb-neg, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-scoreboard .wb-row b.wb-neg { color: #b3122e; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side em.up, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side .wb-mv.up, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-scoreboard em.up { color: #15803d; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side em.down, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-side .wb-mv.down, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-scoreboard em.down { color: #b3122e; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-scoreboard .wb-row { background: #f5ebdd; color: #2a0d15; box-shadow: 0 calc(var(--u) * .3) 0 #7d6035; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-scoreboard .wb-row.lead { background: #efdcae; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-over h1 { color: #f5ebdd; text-shadow: 0 calc(var(--u) * .3) 0 #2a0d15, 0 0 calc(var(--u) * 2) rgba(240, 211, 138, .35); }
+/* phone */
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-qcard { background: #f5ebdd; color: #2a0d15; border: 2px solid #b08d57; box-shadow: 0 0 0 4px #5c1a2b, 0 0 0 5px #b08d57; font-weight: 700; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tile .wb-odds, body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-mat.compact .wb-odds { background: linear-gradient(#e6cb91, #b08d57); color: #2a0d15; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tile { border-style: solid; border-width: 1px; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-tile.sel { border-width: 2px; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn { font-family: 'Playfair Display', 'Georgia', serif; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn:nth-child(1) { --cc: #5c1a2b; } body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn:nth-child(2) { --cc: #1f3a5c;
+  } body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn:nth-child(3) { --cc: #1f5c3a; } body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn:nth-child(4) { --cc: #1a1416; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn.allin { --cc: #b08d57; color: #2a0d15; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-amtbtn.allin.sel::after { color: #e6cb91; border-color: #b08d57; background: rgba(42, 13, 21, .94); font-family: 'Playfair Display', 'Georgia', serif; }
+body.g-witsbets[data-gtheme="monaco"]:not(.skin-clean) .wb-pcard .big { font-weight: 800; }
+
+/* ---------------- Vegas Neon: night-purple sign wall, neon tube glow, Monoton marquee title */
+body.skin-themed.g-witsbets[data-gtheme="vegas"] {
+  --bg: #140b2e; --bg-2: #1c1140; --bg-3: #261752;
+  --panel: rgba(124, 244, 255, .06); --panel-2: rgba(124, 244, 255, .12); --line: rgba(124, 244, 255, .3);
+  --ink: #f0e9ff; --muted: #b8aedb; --dim: #857aa8; --soft: #ddd4f5;
+  --card: rgba(124, 244, 255, .07); --input-bg: rgba(5, 2, 15, .5); --ghost: rgba(124, 244, 255, .1); --ring: #7cf4ff;
+  --accent: #7cf4ff; --accent-dark: #2a8a96; --accent-ink: #140b2e;
+  --tile-bg: #f0e9ff; --tile-dark: #857aa8; --tile-ink: #140b2e;
+  --toast-bg: #7cf4ff; --toast-ink: #140b2e;
+  --shadow: 0 18px 44px rgba(3, 1, 10, .6);
+  --glow: radial-gradient(70% 45% at 50% 110%, rgba(255, 46, 99, .2), transparent 70%);
+}
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv, body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-ph {
+  --wa: #7cf4ff; --wa-ink: #140b2e;
+  --spot-line: #7cf4ff; --spot-bg: rgba(124, 244, 255, .05); --spot-ink: #f0e9ff; --spot-muted: #c3b8e6;
+  --odds-bg: #ff2e63; --odds-ink: #fff; --win: #7cf4ff; --win-glow: rgba(124, 244, 255, .7);
+  --pos: #5dffa8; --neg: #ff5c85;
+}
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv {
+  --tube-c: 0 0 2px #fff, 0 0 calc(var(--u) * .5) #7cf4ff, 0 0 calc(var(--u) * 1.4) rgba(124, 244, 255, .7);
+  --tube-r: 0 0 2px #fff, 0 0 calc(var(--u) * .5) #ff2e63, 0 0 calc(var(--u) * 1.4) rgba(255, 46, 99, .7);
+}
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv { color: #f0e9ff;
+  background:
+    radial-gradient(50% 40% at 40% 40%, rgba(124, 244, 255, .08), transparent 70%),
+    radial-gradient(60% 30% at 40% 108%, rgba(255, 46, 99, .18), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px calc(var(--u) * 2.2)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px calc(var(--u) * 4.4)),
+    #140b2e; }
+/* the neon tube around the table: a red tube with a cyan tube inside it */
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv::after { content: ''; position: absolute; inset: calc(var(--u) * 1); border: calc(var(--u) * .3) solid #ff8fab; border-radius: calc(var(--u) * 2.2); pointer-events: none; z-index: 0;
+  box-shadow: 0 0 calc(var(--u) * .6) #ff2e63, 0 0 calc(var(--u) * 2) rgba(255, 46, 99, .6), inset 0 0 calc(var(--u) * .6) #ff2e63, inset 0 0 0 calc(var(--u) * .9) #140b2e, inset 0 0 0 calc(var(--u) * 1.05) #b8fbff,
+  inset 0 0 calc(var(--u) * 2.2) calc(var(--u) * .9) rgba(124, 244, 255, .35);
+  animation: wbBuzz 7s steps(1) infinite; }
+@keyframes wbBuzz { 0%, 100% { opacity: 1; } 91% { opacity: 1; } 92% { opacity: .55; } 93% { opacity: 1; } 95% { opacity: .7; } 96% { opacity: 1; } }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-q { color: #fff; text-shadow: 0 0 calc(var(--u) * .8) rgba(124, 244, 255, .55); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-head .wb-k { color: #ff8fab; text-shadow: var(--tube-r); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-spot { border-style: solid; border-width: calc(var(--u) * .16); box-shadow: 0 0 calc(var(--u) * .6) rgba(124, 244, 255, .5), inset 0 0 calc(var(--u) * .6) rgba(124, 244, 255, .25); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-spot.th { border-style: dashed; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-spot.win { border-color: #fff; background: rgba(124, 244, 255, .16); box-shadow: 0 0 0 calc(var(--u) * .15) #7cf4ff, 0 0 calc(var(--u) * 3.5) var(--win-glow),
+  inset 0 0 calc(var(--u) * 1.5) rgba(124, 244, 255, .4); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-spot.lose { opacity: .3; filter: saturate(.2); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-odds { box-shadow: 0 0 calc(var(--u) * .8) rgba(255, 46, 99, .8); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-answer b, body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-suspense b { text-shadow: var(--tube-c); color: #e8fdff; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-chip > b { background: #f0e9ff; color: #140b2e; box-shadow: 0 0 6px rgba(124, 244, 255, .8); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tbar { background: rgba(124, 244, 255, .12); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tbar i { box-shadow: 0 0 8px #7cf4ff; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-pay-p { background: rgba(5, 2, 15, .5); box-shadow: inset 0 0 0 1px rgba(124, 244, 255, .35); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-side { background: rgba(5, 2, 15, .7); color: #f0e9ff; border: calc(var(--u) * .18) solid #7cf4ff; box-shadow: 0 0 calc(var(--u) * 1.2) rgba(124, 244, 255, .55),
+  inset 0 0 calc(var(--u) * 1) rgba(124, 244, 255, .2); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-side .wb-k { color: #7cf4ff; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-row b { color: #e8fdff; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-row.lead { background: rgba(255, 46, 99, .14); box-shadow: inset 0 0 0 calc(var(--u) * .12) #ff5c85; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-row.lead b { color: #fff; text-shadow: var(--tube-r); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv b.wb-neg, body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-ph b.wb-neg, body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv .wb-row b.wb-neg,
+  body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-ph .player-row b.wb-neg { color: #ff5c85; text-shadow: none; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-scoreboard .wb-row { background: rgba(5, 2, 15, .65); box-shadow: inset 0 0 0 1px rgba(124, 244, 255, .4); }
+/* Monoton is a sign face: only the big winner title uses it (too hard to read small). */
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; font-size: calc(var(--u) * 4.4); letter-spacing: .02em; line-height: 1.2; color: #ffe1ea;
+  text-shadow: var(--tube-r), 0 0 calc(var(--u) * 3) rgba(255, 46, 99, .55); overflow-wrap: anywhere; max-width: 92%; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-over .wb-k { color: #7cf4ff; text-shadow: var(--tube-c); }
+/* phone */
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-qcard { background: #1c1140; color: #f0e9ff; border: 2px solid #7cf4ff; box-shadow: 0 0 12px rgba(124, 244, 255, .55), inset 0 0 10px rgba(124, 244, 255, .2); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tile { border-style: solid; border-width: 1px; border-color: rgba(124, 244, 255, .4); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tile.sel { border-width: 2px; border-color: #7cf4ff; box-shadow: 0 0 10px rgba(124, 244, 255, .6); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tile .wb-odds, body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-mat.compact .wb-odds { background: #ff2e63; color: #fff; box-shadow: none; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn:nth-child(1) { --cc: #2563eb; } body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn:nth-child(2) { --cc: #d61f52;
+  } body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn:nth-child(3) { --cc: #0f8a6a; } body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn:nth-child(4) { --cc: #2b1a5c; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn { box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 0 10px color-mix(in srgb, var(--cc) 70%, transparent); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn.allin { --cc: #7cf4ff; color: #140b2e; }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-amtbtn.allin.sel::after { color: #ffe1ea; border-color: #ff2e63; background: rgba(20, 11, 46, .94); text-shadow: 0 0 10px #ff2e63; box-shadow: 0 0 18px #ff2e63,
+  inset 0 0 12px rgba(255, 46, 99, .6); }
+body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-pcard { border-top-color: #7cf4ff; }
+@media (prefers-reduced-motion: reduce) { body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv::after { animation: none; } }
+
+/* ---------------- Clean skin: keep the light page, swap accent and lettering */
+body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-tv, body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-ph { --wa: #7a1f35; --odds-bg: #5c1a2b; --odds-ink: #f5ebdd; --font-display: 'Playfair Display', 'Didot', 'Georgia', serif; }
+body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-spot.win { border-color: #b08d57; }
+body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-tv, body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-ph { --wa: #0e7490; --odds-bg: #be123c; --odds-ink: #fff; }
+body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; font-size: calc(var(--u) * 4.2); color: #be123c; overflow-wrap: anywhere; }
