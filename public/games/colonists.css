@@ -443,6 +443,11 @@ line.co-under { stroke-width: 26; }
 .co-over.ph .co-final { gap: 6px; }
 .co-over.ph .co-final-row { font-size: 15px; gap: 8px; padding: 8px 10px; border-radius: 12px; border-left-width: 4px; }
 .co-over.ph .co-final-rank { width: 16px; }
+/* Phone: the score chips go on their own line under the name, so a long breakdown never squeezes the name */
+.co-over.ph .co-final-row { display: grid; grid-template-columns: 16px auto 1fr auto; column-gap: 8px; row-gap: 4px; align-items: center; }
+.co-over.ph .co-final-break { grid-column: 3 / 4; grid-row: 2; justify-content: flex-start; gap: 4px; }
+.co-over.ph .co-final-break:empty { display: none; }
+.co-over.ph .co-final-vp { grid-column: 4; grid-row: 1 / 3; }
 .co-over.ph .co-over-btns { gap: 10px; margin-top: 16px; }
 .co-over.ph .co-over-wait { font-size: 14px; margin-top: 12px; }
 

@@ -1163,7 +1163,8 @@
     }
     tidyUi(v);
     if (v.phase === 'over') {
-      api.render(el, '<div class="co-ph">' + overHtml(v, api, true) + '<div class="co-ph-board">' + boardSvg(v, { fresh }) + '</div></div>');
+      // The final island is on the TV; the phone keeps to one screen (winner, scores, buttons).
+      api.render(el, '<div class="co-ph">' + overHtml(v, api, true) + '</div>');
       return;
     }
     const targets = needsBoard(v);
