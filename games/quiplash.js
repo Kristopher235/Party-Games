@@ -347,7 +347,13 @@ const actions = {
     if (state.phase === 'lastAnswer') { state.last.answers[actor.id] = pickSafety(Object.values(state.last.answers)); if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx); return; }
     if (state.phase !== 'answer') return;
     const m = state.matchups[Number(index)];
-    if (!m || !m.authors.includes(actor.id)) return;
+    if (!m || !m.authors.includes(actor.id) || m.answers[actor.id] !== undefined) return;
+    // A safety quip fills only the prompt it was tapped on. A second tap that lands on the next
+    // prompt's button right after the screen changes is a double tap, not a choice, so skip it.
+    state.safetyAt = state.safetyAt || {};
+    const last = state.safetyAt[actor.id];
+    if (last && last.index !== Number(index) && Date.now() - last.at < 1500) return;
+    state.safetyAt[actor.id] = { index: Number(index), at: Date.now() };
     m.answers[actor.id] = pickSafety(Object.values(m.answers));
     if (allAnswered(state)) finishAnswers(state, ctx);
   },

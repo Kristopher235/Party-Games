@@ -285,7 +285,8 @@
       else body += '<div class="qp-wait"><b>Sit this round out</b><p>You will vote on the answers.</p></div>';
     } else if (v.phase === 'vote' || v.phase === 'reveal') {
       const m = v.matchup;
-      if (remote || v.phase === 'reveal') body += '<div class="qp-pcard small">' + esc(m.prompt) + '</div>';
+      // The prompt shows on the phone too, so voters can read it even when the TV is far away.
+      body += '<div class="qp-pcard small">' + esc(m.prompt) + '</div>';
       if (v.phase === 'vote') {
         if (me.isAuthor) body += '<div class="qp-wait"><div class="e">🤞</div><b>Your answer is up!</b><p>Everyone else is voting.</p></div>';
         else body += '<div class="qp-pick-t">Which is funnier?</div>' + ['a', 'b'].map((k) =>
@@ -325,7 +326,7 @@
       // Numbered like the TV cards, so "number 4" means the same thing on both.
       const all = v.last.answers || [];
       const mine = all.map((a, i) => Object.assign({ n: i + 1 }, a)).filter((a) => !(api.me && a.id === api.me.id));
-      body += (remote ? '<div class="qp-pcard small">' + esc(v.last.prompt) + '</div>' : '') + '<div class="qp-pick-t">Vote for your favorite</div>' +
+      body += '<div class="qp-pcard small">' + esc(v.last.prompt) + '</div><div class="qp-pick-t">Vote for your favorite</div>' +
         '<div class="qp-lvs' + (mine.length > 4 ? ' many' : '') + (mine.length > 8 ? ' lots' : '') + '">' + mine.map((a) =>
         '<button class="qp-pick lv' + (me.lastVote === a.id ? ' on' : '') + '" data-act="lastVote" data-pick="' + a.id + '"><span class="qp-lnum">' + a.n + '</span>' + esc(a.text) + '</button>').join('') + '</div>';
     } else if (v.phase === 'lastReveal') {
