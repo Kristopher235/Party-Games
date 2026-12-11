@@ -401,6 +401,9 @@ body.skin-themed .ch-bubble.typing i { background: var(--chl-paper-muted, #5c7a4
 .ch-pl-mid { flex-direction: row; align-items: center; gap: calc(var(--u) * 1); }
 .ch-pl-name { flex: 0 1 auto; max-width: 46%; }
 .ch-pl-sub { flex: 1; }
+/* "voted X" drops under the clue when the row is too narrow, so it is never cut to "voted ...". */
+.ch-tv .ch-pl-sub { flex-wrap: wrap; row-gap: calc(var(--u) * .2); }
+.ch-tv .ch-pl-sub .ch-arrow { flex-shrink: 0; overflow: visible; }
 .ch-pl > .ch-score { margin-left: 0; }
 .ch-tv.many .ch-pl-mid { flex-direction: column; align-items: stretch; gap: calc(var(--u) * .25); }
 .ch-tv.many .ch-pl-name { max-width: none; }
