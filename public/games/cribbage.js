@@ -60,7 +60,7 @@
     for (let lane = 0; lane < lanes; lane++) {
       for (let n = 1; n < v.target; n++) {
         const p = holeXY(v, lane, n, lanes);
-        holes += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.1" class="cb-hole"/>';
+        holes += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" class="cb-hole"/>';
       }
     }
     // Lane color strips + start holes.
@@ -69,7 +69,7 @@
     v.sides.forEach((sd, lane) => {
       [22, 103].forEach((y0) => { strips += '<rect x="88" y="' + (y0 + lane * laneGap - 6) + '" width="880" height="12" rx="6" fill="' + sd.color + '" opacity=".16"/>'; });
       const s0 = holeXY(v, lane, 0, lanes);
-      strips += '<circle cx="' + s0.x + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/><circle cx="' + (s0.x + 9) + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/>';
+      strips += '<circle cx="' + s0.x + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/><circle cx="' + (s0.x + 15) + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/>';
     });
     // Street marks every 30 (or 15 on a 61 board) and the skunk line.
     let marks = '';
@@ -87,18 +87,27 @@
     let pegs = '';
     v.sides.forEach((sd, lane) => {
       const front = holeXY(v, lane, sd.score, lanes);
-      const back = sd.moves > 0 ? holeXY(v, lane, sd.prev, lanes) : (() => { const p = holeXY(v, lane, 0, lanes); return { x: p.x + 9, y: p.y }; })();
+      const back = sd.moves > 0 ? holeXY(v, lane, sd.prev, lanes) : (() => { const p = holeXY(v, lane, 0, lanes); return { x: p.x + 15, y: p.y }; })();
       // Peg A is the front one after an odd number of moves.
       const a = sd.moves % 2 === 1 ? front : back;
       const b = sd.moves % 2 === 1 ? back : front;
-      [a, b].forEach((p) => {
-        pegs += '<g class="cb-peg" style="transform:translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)"><ellipse cx="1.5" cy="3" rx="4.6" ry="2.6" fill="rgba(0,0,0,.35)"/>' +
-          '<circle r="5.2" fill="' + sd.color + '" stroke="rgba(0,0,0,.55)" stroke-width="1.4"/><circle cx="-1.6" cy="-1.8" r="1.6" fill="rgba(255,255,255,.55)"/></g>';
+      // The peg that just moved hops as it lands. Its class flips h0/h1 on
+      // each of its own moves, so the hop starts again every time.
+      const hop = ' cb-hop h' + (Math.floor((sd.moves - 1) / 2) % 2);
+      [a, b].forEach((p, k) => {
+        const moved = sd.moves > 0 && p === front;
+        pegs += '<g class="cb-peg" style="transform:translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)"><ellipse class="cb-peg-sh" cx="3" cy="4.4" rx="6.4" ry="3.4"/>' +
+          '<g class="cb-peg-top' + (moved ? hop : '') + '"><circle r="6.8" fill="' + sd.color + '" stroke="rgba(0,0,0,.6)" stroke-width="1.2"/><circle r="6.8" fill="url(#cbPegLit)"/><circle cx="-2.2" cy="-2.4" r="1.8" fill="rgba(255,255,255,.75)"/></g></g>';
       });
     });
     return '<svg class="cb-board-svg" viewBox="0 0 1000 166" preserveAspectRatio="xMidYMid meet">' +
-      '<defs><pattern id="cbGrain" width="90" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q22 3 45 7 T90 7" stroke="rgba(60,30,10,.14)" stroke-width="1.4" fill="none"/></pattern></defs>' +
-      '<rect x="4" y="2" width="992" height="162" rx="30" class="cb-wood"/><rect x="4" y="2" width="992" height="162" rx="30" fill="url(#cbGrain)"/>' +
+      '<defs><pattern id="cbGrain" width="120" height="11" patternUnits="userSpaceOnUse"><path d="M0 5 Q30 1 60 5 T120 5" stroke="rgba(60,30,10,.16)" stroke-width="1.2" fill="none"/><path d="M0 9 Q40 7 80 9.5 T120 9" stroke="rgba(255,230,190,.08)" stroke-width="1" fill="none"/></pattern>' +
+      '<linearGradient id="cbWoodLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".16" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>' +
+      '<radialGradient id="cbWoodLamp" cx=".5" cy=".15" r=".8"><stop offset="0" stop-color="#ffe7b8" stop-opacity=".2"/><stop offset="1" stop-color="#ffe7b8" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="cbPegLit" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs>' +
+      '<rect x="4" y="8" width="992" height="156" rx="30" class="cb-wood-edge"/>' +
+      '<rect x="4" y="2" width="992" height="156" rx="30" class="cb-wood"/><rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbGrain)"/>' +
+      '<rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbWoodLamp)"/><rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbWoodLit)"/>' +
       '<circle cx="58" cy="82" r="5.5" class="cb-hole cb-fin"/><text x="58" y="70" class="cb-mark" text-anchor="middle">' + v.target + '</text>' +
       strips + holes + marks + pegs + '</svg>';
   }
@@ -137,8 +146,13 @@
     const old = (pg.seqs || []).map((q) => '<div class="cb-old"><span class="cb-old-cards">' + q.cards.map((x) => card(x.c, 'cb-tiny')).join('') + '</span><b>' + q.count + '</b></div>').join('');
     const seq = pg.seq.map((x, i) => '<div class="cb-sq" style="--i:' + i + '">' + card(x.c, 'cb-big' + (i === pg.seq.length - 1 ? ' cd-land' : '')) + '<span class="cb-by">' + PG.avatar(pl(v, x.by)) + '</span></div>').join('');
     const who = pg.turn ? nm(v, pg.turn) + ' to play' : pg.done ? 'All cards played' : v.starter && !pg.seq.length ? 'Starter is up' : '';
+    // The count disc pops each time a card lands (class flips p0/p1), and a
+    // "+2" rises off it when that card scored.
+    const nPlayed = pg.seq.length + (pg.seqs || []).reduce((a, q) => a + q.cards.length, 0);
+    const e = lastEvent(v);
+    const burst = e && e.pts && pg.seq.length ? '<span class="cb-burst b' + (e.n % 2) + '" style="--sc:' + (e.side != null ? sideColor(v, e.side) : 'var(--cg-accent)') + '">+' + e.pts + '</span>' : '';
     return '<div class="cb-peg-area">' +
-      '<div class="cb-count' + (pg.count >= 25 ? ' hot' : '') + '"><span>Count</span><b>' + pg.count + '</b><i>of 31</i></div>' +
+      '<div class="cb-count' + (pg.count >= 25 ? ' hot' : '') + (pg.count === 15 || pg.count === 31 ? ' big' : '') + (nPlayed ? ' p' + (nPlayed % 2) : '') + '"><span>Count</span><b>' + pg.count + '</b><i>of 31</i>' + burst + '</div>' +
       '<div class="cb-seq">' + (seq || '<div class="cb-seq-empty">' + (pg.done ? '' : 'Lay a card') + '</div>') + '</div>' +
       '<div class="cb-old-list">' + old + '</div>' +
       '<div class="cb-who">' + who + '</div></div>';
@@ -177,9 +191,9 @@
       '<div class="cb-crib-big">' + (v.cribCount ? K.backs(v.cribCount, 'cb-big cd-deal') : '') + '</div></div>';
   }
   function cutArea(v) {
-    return '<div class="cb-msg"><div class="cb-deck-big">' + K.backs(6, 'cb-big') + '</div><div class="cb-msg-big">' + nm(v, v.cutter) + ', cut the deck</div><div class="cb-msg-sub">A Jack gives ' + nm(v, v.dealer) + ' 2 for his heels</div></div>';
+    return '<div class="cb-msg"><div class="cb-deck-big">' + K.backs(6, 'cb-big') + '</div><div class="cb-msg-big">' + nm(v, v.cutter) + ', cut the deck</div><div class="cb-msg-sub">If the starter is a Jack, ' + nm(v, v.dealer) + ' scores 2 (his heels)</div></div>';
   }
-  function overArea(v) {
+  function overArea(v, api) {
     const r = v.result;
     const w = v.sides[r.side];
     const rows = v.sides.map((sd, i) => ({ sd, i })).sort((a, b) => b.sd.score - a.sd.score).map(({ sd, i }) =>
@@ -192,7 +206,7 @@
       '<div class="cb-over-stats">' +
       (best ? '<div><span>Best hand</span><b>' + esc(best.name) + ': ' + best.best.total + '</b><span class="cb-mini-hand">' + best.best.cards.map(K.chip).join(' ') + ' + ' + K.chip(best.best.starter) + '</span></div>' : '') +
       (peg ? '<div><span>Top pegger</span><b>' + esc(peg.name) + ': ' + pts(peg.peg) + '</b></div>' : '') +
-      '</div></div>';
+      '</div>' + (api.isController ? '<div class="cg-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
   function awayText(v, myId) {
     if (!v.away || v.away.pid === myId) return '';
@@ -214,6 +228,7 @@
     if (v.starter && !p.starter) api.sfx('flip');
     const ln = (x) => (x.peg ? x.peg.seq.length + x.peg.seqs.length * 10 : 0);
     if (v.peg && p.peg && ln(v) > ln(p)) api.sfx('cg-play');
+    if (v.peg && p.peg && ln(v) > ln(p) && (v.peg.count === 15 || v.peg.count === 31)) setTimeout(() => api.sfx('cg-count'), 180);
     const e = lastEvent(v), pe = lastEvent(p);
     if (e && (!pe || e.n !== pe.n)) {
       if (e.pts) setTimeout(() => api.sfx('cg-peg'), 260);
@@ -236,11 +251,11 @@
     else if (v.phase === 'cut') center = cutArea(v);
     else if (v.phase === 'peg') center = pegArea(v);
     else if (v.phase === 'show') center = showArea(v);
-    else if (v.phase === 'over') center = overArea(v);
+    else if (v.phase === 'over') center = overArea(v, api);
     const away = awayText(v, null);
     const showSide = v.phase === 'peg' || v.phase === 'show' || v.phase === 'cut';
-    const log = v.log.slice(-6).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
-    api.render(el, '<div class="cb-tv ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+    const log = v.log.slice(-3).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
@@ -282,7 +297,8 @@
       const w = v.sides[v.result.side];
       const won = w.pids.includes(myId);
       body = '<div class="cb-ph-msg big"><b>' + (won ? 'You win!' : esc(w.name) + ' win' + (w.pids.length > 1 ? '' : 's')) + '</b>' + (v.result.skunk ? '<span class="cb-skunk-badge sm">' + (v.result.doubleSkunk ? 'Double skunk' : 'Skunk') + '</span>' : '') +
-        '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>';
+        '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>' +
+        (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     }
     api.render(el, '<div class="cb-ph ' + K.tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
@@ -323,8 +339,15 @@
     const pg = v.peg;
     const head = '<div class="cb-ph-count"><span>Count</span><b>' + pg.count + '</b><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>';
     if (me.myTurn) {
-      return head + '<div class="cb-ph-msg turn"><b>Your turn</b><span>Tap a card to lay it. ' + (me.playable.length < me.hand.length ? 'Grey cards go over 31.' : '') + '</span></div>' +
-        handRow(me.hand, { playable: me.playable, hints: v.hints ? me.hints : null, act: 'play' }, true);
+      // Tap a card to lift it, then tap Play. One stray tap never lays a card.
+      const key = 'peg:' + v.hand + ':' + me.hand.join('') + ':' + pg.count;
+      if (key !== pickKey) { picked = []; pickKey = key; }
+      picked = picked.filter((c) => me.playable.includes(c)).slice(-1);
+      if (!picked.length && me.playable.length === 1) picked = [me.playable[0]];
+      const up = picked[0];
+      return head + '<div class="cb-ph-msg turn"><b>Your turn</b><span>Tap a card, then Play. ' + (me.playable.length < me.hand.length ? 'Grey cards go over 31.' : '') + '</span></div>' +
+        handRow(me.hand, { playable: me.playable, hints: v.hints ? me.hints : null, sel: picked }, true) +
+        '<div class="cb-ph-act"><button class="btn btn-big cb-btn" data-act="play" data-card="' + (up || '') + '"' + (up ? '' : ' disabled') + '>' + (up ? 'Play ' + K.label(up) : 'Pick a card') + '</button></div>';
     }
     const went = pg.passed.includes(me.id);
     const msg = !me.hand.length ? 'All your cards are down' : went ? 'Go: you can\'t play under 31' : pg.turn ? nm(v, pg.turn) + ' to play' : pg.done ? 'Counting next' : 'Starter is up';
@@ -349,6 +372,15 @@
     const id = c.getAttribute('data-pick');
     picked = picked.includes(id) ? picked.filter((x) => x !== id) : picked.concat(id);
     const root = c.closest('.cb-ph');
+    const play = root && root.querySelector('[data-act="play"]');
+    if (play) {
+      picked = [id];
+      root.querySelectorAll('.cg-hand .cd[data-pick]').forEach((x) => x.classList.toggle('cd-sel', x.getAttribute('data-pick') === id));
+      play.disabled = false;
+      play.setAttribute('data-card', id);
+      play.textContent = 'Play ' + K.label(id);
+      return;
+    }
     const btn = root && root.querySelector('[data-act="discard"]');
     const need = btn ? Number(btn.getAttribute('data-need')) || 1 : 1;
     if (picked.length > need) picked = picked.slice(-need);
@@ -364,6 +396,6 @@
   PG.register('cribbage', {
     art, tv, phone,
     quietPhases: true,
-    music(v) { return v.phase === 'over' ? 'results' : 'chill'; }
+    music(v) { return v.phase === 'over' ? 'results' : 'cg-cribbage'; }
   });
 })();
