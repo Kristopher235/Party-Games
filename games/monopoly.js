@@ -30,17 +30,17 @@ const meta = {
     'Chance and Community Chest cards can save you. Comeback Cash pays the poorest player, and Rent Holiday makes your next rent free.',
     'Short on cash? Sell houses back or mortgage a deed for half its price. No rent is paid on a mortgaged deed.',
     'Free Parking jackpot (optional): taxes and fines feed a pot. Land on Free Parking to take it all.',
-    'Go broke and you are out. Last player standing wins (or the richest, if you set a turn limit).'
+    'Go broke and you are out. Last player standing wins (or the richest, if you set a round limit).'
   ]
 };
 
 const settings = [
-  { key: 'length', label: 'Turn limit', tv: true, type: 'select', default: 0, options: [
+  { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },
-    { value: 60, label: 'Quick · 60 turns' },
-    { value: 100, label: 'Standard · 100 turns' },
-    { value: 160, label: 'Long · 160 turns' }
-  ], help: 'With a limit, the richest player (cash + deeds + houses) wins when it runs out.' },
+    { value: 15, label: 'Quick · 15 rounds' },
+    { value: 25, label: 'Standard · 25 rounds' },
+    { value: 40, label: 'Long · 40 rounds' }
+  ], help: 'A round is one turn for every player. With a limit, the richest player (cash + deeds + houses) wins when it runs out.' },
   { key: 'jackpot', label: 'Free Parking jackpot', type: 'toggle', default: false, help: 'House rule: taxes and fines go into a pot on Free Parking instead of the bank. Land there to take it all.' },
   { key: 'goBonus', label: 'GO bonus', type: 'toggle', default: false, help: 'House rule: land exactly on GO to collect $400 instead of $200.' }
 ];
@@ -154,6 +154,7 @@ const CHEST = [
 function setup(ctx) {
   const n = ctx.players.length;
   if (n < 2) ctx.fail('Monopoly needs at least 2 players.');
+  if (n > meta.max) ctx.fail('Monopoly is for up to ' + meta.max + ' players.');
   const order = shuffle(ctx.players.map((p) => p.id));
   const players = {};
   order.forEach((pid) => {
@@ -165,7 +166,7 @@ function setup(ctx) {
     order, players,
     turnLimit: Number(ctx.settings.length) || 0,
     jackpot: !!ctx.settings.jackpot, goBonus: !!ctx.settings.goBonus,
-    turnCount: 0, pot: 0,
+    turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
     chanceDeck: shuffle(CHANCE.slice()), chestDeck: shuffle(CHEST.slice()),
     turn: { pid: order[0], step: 'roll', doubles: 0, lastDice: null, pendingBuy: null },
@@ -176,6 +177,7 @@ function setup(ctx) {
     winners: null, winReason: '', stats: null, bestMoment: null
   };
   log(state, 'Game on! ' + players[order[0]].name + ' rolls first. Everyone starts with $' + START_MONEY + '.');
+  armAway(ctx);
   return state;
 }
 
@@ -305,6 +307,7 @@ function collectDebt(s, pid, creditor, amt, why) {
     if (left > 0) payOut(s, pid, creditor, left, 'paid what was left');
     p.money = 0;
     p.bankrupt = true;
+    if (p.jailFree && creditor !== 'bank' && creditor !== 'pot' && s.players[creditor] && !s.players[creditor].bankrupt) s.players[creditor].jailFree += p.jailFree;
     p.jailFree = 0;
     const props = ownedProps(s, pid);
     props.forEach((i) => {
@@ -368,7 +371,7 @@ function finish(s, ctx, winner, reason) {
   s.stats = [
     { label: 'Richest player', value: nameOf(s, richest.pid) + ' · $' + richest.worth },
     { label: 'Most properties', value: nameOf(s, board.slice().sort((a, b) => b.props - a.props)[0].pid) + ' · ' + Math.max(...board.map((b) => b.props)) },
-    s.jackpot ? { label: 'Free Parking pot', value: '$' + s.pot + ' left unclaimed' } : { label: 'Turns played', value: String(s.turnCount) }
+    s.jackpot ? { label: 'Free Parking pot', value: '$' + s.pot + ' left unclaimed' } : { label: 'Rounds played', value: String(s.round || 1) }
   ];
   s.bestMoment = winner ? nameOf(s, winner) + ' takes the whole board. ' + reason : reason;
   log(s, '🏆 ' + reason, 'win');
@@ -446,7 +449,13 @@ function resolveLanding(s, ctx, depth) {
   const diceTotal = s.turn.lastDice ? s.turn.lastDice.a + s.turn.lastDice.b : 7;
   let rent = rentFor(s, idx, diceTotal);
   if (sp.type === 'station' && s.turn.cardDoubleRent) { rent *= 2; s.turn.cardDoubleRent = false; }
-  if (sp.type === 'utility' && s.turn.cardUtilityMult) { rent = diceTotal * 10; s.turn.cardUtilityMult = false; }
+  if (sp.type === 'utility' && s.turn.cardUtilityMult) {
+    // The card says: roll the dice and pay ten times the amount shown.
+    const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
+    rent = (a + b) * 10;
+    s.turn.cardUtilityMult = false;
+    log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' for the utility: 10 × ' + (a + b) + ' = $' + rent + '.', 'roll');
+  }
   if (!collectDebt(s, pid, owner, rent, 'rent on ' + sp.name)) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
   afterLanding(s, ctx);
 }
@@ -529,15 +538,16 @@ function applyCard(s, ctx, card, depth) {
     }
     case 'collectall': {
       const others = alive(s).filter((x) => x !== pid);
+      let got = 0;
       others.forEach((o) => {
-        if (s.players[o].money >= card.amt) transfer(s, o, pid, card.amt);
+        if (s.players[o].money >= card.amt) { transfer(s, o, pid, card.amt); got += card.amt; }
         else {
           // A broke player pays what they can; the rest is forgiven, not a bankruptcy.
           const left = Math.max(0, s.players[o].money);
-          if (left > 0) transfer(s, o, pid, left);
+          if (left > 0) { transfer(s, o, pid, left); got += left; }
         }
       });
-      log(s, p.name + ' collected $' + card.amt + ' from each player.', 'money');
+      log(s, p.name + ' collected $' + got + (got === card.amt * others.length ? ' ($' + card.amt + ' from each player).' : ' (some players could not pay it all).'), 'money');
       done();
       return;
     }
@@ -577,17 +587,23 @@ function endTurn(s, ctx) {
   s.turn.cardUtilityMult = false;
   s.turn.doubles = 0;
   s.turnCount += 1;
-  if (s.turnLimit && s.turnCount >= s.turnLimit) {
-    const ranked = alive(s).map((pid) => ({ pid, worth: netWorth(s, pid) })).sort((a, b) => b.worth - a.worth);
-    const top = ranked[0];
-    finish(s, ctx, top.pid, 'Time! ' + nameOf(s, top.pid) + ' is the richest at $' + top.worth + ' after ' + s.turnLimit + ' turns.');
-    return;
-  }
+  s.away = null;
   const order = s.order;
   let i = order.indexOf(s.turn.pid);
   for (let k = 1; k <= order.length; k++) {
-    const cand = order[(i + k) % order.length];
+    const ci = (i + k) % order.length;
+    const cand = order[ci];
     if (!s.players[cand].bankrupt) {
+      // Passing the start of the order closes a round: everyone has had the same number of turns.
+      if (ci <= i) {
+        if (s.turnLimit && (s.round || 1) >= s.turnLimit) {
+          const ranked = alive(s).map((pid) => ({ pid, worth: netWorth(s, pid) })).sort((a, b) => b.worth - a.worth);
+          const top = ranked[0];
+          finish(s, ctx, top.pid, 'Time! ' + nameOf(s, top.pid) + ' is the richest at $' + top.worth + ' after ' + s.turnLimit + ' rounds.');
+          return;
+        }
+        s.round = (s.round || 1) + 1;
+      }
       s.turn = { pid: cand, step: 'roll', doubles: 0, lastDice: null, pendingBuy: null };
       s.lastCard = null;
       // An offer from the player whose turn just started has expired.
@@ -654,6 +670,45 @@ function movePlayer(s, ctx, total, collectGo) {
   moveTo(s, s.turn.pid, next, 'walk');
   log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + BOARD[next].name + '.', 'roll');
   resolveLanding(s, ctx, 0);
+}
+
+// ---------------------------------------------------------------- away players
+// A phone that dies or locks must not freeze the table. When the player the
+// game waits on has been offline for AWAY_MS, the game plays the safe moves
+// for them: roll, pass on buying, decline offers, end the turn. Nothing is
+// bought, built, sold or traded in their name.
+const AWAY_MS = 40000;
+const AWAY_TICK = 6000;
+function armAway(ctx) { if (ctx && ctx.setTimer) ctx.setTimer('away', AWAY_TICK, awayTick); }
+function offline(ctx, pid) {
+  const cp = ctx.players.find((x) => x.id === pid);
+  return !!cp && !cp.connected && !cp.bot;
+}
+function awayTick(s, ctx) {
+  if (s.phase !== 'play') return;
+  armAway(ctx);
+  // Who is the game waiting on? A trade answer first, then the current player.
+  const waitOn = s.trade && offline(ctx, s.trade.to) ? s.trade.to : s.turn.pid;
+  if (!offline(ctx, waitOn)) { s.away = null; return; }
+  if (!s.away || s.away.pid !== waitOn) { s.away = { pid: waitOn, since: Date.now() }; return; }
+  if (Date.now() - s.away.since < AWAY_MS) return;
+  autoPlay(s, ctx, waitOn);
+}
+function autoPlay(s, ctx, pid) {
+  if (s.trade && s.trade.to === pid) {
+    log(s, nameOf(s, pid) + ' is away, so the trade offer was turned down.', 'warn');
+    s.trade = null;
+    s.away = null;
+    return;
+  }
+  for (let k = 0; k < 8 && s.phase === 'play' && s.turn.pid === pid; k++) {
+    const t = s.turn;
+    if (k === 0) log(s, nameOf(s, pid) + ' is away. Playing safe moves for them (roll, no buying).', 'warn');
+    if (t.step === 'roll') rollDice(s, ctx);
+    else if (t.step === 'buy') { log(s, nameOf(s, pid) + ' passed on ' + BOARD[t.pendingBuy].name + '.', 'info'); t.pendingBuy = null; afterLanding(s, ctx); }
+    else endTurn(s, ctx);
+  }
+  s.away = null;
 }
 
 // ---------------------------------------------------------------- actions
@@ -752,7 +807,8 @@ const actions = {
   payJail(s, actor, msg, ctx) {
     const p = myTurn(s, actor, ctx, ['roll']);
     if (!p.inJail) ctx.fail('You are not in Jail.');
-    if (!collectDebt(s, actor.id, 'bank', JAIL_FINE, 'Jail fine')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
+    if (p.money < JAIL_FINE) ctx.fail('You need $' + JAIL_FINE + ' cash to pay. Roll for doubles instead, or raise cash first.');
+    bankTake(s, actor.id, JAIL_FINE, 'Jail fine');
     p.inJail = false;
     p.jailTurns = 0;
     log(s, p.name + ' paid $50 and walked out of Jail.', 'jail');
@@ -808,15 +864,17 @@ const actions = {
     if (!from || from.bankrupt || me.bankrupt) { s.trade = null; return; }
     if (tr.giveMoney > from.money || tr.wantMoney > me.money) { ctx.fail('Someone can no longer afford this trade.'); s.trade = null; return; }
     if (tr.giveProps.some((i) => s.owner[i] !== tr.from) || tr.wantProps.some((i) => s.owner[i] !== actor.id)) { ctx.fail('Someone no longer owns what was offered.'); s.trade = null; return; }
-    [...tr.giveProps, ...tr.wantProps].forEach((i) => {
+    // Real rule: a colour set must be cleared of buildings before any of its streets changes hands.
+    const groupsHit = [...new Set([...tr.giveProps, ...tr.wantProps].map((i) => GROUP_OF[i]).filter(Boolean))];
+    groupsHit.forEach((g) => GROUPS[g].forEach((i) => {
       const h = s.houses[i] || 0;
       if (h > 0) {
         const ownerId = s.owner[i];
         const back = h * Math.floor((BOARD[i].houseCost || 0) / 2);
         delete s.houses[i];
-        bankPay(s, ownerId, back, 'sold ' + h + ' house' + (h === 1 ? '' : 's') + ' on ' + BOARD[i].name + ' before the trade');
+        bankPay(s, ownerId, back, 'sold ' + (h >= 5 ? 'the hotel' : h + ' house' + (h === 1 ? '' : 's')) + ' on ' + BOARD[i].name + ' before the trade');
       }
-    });
+    }));
     if (tr.giveMoney) transfer(s, tr.from, actor.id, tr.giveMoney);
     if (tr.wantMoney) transfer(s, actor.id, tr.from, tr.wantMoney);
     tr.giveProps.forEach((i) => { s.owner[i] = actor.id; });
@@ -969,7 +1027,8 @@ function view(s, viewer, ctx) {
   }));
   const v = {
     phase: s.phase, step: s.phase === 'play' ? s.turn.step : null,
-    current: cur, turnCount: s.turnCount, turnLimit: s.turnLimit, pot: s.pot,
+    current: cur, turnCount: s.turnCount, turnLimit: s.turnLimit, round: s.round || 1, pot: s.pot,
+    away: s.away && s.phase === 'play' ? { pid: s.away.pid, autoAt: s.away.since + AWAY_MS } : null, now: Date.now(),
     jackpot: !!s.jackpot, goBonus: !!s.goBonus, lastMove: s.lastMove || null,
     board, players, order: s.order,
     dice: s.dice, diceSeq: s.diceSeq || 0, lastCard: s.lastCard, cardSeq: s.cardSeq || 0, lastEvent: s.lastEvent,

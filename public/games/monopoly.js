@@ -1,9 +1,10 @@
 // Monopoly screens (full visual rework, Dec 2026).
-// TV = the classic board filling the screen height: mint board, colour bars
-// with houses on them, owner strips, tokens laid out inside each cell (never
-// over the name), a real Jail corner, and a centre stage that shows what
-// matters now (title deed to buy, drawn card, trade offer, dice). Side
-// panel = one card per player: cash, worth, badges and a row of mini deeds.
+// TV = the "Classic table" look: the mint board filling the screen height on a
+// wood table, colour bars with houses on them, owner strips, tokens laid out
+// inside each cell (never over the name), a real Jail corner, and the decks,
+// logo and dice in the middle. A cream sheet on the right shows the round,
+// whose turn it is, what matters now (deed to buy, drawn card, trade offer)
+// and one row per player: cash and coloured deed chips.
 // Phone = tabs so it fits one screen: Play (your turn), Deeds (build, sell,
 // mortgage), Trade (offer builder) and Players.
 // The trade draft and the open tab are kept module-level so taps re-render
@@ -83,15 +84,15 @@
   }
   const sideOf = (i) => (i % 10 === 0 ? 'corner' : i < 10 ? 'b' : i < 20 ? 'l' : i < 30 ? 't' : 'r');
   // Pick a font size (in --u) so the name wraps on spaces only, never
-  // mid-word, in at most maxLines lines of availU width. Inter bold runs at
-  // about 0.6em per character; 0.62 keeps a little slack. The width does not
+  // mid-word, in at most maxLines lines of availU width. charW is the average
+  // letter width in em: Barlow Condensed caps (board cells) run near 0.5. The width does not
   // depend on tokens (they get their own row), so a token can never force a
   // mid-word break (the old "Pennsylvania Railroad" bug).
-  function fitName(name, availU, maxLines, base) {
+  function fitName(name, availU, maxLines, base, charW) {
     const words = String(name).split(' ');
     const longest = Math.max(...words.map((w) => w.length));
     for (let fs = base; fs > 0.4; fs -= 0.02) {
-      const cpl = availU / (fs * 0.62);
+      const cpl = availU / (fs * (charW || 0.62));
       if (longest > cpl) continue;
       let lines = 1, cur = 0;
       words.forEach((w) => {
@@ -259,6 +260,18 @@
   }
 
   // ---------------------------------------------------------------- TV board
+  // Board names: railroads print as "RR" like the real board, Community Chest as "Chest".
+  const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.type === 'chest' ? 'Chest' : sp.name);
+  function cellIcon(sp) {
+    if (sp.type === 'chance') return '<span class="mo-ic chance">?</span>';
+    if (sp.type === 'chest') return '<span class="mo-ic">' + ICON.chest + '</span>';
+    if (sp.type === 'station') return '<span class="mo-ic">' + ICON.train + '</span>';
+    if (sp.type === 'utility') return '<span class="mo-ic">' + (sp.i === 12 ? ICON.bulb : ICON.tap) + '</span>';
+    if (sp.type === 'tax') return '<span class="mo-ic">' + (sp.i === 38 ? ICON.ring : '<span class="mo-tax">$</span>') + '</span>';
+    return '';
+  }
+  // Every non-corner cell reads the same way, upright and centred: (icon), name,
+  // tokens, one price line. The colour bar sits on the edge that faces the board.
   function cellHtml(sp, v, ownerOf) {
     const pos = cellPos(sp.i);
     const side = sideOf(sp.i);
@@ -267,16 +280,18 @@
     if (side === 'corner') return cornerHtml(sp, v, style);
     const owner = sp.owner ? ownerOf(sp.owner) : null;
     const across = side === 'b' || side === 't';
-    const avail = across ? CELL_W - 0.5 : CELL_D - BAR - 0.6;
-    const fs = fitName(sp.name, avail, across ? 3 : 2, across ? 0.7 : 0.66);
-    const cls = 'mo-cell t-' + sp.type + ' s-' + side + (toks.length ? ' has-tok' : '') + (toks.length > 2 ? ' many' : '') + (toks.length > 6 ? ' lots' : '') +
+    const icon = cellIcon(sp);
+    const isProp = sp.type === 'property';
+    // Side cells with an icon put it beside the words (icon | name over price),
+    // so a token landing there never pushes anything out of the cell.
+    const avail = across ? CELL_W - 0.5 : CELL_D - (isProp ? BAR : 0) - 0.8 - (icon ? 2.3 : 0);
+    const label = boardName(sp);
+    // Two big lines, or three a little smaller, whichever reads bigger. The caps
+    // (0.70 / 0.60) leave room for a row of tokens under a three-line name.
+    const fs = icon ? fitName(label, avail, 2, across ? 0.66 : 0.6, 0.52)
+      : Math.max(fitName(label, avail, 2, across ? 0.82 : 0.76, 0.52), fitName(label, avail, 3, across ? 0.7 : 0.6, 0.52));
+    const cls = 'mo-cell t-' + sp.type + ' s-' + side + (icon ? ' has-ic' : '') + (toks.length ? ' has-tok' : '') + (toks.length > 2 ? ' many' : '') + (toks.length > 6 ? ' lots' : '') +
       (sp.mortgaged ? ' mort' : '') + (owner ? ' owned' : '') + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '');
-    let icon = '';
-    if (sp.type === 'chance') icon = '<span class="mo-ic chance">?</span>';
-    else if (sp.type === 'chest') icon = '<span class="mo-ic">' + ICON.chest + '</span>';
-    else if (sp.type === 'station') icon = '<span class="mo-ic">' + ICON.train + '</span>';
-    else if (sp.type === 'utility') icon = '<span class="mo-ic">' + (sp.i === 12 ? ICON.bulb : ICON.tap) + '</span>';
-    else if (sp.type === 'tax') icon = '<span class="mo-ic">' + (sp.i === 38 ? ICON.ring : '<span class="mo-tax">%</span>') + '</span>';
     // One price line only: unowned shows the price, owned shows what it charges now.
     let price = '';
     if (sp.tax) price = 'Pay ' + money(sp.tax);
@@ -284,33 +299,30 @@
     else if (owner && sp.type === 'utility') price = 'Rent 4×/10×';
     else if (owner && sp.rentNow !== null && sp.rentNow !== undefined) price = 'Rent ' + money(sp.rentNow);
     else if (sp.price) price = money(sp.price);
-    const bar = sp.type === 'property' ? '<span class="mo-bar" style="--gc:' + colorHex(sp.color) + '">' + houseIcons(sp.houses) + '</span>' : '';
+    const bar = isProp ? '<span class="mo-bar" style="--gc:' + colorHex(sp.color) + '">' + houseIcons(sp.houses) + '</span>' : '';
     const toksHtml = toks.length ? '<span class="mo-toks">' + toks.map((t) => tokenHtml(t, v)).join('') + '</span>' : '';
     const own = owner ? '<span class="mo-own" style="--oc:' + owner.color + '"></span>' : '';
-    const prHtml = price ? '<span class="mo-pr">' + price + '</span>' : '';
-    // Top/bottom rows: name, icon, tokens, price stacked. Side columns are
-    // short and wide: name, then one line with tokens (or the icon) and the price.
-    const content = across
-      ? '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + esc(sp.name) + '</span>' + (toks.length ? '' : icon) + '<span class="mo-mid">' + toksHtml + '</span>' + prHtml
-      : '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + esc(sp.name) + '</span><span class="mo-row2">' + (toksHtml || icon) + prHtml + '</span>';
+    const content = icon + '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + esc(label) + '</span>' +
+      '<span class="mo-mid">' + toksHtml + '</span>' + (price ? '<span class="mo-pr">' + price + '</span>' : '');
     return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + '</div>';
   }
+  // Corners: the picture sits low in the square and tokens get the top strip,
+  // so nothing is ever cut off at the edge.
   function cornerHtml(sp, v, style) {
     const toks = sp.tokens || [];
     const tk = (list) => (list.length ? '<span class="mo-toks">' + list.map((t) => tokenHtml(t, v)).join('') + '</span>' : '');
     let inner = '';
     if (sp.type === 'go') {
-      inner = '<span class="mo-go-txt">Collect $200 salary as you pass</span><span class="mo-go-big">GO</span><span class="mo-go-arrow">' + ICON.arrow + '</span>' + tk(toks);
+      inner = tk(toks) + '<span class="mo-go-big">GO</span><span class="mo-go-txt">Collect $200</span><span class="mo-go-arrow">' + ICON.arrow + '</span>';
     } else if (sp.type === 'jail') {
       const inJail = toks.filter((t) => t.inJail);
       const visiting = toks.filter((t) => !t.inJail);
       inner = '<span class="mo-jail"><span class="mo-jail-k">In</span><span class="mo-bars">' + tk(inJail) + '</span><span class="mo-jail-k">Jail</span></span>' +
         '<span class="mo-visit">Just visiting</span>' + (visiting.length ? '<span class="mo-visitors">' + tk(visiting) + '</span>' : '');
     } else if (sp.type === 'free') {
-      inner = '<span class="mo-cn">Free</span><span class="mo-cic">' + ICON.car + '</span><span class="mo-cn">Parking</span>' +
-        (v.jackpot ? '<span class="mo-jack">' + money(v.pot) + '</span>' : '') + tk(toks);
+      inner = tk(toks) + '<span class="mo-cn">Free</span><span class="mo-cic">' + ICON.car + '</span><span class="mo-cn">Parking</span>';
     } else {
-      inner = '<span class="mo-cn">Go to</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">Jail</span>' + tk(toks);
+      inner = tk(toks) + '<span class="mo-cn">Go to</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">Jail</span>';
     }
     return '<div class="mo-cell mo-corner t-' + sp.type + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '') + '" style="' + style + '">' + inner + '</div>';
   }
@@ -325,14 +337,14 @@
     const oid = Object.keys(others)[0];
     const owner = oid ? v.players.find((p) => p.id === oid) : null;
     if (mine + 1 === grp.length) return { cls: 'set', text: (you ? 'Completes your ' : 'Completes the ') + label + ' set!' };
-    if (owner) return { cls: 'block', text: (you ? 'Blocks ' : 'Blocks ') + owner.name + ' (' + others[oid] + ' of ' + grp.length + ' ' + label + ')' };
+    if (owner) return { cls: 'block', text: 'Blocks ' + owner.name + ' (' + others[oid] + ' of ' + grp.length + ' ' + label + ')' };
     if (mine) return { cls: '', text: (you ? 'You’d own ' : 'Makes ') + (mine + 1) + ' of ' + grp.length + ' ' + label };
     return { cls: '', text: 'First of ' + grp.length + ' ' + label };
   }
 
-  // Centre stage: one focus card at a time, in priority order. While the token
-  // is still walking, the card waits until it lands.
-  function stageHtml(v) {
+  // The focus card on the side sheet: one thing at a time, in priority order.
+  // While the token is still walking, it waits until the token lands.
+  function focusHtml(v) {
     const cur = v.players.find((p) => p.id === v.current);
     const tr = v.trade;
     const left = walk.active ? Math.max(0, walk.active.plan.total - (Date.now() - walk.active.t0)) : 0;
@@ -341,44 +353,45 @@
     if (tr) {
       const from = v.players.find((p) => p.id === tr.from);
       const to = v.players.find((p) => p.id === tr.to);
-      const side = (props, cash) => '<div class="mo-tside">' + props.map((i) => '<span class="mo-tline">' + miniDeed(v.board[i]) + esc(v.board[i].name) + '</span>').join('') +
+      const side = (props, cash) => '<div class="mo-tside">' + props.map((i) => '<span class="mo-tline">' + miniDeed(v.board[i]) + '<span>' + esc(v.board[i].name) + '</span></span>').join('') +
         (cash ? '<span class="mo-tline"><span class="mo-bill">' + money(cash) + '</span></span>' : '') + (!props.length && !cash ? '<span class="mo-tnone">Nothing</span>' : '') + '</div>';
       return '<div class="mo-stagecard mo-tradecard" id="mo-tr-' + tr.id + '"><div class="mo-sk">Trade offer</div>' +
-        '<div class="mo-tgrid"><div class="mo-tcol"><div class="mo-twho">' + PG.avatar(from) + '<b>' + esc(from ? from.name : '') + '</b> gives</div>' + side(tr.giveProps, tr.giveMoney) + '</div>' +
+        '<div class="mo-tgrid"><div class="mo-tcol"><div class="mo-twho">' + PG.avatar(from) + '<b>' + esc(from ? from.name : '') + '</b></div>' + side(tr.giveProps, tr.giveMoney) + '</div>' +
         '<div class="mo-tswap">⇄</div>' +
-        '<div class="mo-tcol"><div class="mo-twho">' + PG.avatar(to) + '<b>' + esc(to ? to.name : '') + '</b> gives</div>' + side(tr.wantProps, tr.wantMoney) + '</div></div>' +
+        '<div class="mo-tcol"><div class="mo-twho">' + PG.avatar(to) + '<b>' + esc(to ? to.name : '') + '</b></div>' + side(tr.wantProps, tr.wantMoney) + '</div></div>' +
         '<div class="mo-twait">Waiting for ' + esc(to ? to.name : 'them') + ' to accept or decline</div></div>';
     }
     if (v.pendingBuy !== null && v.pendingBuy !== undefined) {
       const sp = v.board[v.pendingBuy];
       const note = setNote(v, sp, v.current, false);
       return '<div class="mo-stagecard mo-buystage' + wait + '" id="mo-b-' + v.pendingBuy + '-' + lastLogId(v) + '"' + waitStyle + '>' + deedHtml(sp, 'tv') +
-        '<div class="mo-buyq"><div class="mo-sk">For sale</div><div class="mo-bigprice">' + money(sp.price) + '</div>' +
+        '<div class="mo-buyq">' + (v.dice ? '<div class="mo-sk">Rolled ' + (v.dice.a + v.dice.b) + '</div>' : '') +
+        '<div class="mo-buypill">Buy for ' + money(sp.price) + '</div><div class="mo-passpill">or pass</div>' +
         '<div class="mo-setnote ' + note.cls + '">' + esc(note.text) + '</div>' +
-        '<div class="mo-buywho">' + esc(cur ? cur.name : '') + ' can buy it or pass</div></div></div>';
+        '<div class="mo-buywho">' + esc(cur ? cur.name : '') + ' picks on their phone</div></div></div>';
     }
     if (v.lastCard) return '<div class="mo-stagecard' + wait + '" id="mo-c-' + v.cardSeq + '"' + waitStyle + '>' + cardHtml(v.lastCard, 'tv flip') + '</div>';
     const ev = (v.log || []).slice(-1)[0];
     return ev ? '<div class="mo-stagecard mo-evcard k-' + ev.kind + wait + '" id="mo-e-' + ev.id + '"' + waitStyle + '>' + esc(ev.text) + '</div>' : '';
   }
 
+  // The board: cells round the edge; in the middle the two decks, the logo
+  // (straight, dead centre), the dice and the Free Parking pot when it is on.
   function boardHtml(v) {
     const byId = {};
     v.players.forEach((p) => { byId[p.id] = p; });
-    const cur = byId[v.current];
     const cells = v.board.map((sp) => cellHtml(sp, v, (id) => byId[id] || null)).join('');
-    const turn = cur && !cur.bankrupt
-      ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname"><b>' + esc(cur.name) + '</b>’s turn</span>' +
-        (cur.inJail ? '<span class="mo-badge jail">In jail</span>' : '') + '</div>'
-      : '';
-    const decks = '<div class="mo-deck chance"><span class="mo-q">?</span><span>Chance</span></div>' +
-      '<div class="mo-deck chest">' + ICON.chest + '<span>Community Chest</span></div>';
+    const hot = v.lastCard ? v.lastCard.deck : '';
+    const deck = (k, inner) => '<div class="mo-deck ' + k + (hot === k ? ' hot' : '') + '"' + (hot === k ? ' id="mo-dk-' + v.cardSeq + '"' : '') + '>' + inner + '</div>';
+    const pot = v.jackpot ? '<div class="mo-cpot"><small>Free Parking</small><b>' + money(v.pot) + '</b></div>' : '';
     return '<div class="mo-board">' + cells +
-      '<div class="mo-center">' + decks + '<div class="mo-logo"><span>MONOPOLY</span></div>' +
-      '<div class="mo-stage">' + turn + diceHtml(v) + stageHtml(v) + '</div></div>' + walkerHtml(v) + '</div>';
+      '<div class="mo-center">' + deck('chance', '<span class="mo-q">?</span><span>Chance</span>') +
+      '<div class="mo-cdice">' + diceHtml(v) + '</div>' +
+      '<div class="mo-logo"><span>MONOPOLY</span></div>' + pot +
+      deck('chest', ICON.chest + '<span>Community Chest</span>') + '</div>' + walkerHtml(v) + '</div>';
   }
 
-  // Side panel: one card per player. Money changes float a +/- tag once.
+  // Side sheet: one row per player. Money changes float a +/- tag once.
   const lastMoney = {};
   const moneyFx = {};
   let fxSeq = 0;
@@ -399,14 +412,25 @@
   function playerCard(v, p) {
     const fx = moneyFx[p.id];
     const isCur = p.id === v.current;
-    return '<div class="mo-pc' + (isCur ? ' cur' : '') + (p.bankrupt ? ' out' : '') + '" style="--pc:' + p.color + '">' +
-      '<div class="mo-pchead">' + PG.avatar(p) + '<span class="mo-pcname">' + esc(p.name) + '</span>' +
-      (isCur ? '<span class="mo-badge turn">Turn</span>' : '') + (p.inJail ? '<span class="mo-badge jail">Jail</span>' : '') +
-      (p.jailFree ? '<span class="mo-badge card" title="Get Out of Jail Free">Jail free ×' + p.jailFree + '</span>' : '') +
-      (p.rentHoliday ? '<span class="mo-badge hol">Rent holiday</span>' : '') + (p.bankrupt ? '<span class="mo-badge out">Bankrupt</span>' : '') +
+    const offline = v.away && v.away.pid === p.id;
+    return '<div class="mo-pc' + (isCur ? ' cur' : '') + (p.bankrupt ? ' out' : '') + '" style="--pc:' + p.color + '">' + PG.avatar(p) +
+      '<span class="mo-pcname-row"><span class="mo-pcname">' + esc(p.name) + '</span>' +
+      (p.inJail ? '<span class="mo-badge jail">Jail</span>' : '') +
+      (p.jailFree ? '<span class="mo-badge card" title="Get Out of Jail Free">Free card' + (p.jailFree > 1 ? ' ×' + p.jailFree : '') + '</span>' : '') +
+      (p.rentHoliday ? '<span class="mo-badge hol">Rent holiday</span>' : '') + (offline ? '<span class="mo-badge off">Offline</span>' : '') +
+      (p.bankrupt ? '<span class="mo-badge out">Bankrupt</span>' : '') + '</span>' +
+      portfolio(v, p) +
       '<span class="mo-cash"><span class="mo-bill">' + money(p.money) + '</span>' +
-      (fx ? '<span class="mo-delta ' + (fx.d > 0 ? 'up' : 'down') + '" id="mo-fx-' + fx.k + '">' + (fx.d > 0 ? '+' : '') + money(fx.d) + '</span>' : '') + '</span></div>' +
-      '<div class="mo-pcbody">' + portfolio(v, p) + '<span class="mo-worth">Worth <b>' + money(p.netWorth) + '</b></span></div></div>';
+      (fx ? '<span class="mo-delta ' + (fx.d > 0 ? 'up' : 'down') + '" id="mo-fx-' + fx.k + '">' + (fx.d > 0 ? '+' : '') + money(fx.d) + '</span>' : '') + '</span></div>';
+  }
+  function roundText(v) { return 'Round ' + (v.round || 1) + (v.turnLimit ? ' of ' + v.turnLimit : ''); }
+  // "Kris’s phone is offline. Safe moves start in about 25s." (the server checks every few seconds).
+  function awayText(v, myId) {
+    if (!v.away || v.away.pid === myId) return '';
+    const p = v.players.find((x) => x.id === v.away.pid);
+    if (!p) return '';
+    const s = Math.max(0, Math.round(((v.away.autoAt || 0) - (v.now || Date.now())) / 1000));
+    return esc(p.name) + '’s phone is offline. ' + (s > 5 ? 'Safe moves start in about ' + s + 's.' : 'Playing safe moves for them.');
   }
 
   // ---------------------------------------------------------------- TV
@@ -430,14 +454,20 @@
       return;
     }
     const n = v.players.length;
-    const ctl = api.isController ? '<button class="btn btn-ghost btn-sm" data-act="next" data-confirm="Skip this player’s turn?">Skip turn ›</button>' : '';
+    const cur = v.players.find((p) => p.id === v.current);
+    const skip = api.isController && cur ? '<button class="btn btn-ghost btn-sm mo-skip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Skip turn</button>' : '';
+    const turn = cur && !cur.bankrupt
+      ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname">' + esc(cur.name) + '’s turn</span>' + (cur.inJail ? '<span class="mo-badge jail">In jail</span>' : '') + '</div>'
+      : '';
+    const away = awayText(v, null);
     api.render(el, '<div class="mo-tv"><main class="mo-main">' + boardHtml(v) + '</main>' +
-      '<aside class="mo-side"><div class="mo-sidehead"><span class="mo-bank">Players</span>' +
-      '<span class="mo-turnct">Turn ' + (v.turnCount + 1) + (v.turnLimit ? ' of ' + v.turnLimit : '') + '</span>' +
-      (v.jackpot ? '<span class="mo-potpill">Free Parking ' + money(v.pot) + '</span>' : '') + '</div>' +
-      '<div class="mo-pcs' + (n > 4 ? ' two' : '') + '">' + v.players.map((p) => playerCard(v, p)).join('') + '</div>' +
-      '<div class="mo-log">' + (v.log || []).slice(-4).map((e) => '<div class="mo-logline k-' + e.kind + '">' + esc(e.text) + '</div>').join('') + '</div>' +
-      (ctl ? '<div class="mo-ctl">' + ctl + '</div>' : '') + '</aside></div>');
+      '<aside class="mo-side"><div class="mo-sheet">' +
+      '<div class="mo-shead"><span class="mo-round">' + roundText(v) + '</span>' + skip + '</div>' + turn +
+      (away ? '<div class="mo-away">' + away + '</div>' : '') +
+      '<div class="mo-focus">' + focusHtml(v) + '</div>' +
+      '<div class="mo-pcs n' + n + (n > 4 ? ' two' : '') + '">' + v.players.map((p) => playerCard(v, p)).join('') + '</div>' +
+      '<div class="mo-log">' + (v.log || []).slice(-4).reverse().map((e) => '<div class="mo-logline k-' + e.kind + '">' + esc(e.text) + '</div>').join('') + '</div>' +
+      '</div></aside></div>');
     startWalk(el);
     rollFaces(el);
   }
@@ -617,12 +647,14 @@
     if (me.bankrupt) return out + '<div class="mo-pcard"><div class="big">Bankrupt</div><p>You’re out, but you can still watch the board on the TV.</p></div>';
     if (!me.myTurn) {
       const sp = me.pos !== undefined ? v.board[me.pos] : null;
-      out += '<div class="mo-waitcard">' + (cur ? PG.avatar(cur) : '') + '<div><b>' + esc(cur ? cur.name : '') + '</b>’s turn<small>You’re on ' + esc(sp ? sp.name : '') + (me.inJail ? ' (in jail)' : '') + '</small></div></div>';
+      out += '<div class="mo-waitcard">' + (cur ? PG.avatar(cur) : '') + '<div><b>' + esc(cur ? cur.name : '') + '</b>’s turn<small>' + roundText(v) + ' · you’re on ' + esc(sp ? sp.name : '') + (me.inJail ? ' (in jail)' : '') + '</small></div></div>';
+      // Phones-only rooms have no TV Skip button, so the host gets one here.
+      if (api.isHost && api.mode === 'phones' && cur) out += '<button type="button" class="mo-hostskip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Host: skip ' + esc(cur.name) + '’s turn</button>';
       if (v.lastCard) out += cardHtml(v.lastCard, 'ph');
       else if (v.dice) out += diceHtml(v, 'ph');
       return out;
     }
-    out += '<div class="mo-yturn">Your turn<small>on ' + esc(v.board[me.pos].name) + '</small></div>';
+    out += '<div class="mo-yturn">Your turn<small>' + roundText(v) + ' · on ' + esc(v.board[me.pos].name) + '</small></div>';
     if (v.step === 'roll') {
       if (me.inJail) {
         const tryN = (me.jailTurns || 0) + 1;
@@ -640,19 +672,20 @@
     } else if (v.step === 'buy' && v.pendingBuy !== null && v.pendingBuy !== undefined) {
       const sp = v.board[v.pendingBuy];
       const note = setNote(v, sp, myId, true);
-      out += deedHtml(sp, 'ph') +
+      // Buttons first so they never fall below the fold on a small phone.
+      out += '<div class="row"><button class="btn btn-primary grow" data-act="buy"' + (me.money >= sp.price ? '' : ' disabled') + '>Buy for ' + money(sp.price) + '</button>' +
+        '<button class="btn btn-ghost grow" data-act="pass">Pass</button></div>' +
+        (me.money < sp.price ? '<p class="mo-hint">Not enough cash. Mortgage or sell on the Deeds tab, or pass.</p>' : '') +
         '<div class="mo-buyinfo"><span class="mo-setnote ' + note.cls + '">' + esc(note.text) + '</span>' +
         (me.money >= sp.price ? '<span class="mo-after">' + money(me.money - sp.price) + ' left after</span>' : '') + '</div>' +
-        '<div class="row mo-gap"><button class="btn btn-primary grow" data-act="buy"' + (me.money >= sp.price ? '' : ' disabled') + '>Buy for ' + money(sp.price) + '</button>' +
-        '<button class="btn btn-ghost grow" data-act="pass">Pass</button></div>' +
-        (me.money < sp.price ? '<p class="mo-hint">Not enough cash. Mortgage or sell on the Deeds tab, or pass.</p>' : '');
+        deedHtml(sp, 'ph');
     } else {
+      out += '<button class="btn btn-primary btn-big btn-block" data-act="endTurn">End turn</button>';
+      if (me.sets && me.sets.length) out += '<p class="mo-hint">You own a full set. Build on the Deeds tab.</p>';
       if (v.lastCard) out += cardHtml(v.lastCard, 'ph');
       else if (v.dice) out += diceHtml(v, 'ph');
       const ev = (v.log || []).slice(-1)[0];
       if (ev && !v.lastCard) out += '<p class="mo-evline">' + esc(ev.text) + '</p>';
-      out += '<button class="btn btn-primary btn-big btn-block" data-act="endTurn">End turn</button>';
-      if (me.sets && me.sets.length) out += '<p class="mo-hint">You own a full set. Build on the Deeds tab.</p>';
     }
     return out;
   }
@@ -684,7 +717,8 @@
       '<span class="mo-wmeta">Worth ' + money(me.netWorth || 0) + (me.jailFree ? ' <span class="mo-badge card">Jail free ×' + me.jailFree + '</span>' : '') + (me.rentHoliday ? ' <span class="mo-badge hol">Rent holiday</span>' : '') + '</span>' +
       (v.jackpot ? '<span class="mo-wpot">Pot ' + money(v.pot) + '</span>' : '') + '</div>';
     const body = ui.tab === 'deeds' ? deedsTab(v) : ui.tab === 'trade' ? tradeTab(v, api) : ui.tab === 'players' ? playersTab(v, api) : ui.tab === 'board' ? boardTab(v, api) : playTab(v, api);
-    api.render(el, '<div class="mo-ph">' + wallet +
+    const away = awayText(v, myId);
+    api.render(el, '<div class="mo-ph">' + wallet + (away ? '<div class="mo-away ph">' + away + '</div>' : '') +
       '<div class="mo-tabs n' + tabs.length + '">' + tabs.map(([k, label]) => '<button type="button" class="' + (ui.tab === k ? 'on' : '') + (k === 'trade' && incoming ? ' ping' : '') + '" data-mo-tab="' + k + '">' + label + '</button>').join('') + '</div>' +
       '<div class="mo-tabbody t-' + ui.tab + '">' + body + '</div></div>');
     rollFaces(el);

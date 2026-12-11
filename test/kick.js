@@ -35,7 +35,7 @@ const SHORT = {
   witsbets: { rounds: 7 },
   taboo: { turnsPerTeam: 2 },
   fibbage: { rounds: 7 },
-  monopoly: { length: 60 }
+  monopoly: { length: 15 }
 };
 
 async function lobbyKick() {
