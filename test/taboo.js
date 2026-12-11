@@ -247,5 +247,63 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   check('TV sounds: correct, skip, bad, start; never whoosh or tick', sfx.has('correct') && sfx.has('skip') && sfx.has('bad') && sfx.has('start') && !sfx.has('whoosh') && !sfx.has('tick'), [...sfx].join(','));
 })();
 
+// ---------------------------------------------------------------- looks
+// The host's "Look" setting: every look draws the TV and every phone through a
+// whole bot game, themeOf names it (unknown or missing falls back to Classic),
+// and the CSS for each look is scoped to Taboo.
+(function looks() {
+  const fs = require('fs'), vm = require('vm'), path = require('path');
+  let def = null;
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.js'), 'utf8'),
+    { PG, document: { addEventListener() {} }, window: {}, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });
+  const look = mod.settings.find((x) => x.key === 'look');
+  const ids = look ? look.options.map((o) => o.value) : [];
+  check('looks: setting has classic (default), arcade, zine', look && look.default === 'classic' && ids.join() === 'classic,arcade,zine' && look.label === 'Look');
+  check('looks: themeOf falls back to classic', def.themeOf({}) === 'classic' && def.themeOf({ look: 'nope' }) === 'classic' && def.themeOf(undefined) === 'classic');
+  const players = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, name: 'Bot ' + (i + 1), color: '#fff', connected: true }));
+  ids.forEach((id) => {
+    const settings = {};
+    mod.settings.forEach((x) => { settings[x.key] = x.default; });
+    settings.look = id;
+    const timers = {};
+    const ctx = (actor) => ({ mode: 'tv', settings, players, actor,
+      fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {},
+      setTimer(k, ms, fn) { timers[k] = fn; }, clearTimer(k) { delete timers[k]; } });
+    const state = mod.setup(ctx(null));
+    let draws = 0, errs = 0, bad = 0;
+    const phases = new Set();
+    const api = (me, screen, host) => ({ me, mode: 'tv', isController: screen || host, isHost: host, prev: null, now: () => Date.now(), action() {}, toast() {}, sfx() {},
+      render: (el, h) => { draws++; if (/undefined|NaN|\[object /.test(h)) bad++; } });
+    const drawAll = () => {
+      phases.add(state.phase);
+      try {
+        def.tv({}, JSON.parse(JSON.stringify(mod.view(state, { id: 'tv', isScreen: true, isController: true }, ctx(null)))), api(null, true, false));
+        players.forEach((p) => def.phone({}, JSON.parse(JSON.stringify(mod.view(state, { id: p.id }, ctx(null)))), api({ id: p.id, name: p.name }, false, p.id === 'a')));
+      } catch (e) { errs++; console.log(e.stack); }
+    };
+    drawAll();
+    for (let step = 0; step < 3000 && state.phase !== 'over'; step++) {
+      let acted = false;
+      for (const p of players) {
+        const actor = { id: p.id, name: p.name, isController: p.id === 'a' };
+        const msg = mod.bot(state, p.id, ctx(actor));
+        if (!msg) continue;
+        try { mod.actions[msg.type](state, actor, msg, ctx(actor)); acted = true; break; } catch (e) { if (!e.isGameError) throw e; }
+      }
+      if (!acted) { const k = Object.keys(timers)[0]; if (!k) break; const fn = timers[k]; delete timers[k]; fn(state, ctx(null)); }
+      if (step % 7 === 0 || state.phase !== 'play') drawAll();
+    }
+    drawAll();
+    check('looks: ' + id + ' draws TV and phones through a whole game', errs === 0 && bad === 0 && draws > 50 && phases.has('play') && phases.has('recap') && phases.has('over'),
+      'draws=' + draws + ' errs=' + errs + ' bad=' + bad + ' phases=' + [...phases].join(','));
+    check('looks: themeOf names ' + id, def.themeOf({ look: id }) === id);
+  });
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !/g-taboo\[data-gtheme="(arcade|zine)"\]/.test(sel)));
+  check('looks: CSS for arcade and zine exists and is scoped to Taboo', /g-taboo\[data-gtheme="arcade"\]/.test(css) && /g-taboo\[data-gtheme="zine"\]/.test(css) && !leaks.length, leaks.slice(0, 2).join(' | '));
+})();
+
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
 process.exit(failed ? 1 : 0);

@@ -55,7 +55,12 @@ const settings = [
     { value: 'animals', label: 'Animals' },
     { value: 'objects', label: 'Objects' },
     { value: 'activities', label: 'Activities' }
-  ], help: 'Tick any combination.' }
+  ], help: 'Tick any combination.' },
+  { key: 'look', label: 'Look', short: 'Look', type: 'select', default: 'classic', options: [
+    { value: 'classic', label: 'Classic (purple and coral)' },
+    { value: 'arcade', label: 'Arcade (pixels and neon)' },
+    { value: 'zine', label: 'Zine (paper, tape and marker)' }
+  ], help: 'Colors and fonts on the TV and phones. Same game.' }
 ];
 
 // End-of-turn recap. It also names who gives clues next, so it doubles as

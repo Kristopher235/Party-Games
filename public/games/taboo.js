@@ -242,5 +242,8 @@
     api.render(el, '<div class="tb-ph' + cls + '">' + body + '</div>');
   }
 
-  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true });
+  // Look (host setting): classic (default), arcade, zine. The shell puts it on body[data-gtheme].
+  const LOOKS = ['classic', 'arcade', 'zine'];
+  const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'classic');
+  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true, themeOf });
 })();
