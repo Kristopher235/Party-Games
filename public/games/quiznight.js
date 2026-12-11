@@ -121,37 +121,40 @@
   }
 
   // ---------------------------------------------------------------- sound (TV only)
-  // New question: flip. Final bets: sting. Each answer locking in: pop.
-  // Reveal: buzzer if time ran out, then the reveal sting, then a cheer or
-  // a groan, then the score tally. The last three seconds tick.
+  // Final bets: sting. New question: flip (a riser on the final). Each
+  // answer locking in: a pop that climbs in pitch. A final bet in: a chip.
+  // Answers locked: a buzzer if time ran out, then a riser (a drumroll on
+  // the final) while the right answer is held back. Then the reveal sting,
+  // a cheer or a groan, and the score tally. The last five seconds of a
+  // clock tick from the shell.
   const later = [];
   function soon(ms, fn) { later.push(setTimeout(fn, ms)); }
   function hush() { while (later.length) clearTimeout(later.pop()); }
-  let tickFor = null;
-  function ticks(v, api) {
-    if (!v.timerEnds || tickFor === v.timerEnds) return;
-    tickFor = v.timerEnds;
-    const left = v.timerEnds - nowOf(api);
-    [3000, 2000, 1000].forEach((t) => { if (left > t + 150) soon(left - t, () => api.sfx('tick')); });
-  }
   function sounds(v, api) {
     const p = api.prev;
     if (!p) return;
     const newQ = v.phase === 'question' && (p.phase !== 'question' || (p.q && v.q && p.q.text !== v.q.text));
-    if (v.phase !== p.phase || newQ) { hush(); tickFor = null; }
+    if (v.phase !== p.phase || newQ) hush();
     if (v.phase === 'bet' && p.phase !== 'bet') api.sfx('sting');
-    else if (newQ) api.sfx('flip');
+    else if (newQ) api.sfx(v.isFinal && p.phase === 'bet' ? 'riser' : 'flip');
     else if (v.phase === 'reveal' && p.phase !== 'reveal') {
-      const n = (v.answered || []).length;
-      const missing = n < (v.totalPlayers || 0); // time ran out (or the host cut it short)
-      const right = (v.answered || []).filter((a) => a.correct).length;
-      if (missing) api.sfx('timeup');
-      soon(missing ? 450 : 0, () => api.sfx('reveal'));
-      soon(missing ? 1250 : 800, () => api.sfx(right && right * 2 >= n ? 'cheer' : 'bad'));
-      if (right) soon(1900, () => api.sfx('score'));
-    } else if (v.phase === p.phase && v.phase === 'question' && v.answeredCount > (p.answeredCount || 0)) api.sfx('pop');
-    else if (v.phase === p.phase && v.phase === 'bet' && (v.betDone || []).length > (p.betDone || []).length) api.sfx('pop');
-    if (v.phase === 'question' || v.phase === 'bet') ticks(v, api);
+      const missing = (v.answered || []).length < (v.totalPlayers || 0); // time ran out (or the host cut it short)
+      if (missing) api.sfx('timeup', { vol: 0.7 });
+      if (p.phase !== 'question') { payoffSounds(v, api); return; }
+      soon(missing ? 300 : 0, () => api.sfx(v.isFinal ? 'drumroll' : 'riser'));
+      soon(susMs(v), () => payoffSounds(v, api));
+    } else if (v.phase === p.phase && v.phase === 'question' && v.answeredCount > (p.answeredCount || 0)) {
+      api.sfx('pop', { rate: 0.9 + Math.min(v.answeredCount, 12) * 0.04 });
+    } else if (v.phase === p.phase && v.phase === 'bet' && (v.betDone || []).length > (p.betDone || []).length) api.sfx('chip');
+  }
+  // The payoff, when the suspense ends: the sting, a cheer if most got it
+  // (else a groan), then the tally as the leaderboard lets go.
+  function payoffSounds(v, api) {
+    const n = (v.answered || []).length;
+    const right = (v.answered || []).filter((a) => a.correct).length;
+    api.sfx('reveal');
+    soon(800, () => api.sfx(right && right * 2 >= n ? 'cheer' : 'bad'));
+    if (right) soon(HOLD_MS, () => api.sfx('score'));
   }
 
   // ---------------------------------------------------------------- TV
@@ -167,16 +170,24 @@
       '</div></div>';
   }
 
-  // Reveal hold: for the first HOLD_MS of a reveal the side panel keeps the
-  // scores from just before it, then lets go (count-up, rank slide, crown).
+  // The reveal is staged on this screen from the moment it arrives: the
+  // suspense (the right answer held back, SUS_MS, longer on the final), then
+  // the answer lights up while the side panel keeps the scores from before
+  // (HOLD_MS), then it lets go (count-up, rank slide, crown).
   const HOLD_MS = 1700;
-  let hold = null, holdTimer = null, lastTv = null;
+  const susMs = (v) => (v.isFinal ? 1700 : 1200);
+  let hold = null, holdTimers = [], lastTv = null;
+  const suspense = (v, api) => !!(hold && hold.step === v.step && nowOf(api) < hold.sus);
   function tv(el, v, api) {
-    sounds(v, api);
-    if (v.phase === 'reveal' && api.prev && api.prev.phase === 'question' && api.prev.scores) {
-      hold = { step: v.step, until: nowOf(api) + HOLD_MS, v: { phase: 'question', scores: api.prev.scores } };
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => { if (lastTv && hold && lastTv.v.step === hold.step) draw(lastTv.el, lastTv.v, lastTv.api); }, HOLD_MS + 30);
+    // Room updates redraw the same view (api.fresh false): no new sounds or timers then.
+    const fresh = api.fresh !== false;
+    if (fresh) sounds(v, api);
+    if (fresh && v.phase === 'reveal' && api.prev && api.prev.phase === 'question' && api.prev.scores) {
+      const t0 = nowOf(api), sus = susMs(v);
+      hold = { step: v.step, sus: t0 + sus, until: t0 + sus + HOLD_MS, v: { phase: 'question', scores: api.prev.scores } };
+      holdTimers.forEach(clearTimeout);
+      const redraw = () => { if (lastTv && hold && lastTv.v.step === hold.step) draw(lastTv.el, lastTv.v, lastTv.api); };
+      holdTimers = [setTimeout(redraw, sus + 30), setTimeout(redraw, sus + HOLD_MS + 30)];
     }
     lastTv = { el, v, api };
     draw(el, v, api);
@@ -190,6 +201,7 @@
       head = '<div class="qn-k">Final question</div>' +
         '<div class="qn-mark">?</div>' +
         '<div class="qn-big">Place your bets</div>' +
+        (v.finalCategory ? '<div class="qn-sub">Category: <b>' + esc(CAT[v.finalCategory] || v.finalCategory) + '</b></div>' : '') +
         '<div class="qn-sub">Stake part of your score before you see the question. Right wins your stake. Wrong loses it.</div>';
       main = timerBar(v, api, phaseTotal(v)) + '<div class="qn-prog"><b>' + (v.betDone || []).length + '</b> of ' + v.totalPlayers + ' bets in ' + timer(v) + '</div>' + progRow(v, v.betDone);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show the question ›</button>' : '';
@@ -202,11 +214,18 @@
       ctl = api.isController
         ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal now ›</button>' +
           '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">Skip question ›</button>' : '';
+    } else if (v.phase === 'reveal' && suspense(v, api)) {
+      // Answers are locked: the right one is held back for a moment.
+      head = '<div class="qn-k">' + label + '</div>' +
+        '<div class="qn-q small">' + esc(v.q ? v.q.text : '') + '</div>';
+      main = optionGrid(v, false) + '<div class="qn-suspense">' + ((v.answered || []).length ? 'Answers locked. The right answer is…' : 'Time is up. The right answer is…') + '</div>' +
+        (v.stakes ? progRow(v, []) : '');
     } else if (v.phase === 'reveal') {
       head = '<div class="qn-k">' + label + '</div>' +
         '<div class="qn-q small">' + esc(v.q ? v.q.text : '') + '</div>';
       main = optionGrid(v, true) + revealLine(v) + (v.stakes ? progRow(v, []) : '');
-      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.isFinal ? 'Final scores ›' : 'Next question ›') + '</button>' : '';
+      ctl = (v.timerEnds ? '<div class="qn-auto">' + (v.isFinal ? 'Final scores' : 'Next question') + ' in <span data-ends="' + v.timerEnds + '" data-quiet></span></div>' : '') +
+        (api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.isFinal ? 'Final scores ›' : 'Next question ›') + '</button>' : '');
     }
     const held = v.phase === 'reveal' && hold && hold.step === v.step && nowOf(api) < hold.until;
     api.render(el, '<div class="qn-tv' + (many ? ' many' : '') + '" data-phase="' + v.phase + '"><main class="qn-main"><div class="qn-head">' + head + '</div><div class="qn-dev">' + main + '</div></main>' +
@@ -239,27 +258,46 @@
       '<p class="qn-hint">' + (v.isFinal ? 'No speed bonus now. Just get it right.' : 'First tap locks in. Faster scores more.') + '</p>';
   }
 
+  let phHold = null, phHoldUntil = 0, lastPh = null;
   function phone(el, v, api) {
     const me = v.me || {};
     const meId = api.me && api.me.id;
+    lastPh = { el, v, api };
+    // Same suspense as the TV: the right answer lands on every screen together.
+    if (api.fresh !== false && v.phase === 'reveal' && api.prev && api.prev.phase === 'question' && phHold !== v.step) {
+      phHold = v.step; phHoldUntil = nowOf(api) + susMs(v);
+      setTimeout(() => { const t = lastPh; if (t && t.v.step === v.step && t.v.phase === 'reveal') { phone(t.el, t.v, t.api); buzzResult(t.v); } }, susMs(v) + 30);
+    }
+    const sus = v.phase === 'reveal' && phHold === v.step && nowOf(api) < phHoldUntil;
+    // During the suspense the strip shows the score from before this question (no spoilers).
+    const shown = (me.score || 0) - (sus ? (me.pts || 0) : 0);
     const cat = v.q && v.phase !== 'bet' ? esc(CAT[v.q.category] || 'Trivia') : '';
-    let body = '<div class="qn-strip"><span>' + (v.isFinal ? '<b>Final</b>' : 'Q <b>' + v.round + '</b>/' + v.rounds) + (cat ? ' · ' + cat : '') + '</span><span>Score <b>' + (me.score || 0) + '</b></span>' + timer(v) + '</div>' +
+    let body = '<div class="qn-strip"><span>' + (v.isFinal ? '<b>Final</b>' : 'Q <b>' + v.round + '</b>/' + v.rounds) + (cat ? ' · ' + cat : '') + '</span><span>Score <b>' + shown + '</b></span>' + timer(v) + '</div>' +
       (v.phase === 'question' || v.phase === 'bet' ? timerBar(v, api, phaseTotal(v)) : '');
     if (v.phase === 'over') {
+      // Tied players share a rank, so use the row's rank, not the list position.
       const mine = v.scores.find((s) => s.id === meId);
-      const win = v.winners && v.winners.length === 1 && v.winners[0] === meId;
-      body += '<div class="qn-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + (mine ? mine.rank : '?') + ' with ' + (me.score || 0) + ' points</p></div>' +
+      const won = !!(v.winners && v.winners.includes(meId));
+      const tied = won && v.winners.length > 1;
+      // The top 3 and you fit one screen; the full list is on the TV.
+      const rows = v.scores.filter((s, i) => i < 3 || s.id === meId);
+      body += '<div class="qn-pcard"><div class="big">' + (tied ? '🏆 Tied for 1st!' : won ? '🏆 You won!' : 'Game over') + '</div>' +
+        (mine ? '<p>You finished #' + mine.rank + ' with ' + (me.score || 0) + ' points</p>' : '') + '</div>' +
         (api.isHost ? '<div class="row qn-over-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
-        statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span class="qn-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.score + '</b></div>').join('');
+        rows.map((s) => '<div class="player-row' + (s.id === meId ? ' qn-me' : '') + '"><span class="qn-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.score + '</b></div>').join('') +
+        statsHtml(v);
     } else if (v.phase === 'bet') {
-      body += '<div class="qn-role"><span>🎰 Final question</span></div>' + betButtons(v) +
+      body += '<div class="qn-role"><span>🎰 Final question</span></div>' +
+        (v.finalCategory ? '<p class="qn-hint qn-fcat">Category: <b>' + esc(CAT[v.finalCategory] || v.finalCategory) + '</b></p>' : '') + betButtons(v) +
         '<div class="qn-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' +
         (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-sm" data-act="next">Show the question</button></div>' : '');
     } else if (v.phase === 'question') {
-      body += '<div class="qn-qcard">' + esc(v.q ? v.q.text : '') + '</div>' + answerButtons(v) +
+      const qtext = v.q ? v.q.text : '';
+      body += '<div class="qn-qcard' + (qtext.length > 90 ? ' long' : '') + '">' + esc(qtext) + '</div>' + answerButtons(v) +
         '<div class="qn-prog">' + v.answeredCount + ' of ' + v.totalPlayers + ' answered</div>' +
         (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-sm" data-act="skip">Skip question</button><button class="btn btn-ghost btn-sm" data-act="next">Reveal now</button></div>' : '');
+    } else if (sus) {
+      body += '<div class="qn-pcard qn-wait-card"><div class="big">' + (me.answered ? 'Answer locked' : 'Time is up') + '</div><p>' + (api.mode === 'phones' ? 'The right answer is…' : 'Eyes on the TV…') + '</p></div>';
     } else if (v.phase === 'reveal') {
       const answered = me.correct !== null && me.correct !== undefined;
       const isFastest = v.fastest && v.fastest.id === meId;
@@ -274,11 +312,18 @@
     api.render(el, '<div class="qn-ph" data-phase="' + v.phase + '">' + body + '</div>');
   }
 
-  // Music: upbeat game-show funk for the quiz, tense for the final bet.
+  // Phones stay silent; a short buzz says right or wrong.
+  function buzzResult(v) {
+    const me = v.me || {};
+    if (typeof navigator === 'undefined' || !navigator.vibrate || me.correct === null || me.correct === undefined) return;
+    try { navigator.vibrate(me.correct ? [30, 60, 30] : 140); } catch (e) { /* ignore */ }
+  }
+
+  // Music: the game-show mix for the quiz, tense for the final bet.
   function music(v) {
-    return v && v.isFinal ? 'tense' : 'writing';
+    return v && v.isFinal ? 'tense' : 'gameshow';
   }
 
   // quietPhases: no shell whoosh on phase changes; tv() plays its own sounds.
-  PG.register('quiznight', { art, tv, phone, mood: 'writing', music, quietPhases: true });
+  PG.register('quiznight', { art, tv, phone, mood: 'gameshow', music, quietPhases: true });
 })();

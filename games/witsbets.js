@@ -32,7 +32,8 @@
 //    So a player at 0 (or at -10) may still bet 10, and nobody is ever
 //    locked out: one good bet puts a broke player back in the game.
 //    The credit stake is capped at 10 per round, so re-betting cannot
-//    borrow more than 10. All-in while broke means "bet 10 on credit".
+//    borrow more than 10. All-in means your whole stack (3 chips = bet
+//    3); only at 0 or below does it mean "bet 10 on credit".
 //  * BETS CAN CHANGE: while the bet phase is open you may re-submit
 //    your bet; the old bet's stake is refunded first, then the new bet
 //    is applied. (The original: "it is OK for players to move
@@ -116,11 +117,15 @@ const settings = [
   ] },
   { key: 'betTime', label: 'Time to bet', type: 'select', default: 45, options: [
     { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 60, label: '60 seconds' }
-  ] }
+  ] },
+  { key: 'hideBets', label: 'Hide bets until everyone bets', type: 'toggle', default: true,
+    help: 'On: the TV only shows who has bet, and all the chips land at the reveal. Off: chips show on the table as people bet.' }
 ];
 
-// Reveal + payouts stay up about 7 s (the chips settle in the first 2.5 s), then the next round starts.
-const REVEAL_MS = 7000;
+// Reveal: about 1.6 s of drumroll suspense on the TV (hidden bets land on the
+// mat), then the answer, the payouts and the chips settling (2.4 s), then a
+// few seconds to read it before the next round starts.
+const REVEAL_MS = 8000;
 const TOO_HIGH_ODDS = 6;
 const MAX_GUESS = 1e12;
 const AUTHOR_BONUS = 10;  // +10 chips from the bank to each winning-guess author
@@ -139,6 +144,12 @@ const CREDIT_CAP = 10;
 // action — so the credit stays capped at 10 per round.)
 function maxExtra(state, pid) {
   return Math.max(CREDIT_CAP, state.chips[pid] || 0);
+}
+// All-in: your whole stack when you have chips (even under 10), or 10 on
+// credit when you are at 0 or below. `avail` = balance + any stake from
+// this round's bet that a re-bet refunds first.
+function allInAmount(avail) {
+  return avail > 0 ? avail : CREDIT_CAP;
 }
 
 function questionPool(s) {
@@ -170,6 +181,7 @@ function setup(ctx) {
     startingChips: Number(s.startingChips) || 10,
     guessTime: Number(s.guessTime) || 45,
     betTime: Number(s.betTime) || 45,
+    hideBets: s.hideBets !== false, // Kris: bets stay hidden until everyone has bet (default on)
     pool: questionPool(s), deck: [], used: [],
     names: {}, colors: {}, chips: {},
     q: null, guesses: {}, board: [],
@@ -232,6 +244,7 @@ function startRound(state, ctx) {
   state.lastExactPids = [];
   state.winnerSlot = null;
   state.winningValue = null;
+  state.noGuesses = false;
   state.phase = 'guess';
   state.step += 1;
   timer(state, ctx, state.guessTime, (st, c) => finishGuesses(st, c));
@@ -251,6 +264,7 @@ function finishGuesses(state, ctx) {
   if (state.phase !== 'guess') return;
   ctx.clearTimer('wb');
   state.timerEnds = null;
+  if (!Object.keys(state.guesses).length) { revealNoGuesses(state, ctx); return; }
   const byValue = new Map();
   Object.keys(state.guesses).forEach((pid) => {
     const v = state.guesses[pid];
@@ -265,6 +279,31 @@ function finishGuesses(state, ctx) {
   state.phase = 'bet';
   state.step += 1;
   timer(state, ctx, state.betTime, (st, c) => reveal(st, c));
+}
+
+// Nobody guessed (timer ran out or the host pressed Show the board with no
+// guesses in): there is nothing to bet on, so skip the betting and just
+// show the answer. Nobody wins or loses chips.
+function revealNoGuesses(state, ctx) {
+  state.board = [];
+  state.bets = {};
+  state.lastDelta = {};
+  state.lastPayouts = [];
+  state.lastBonusPids = [];
+  state.lastExactPids = [];
+  state.winnerSlot = null;
+  state.winningValue = null;
+  state.noGuesses = true;
+  state.history.push({
+    round: state.round, q: state.q.question, category: state.q.category, unit: state.q.unit,
+    answer: state.q.answer, winnerSlot: null, winningValue: null,
+    bonusPids: [], authorBonus: AUTHOR_BONUS, exactPids: [], exactBonus: EXACT_BONUS,
+    board: [], bets: []
+  });
+  state.phase = 'reveal';
+  state.revealedAt = Date.now();
+  state.step += 1;
+  timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextRound(st, c));
 }
 
 function winningSlotIndex(state) {
@@ -473,10 +512,14 @@ const actions = {
     // never less than 10, so a broke player can always bet up to 10 on
     // credit. The credit stays capped at 10 per round: a re-bet cannot
     // borrow more than the first bet could.
+    // All-in is your actual whole stack (3 chips = bet 3), or 10 on credit
+    // when you are at 0 or below.
     const prevAmount = (state.bets[actor.id] || []).reduce((s, pl) => s + (pl.amount || 0), 0);
-    const cap = Math.max(CREDIT_CAP, (state.chips[actor.id] || 0) + prevAmount);
+    const avail = (state.chips[actor.id] || 0) + prevAmount;
+    const cap = Math.max(CREDIT_CAP, avail);
+    const allIn = allInAmount(avail);
     if (amount > cap) { ctx.fail('You can risk at most ' + cap + ' of your chips this round.'); return; }
-    if (amount > 0 && amount !== cap && !FIXED_BETS.includes(amount)) { ctx.fail('Bet 1, 2, 5, 10, or your whole stack.'); return; }
+    if (amount > 0 && amount !== allIn && amount !== cap && !FIXED_BETS.includes(amount)) { ctx.fail('Bet 1, 2, 5, 10, or your whole stack.'); return; }
     if (prevAmount > 0) state.chips[actor.id] = (state.chips[actor.id] || 0) + prevAmount; // refund the old bet's stake
     if (amount > 0) state.chips[actor.id] = (state.chips[actor.id] || 0) - amount; // stake leaves now
     state.bets[actor.id] = amount > 0 ? [{ slot, amount }] : [];
@@ -531,14 +574,15 @@ function bot(state, pid, ctx) {
   }
   if (state.phase === 'bet' && state.bets[pid] === undefined) {
     const cap = maxExtra(state, pid);
+    const allIn = allInAmount(state.chips[pid] || 0);
     if (Math.random() < 0.1) return { type: 'bet', placements: [] }; // pass
     const winIdx = winningSlotIndex(state);
     const slot = Math.random() < 0.6 ? winIdx : Math.floor(Math.random() * state.board.length);
     // Fixed amounts only: 1, 2, 5, 10, or all-in (the whole stack, or
     // 10 on credit when broke — maxExtra is never below 10).
     const options = [1, 2, 5, 10].filter((a) => a <= cap);
-    if (!options.includes(cap)) options.push(cap);
-    const amount = Math.random() < 0.25 ? cap : options[Math.floor(Math.random() * options.length)];
+    if (!options.includes(allIn)) options.push(allIn);
+    const amount = Math.random() < 0.25 ? allIn : options[Math.floor(Math.random() * options.length)];
     return { type: 'bet', placements: [{ slot, amount }] };
   }
   if (state.phase === 'reveal' && Date.now() - (state.revealedAt || 0) > 2500) {
@@ -563,10 +607,37 @@ function playerLeft(state, pid, ctx) {
   else if (state.phase === 'bet' && rest.every((x) => state.bets[x] !== undefined)) reveal(state, ctx);
 }
 
+// A phone that has been away for a while (dead battery, locked screen):
+// the server asks us to move past them if the round is waiting on them.
+// Guess: if everyone else has guessed, show the board without them (no
+// guess for them). Bet: they pass (bet nothing), so the reveal can come.
+// Their seat and chips stay; they play on when they come back.
+function autoSkip(state, pid, ctx) {
+  const others = connectedIds(ctx).filter((x) => x !== pid);
+  if (!others.length) return false; // nobody here: let the round timers run
+  if (state.phase === 'guess') {
+    if (state.guesses[pid] !== undefined) return false;
+    if (!others.every((x) => state.guesses[x] !== undefined)) return false;
+    finishGuesses(state, ctx);
+    return true;
+  }
+  if (state.phase === 'bet') {
+    if (state.bets[pid] !== undefined) return false;
+    state.bets[pid] = []; // a pass: nothing staked, nothing lost
+    if (others.every((x) => state.bets[x] !== undefined)) reveal(state, ctx);
+    return true;
+  }
+  return false;
+}
+
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
+  // While bets are open the standings show each stack as it was before the
+  // bet (stake still counted), so the leaderboard never gives away who bet
+  // how much before the reveal.
+  const staked = (pid) => state.phase === 'bet' ? (state.bets[pid] || []).reduce((s, pl) => s + (pl.amount || 0), 0) : 0;
   const board = Object.keys(state.chips).filter((pid) => ctx.players.some((p) => p.id === pid))
-    .map((pid) => Object.assign(P(pid), { score: state.chips[pid], chips: state.chips[pid], gained: state.lastDelta[pid] || 0 }))
+    .map((pid) => { const c = (state.chips[pid] || 0) + staked(pid); return Object.assign(P(pid), { score: c, chips: c, gained: state.lastDelta[pid] || 0 }); })
     .sort((a, b) => b.chips - a.chips);
   // Per-round leaderboard: rank now, rank at the start of this round
   // (null on round 1 / for newcomers), and movement (positive = moved up).
@@ -588,19 +659,21 @@ function view(state, viewer, ctx) {
     answer: showAnswer && state.q ? state.q.answer : null,
     // Who has guessed is public; the numbers stay secret until the board
     // goes up (phones could read the view), except your own.
-    guesses: Object.keys(state.guesses).map((pid) => Object.assign(P(pid), { value: showBoard || pid === viewer.id ? state.guesses[pid] : null })),
+    guesses: Object.keys(state.guesses).map((pid) => Object.assign(P(pid), showBoard || pid === viewer.id ? { value: state.guesses[pid] } : {})),
     guessedCount: Object.keys(state.guesses).length,
     totalPlayers: connectedIds(ctx).length,
     board: showBoard ? state.board.map((s) => ({
       value: s.value, odds: s.odds, tooHigh: s.tooHigh,
       players: s.pids.map((pid) => P(pid))
     })) : null,
+    noGuesses: showAnswer && !!state.noGuesses,
     winnerSlot: showAnswer ? state.winnerSlot : null,
     winningValue: showAnswer ? state.winningValue : null,
     betDone: Object.keys(state.bets),
-    // Chips on the table: who put how much on which guess. Bets are placed in the open, like the
-    // real game, so the TV shows them landing as people bet.
-    chips: showBoard ? [].concat(...Object.keys(state.bets).map((pid) => (state.bets[pid] || [])
+    // Chips on the table: who put how much on which guess. With hideBets on (the default) they
+    // stay hidden until the reveal; with it off they land on the TV as people bet.
+    hideBets: !!state.hideBets,
+    chips: (showAnswer || (showBoard && !state.hideBets)) ? [].concat(...Object.keys(state.bets).map((pid) => (state.bets[pid] || [])
       .filter((pl) => (pl.amount || 0) > 0).map((pl) => Object.assign(P(pid), { slot: pl.slot, amount: pl.amount })))) : [],
     payouts: showAnswer ? state.lastPayouts.map((p) => Object.assign(P(p.pid), { slot: p.slot, amount: p.amount, odds: p.odds, won: p.won, lost: p.lost, net: p.net })) : [],
     bonusPids: showAnswer ? state.lastBonusPids.slice() : [],
@@ -629,7 +702,10 @@ function view(state, viewer, ctx) {
       guessed: state.guesses[viewer.id] !== undefined,
       guess: state.guesses[viewer.id] !== undefined ? state.guesses[viewer.id] : null,
       chips: state.chips[viewer.id] || 0,
-      maxExtra: Math.max(CREDIT_CAP, (state.chips[viewer.id] || 0) + stakedAmount),
+      // maxExtra = what All-in bets (your whole stack, or 10 on credit when
+      // broke); cap = the most you may risk (never under 10, credit).
+      maxExtra: allInAmount((state.chips[viewer.id] || 0) + stakedAmount),
+      cap: Math.max(CREDIT_CAP, (state.chips[viewer.id] || 0) + stakedAmount),
       bet: placed !== undefined ? { placements: myBet.map((pl) => ({ slot: pl.slot, amount: pl.amount })),
         amount: myBet.reduce((s, pl) => s + (pl.amount || 0), 0) } : null,
       delta: showAnswer ? (state.lastDelta[viewer.id] || 0) : null,
@@ -643,4 +719,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, oddsFor, winningSlotIndex, maxExtra, AUTHOR_BONUS, EXACT_BONUS, CREDIT_CAP };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, oddsFor, winningSlotIndex, maxExtra, AUTHOR_BONUS, EXACT_BONUS, CREDIT_CAP };

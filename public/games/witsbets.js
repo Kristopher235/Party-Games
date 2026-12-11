@@ -12,6 +12,9 @@
   // How long the TV keeps the old chip counts at the reveal, so the
   // leaderboard counts up after the chips have settled on the mat.
   const HOLD_MS = 2400;
+  // When the bets close, every screen holds the answer back this long for a
+  // drumroll (the hidden chips land on the mat), then the reveal plays out.
+  const SUS_MS = 1600;
 
   // Rank movement vs the standings at the start of this round.
   function moveChip(s) {
@@ -155,39 +158,49 @@
   }
 
   // ---------------------------------------------------------------- sound (TV only)
-  // New question: flip. Each guess in: vote. Board dealt: card. A chip
-  // landing or moving: dice (a chip clack). Reveal: the reveal sting, a
-  // cheer if anyone backed or wrote the winner (else a groan), then the
-  // payout tally as the leaderboard counts up. Last three seconds tick.
+  // New question: flip. Each guess in: a lock that climbs in pitch. Board
+  // dealt: card (with a time-up buzz if the clock ran out on someone). A bet
+  // in: one chip, or a stack for a big bet in the open. Bets close: the
+  // hidden chips land and a drumroll runs while the answer is held back.
+  // Then the reveal sting, a cheer if anyone backed or wrote the winner
+  // (else a groan), and the payout tally as the leaderboard counts up.
+  // The last five seconds of a clock tick from the shell.
   const later = [];
   function soon(ms, fn) { later.push(setTimeout(fn, ms)); }
   function hush() { while (later.length) clearTimeout(later.pop()); }
-  let tickFor = null;
-  function ticks(v, api) {
-    if (!v.timerEnds || tickFor === v.timerEnds) return;
-    tickFor = v.timerEnds;
-    const left = v.timerEnds - nowOf(api);
-    [3000, 2000, 1000].forEach((t) => { if (left > t + 150) soon(left - t, () => api.sfx('tick')); });
-  }
-  const chipKey = (v) => JSON.stringify((v.chips || []).map((c) => [c.id, c.slot, c.amount]));
+  const chipKey = (c) => c.id + ':' + c.slot + ':' + c.amount;
   function sounds(v, api) {
     const p = api.prev;
     if (!p) return;
     const newQ = v.phase === 'guess' && (p.phase !== 'guess' || (p.q && v.q && p.q.text !== v.q.text));
-    if (v.phase !== p.phase || newQ) { hush(); tickFor = null; }
+    if (v.phase !== p.phase || newQ) hush();
     if (newQ) api.sfx('flip');
-    else if (v.phase === 'bet' && p.phase !== 'bet') api.sfx('card');
-    else if (v.phase === 'reveal' && p.phase !== 'reveal') {
-      const good = (v.payouts || []).some((x) => x.won > 0) || (v.bonusPids || []).length > 0;
-      api.sfx('reveal');
-      soon(1000, () => api.sfx(good ? 'cheer' : 'bad'));
-      if (good) soon(HOLD_MS, () => api.sfx('score'));
-    } else if (v.phase === 'guess' && p.phase === 'guess' && v.guessedCount > (p.guessedCount || 0)) api.sfx('vote');
-    else if (v.phase === 'bet' && p.phase === 'bet') {
-      if (chipKey(v) !== chipKey(p)) api.sfx('dice');
-      else if ((v.betDone || []).length > (p.betDone || []).length) api.sfx('vote');
+    else if (v.phase === 'bet' && p.phase !== 'bet') {
+      if ((v.guesses || []).length < (v.totalPlayers || 0)) api.sfx('timeup', { vol: 0.6 }); // the clock ran out on someone
+      api.sfx('card');
+    } else if (v.phase === 'reveal' && p.phase !== 'reveal') {
+      if (v.noGuesses) { api.sfx('reveal'); return; } // nobody guessed: just the answer
+      if (p.phase !== 'bet') { payoffSounds(v, api); return; }
+      if (v.hideBets && (v.chips || []).length) api.sfx('chips'); // every hidden bet lands at once
+      api.sfx('drumroll');
+      soon(SUS_MS, () => payoffSounds(v, api));
+    } else if (v.phase === 'guess' && p.phase === 'guess' && v.guessedCount > (p.guessedCount || 0)) {
+      api.sfx('lock', { rate: 0.9 + Math.min(v.guessedCount, 12) * 0.03 });
+    } else if (v.phase === 'bet' && p.phase === 'bet') {
+      // Bets in the open: a big bet lands as a stack, a small one as a single chip.
+      const before = new Set((p.chips || []).map(chipKey));
+      const fresh = (v.chips || []).filter((c) => !before.has(chipKey(c)));
+      if (fresh.length) api.sfx(fresh.some((c) => c.amount >= 10) ? 'chips' : 'chip');
+      else if ((v.betDone || []).length > (p.betDone || []).length) api.sfx(v.hideBets ? 'chip' : 'pop', { vol: v.hideBets ? 1 : 0.5 });
     }
-    if (v.phase === 'guess' || v.phase === 'bet') ticks(v, api);
+  }
+  // The payoff, when the drumroll ends: sting, cheer or groan as the winner
+  // lights up, then the tally as the leaderboard lets go.
+  function payoffSounds(v, api) {
+    const good = (v.payouts || []).some((x) => x.won > 0) || (v.bonusPids || []).length > 0;
+    api.sfx('reveal');
+    soon(1000, () => api.sfx(good ? 'cheer' : 'bad'));
+    if (good) soon(HOLD_MS, () => api.sfx('score'));
   }
 
   // ---------------------------------------------------------------- TV
@@ -203,9 +216,10 @@
       '</div></div>';
   }
 
-  // Reveal hold: for the first HOLD_MS of a reveal the side panel keeps the
-  // chip counts from just before it, then lets go (count-up + rank slide).
-  let hold = null, holdTimer = null, lastTv = null;
+  // Reveal hold: through the drumroll and the first HOLD_MS of the reveal the
+  // side panel keeps the chip counts from just before it, then lets go
+  // (count-up + rank slide).
+  let hold = null, holdTimers = [], lastTv = null;
   function draw(el, v, api) {
     if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
     const many = (v.scores || []).length > 8 || (v.board && v.board.length > 8);
@@ -222,17 +236,25 @@
     } else if (v.phase === 'bet') {
       head = '<div class="wb-k">' + label + '</div><div class="wb-q small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
       main = matHtml(v) +
-        '<div class="wb-sub small">Bet on the guess closest without going over. 3:1 pays your chips back plus 3 times them.</div>' +
+        '<div class="wb-sub small">Bet on the guess closest without going over. 3:1 pays your chips back plus 3 times them.' +
+        (v.hideBets ? ' Bets stay hidden until everyone has bet.' : '') + '</div>' +
         timerBar(v, api) +
         '<div class="wb-prog"><b>' + (v.betDone || []).length + '</b> of ' + v.totalPlayers + ' bets in ' + timer(v) + '</div>' +
         progRow(v, v.betDone);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Reveal the answer ›</button>' : '';
+    } else if (v.phase === 'reveal' && suspense(v, api)) {
+      // Drumroll: the chips are down, the answer is still hidden. (A <p>, so the
+      // real answer line is a new element and its stamp animation plays.)
+      head = '<div class="wb-k">' + label + '</div><div class="wb-q small">' + esc(v.q ? v.q.text : '') + '</div>' +
+        '<p class="wb-answer wb-suspense">The answer is <b>?</b></p>';
+      main = matHtml(Object.assign({}, v, { winnerSlot: null }));
     } else if (v.phase === 'reveal') {
       head = '<div class="wb-k">' + label + '</div><div class="wb-q small">' + esc(v.q ? v.q.text : '') + '</div>' +
         '<div class="wb-answer">Answer: <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</div>' +
-        '<div class="wb-why">' + winnerWhy(v) + '</div>';
-      main = matHtml(v) + payStrip(v);
-      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.finalRound ? 'Final scores ›' : 'Next question ›') + '</button>' : '';
+        '<div class="wb-why">' + (v.noGuesses ? 'Nobody guessed, so there was nothing to bet on. No chips change hands.' : winnerWhy(v)) + '</div>';
+      main = v.noGuesses ? '' : matHtml(v) + payStrip(v);
+      ctl = (v.timerEnds ? '<div class="wb-auto">' + (v.finalRound ? 'Final scores' : 'Next question') + ' in <span data-ends="' + v.timerEnds + '" data-quiet></span></div>' : '') +
+        (api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">' + (v.finalRound ? 'Final scores ›' : 'Next question ›') + '</button>' : '');
     }
     const held = v.phase === 'reveal' && hold && hold.step === v.step && nowOf(api) < hold.until;
     const side = held ? scoreRows(hold.scores, false) : scoreRows(v.scores || [], v.phase === 'reveal');
@@ -241,12 +263,20 @@
       '<div class="wb-rows">' + side + '</div><div class="wb-ctl">' + ctl + '</div></aside></div>');
     if (v.phase === 'reveal') countUps(el);
   }
+  // The reveal is staged on this screen from the moment it arrives: the
+  // drumroll (SUS_MS), then the answer and the mat's own staging while the
+  // side panel keeps the old counts (HOLD_MS), then the count-up.
+  const suspense = (v, api) => !!(hold && hold.step === v.step && nowOf(api) < hold.sus);
   function tv(el, v, api) {
-    sounds(v, api);
-    if (v.phase === 'reveal' && api.prev && api.prev.phase === 'bet' && api.prev.scores) {
-      hold = { step: v.step, until: nowOf(api) + HOLD_MS, scores: api.prev.scores };
-      clearTimeout(holdTimer);
-      holdTimer = setTimeout(() => { if (lastTv && hold && lastTv.v.step === hold.step) draw(lastTv.el, lastTv.v, lastTv.api); }, HOLD_MS + 30);
+    // Room updates redraw the same view (api.fresh false): no new sounds or timers then.
+    const fresh = api.fresh !== false;
+    if (fresh) sounds(v, api);
+    if (fresh && v.phase === 'reveal' && !v.noGuesses && api.prev && api.prev.phase === 'bet' && api.prev.scores) {
+      const t0 = nowOf(api);
+      hold = { step: v.step, sus: t0 + SUS_MS, until: t0 + SUS_MS + HOLD_MS, scores: api.prev.scores };
+      holdTimers.forEach(clearTimeout);
+      const redraw = () => { if (lastTv && hold && lastTv.v.step === hold.step) draw(lastTv.el, lastTv.v, lastTv.api); };
+      holdTimers = [setTimeout(redraw, SUS_MS + 30), setTimeout(redraw, SUS_MS + HOLD_MS + 30)];
     }
     if (v.phase === 'over') hush();
     lastTv = { el, v, api };
@@ -261,7 +291,7 @@
   // so it sends no placements: an empty bet.
   // Selection lives in module state keyed by round. selChange re-opens the
   // form from the placed card; selPlaced consumes it once sent.
-  let selSlot = null, selAmount = 0, selRound = null, selStack = 0, selOwn = 0;
+  let selSlot = null, selAmount = 0, selRound = null, selStack = 0, selOwn = 0, selCap = 0;
   let selChange = false, selPlaced = false, lastBet = null;
   let lastEl = null, lastV = null, lastApi = null;
   function wbPlacements() {
@@ -280,7 +310,9 @@
     document.querySelectorAll('.wb-tile[data-slot]').forEach((row) => row.classList.toggle('sel', selSlot === Number(row.dataset.slot)));
     document.querySelectorAll('.wb-amtbtn').forEach((btn) => {
       const a = btn.dataset.allin ? selStack : Number(btn.dataset.amount);
-      btn.disabled = selStack <= 0 || a <= 0 || a > selStack;
+      // selStack = what All in bets (your whole stack, or 10 on credit when
+      // broke); selCap = the most you may risk (never under 10, on credit).
+      btn.disabled = selStack <= 0 || a <= 0 || a > selCap;
       btn.classList.toggle('sel', selAmount === a && a > 0);
     });
     const sum = document.getElementById('wb-betsum');
@@ -323,6 +355,7 @@
     // me.maxExtra already counts the stake on a bet being changed; selOwn
     // is the balance before this round's bet went on.
     selStack = me.maxExtra === undefined || me.maxExtra === null ? 0 : me.maxExtra;
+    selCap = Math.max(selStack, me.cap || 0);
     selOwn = (me.chips || 0) + (me.bet ? me.bet.amount || 0 : 0);
     let h = '<div class="wb-qcard small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
     if (me.bet && !(selChange && !selPlaced)) {
@@ -357,15 +390,28 @@
     const me = v.me || {};
     const meId = api.me && api.me.id;
     lastEl = el; lastV = v; lastApi = api;
-    let body = '<div class="wb-strip"><span>' + (v.finalRound ? '<b>Final round</b>' : 'Round <b>' + v.round + '</b>/' + v.rounds) + '</span><span><b>' + (me.chips || 0) + '</b> chips</span>' + timer(v) + '</div>' +
+    // Same drumroll as the TV: the answer lands on every screen together.
+    if (api.fresh !== false && v.phase === 'reveal' && !v.noGuesses && api.prev && api.prev.phase === 'bet' && phHold !== v.step) {
+      phHold = v.step; phHoldUntil = nowOf(api) + SUS_MS;
+      setTimeout(() => { if (lastV && lastV.step === v.step && lastV.phase === 'reveal') { phone(lastEl, lastV, lastApi); buzzResult(lastV); } }, SUS_MS + 30);
+    }
+    const sus = v.phase === 'reveal' && phHold === v.step && nowOf(api) < phHoldUntil;
+    // During the drumroll the strip shows your stack from before the payout (no spoilers).
+    const shownChips = (me.chips || 0) - (sus ? (me.delta || 0) + ((me.bet && me.bet.amount) || 0) : 0);
+    let body = '<div class="wb-strip"><span>' + (v.finalRound ? '<b>Final round</b>' : 'Round <b>' + v.round + '</b>/' + v.rounds) + '</span><span><b>' + shownChips + '</b> chips</span>' + timer(v) + '</div>' +
       (v.phase === 'guess' || v.phase === 'bet' ? timerBar(v, api) : '');
     if (v.phase === 'over') {
+      // Tied players share a rank, so use the row's rank, not the list position.
       const mine = v.scores.find((s) => s.id === meId);
-      const win = v.winners && v.winners.length === 1 && v.winners[0] === meId;
-      body += '<div class="wb-pcard"><div class="big">' + (win ? '🏆 You won!' : 'Game over') + '</div><p>You finished #' + (mine ? mine.rank : '?') + ' with ' + (me.chips || 0) + ' chips</p></div>' +
+      const won = !!(v.winners && v.winners.includes(meId));
+      const tied = won && v.winners.length > 1;
+      // The top 3 and you fit one screen; the full list is on the TV.
+      const rows = v.scores.filter((s, i) => i < 3 || s.id === meId);
+      body += '<div class="wb-pcard"><div class="big">' + (tied ? '🏆 Tied for 1st!' : won ? '🏆 You won!' : 'Game over') + '</div>' +
+        (mine ? '<p>You finished #' + mine.rank + ' with ' + (me.chips || 0) + ' chips</p>' : '') + '</div>' +
         (api.isHost ? '<div class="row wb-over-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
-        statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span class="wb-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.chips + '</b></div>').join('');
+        rows.map((s) => '<div class="player-row' + (s.id === meId ? ' wb-me' : '') + '"><span class="wb-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.chips + '</b></div>').join('') +
+        statsHtml(v);
     } else if (v.phase === 'guess') {
       body += '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
       if (me.guessed) {
@@ -380,6 +426,11 @@
         (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="skip">Skip</button><button class="btn btn-ghost btn-sm" data-act="next">Show board</button>' : '') + '</div>';
     } else if (v.phase === 'bet') {
       body += betScreen(v, api);
+    } else if (sus) {
+      body += '<div class="wb-pcard wb-suspense-card"><div class="big">Here comes the answer…</div>' + (api.mode === 'phones' ? '' : '<p>Look at the TV</p>') + '</div>';
+    } else if (v.phase === 'reveal' && v.noGuesses) {
+      body += '<div class="wb-pcard"><div class="big">Nobody guessed</div><p>No bets this round. The answer was <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</p></div>' +
+        (api.isController ? '<button class="btn btn-primary btn-block wb-next" data-act="next">' + (v.finalRound ? 'Final scores' : 'Next question') + '</button>' : '');
     } else if (v.phase === 'reveal') {
       const d = me.delta === null || me.delta === undefined ? 0 : me.delta;
       const pl = ((me.bet && me.bet.placements) || []).filter((x) => (x.amount || 0) > 0)[0];
@@ -405,9 +456,17 @@
     if (el && typeof el.querySelector === 'function' && el.querySelector('.wb-placebox')) syncBetUI();
   }
 
-  // Music: quirky casino swing, tense for the last round.
-  function music(v) { return v && v.finalRound && v.phase !== 'over' ? 'tense' : 'quirky'; }
+  // Phones stay silent; a short buzz says how your bet went.
+  let phHold = null, phHoldUntil = 0;
+  function buzzResult(v) {
+    const d = v.me && typeof v.me.delta === 'number' ? v.me.delta : 0;
+    if (typeof navigator === 'undefined' || !navigator.vibrate || !d) return;
+    try { navigator.vibrate(d > 0 ? [30, 60, 30, 60, 60] : 120); } catch (e) { /* ignore */ }
+  }
+
+  // Music: the casino lounge mix, tense for the last round.
+  function music(v) { return v && v.finalRound && v.phase !== 'over' ? 'tense' : 'casino'; }
 
   // quietPhases: no shell whoosh on phase changes; tv() plays its own sounds.
-  PG.register('witsbets', { art, tv, phone, mood: 'quirky', music, quietPhases: true });
+  PG.register('witsbets', { art, tv, phone, mood: 'casino', music, quietPhases: true });
 })();

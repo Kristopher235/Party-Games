@@ -287,7 +287,7 @@ module.exports = [
   { id: 'w622', category: 'geography', question: "How many miles wide is the Grand Canyon at its widest?", answer: 18, unit: "miles" },
   { id: 'w623', category: 'geography', question: "How many cubic miles of water are in the Great Lakes?", answer: 5439, unit: "" },
   { id: 'w624', category: 'geography', question: "How many feet tall is the summit of Mount Whitney?", answer: 14505, unit: "feet" },
-  { id: 'w625', category: 'geography', question: "How many feet below sea level is the lowest point in North America?", answer: -282, unit: "feet" },
+  { id: 'w625', category: 'geography', question: "How many feet below sea level is the lowest point in North America?", answer: 282, unit: "feet" },
   { id: 'w626', category: 'geography', question: "How many miles long is the Rio Grande?", answer: 1896, unit: "miles" },
   { id: 'w627', category: 'geography', question: "How many miles long is the Colorado River?", answer: 1450, unit: "miles" },
   { id: 'w628', category: 'geography', question: "How many miles long is the Missouri River?", answer: 2341, unit: "miles" },

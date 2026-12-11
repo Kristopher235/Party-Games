@@ -312,3 +312,21 @@ body.skin-clean .wb-res-no { background: #fff1f2; border-top-color: #e5484d; }
 body.skin-clean .wb-mat.compact .wb-spot { background: #fff; }
 body.skin-clean .wb-mat.compact .wb-spot.win { background: #ecfdf3; }
 body.skin-clean .wb-amtbtn.allin.sel::after { background: #fff; }
+
+/* ================================================================ merge: reveal drumroll, auto-advance, phone fit
+   When the bets close every screen holds the answer for a short drumroll while the
+   hidden chips land on the mat, then the staged reveal above plays out. */
+.wb-answer.wb-suspense { animation: none; }
+.wb-suspense b { display: inline-block; color: var(--win); animation: wbQ .8s ease-in-out infinite alternate; }
+@keyframes wbQ { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.25) rotate(6deg); } }
+/* Hidden bets land together: a quick ripple across the spots instead of one block. */
+.wb-mat:not(.revealed) .wb-chip:not(.won):not(.lost) { animation-delay: calc(var(--i, 0) * .06s + var(--k, 0) * .05s); }
+.wb-auto { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.1); color: var(--spot-muted); }
+.wb-auto [data-ends] { font-variant-numeric: tabular-nums; }
+body.skin-themed .wb-side .wb-auto { color: #7a5b00; }
+body.skin-clean .wb-side .wb-auto { color: #5a5f7a; }
+.wb-suspense-card .big { display: inline-block; animation: wbQ .8s ease-in-out infinite alternate; }
+/* Phone: host buttons in the footer are big enough to tap. */
+.wb-foot .btn { min-height: 44px; padding: 0 14px; }
+.wb-ph .player-row.wb-me { border-color: var(--wa); }
+@media (prefers-reduced-motion: reduce) { .wb-suspense b, .wb-suspense-card .big { animation: none !important; } }

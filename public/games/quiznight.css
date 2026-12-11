@@ -252,3 +252,17 @@ body.skin-clean .qn-res-yes { background: #ecfdf3; border-top-color: #22c55e; }
 body.skin-clean .qn-res-no { background: #fff1f2; border-top-color: #e5484d; }
 body.skin-clean .qn-res-yes .qn-pts { color: #15803d; background: #dcfce7; }
 body.skin-clean .qn-pts { background: #eef0f5; }
+
+/* ================================================================ merge: reveal suspense, auto-advance, phone fit
+   Answers locked: the right answer is held back for a moment (longer on the final),
+   then the staged reveal above plays out. */
+.qn-suspense { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 2.2); color: var(--qa); text-align: center; animation: qnBreath .6s ease-in-out infinite alternate; }
+@keyframes qnBreath { from { opacity: .55; transform: scale(.98); } to { opacity: 1; transform: scale(1.03); } }
+.qn-auto { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.1); opacity: .75; }
+.qn-auto [data-ends] { font-variant-numeric: tabular-nums; }
+.qn-wait-card .big { animation: qnBreath .6s ease-in-out infinite alternate; }
+/* Phone: long questions get a smaller card so all four answers fit without scrolling. */
+.qn-qcard.long { font-size: 16px; padding: 10px; }
+.qn-ph .qn-host .btn { min-height: 48px; }
+.qn-ph .qn-fcat { margin: 0 0 4px; }
+.qn-ph .player-row.qn-me { border-color: var(--qa); }

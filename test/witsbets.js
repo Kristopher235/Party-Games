@@ -124,14 +124,21 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
     const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 10 }] });
     return r === 'ok' && g0.state.chips.p0 === 0;
   })());
-  check('bet: all-in on a small stack means 10 on credit (7 chips -> bet 10, at -3)', (() => {
+  // Dec 11 bug pass: All-in is your real whole stack (7 chips -> bet 7);
+  // a fixed 10 on a 7-chip stack is still allowed on credit.
+  check('bet: the fixed 10 on a 7-chip stack still works on credit (at -3)', (() => {
     const g0 = betGame(7);
     const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 10 }] });
     return r === 'ok' && g0.state.chips.p0 === -3;
   })());
-  check('bet: 7 is not a fixed amount and not all-in, so it is rejected', (() => {
+  check('bet: all-in on a 7-chip stack bets the whole 7 (at 0)', (() => {
     const g0 = betGame(7);
-    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 7 }] }) === 'rejected';
+    const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 7 }] });
+    return r === 'ok' && g0.state.chips.p0 === 0;
+  })());
+  check('bet: 6 on a 7-chip stack is not a fixed amount and not all-in, so it is rejected', (() => {
+    const g0 = betGame(7);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 6 }] }) === 'rejected';
   })());
   check('bet: an amount over the stack is rejected', (() => {
     const g0 = betGame(20);
@@ -744,9 +751,9 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
   mod.actions.guess(state, { id: 'p0' }, { value: 42 }, ctx);
   mod.actions.guess(state, { id: 'p1' }, { value: 77 }, ctx);
   const other = viewAs(state, 'p2', ctx);
-  check('guess: other players’ numbers are hidden before the board', other.guesses.length === 2 && other.guesses.every((g) => g.value === null));
+  check('guess: other players’ numbers are hidden before the board', other.guesses.length === 2 && other.guesses.every((g) => g.value == null));
   check('guess: your own number comes back to you', viewAs(state, 'p0', ctx).guesses.find((g) => g.id === 'p0').value === 42);
-  check('guess: TV sees who guessed, not what', mod.view(state, { id: 'tv', isScreen: true }, ctx).guesses.every((g) => g.value === null));
+  check('guess: TV sees who guessed, not what', mod.view(state, { id: 'tv', isScreen: true }, ctx).guesses.every((g) => g.value == null));
   ['p2', 'p3', 'p4'].forEach((pid, i) => mod.actions.guess(state, { id: pid }, { value: 10 + i }, ctx));
   check('guess: numbers show once the board is up', state.phase === 'bet' && viewAs(state, 'p2', ctx).guesses.every((g) => g.value !== null));
   check('view: phase lengths go to the client', viewAs(state, 'p2', ctx).guessTime === 45 && viewAs(state, 'p2', ctx).betTime === 45);
@@ -842,7 +849,9 @@ function timedBotGame(n) {
 })();
 check('client rendered every phase', ['guess', 'bet', 'reveal', 'over'].every((p) => phases.has(p)), [...phases].join(','));
 check('client renders clean (no undefined/NaN/em dash, no throws)', problems.length === 0, problems.slice(0, 5).join(' | '));
-check('client sounds: no whoosh, key moments covered', !sfx.has('whoosh') && ['flip', 'card', 'reveal'].every((x) => sfx.has(x)), [...sfx].join(','));
+// The reveal sting plays after the drumroll on a timer (stubbed here), so the
+// drumroll stands for the reveal moment.
+check('client sounds: no whoosh, key moments covered', !sfx.has('whoosh') && ['flip', 'card', 'drumroll'].every((x) => sfx.has(x)), [...sfx].join(','));
 
 console.log((failed ? failed + ' FAILED, ' : 'ALL OK, ') + passed + ' passed');
 process.exit(failed ? 1 : 0);

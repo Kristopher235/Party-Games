@@ -47,8 +47,9 @@ const settings = [
   ] }
 ];
 
-// Reveal + scoreboard stay up about 6 s, then the next question comes on its own.
-const REVEAL_MS = 6000;
+// Reveal: about a second of suspense on the TV (1.7 s on the final), then
+// the answer and the points, then the next question comes on its own.
+const REVEAL_MS = 7000;
 const BET_MS = 30000;
 const BET_OPTIONS = [0, 0.25, 0.5, 1];
 
@@ -65,16 +66,36 @@ function speedPoints(elapsedSecs, questionTime) {
   if (t <= GRACE_SECS) return 200;
   const total = Math.max(questionTime || 20, GRACE_SECS + 1);
   if (t >= total) return 100;
-  return Math.round(200 - 100 * (t - GRACE_SECS) / (total - GRACE_SECS));
+  // Floor, so anything past the grace second is under the full 200.
+  return Math.floor(200 - 100 * (t - GRACE_SECS) / (total - GRACE_SECS));
 }
 
 const DIFFS = ['easy', 'original', 'hard'];
 const CATS = ['sports', 'entertainment', 'videogames', 'history', 'science', 'geography', 'music', 'general'];
 
+// A small pick (one category, one difficulty) can run out before the
+// game ends, and then questions repeat. When the pool is smaller than the
+// rounds plus a few host skips, widen it: first the other difficulties in
+// the picked categories, then everything.
+const SKIP_MARGIN = 6;
 function questionPool(s) {
   const cats = selList(s.category, CATS);
   const diffs = selList(s.difficulty, DIFFS);
-  const list = QUESTIONS.filter((q) => cats.includes(q.category) && diffs.includes(q.difficulty));
+  const need = (Number(s.rounds) || 10) + SKIP_MARGIN;
+  let list = QUESTIONS.filter((q) => cats.includes(q.category) && diffs.includes(q.difficulty));
+  if (list.length < need) {
+    // Nearest difficulty first: easy -> original -> hard, hard -> original -> easy.
+    const order = diffs.includes('hard') && !diffs.includes('easy') ? ['original', 'easy'] : ['original', 'hard', 'easy'];
+    for (const d of order) {
+      if (list.length >= need) break;
+      if (diffs.includes(d)) continue;
+      list = list.concat(QUESTIONS.filter((q) => cats.includes(q.category) && q.difficulty === d));
+    }
+  }
+  if (list.length < need) {
+    const ids = new Set(list.map((q) => q.id));
+    list = list.concat(shuffle(QUESTIONS.filter((q) => !ids.has(q.id))).slice(0, need - list.length));
+  }
   return list.length ? list : QUESTIONS;
 }
 
@@ -103,15 +124,31 @@ function setup(ctx) {
   return state;
 }
 
+// The bank lists the right answer first more often than not, so the four
+// options are reshuffled every time a question is drawn. Options that are
+// all numbers (years, counts) are put in order instead, smallest first.
+const NUMERIC = /^[\s$£€]*-?[\d,]*\.?\d+\s*[%a-z°]*\s*$/i;
+function arrange(q) {
+  let order = q.options.map((o, i) => i);
+  if (q.options.every((o) => NUMERIC.test(o))) {
+    const num = (o) => parseFloat(String(o).replace(/[^\d.-]/g, ''));
+    order.sort((a, b) => num(q.options[a]) - num(q.options[b]));
+  } else {
+    order = shuffle(order);
+  }
+  return Object.assign({}, q, { options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) });
+}
+
+// used / skipped hold question ids, so a shuffled copy still counts as seen.
 function drawQuestion(state) {
   if (!state.deck.length) {
-    const remaining = state.pool.filter((q) => !state.used.includes(q) && !state.skipped.includes(q));
-    state.deck = shuffle(remaining.length ? remaining : state.pool.filter((q) => !state.skipped.includes(q)));
-    if (!state.deck.length) state.deck = shuffle(state.pool); // every question skipped: start over
+    const remaining = state.pool.filter((q) => !state.used.includes(q.id) && !state.skipped.includes(q.id));
+    state.deck = shuffle(remaining.length ? remaining : state.pool.filter((q) => !state.skipped.includes(q.id)));
+    if (!state.deck.length) state.deck = shuffle(state.pool.slice()); // every question skipped: start over
   }
   const q = state.deck.pop();
-  state.used.push(q);
-  return q;
+  state.used.push(q.id);
+  return arrange(q);
 }
 
 function connectedIds(ctx) { return ctx.players.filter((p) => p.connected).map((p) => p.id); }
@@ -306,7 +343,7 @@ const actions = {
     if (state.phase !== 'question') return;
     ctx.clearTimer('qn');
     state.timerEnds = null;
-    state.skipped.push(state.q);
+    state.skipped.push(state.q.id);
     state.q = drawQuestion(state);
     state.answers = {};
     state.qStartedAt = Date.now();
@@ -357,6 +394,28 @@ function playerLeft(state, pid, ctx) {
   else if (state.phase === 'question' && rest.every((x) => state.answers[x] !== undefined)) reveal(state, ctx);
 }
 
+// A phone that has been away for a while (dead battery, locked screen):
+// the server asks us to move past them if the round is waiting on them.
+// Final bet: they stake nothing. Question: if everyone else has answered,
+// reveal now (they score nothing, as if time ran out). Seat and score stay.
+function autoSkip(state, pid, ctx) {
+  const others = connectedIds(ctx).filter((x) => x !== pid);
+  if (!others.length) return false; // nobody here: let the round timers run
+  if (state.phase === 'bet') {
+    if (state.bets[pid] !== undefined) return false;
+    state.bets[pid] = 0;
+    if (others.every((x) => state.bets[x] !== undefined)) startQuestion(state, ctx);
+    return true;
+  }
+  if (state.phase === 'question') {
+    if (state.answers[pid] !== undefined) return false;
+    if (!others.every((x) => state.answers[x] !== undefined)) return false;
+    reveal(state, ctx);
+    return true;
+  }
+  return false;
+}
+
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const board = Object.keys(state.scores).filter((pid) => ctx.players.some((p) => p.id === pid))
@@ -394,7 +453,10 @@ function view(state, viewer, ctx) {
     phase: state.phase, step: state.step,
     round: state.round, rounds: state.rounds, isFinal: isFinal(state),
     category: state.category, difficulty: state.difficulty, questionTime: state.questionTime,
-    q: state.q ? { text: state.q.question, category: state.q.category, options: state.q.options.slice() } : null,
+    // Blind final bet: the question stays off the wire while people stake;
+    // only its category goes out (like a final category on a game show).
+    q: state.q && state.phase !== 'bet' ? { text: state.q.question, category: state.q.category, options: state.q.options.slice() } : null,
+    finalCategory: state.q && state.phase === 'bet' ? state.q.category : null,
     correct: (state.phase === 'reveal' || state.phase === 'over') && state.q ? state.q.answer : null,
     answered, answeredCount: Object.keys(state.answers).length,
     fastest,
@@ -429,4 +491,4 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, speedPoints, GRACE_SECS, REVEAL_MS, BET_OPTIONS };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, speedPoints, GRACE_SECS, REVEAL_MS, BET_OPTIONS };
