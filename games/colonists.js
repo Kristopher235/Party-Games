@@ -53,7 +53,7 @@ const settings = [
   { key: 'vp', label: 'Points to win', type: 'select', default: 10, options: [
     { value: 8, label: '8 (quick)' }, { value: 10, label: '10 (standard)' }, { value: 12, label: '12' }, { value: 15, label: '15 (long)' }
   ] },
-  { key: 'theme', label: 'Theme', tv: true, type: 'select', default: 'classic',
+  { key: 'theme', label: 'Theme', tv: true, live: true, type: 'select', default: 'classic',
     options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].emoji + ' ' + THEMES[id].label })),
     help: 'Renames and redraws the resources and the land. Costs, numbers and rules stay the same.' },
   { key: 'map', label: 'Map', type: 'select', default: 'random', options: [
@@ -1377,12 +1377,18 @@ function bot(s, pid, ctx) {
 // Switch the theme in the middle of a game. Only names, icons and looks change: the board, hands and rules stay.
 function setTheme(s, id) {
   const next = THEMES[id] ? id : THEME_ALIAS[id];
-  if (!next || next === s.theme || s.phase === 'over') return false;
+  if (!next || next === s.theme) return false;
   s.theme = next;
   log(s, next === 'classic' ? 'Back to the classic island.' : 'The island is now ' + THEMES[next].island + '.', null, 'info');
   return true;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, setTheme };
+// The host changed a live setting mid-game (server.js room:live). Only the theme is live here.
+function liveSetting(s, key, value) {
+  if (key === 'theme') setTheme(s, value);
+  return s;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, setTheme, liveSetting };
 // Rule internals, for test/colonists.js only.
 module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, timeUp, PIECES, DEV_DECK };

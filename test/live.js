@@ -50,7 +50,7 @@ const live = (s, key, value) => s.emit('room:live', { key, value });
 
 function unitChecks() {
   const defs = liveDefs();
-  const want = ['codenames', 'chameleon', 'quiplash', 'wavelength', 'justone', 'taboo', 'quiznight', 'witsbets', 'secret', 'werewolf', 'cribbage', 'holdem', 'president', 'monopoly'];
+  const want = ['codenames', 'chameleon', 'quiplash', 'wavelength', 'justone', 'taboo', 'quiznight', 'witsbets', 'secret', 'werewolf', 'cribbage', 'holdem', 'president', 'monopoly', 'colonists'];
   check('every themed game has a live look or theme', want.every((g) => defs[g]), Object.keys(defs).join(','));
   check('live settings are pick-one lists with 2+ options', Object.values(defs).every((d) => d.live.every((x) => x.type === 'select' && x.options.length >= 2)));
   // A game whose state holds its theme follows a live change in liveSetting().
@@ -66,6 +66,14 @@ function unitChecks() {
   const ms = { theme: 'classic', names: [], owner: { 1: 'a' }, houses: { 1: 2 }, log: [], logSeq: 0 };
   const mo = mono.liveSetting(ms, 'theme', 'hawley', {});
   check('monopoly liveSetting renames the board and keeps deeds', mo.theme === 'hawley' && mo.names[1] === 'The Trailer Park' && mo.owner[1] === 'a' && mo.houses[1] === 2);
+  // Catan keeps the board, hands and turn; only names and looks change.
+  const cm = defs.colonists.mod;
+  const cset = {}; cm.settings.forEach((x) => { cset[x.key] = x.default; }); cset.timer = 0;
+  const cps = [0, 1, 2].map((i) => ({ id: 'p' + i, name: 'P' + i, color: '#999', connected: true }));
+  const cctx = { mode: 'tv', settings: cset, players: cps, actor: null, fail(m) { throw new Error(m); }, win() {}, setTimer() {}, clearTimer() {} };
+  const cs = cm.setup(cctx), board = JSON.stringify([cs.geo, cs.res, cs.num]);
+  const cout = cm.liveSetting(cs, 'theme', 'golf', cctx);
+  check('colonists liveSetting follows the new theme', cout && cout.theme === 'golf' && cm.view(cout, { id: 'tv' }, cctx).theme.names.brick === 'Bunker sand' && JSON.stringify([cs.geo, cs.res, cs.num]) === board);
 }
 
 async function codenames() {
