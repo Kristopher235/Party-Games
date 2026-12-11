@@ -163,7 +163,7 @@ async function codenames({ tv, ps }) {
   v = view(tv);
   check('rematch skips team-picking, straight into the first clue', v.phase === 'clue', v.phase);
   check('rematch keeps the teams (Ann+Ben red, Cat+Dan blue)', view(ps[0]).me.team === 'red' && view(ps[1]).me.team === 'red' && view(ps[2]).me.team === 'blue' && view(ps[3]).me.team === 'blue');
-  check('rematch keeps the spymasters', view(ps[0]).me.role === 'spymaster' && view(ps[2]).me.role === 'spymaster');
+  check('rematch passes the Spymaster job to a teammate', view(ps[1]).me.role === 'spymaster' && view(ps[3]).me.role === 'spymaster' && view(ps[0]).me.role !== 'spymaster' && view(ps[2]).me.role !== 'spymaster');
   check('rematch deals a fresh board', v.board.length === 25 && v.board.every((c) => !c.revealed));
   tv.emit('room:lobby'); await wait(200);
   check('back to lobby', tv.last['room:state'].phase === 'lobby');

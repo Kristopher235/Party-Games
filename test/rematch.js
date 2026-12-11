@@ -44,7 +44,8 @@ const asSet = (arr) => JSON.stringify(arr.slice().sort());
   const again = codenames.setup(ctx, first);
   const teamOf = (pid) => again.seats[pid].team;
   check('codenames rematch keeps the teams', teamOf('p0') === 'red' && teamOf('p1') === 'red' && teamOf('p2') === 'red' && teamOf('p3') === 'blue' && teamOf('p4') === 'blue' && teamOf('p5') === 'blue');
-  check('codenames rematch keeps the spymasters', again.seats.p0.role === 'spymaster' && again.seats.p3.role === 'spymaster');
+  const spies = (t) => Object.keys(again.seats).filter((pid) => again.seats[pid].team === t && again.seats[pid].role === 'spymaster');
+  check('codenames rematch passes the Spymaster job to a teammate', spies('red').length === 1 && spies('blue').length === 1 && spies('red')[0] !== 'p0' && spies('blue')[0] !== 'p3', JSON.stringify(again.seats));
   check('codenames rematch skips team-picking', again.phase === 'clue', again.phase);
   check('codenames rematch deals a fresh board', again.board.length === first.board.length && again.board.every((c) => !c.revealed));
   // A team that ends up short with nobody left to fill it falls back to team-picking.
@@ -79,7 +80,7 @@ const asSet = (arr) => JSON.stringify(arr.slice().sort());
   first.phase = 'over';
   const again = taboo.setup(ctx, first);
   check('taboo rematch keeps the teams', asSet(again.members.A) === asSet(first.members.A) && asSet(again.members.B) === asSet(first.members.B));
-  check('taboo rematch resets the scores and starts playing', again.phase === 'play' && again.scores.A === 0 && again.scores.B === 0);
+  check('taboo rematch resets the scores and waits for the first describer', again.phase === 'ready' && again.scores.A === 0 && again.scores.B === 0);
 })();
 
 // ---------------------------------------------------------------- No-team game: prev is ignored, no crash
