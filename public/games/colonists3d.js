@@ -211,6 +211,7 @@ window.CO3D = (function () {
   const halos = []; // pulsing rings under the current player's buildings
   const flyers = []; // resource cards in the air
   const dust = []; // dust rings when a piece lands
+  const confetti = []; // the winner's confetti burst { me, v, spin, t0 }
   const beats = []; // camera beats { kind, t0, t1, data }
   const leaving = []; // settlements shrinking away under a new city
   let robber = null; // { group, at, pos, hop, wake, parts }
@@ -1394,6 +1395,7 @@ window.CO3D = (function () {
     const first = !prevV;
     const newest = syncPieces(v, !first, t);
     syncHalos(v);
+    if (!first && v.phase === 'over' && prevV.phase !== 'over' && v.winner) celebrate(v, t);
     // a new roll
     const seq = v.dice ? (v.dice.seq != null ? v.dice.seq : [v.dice.a, v.dice.b, v.dice.total].join('/')) : null;
     if (seq !== diceSeq) {
@@ -1417,8 +1419,31 @@ window.CO3D = (function () {
     // zoom on the newest piece (not during the first look)
     if (newest) addBeat('build', t, v.phase === 'setup' ? 1.5 : 1.7, { pos: newest.pos, kind: newest.kind });
   }
+  // The game is won: the camera flies to the winner's towns, they hop one by one and confetti bursts out of them.
+  // The results card on the TV waits a few seconds (colonists.css) so this moment plays first.
+  function celebrate(v, t) {
+    const mine = [];
+    pieces.forEach((rec) => { if (rec.pid === v.winner && rec.kind !== 'road') mine.push(rec); });
+    if (!mine.length) return;
+    const c = mine.reduce((a, r) => ({ x: a.x + r.pos.x / mine.length, y: a.y + r.pos.y / mine.length, z: a.z + r.pos.z / mine.length }), { x: 0, y: 0, z: 0 });
+    addBeat('win', t, 3.6, { pos: V3(c.x, c.y, c.z) });
+    const cols = [playerColor(v, v.winner), '#ffcf3f', '#ff4f8b', '#2ee6d6', '#8b5cff', '#ffffff'];
+    mine.forEach((rec, i) => {
+      rec.bump = t + 0.5 + i * 0.18;
+      if (quality <= 0) return;
+      for (let k = 0; k < (quality > 1 ? 22 : 12); k++) {
+        const me = new THREE.Mesh(geo.card, new THREE.MeshBasicMaterial({ color: cols[k % cols.length], side: THREE.DoubleSide }));
+        me.scale.set(0.28, 1, 0.22);
+        me.position.set(rec.pos.x, rec.pos.y + 0.3, rec.pos.z);
+        me.visible = false;
+        root.add(me);
+        const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 1.4;
+        confetti.push({ me, t0: t + 0.5 + i * 0.18, v: V3(Math.sin(a) * sp, 2.6 + Math.random() * 1.8, Math.cos(a) * sp), spin: V3(Math.random() * 9, Math.random() * 9, Math.random() * 9), base: me.position.clone() });
+      }
+    });
+  }
   function syncHalos(v) {
-    const cur = v.phase === 'over' ? null : v.current;
+    const cur = v.phase === 'over' ? v.winner : v.current;
     const spots = cur ? (v.buildings || []).filter((b) => b.pid === cur).map((b) => vertexPose(v, b.v)).filter(Boolean) : [];
     while (halos.length < spots.length) {
       const me = new THREE.Mesh(geo.ring, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }));
@@ -1475,12 +1500,19 @@ window.CO3D = (function () {
     while (beats.length && beats[0].t1 < time - 5) beats.shift();
     let b = null;
     beats.forEach((x) => { if (time >= x.t0 && time < x.t1 && (!b || x.t0 >= b.t0)) b = x; });
+    // the win shot beats every other shot (the winning build or roll adds its own beat at the same moment)
+    const won = beats.find((x) => x.kind === 'win' && time >= x.t0 && time < x.t1);
+    if (won) b = won;
     if (!homePts) {
       homePts = isl.hull.slice();
       const z = diceZone();
       [[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]].forEach(([a, b]) => homePts.push(V3(z.x + a, z.y + 0.2, z.z + b)));
     }
     const center = V3(isl.cx, 0, isl.cz);
+    if (b && b.kind === 'win') {
+      const p = b.data.pos, f = time - b.t0;
+      return { theta: homeTheta(v).theta * 0.5 + f * 0.1, pitch: 0.82, dist: 6.4, look: V3(p.x * 0.85 + isl.cx * 0.15, 0.2, p.z * 0.85 + isl.cz * 0.15), speed: 2.4 };
+    }
     if (v.phase === 'over') {
       return { theta: time * 0.08, pitch: 0.95, dist: fitDist(0, 0.95, center, 0.03, isl.hull) * 1.02, look: center, speed: 1.0 };
     }
@@ -1548,6 +1580,17 @@ window.CO3D = (function () {
       rec.obj.scale.setScalar(1 + Math.sin(f * Math.PI) * 0.16);
       if (f >= 1) { rec.bump = -99; rec.obj.scale.copy(rec.base); } else busy = true;
     });
+    // the winner's confetti
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i], f = time - c.t0;
+      if (f < 0) { busy = true; continue; }
+      if (f > 3.2) { root.remove(c.me); c.me.material.dispose(); confetti.splice(i, 1); continue; }
+      c.me.visible = true;
+      const drag = Math.min(f, 1.4);
+      c.me.position.set(c.base.x + c.v.x * drag * 0.7, Math.max(0.05, c.base.y + c.v.y * f - 2.2 * f * f + (f > 1 ? Math.sin(f * 6 + i) * 0.03 : 0)), c.base.z + c.v.z * drag * 0.7);
+      c.me.rotation.set(c.spin.x * f, c.spin.y * f, c.spin.z * f);
+      busy = true;
+    }
     // dust rings
     for (let i = dust.length - 1; i >= 0; i--) {
       const d = dust[i];
@@ -1717,9 +1760,10 @@ window.CO3D = (function () {
       leaving.forEach((rec) => root.remove(rec.obj));
       flyers.forEach((c) => root.remove(c.me));
       dust.forEach((d) => root.remove(d.me));
+      confetti.forEach((c) => root.remove(c.me));
       halos.forEach((me) => root.remove(me));
     }
-    pieces.clear(); leaving.length = 0; flyers.length = 0; dust.length = 0; halos.length = 0;
+    pieces.clear(); leaving.length = 0; flyers.length = 0; dust.length = 0; halos.length = 0; confetti.length = 0;
     beats.length = 0; prevV = null; diceSeq = null; homePts = null; cam.ready = false;
     if (dice) dice.forEach((d) => { d.anim = null; d.mesh.visible = false; });
   }

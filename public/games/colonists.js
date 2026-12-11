@@ -488,7 +488,9 @@
     const buttons = api.isController
       ? '<div class="co-over-btns"><button class="btn btn-primary ' + (phone ? 'grow' : 'btn-big') + '" data-core="rematch">Play again</button><button class="btn btn-ghost ' + (phone ? 'grow' : 'btn-big') + '" data-core="lobby">Back to lobby</button></div>'
       : '<p class="co-over-wait">The host can start a new game.</p>';
-    return '<div class="co-over' + (phone ? ' ph' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
+    // TV: the win gets its moment on the board first (a banner, and in 3D the camera visits the winner's towns), then the card.
+    const flash = !phone && w ? '<div class="co-winflash" style="--pc:' + w.color + '">' + chip(w, 'lg') + '<span>' + esc(w.name) + ' wins!</span></div>' : '';
+    return flash + '<div class="co-over' + (phone ? ' ph' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
       '<div class="co-over-kicker">' + (w ? '🏆 WINNER' : 'GAME OVER') + '</div>' +
       (w ? '<div class="co-over-title">' + chip(w, 'xl') + '<span>' + esc(w.name) + ' wins!</span></div>' : '') +
       '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + statsHtml(v) + buttons + '</div></div>';
@@ -682,6 +684,10 @@
     const g = v.fx && v.fx.g;
     if (g && ui.game !== g) { ui.game = g; ui.sentTrade = null; ui.counter = { open: false, id: null, give: {}, want: {} }; resetOffer(); ui.tab = null; }
     const main = !!(me && me.myTurn && t && t.step === 'main');
+    // The Trade sheet is for my own turn: fold it when my turn ends so it doesn't sit there saying "not your turn".
+    const mine = !!(me && me.myTurn);
+    if (ui.wasMine && !mine && ui.tab === 'trade') ui.tab = null;
+    ui.wasMine = mine;
     if (!main) { ui.mode = null; ui.bank = { give: null, get: null }; }
     if (ui.mode && !(me.can[ui.mode])) ui.mode = null;
     if (!me || me.must !== 'discard') ui.discard = {};
@@ -914,7 +920,7 @@
     const me = v.me;
     const isTrade = ui.tab === 'trade';
     const title = isTrade ? 'Trade' : 'Development cards';
-    const sub = isTrade ? (me.myTurn && v.turn && v.turn.step === 'main' ? 'Offer cards to everyone, or swap with the bank.' : 'Not your turn yet.') : 'Play one card per turn.';
+    const sub = isTrade ? (me.myTurn && v.turn && v.turn.step === 'main' ? 'Offer cards to everyone, or swap with the bank.' : me.myTurn && v.turn && v.turn.step === 'roll' ? 'Roll the dice first, then you can trade.' : 'Not your turn yet.') : 'Play one card per turn.';
     return '<div class="co-overlay co-cover co-sheet"><div class="co-ov-head" style="--pc:' + me.color + '"><div class="co-ov-txt"><b>' + title + '</b><small>' + sub + '</small></div>' +
       '<button class="btn btn-ghost btn-sm" data-co="tab" data-tab="' + ui.tab + '">Close</button></div>' +
       '<div class="co-cbody">' + (isTrade ? phTrade(v) : phCards(v)) + '</div>' +
