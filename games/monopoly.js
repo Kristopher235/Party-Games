@@ -40,7 +40,7 @@ const meta = {
 };
 
 const settings = [
-  { key: 'theme', label: 'Board', tv: true, type: 'select', default: 'classic',
+  { key: 'theme', label: 'Board', tv: true, live: true, type: 'select', default: 'classic',
     options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label })),
     help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
@@ -1312,6 +1312,17 @@ function bot(state, pid, ctx) {
   return null;
 }
 
+// The host switched the board mid-game (server room:live). Every deed, house and token keeps its
+// square; only the names, colours, deck and jail words change. Cards already drawn keep their text.
+function liveSetting(s, key, value) {
+  if (key !== 'theme' || !s) return s;
+  const t = getTheme(value);
+  s.theme = t.id;
+  s.names = t.names.slice();
+  if (s.log) log(s, '🎭 The board is now ' + t.label + '.', 'info');
+  return s;
+}
+
 // ---------------------------------------------------------------- view
 function themeView(s) {
   const t = getTheme(s.theme);
@@ -1374,4 +1385,4 @@ function view(s, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, BOARD, GROUPS, START_MONEY, CHANCE, CHEST, cardText };
+module.exports = { meta, settings, setup, actions, view, liveSetting, playerJoined, playerLeft, bot, BOARD, GROUPS, START_MONEY, CHANCE, CHEST, cardText };

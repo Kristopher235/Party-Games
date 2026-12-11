@@ -50,7 +50,7 @@ const live = (s, key, value) => s.emit('room:live', { key, value });
 
 function unitChecks() {
   const defs = liveDefs();
-  const want = ['codenames', 'chameleon', 'quiplash', 'wavelength', 'justone', 'taboo', 'quiznight', 'witsbets', 'secret', 'werewolf', 'cribbage', 'holdem', 'president'];
+  const want = ['codenames', 'chameleon', 'quiplash', 'wavelength', 'justone', 'taboo', 'quiznight', 'witsbets', 'secret', 'werewolf', 'cribbage', 'holdem', 'president', 'monopoly'];
   check('every themed game has a live look or theme', want.every((g) => defs[g]), Object.keys(defs).join(','));
   check('live settings are pick-one lists with 2+ options', Object.values(defs).every((d) => d.live.every((x) => x.type === 'select' && x.options.length >= 2)));
   // A game whose state holds its theme follows a live change in liveSetting().
@@ -61,6 +61,11 @@ function unitChecks() {
     const out = d.mod.liveSetting(st, key, val, {});
     check(g + ' liveSetting follows the new ' + key, out && out[key] === val);
   });
+  // Monopoly keeps every deed and house where it was; only the names change.
+  const mono = defs.monopoly.mod;
+  const ms = { theme: 'classic', names: [], owner: { 1: 'a' }, houses: { 1: 2 }, log: [], logSeq: 0 };
+  const mo = mono.liveSetting(ms, 'theme', 'hawley', {});
+  check('monopoly liveSetting renames the board and keeps deeds', mo.theme === 'hawley' && mo.names[1] === 'The Trailer Park' && mo.owner[1] === 'a' && mo.houses[1] === 2);
 }
 
 async function codenames() {
@@ -107,6 +112,16 @@ async function werewolfTheme() {
   [tv, ann, ben].forEach((s) => s.close());
 }
 
+async function monopolyBoard() {
+  const { tv, ann, ben } = await room('monopoly', 1);
+  tv.emit('room:start'); await wait(700);
+  const before = ann.last.view && ann.last.view.theme && ann.last.view.theme.id;
+  live(tv, 'theme', 'fm'); await wait(300);
+  const v = ann.last.view;
+  check('Monopoly: board switches mid-game, names follow', before === 'classic' && v.theme.id === 'fm' && v.board[1].name === 'Dilworth' && ben.last.view.theme.id === 'fm', before + ' -> ' + (v && v.theme && v.theme.id));
+  [tv, ann, ben].forEach((s) => s.close());
+}
+
 async function cribbageTable() {
   const { tv, ann, ben } = await room('cribbage', 0);
   tv.emit('room:start'); await wait(700);
@@ -126,6 +141,7 @@ async function cribbageTable() {
     await secretTheme();
     await werewolfTheme();
     await cribbageTable();
+    await monopolyBoard();
   } catch (e) { check('test ran without throwing', false, e.stack); }
   check('server logged no errors', !errs.trim(), errs.slice(0, 400));
   srv.kill();
