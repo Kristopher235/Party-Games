@@ -19,15 +19,15 @@ const meta = {
   name: 'Monopoly',
   emoji: '🎩',
   tagline: 'Buy it all. Bankrupt your friends.',
-  desc: 'The classic property game, bank included. Roll, buy streets, build houses, charge rent, trade your way to a monopoly — and watch out for Jail.',
+  desc: 'The classic property game, bank included. Roll, buy streets, build houses, charge rent, trade your way to a monopoly, and watch out for Jail.',
   min: 2,
   max: 8,
   color: '#e0363c',
   howTo: [
     'Everyone starts with $1,500. Roll on your phone, your token moves on the TV.',
-    'Land on an unowned street to buy it. Land on someone else’s to pay rent — double if they own the whole colour set.',
+    'Land on an unowned street to buy it. Land on someone else’s to pay rent. Rent doubles if they own the whole colour set.',
     'Own a full colour set to build houses ($ then hotels). Stations and utilities pay by how many you own.',
-    'Chance and Community Chest cards can save you — Comeback Cash pays the poorest player, and Rent Holiday makes your next rent free.',
+    'Chance and Community Chest cards can save you. Comeback Cash pays the poorest player, and Rent Holiday makes your next rent free.',
     'Short on cash? Sell houses back or mortgage a deed for half its price. No rent is paid on a mortgaged deed.',
     'Free Parking jackpot (optional): taxes and fines feed a pot. Land on Free Parking to take it all.',
     'Go broke and you are out. Last player standing wins (or the richest, if you set a turn limit).'
@@ -192,7 +192,7 @@ const isTurn = (s, pid) => s.phase === 'play' && s.turn.pid === pid && !s.player
 function bankPay(s, pid, amt, why) {
   s.players[pid].money += amt;
   s.ledger.created += amt;
-  if (why) log(s, nameOf(s, pid) + ' ' + why + ' (+$' + amt + ').', 'money');
+  if (why) log(s, nameOf(s, pid) + ' ' + why + ' (+$' + amt + ').', /\bGO\b/.test(why) ? 'go' : 'money');
 }
 function bankTake(s, pid, amt, why) {
   s.players[pid].money -= amt;
@@ -324,11 +324,22 @@ function collectDebt(s, pid, creditor, amt, why) {
 function payOut(s, pid, creditor, amt, why) {
   if (creditor === 'bank') bankTake(s, pid, amt, why);
   else if (creditor === 'pot') toPot(s, pid, amt, why);
-  else { transfer(s, pid, creditor, amt); if (why) log(s, nameOf(s, pid) + ' paid $' + amt + ' to ' + nameOf(s, creditor) + ' (' + why + ').', 'money'); }
+  else { transfer(s, pid, creditor, amt); if (why) log(s, nameOf(s, pid) + ' paid $' + amt + ' to ' + nameOf(s, creditor) + ' (' + why + ').', /^rent/.test(why) ? 'rent' : 'money'); }
+}
+// Every token move this turn is kept as legs, so the TV can walk the token
+// along the same path: walk = forward step by step, back = backwards, jump = straight there (jail).
+function startMove(s, pid) {
+  s.lastMove = { pid, from: s.players[pid].pos, to: s.players[pid].pos, seq: (s.lastMove ? s.lastMove.seq : 0) + 1, legs: [] };
+}
+function moveTo(s, pid, to, kind) {
+  const p = s.players[pid];
+  const lm = s.lastMove;
+  if (lm && lm.pid === pid && lm.legs && p.pos !== to) { lm.legs.push({ from: p.pos, to, kind }); lm.to = to; }
+  p.pos = to;
 }
 function sendToJail(s, pid) {
   const p = s.players[pid];
-  p.pos = JAIL_POS;
+  moveTo(s, pid, JAIL_POS, 'jump');
   p.inJail = true;
   p.jailTurns = 0;
   s.turn.doubles = 0;
@@ -359,7 +370,7 @@ function finish(s, ctx, winner, reason) {
     { label: 'Most properties', value: nameOf(s, board.slice().sort((a, b) => b.props - a.props)[0].pid) + ' · ' + Math.max(...board.map((b) => b.props)) },
     s.jackpot ? { label: 'Free Parking pot', value: '$' + s.pot + ' left unclaimed' } : { label: 'Turns played', value: String(s.turnCount) }
   ];
-  s.bestMoment = winner ? nameOf(s, winner) + ' takes the whole board — ' + reason : reason;
+  s.bestMoment = winner ? nameOf(s, winner) + ' takes the whole board. ' + reason : reason;
   log(s, '🏆 ' + reason, 'win');
 }
 
@@ -416,7 +427,7 @@ function resolveLanding(s, ctx, depth) {
   if (!owner) {
     s.turn.step = 'buy';
     s.turn.pendingBuy = idx;
-    s.lastEvent = p.name + ' landed on ' + sp.name + ' ($' + sp.price + ') — buy it?';
+    s.lastEvent = p.name + ' landed on ' + sp.name + ' ($' + sp.price + '). Buy it?';
     return;
   }
   if (owner === pid) { afterLanding(s, ctx); return; }
@@ -428,7 +439,7 @@ function resolveLanding(s, ctx, depth) {
   // Rent.
   if (p.rentHoliday) {
     p.rentHoliday = false;
-    log(s, '🎟️ ' + p.name + ' used a Rent Holiday — no rent on ' + sp.name + '!', 'card');
+    log(s, '🎟️ ' + p.name + ' used a Rent Holiday. No rent on ' + sp.name + '!', 'card');
     afterLanding(s, ctx);
     return;
   }
@@ -448,7 +459,7 @@ function afterLanding(s, ctx) {
   if (s.players[t.pid].bankrupt) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
   if (t.doubles > 0 && t.doubles < 3 && !s.players[t.pid].inJail) {
     t.step = 'roll';
-    s.lastEvent = nameOf(s, t.pid) + ' rolled doubles — roll again!';
+    s.lastEvent = nameOf(s, t.pid) + ' rolled doubles. Roll again!';
   } else {
     t.doubles = 0;
     t.step = 'end';
@@ -474,7 +485,7 @@ function applyCard(s, ctx, card, depth) {
   const done = () => { if (!p.bankrupt) afterLanding(s, ctx); else if (!checkEnd(s, ctx)) endTurn(s, ctx); };
   switch (card.t) {
     case 'go':
-      p.pos = 0;
+      moveTo(s, pid, 0, 'walk');
       bankPay(s, pid, s.goBonus ? GO_MONEY * 2 : GO_MONEY, s.goBonus ? 'landed right on GO (bonus)' : 'passed GO');
       done();
       return;
@@ -533,7 +544,7 @@ function applyCard(s, ctx, card, depth) {
     case 'station': {
       const dest = nearestStation(p.pos);
       if (dest <= p.pos) bankPay(s, pid, GO_MONEY, 'passed GO');
-      p.pos = dest;
+      moveTo(s, pid, dest, 'walk');
       s.turn.cardDoubleRent = true;
       resolveLanding(s, ctx, (depth || 0) + 1);
       return;
@@ -541,13 +552,13 @@ function applyCard(s, ctx, card, depth) {
     case 'utility': {
       const dest = nearestUtility(p.pos);
       if (dest <= p.pos) bankPay(s, pid, GO_MONEY, 'passed GO');
-      p.pos = dest;
+      moveTo(s, pid, dest, 'walk');
       s.turn.cardUtilityMult = true;
       resolveLanding(s, ctx, (depth || 0) + 1);
       return;
     }
     case 'back': {
-      p.pos = (p.pos - card.n + 40) % 40;
+      moveTo(s, pid, (p.pos - card.n + 40) % 40, 'back');
       // A card space reached this way does not draw again (depth cap).
       if ((depth || 0) >= 1) { afterLanding(s, ctx); return; }
       resolveLanding(s, ctx, (depth || 0) + 1);
@@ -596,6 +607,7 @@ function rollDice(s, ctx) {
   t.lastDice = { a, b, total };
   s.diceSeq = (s.diceSeq || 0) + 1;
   s.dice = { a, b, total, pid };
+  startMove(s, pid);
   const doubles = a === b;
   if (p.inJail) {
     if (doubles) {
@@ -605,7 +617,7 @@ function rollDice(s, ctx) {
       movePlayer(s, ctx, total, false);
     } else {
       p.jailTurns += 1;
-      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in Jail — no doubles (' + p.jailTurns + '/3).', 'jail');
+      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in Jail. No doubles (' + p.jailTurns + '/3).', 'jail');
       if (p.jailTurns >= 3) {
         if (!collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls')) { if (!checkEnd(s, ctx)) endTurn(s, ctx); return; }
         p.inJail = false;
@@ -635,12 +647,11 @@ function movePlayer(s, ctx, total, collectGo) {
   const p = s.players[s.turn.pid];
   const old = p.pos;
   const next = (old + total) % 40;
-  s.lastMove = { pid: s.turn.pid, from: old, to: next, seq: (s.lastMove ? s.lastMove.seq : 0) + 1 };
   if (collectGo && old + total >= 40) {
     if (next === 0 && s.goBonus) bankPay(s, s.turn.pid, GO_MONEY * 2, 'landed right on GO (bonus)');
     else bankPay(s, s.turn.pid, GO_MONEY, 'passed GO');
   }
-  p.pos = next;
+  moveTo(s, s.turn.pid, next, 'walk');
   log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + BOARD[next].name + '.', 'roll');
   resolveLanding(s, ctx, 0);
 }
@@ -810,7 +821,7 @@ const actions = {
     if (tr.wantMoney) transfer(s, actor.id, tr.from, tr.wantMoney);
     tr.giveProps.forEach((i) => { s.owner[i] = actor.id; });
     tr.wantProps.forEach((i) => { s.owner[i] = tr.from; });
-    log(s, '🤝 Trade done! ' + nameOf(s, tr.from) + ' and ' + nameOf(s, actor.id) + ' swapped deeds.', 'trade');
+    log(s, '🤝 Trade done! ' + nameOf(s, tr.from) + ' and ' + nameOf(s, actor.id) + ' swapped deeds.', 'deal');
     s.trade = null;
   },
   cancelTrade(s, actor, msg, ctx) {
