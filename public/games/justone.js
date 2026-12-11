@@ -6,28 +6,9 @@
   const timer = (v) => (v.timerEnds ? '<span class="jo-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const doneCount = (v) => (v.givers || []).filter((g) => g.done).length;
 
-  // Logo: two thought bubbles (two minds) overlapping like a Venn diagram;
-  // the shared middle is where the minds match, marked with one spark.
-  // Everything sits well inside the rounded frame, nothing clips.
+  // Logo (Dec 2026 set): Two minds. Same overlapping thought bubbles, now filling the hub tile like the others.
   function art() {
-    const ink = '#473335';
-    return '<div class="jo-art"><svg viewBox="0 0 120 120" width="100%" role="img" aria-label="Mind Match">' +
-      '<rect x="6" y="6" width="108" height="108" rx="26" fill="#B0413E" stroke="' + ink + '" stroke-width="4"/>' +
-      '<rect x="12" y="12" width="96" height="96" rx="21" fill="none" stroke="#FCAA67" stroke-opacity=".35" stroke-width="2"/>' +
-      // the two minds
-      '<circle cx="46" cy="52" r="26" fill="#FFFFC7"/>' +
-      '<circle cx="74" cy="52" r="26" fill="#FCAA67"/>' +
-      // where they match
-      '<path d="M60 30.1 A26 26 0 0 1 60 73.9 A26 26 0 0 1 60 30.1 Z" fill="#548687"/>' +
-      '<circle cx="46" cy="52" r="26" fill="none" stroke="' + ink + '" stroke-width="3.5"/>' +
-      '<circle cx="74" cy="52" r="26" fill="none" stroke="' + ink + '" stroke-width="3.5"/>' +
-      '<path d="M60 40 Q61.6 50.4 66.5 52 Q61.6 53.6 60 64 Q58.4 53.6 53.5 52 Q58.4 50.4 60 40 Z" fill="#FFFFC7"/>' +
-      // thought-bubble tails, low and outside, so the middle stays clean
-      '<circle cx="29" cy="86" r="4.5" fill="#FFFFC7" stroke="' + ink + '" stroke-width="2.5"/>' +
-      '<circle cx="22" cy="95" r="2.6" fill="#FFFFC7" stroke="' + ink + '" stroke-width="2"/>' +
-      '<circle cx="91" cy="86" r="4.5" fill="#FCAA67" stroke="' + ink + '" stroke-width="2.5"/>' +
-      '<circle cx="98" cy="95" r="2.6" fill="#FCAA67" stroke="' + ink + '" stroke-width="2"/>' +
-      '</svg></div>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 125" role="img" aria-label="Mind Match"><circle cx="76" cy="58" r="44" fill="#FFFFC7"/><circle cx="124" cy="58" r="44" fill="#FCAA67"/><path d="M100 21.12 A44 44 0 0 1 100 94.88 A44 44 0 0 1 100 21.12 Z" fill="#548687"/><circle cx="76" cy="58" r="44" fill="none" stroke="#473335" stroke-width="4.5"/><circle cx="124" cy="58" r="44" fill="none" stroke="#473335" stroke-width="4.5"/><path d="M100 43 Q102.7 55.3 115 58 Q102.7 60.7 100 73 Q97.3 60.7 85 58 Q97.3 55.3 100 43Z" fill="#FFFFC7"/><circle cx="30" cy="98" r="7" fill="#FFFFC7" stroke="#473335" stroke-width="3"/><circle cx="16" cy="112" r="4" fill="#FFFFC7" stroke="#473335" stroke-width="3"/><circle cx="170" cy="98" r="7" fill="#FCAA67" stroke="#473335" stroke-width="3"/><circle cx="184" cy="112" r="4" fill="#FCAA67" stroke="#473335" stroke-width="3"/></svg>';
   }
 
   // Per-player progress row (Quiplash-style): avatar + name per clue-giver,
