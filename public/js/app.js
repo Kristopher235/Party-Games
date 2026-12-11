@@ -394,7 +394,11 @@
   socket.on('game:view', ({ gameId, view }) => {
     S.prevView = S.viewGame === gameId ? S.view : null;
     if (S.role === 'screen' && view) {
-      if (r.phase === 'lobby') { SFX.mood('lobby'); SFX.game(null); }
+      SFX.game(gameId); // this game's own sound voice (sfx/<gameId>/...)
+      // Game over: fx.js stages the standings (drumroll, a pop per row, then the fanfare). If it can't, play the fanfare now.
+      if (S.prevView && view.phase === 'over' && S.prevView.phase !== 'over') setTimeout(() => { if (!document.body.classList.contains('fx-staging')) SFX.play('win'); }, 400);
+      // Soft chime on a phase change (the game's own, else the shell's), unless the game plays its own sounds.
+      else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('transition');
       // Turn chime (TV only; phones stay silent): whoever is up changed inside the same phase.
       else if (S.prevView && view.phase === S.prevView.phase) {
         const tk = (x) => [x.turn, x.turnTeam, x.current, x.presidentId, x.giverId].join('|');
