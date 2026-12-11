@@ -38,51 +38,60 @@
   // Two legs: holes 1..L left to right on top, L+1..2L right to left below,
   // the finish hole at the far left. One lane per side, two pegs each that
   // leapfrog like real pegs (the back peg jumps past the front one).
+  // The board is only as tall as its lanes: top leg, a narrow middle with the
+  // start and finish holes, bottom leg. Short boards leave the TV room to breathe.
+  function geo(v, lanes) {
+    const gap = lanes > 2 ? 13 : 16;
+    const top = 30, bot = top + lanes * gap + 14;
+    const end = bot + (lanes - 1) * gap;
+    return { gap, top, bot, end, mid: (top + (lanes - 1) * gap + bot) / 2, h: end + 30 };
+  }
   function holeXY(v, lane, n, lanes) {
     const L = (v.target - 1) / 2;
     const x0 = 96, x1 = 960;
     const groups = Math.ceil(L / 5);
-    const gap = 9;
-    const step = (x1 - x0 - (groups - 1) * gap) / (L - 1);
-    const laneGap = Math.min(15, 52 / Math.max(1, lanes));
-    if (n <= 0) return { x: 34 + (lanes > 2 ? (lane % 2) * 16 : 0), y: 46 + (lanes > 2 ? Math.floor(lane / 2) * 22 : lane * 22) + (lanes <= 2 ? 6 : 0) };
-    if (n >= v.target) return { x: 58, y: 82 };
+    const gp = 9;
+    const step = (x1 - x0 - (groups - 1) * gp) / (L - 1);
+    const g = geo(v, lanes);
+    if (n <= 0) return { x: 30, y: g.top + lane * g.gap };
+    if (n >= v.target) return { x: 62, y: g.mid };
     const top = n <= L;
     const i = top ? n - 1 : 2 * L - n;
-    const x = x0 + i * step + Math.floor(i / 5) * gap;
-    const y = top ? 22 + lane * laneGap : 103 + lane * laneGap;
+    const x = x0 + i * step + Math.floor(i / 5) * gp;
+    const y = (top ? g.top : g.bot) + lane * g.gap;
     return { x, y };
   }
   function board(v) {
     const lanes = v.sides.length;
     const L = (v.target - 1) / 2;
+    const g = geo(v, lanes);
     let holes = '';
     for (let lane = 0; lane < lanes; lane++) {
       for (let n = 1; n < v.target; n++) {
         const p = holeXY(v, lane, n, lanes);
-        holes += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" class="cb-hole"/>';
+        holes += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.6" class="cb-hole"/>';
       }
     }
     // Lane color strips + start holes.
     let strips = '';
-    const laneGap = Math.min(15, 52 / Math.max(1, lanes));
     v.sides.forEach((sd, lane) => {
-      [22, 103].forEach((y0) => { strips += '<rect x="88" y="' + (y0 + lane * laneGap - 6) + '" width="880" height="12" rx="6" fill="' + sd.color + '" opacity=".16"/>'; });
+      [g.top, g.bot].forEach((y0) => { strips += '<rect x="88" y="' + (y0 + lane * g.gap - 6.5) + '" width="880" height="13" rx="6.5" fill="' + sd.color + '" opacity=".18"/>'; });
       const s0 = holeXY(v, lane, 0, lanes);
       strips += '<circle cx="' + s0.x + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/><circle cx="' + (s0.x + 15) + '" cy="' + s0.y + '" r="3.6" class="cb-hole"/>';
     });
     // Street marks every 30 (or 15 on a 61 board) and the skunk line.
     let marks = '';
     const every = v.target === 121 ? 30 : 15;
+    const labTop = g.top - 13, labBot = g.end + 22;
     for (let n = every; n < v.target; n += every) {
-      const p = holeXY(v, lanes - 1, n, lanes);
+      const p = holeXY(v, 0, n, lanes);
       const top = n <= L;
-      marks += '<text x="' + p.x.toFixed(1) + '" y="' + (top ? 10 : 160) + '" class="cb-mark" text-anchor="middle">' + n + '</text>';
+      marks += '<text x="' + p.x.toFixed(1) + '" y="' + (top ? labTop : labBot) + '" class="cb-mark" text-anchor="middle">' + n + '</text>';
     }
     const skunkAt = v.target - 30;
     const sk = holeXY(v, 0, skunkAt, lanes);
     const skX = sk.x + 6;
-    marks += '<line x1="' + skX.toFixed(1) + '" y1="92" x2="' + skX.toFixed(1) + '" y2="' + (103 + lanes * laneGap) + '" class="cb-skunk"/><text x="' + skX.toFixed(1) + '" y="160" class="cb-mark cb-sk" text-anchor="middle">S</text>';
+    marks += '<line x1="' + skX.toFixed(1) + '" y1="' + (g.bot - 9) + '" x2="' + skX.toFixed(1) + '" y2="' + (g.end + 9) + '" class="cb-skunk"/><text x="' + skX.toFixed(1) + '" y="' + labBot + '" class="cb-mark cb-sk" text-anchor="middle">S</text>';
     // Pegs (drawn last, on top).
     let pegs = '';
     v.sides.forEach((sd, lane) => {
@@ -100,15 +109,16 @@
           '<g class="cb-peg-top' + (moved ? hop : '') + '"><circle r="6.8" fill="' + sd.color + '" stroke="rgba(0,0,0,.6)" stroke-width="1.2"/><circle r="6.8" fill="url(#cbPegLit)"/><circle cx="-2.2" cy="-2.4" r="1.8" fill="rgba(255,255,255,.75)"/></g></g>';
       });
     });
-    return '<svg class="cb-board-svg" viewBox="0 0 1000 166" preserveAspectRatio="xMidYMid meet">' +
+    const H = g.h, W = H - 10;
+    return '<svg class="cb-board-svg" viewBox="0 0 1000 ' + H + '" preserveAspectRatio="xMidYMid meet">' +
       '<defs><pattern id="cbGrain" width="120" height="11" patternUnits="userSpaceOnUse"><path d="M0 5 Q30 1 60 5 T120 5" stroke="rgba(60,30,10,.16)" stroke-width="1.2" fill="none"/><path d="M0 9 Q40 7 80 9.5 T120 9" stroke="rgba(255,230,190,.08)" stroke-width="1" fill="none"/></pattern>' +
       '<linearGradient id="cbWoodLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".16" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>' +
       '<radialGradient id="cbWoodLamp" cx=".5" cy=".15" r=".8"><stop offset="0" stop-color="#ffe7b8" stop-opacity=".2"/><stop offset="1" stop-color="#ffe7b8" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="cbPegLit" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs>' +
-      '<rect x="4" y="8" width="992" height="156" rx="30" class="cb-wood-edge"/>' +
-      '<rect x="4" y="2" width="992" height="156" rx="30" class="cb-wood"/><rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbGrain)"/>' +
-      '<rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbWoodLamp)"/><rect x="4" y="2" width="992" height="156" rx="30" fill="url(#cbWoodLit)"/>' +
-      '<circle cx="58" cy="82" r="5.5" class="cb-hole cb-fin"/><text x="58" y="70" class="cb-mark" text-anchor="middle">' + v.target + '</text>' +
+      '<rect x="4" y="8" width="992" height="' + W + '" rx="28" class="cb-wood-edge"/>' +
+      '<rect x="4" y="2" width="992" height="' + W + '" rx="28" class="cb-wood"/><rect x="4" y="2" width="992" height="' + W + '" rx="28" fill="url(#cbGrain)"/>' +
+      '<rect x="4" y="2" width="992" height="' + W + '" rx="28" fill="url(#cbWoodLamp)"/><rect x="4" y="2" width="992" height="' + W + '" rx="28" fill="url(#cbWoodLit)"/>' +
+      '<circle cx="62" cy="' + g.mid + '" r="5.5" class="cb-hole cb-fin"/><text x="62" y="' + (g.mid + 21) + '" class="cb-mark" text-anchor="middle">' + v.target + '</text>' +
       strips + holes + marks + pegs + '</svg>';
   }
 
@@ -123,7 +133,7 @@
     const res = v.show && v.show.results.find((r) => r.kind === 'hand' && r.pid === p.id);
     const tags = [];
     if (p.dealer) tags.push('<span class="cb-tag d">Dealer</span>');
-    if (v.phase === 'discard' && p.discarded) tags.push('<span class="cb-tag ok">✓ Crib</span>');
+    if (v.phase === 'discard' && p.discarded) tags.push('<span class="cb-tag ok">✓ Sent</span>');
     if (v.phase === 'cut' && p.cutter) tags.push('<span class="cb-tag hot">Cuts</span>');
     if (went) tags.push('<span class="cb-tag">Go</span>');
     if (res) tags.push('<span class="cb-tag ok">' + res.total + '</span>');
@@ -131,8 +141,8 @@
     const played = (p.played || []).map((c) => card(c, 'cb-mini')).join('');
     const held = p.cards ? K.backs(p.cards, 'cb-back-mini') : '';
     return '<div class="cb-seat' + (turn ? ' turn' : '') + '" style="--sc:' + sideColor(v, p.side) + '">' +
-      '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span>' + tags.join('') + '</div>' +
-      '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + '</div></div>';
+      '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span></div>' +
+      '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + '<span class="cb-seat-tags">' + tags.join('') + '</span></div></div>';
   }
   function deckAndCrib(v) {
     const starter = v.starter ? card(v.starter, 'cb-starter cd-flip') : K.html(null, { back: true, cls: 'cb-starter' });
@@ -143,7 +153,6 @@
   }
   function pegArea(v) {
     const pg = v.peg;
-    const old = (pg.seqs || []).map((q) => '<div class="cb-old"><span class="cb-old-cards">' + q.cards.map((x) => card(x.c, 'cb-tiny')).join('') + '</span><b>' + q.count + '</b></div>').join('');
     const seq = pg.seq.map((x, i) => '<div class="cb-sq" style="--i:' + i + '">' + card(x.c, 'cb-big' + (i === pg.seq.length - 1 ? ' cd-land' : '')) + '<span class="cb-by">' + PG.avatar(pl(v, x.by)) + '</span></div>').join('');
     const who = pg.turn ? nm(v, pg.turn) + ' to play' : pg.done ? 'All cards played' : v.starter && !pg.seq.length ? 'Starter is up' : '';
     // The count disc pops each time a card lands (class flips p0/p1), and a
@@ -154,7 +163,6 @@
     return '<div class="cb-peg-area">' +
       '<div class="cb-count' + (pg.count >= 25 ? ' hot' : '') + (pg.count === 15 || pg.count === 31 ? ' big' : '') + (nPlayed ? ' p' + (nPlayed % 2) : '') + '"><span>Count</span><b>' + pg.count + '</b><i>of 31</i>' + burst + '</div>' +
       '<div class="cb-seq">' + (seq || '<div class="cb-seq-empty">' + (pg.done ? '' : 'Lay a card') + '</div>') + '</div>' +
-      '<div class="cb-old-list">' + old + '</div>' +
       '<div class="cb-who">' + who + '</div></div>';
   }
   // "Fifteen two, fifteen four, and a pair is six."
@@ -164,7 +172,7 @@
       run += it.pts;
       return '<div class="cb-ci" style="--i:' + i + '"><span class="cb-ci-cards">' + it.cards.map(K.chip).join(' ') + '</span><span class="cb-ci-l">' + esc(it.label) + '</span><b>' + run + '</b></div>';
     }).join('');
-    return '<div class="cb-ci-list">' + (rows || '<div class="cb-ci nineteen" style="--i:0"><span class="cb-ci-l">Nothing to count. Nineteen!</span><b>0</b></div>') + '</div>';
+    return '<div class="cb-ci-list' + (cur.items.length > 8 ? ' many' : '') + '">' + (rows || '<div class="cb-ci nineteen" style="--i:0"><span class="cb-ci-l">Nothing to count. Nineteen!</span><b>0</b></div>') + '</div>';
   }
   function showArea(v) {
     const cur = v.show && v.show.current;
@@ -176,7 +184,10 @@
       '<div class="cb-show-cards">' + cur.cards.map((c, i) => card(c, 'cb-show-card cd-deal', ' style="animation-delay:' + (i * 0.08) + 's"')).join('') +
       '<span class="cb-plus">+</span>' + card(v.starter, 'cb-show-card cb-show-starter') + '</div>' +
       countList(cur) +
-      '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><b>' + cur.total + '</b></div></div>';
+      '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><b>' + cur.total + '</b></div>' + nextBar(v) + '</div>';
+  }
+  function nextBar(v) {
+    return v.nextAt && v.phase !== 'over' ? '<div class="cb-next"><span class="cb-next-bar cb-a' + ((v.show ? v.show.idx : 0) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '';
   }
   function cutDealArea(v) {
     const low = Math.min(...v.cutDeal.map((x) => K.order(x.card)));
@@ -261,7 +272,7 @@
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
         '<div class="cb-center">' + center + callout(v) + '</div>' +
         '<div class="cb-right"><div class="cb-log">' + log + '</div>' + (away ? '<div class="cb-away">' + away + '</div>' : '') +
-        (v.nextAt && v.phase !== 'over' ? '<div class="cb-next"><span class="cb-next-bar cb-a' + ((v.show ? v.show.idx : 0) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +
+        (v.phase !== 'show' ? nextBar(v) : '') + '</div>' +
       '</div>' +
       '<div class="cb-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
       '<div class="cb-board">' + board(v) + '</div>' +
@@ -275,7 +286,7 @@
     const me = v.me || {};
     const myId = api.me && api.me.id;
     const tableBits = phonesOnly(api) ? tableSummary(v) : '';
-    const top = '<div class="cb-ph-top">' + v.sides.map((sd, i) => '<span class="cb-ph-sc' + (me.side === i ? ' me' : '') + '" style="--sc:' + sd.color + '"><i></i>' + esc(sd.name) + ' <b>' + sd.score + '</b></span>').join('') + '<span class="cb-ph-to">to ' + v.target + '</span></div>';
+    const top = '<div class="cb-ph-top">' + v.sides.map((sd, i) => '<span class="cb-ph-sc' + (me.side === i ? ' me' : '') + '" style="--sc:' + sd.color + '"><i></i><span class="cb-ph-scn">' + esc(sd.name) + '</span><b>' + sd.score + '</b></span>').join('') + '<span class="cb-ph-to">to ' + v.target + '</span></div>';
     const away = awayText(v, myId);
     let body = '';
     if (!me.seated) {
