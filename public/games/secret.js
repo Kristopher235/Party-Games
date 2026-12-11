@@ -293,6 +293,82 @@
         '<rect x="36" y="22" width="7" height="18" rx="2" fill="currentColor"/><rect x="57" y="22" width="7" height="18" rx="2" fill="currentColor"/>' +
         '<path fill="currentColor" d="M30 4 L40 14 L34 16 L42 24 L28 16 L34 14 Z M70 4 L60 14 L66 16 L58 24 L72 16 L66 14 Z"/>'
     },
+    egypt: {
+      liberal: () => '<path fill="currentColor" d="M18 62 Q18 22 50 20 Q82 22 82 62 Z"/><ellipse cx="50" cy="66" rx="46" ry="12" fill="currentColor"/>' +
+        '<rect x="18" y="50" width="64" height="9"' + CUT + '/><circle cx="50" cy="18" r="4" fill="currentColor"/><path d="M30 32 Q34 26 42 24" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="4" stroke-linecap="round"/>',
+      fascist: () => '<path fill="currentColor" d="M22 94 V42 Q22 8 50 8 Q78 8 78 42 V94 Z"/>' +
+        '<path d="M22 28 L78 20 M22 62 L78 56 M22 76 L78 70 M22 90 L78 84" stroke="#000" stroke-opacity=".3" stroke-width="4"/>' +
+        '<rect x="28" y="36" width="44" height="15" rx="3"' + CUT + '/><circle cx="40" cy="43.5" r="4" fill="currentColor"/><circle cx="60" cy="43.5" r="4" fill="currentColor"/>',
+      dictator: () => '<path fill="currentColor" d="M50 6 Q74 6 78 30 L92 88 H66 L64 60 H36 L34 88 H8 L22 30 Q26 6 50 6 Z"/>' +
+        '<path d="M36 30 H64 V58 Q50 68 36 58 Z"' + CUT + '/>' +
+        '<path d="M14 50 H31 M12 62 H33 M10 74 H34 M69 50 H86 M67 62 H88 M66 74 H90" stroke="#000" stroke-opacity=".3" stroke-width="4"/>' +
+        '<path d="M50 12 Q57 16 53 22 L50 28 L47 22 Q43 16 50 12 Z" fill="#000" fill-opacity=".35"/><rect x="45" y="62" width="10" height="22" rx="3" fill="currentColor"/>' +
+        '<circle cx="43" cy="42" r="3" fill="currentColor"/><circle cx="57" cy="42" r="3" fill="currentColor"/>',
+      investigate: () => '<path d="M8 46 Q50 16 92 46 Q50 70 8 46 Z" fill="currentColor"/><circle cx="50" cy="44" r="13"' + CUT + '/><circle cx="50" cy="44" r="7" fill="currentColor"/>' +
+        '<path d="M10 28 Q50 6 92 28" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M46 62 V86 Q46 95 36 93" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M64 60 L80 84 Q84 91 91 85" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+      peek: () => '<rect x="18" y="20" width="64" height="60" fill="currentColor"/><rect x="10" y="12" width="80" height="12" rx="6" fill="currentColor"/><rect x="10" y="76" width="80" height="12" rx="6" fill="currentColor"/>' +
+        '<path d="M30 36 H42 M56 36 H70 M30 50 H70 M30 64 H52" stroke="#000" stroke-opacity=".32" stroke-width="5" stroke-linecap="round"/><circle cx="64" cy="64" r="4"' + CUT + '/>',
+      special: () => '<path fill="currentColor" d="M42 54 H58 L54 96 H46 Z"/><rect x="35" y="46" width="30" height="10" rx="3" fill="currentColor"/>' +
+        '<path fill="currentColor" d="M50 4 Q70 22 63 36 Q60 44 50 44 Q40 44 37 36 Q33 24 44 13 Q44 26 50 28 Q55 18 50 4 Z"/>' +
+        '<path d="M44 66 L56 62 M45 76 L55 72 M46 86 L54 82" stroke="#000" stroke-opacity=".3" stroke-width="3"/>',
+      execute: () => '<path fill="currentColor" d="M50 8 L96 90 H4 Z"/><path d="M30 46 H70 M17 68 H83" stroke="#000" stroke-opacity=".3" stroke-width="3"/>' +
+        '<rect x="38" y="62" width="24" height="28"' + CUT + '/><rect x="32" y="71" width="36" height="8" rx="2" fill="currentColor"/>'
+    },
+    rome: {
+      liberal: () => '<rect x="12" y="8" width="76" height="10" rx="2" fill="currentColor"/><rect x="20" y="18" width="60" height="10" fill="currentColor"/>' +
+        '<circle cx="20" cy="24" r="8" fill="currentColor"/><circle cx="80" cy="24" r="8" fill="currentColor"/><circle cx="20" cy="24" r="3"' + CUT + '/><circle cx="80" cy="24" r="3"' + CUT + '/>' +
+        '<rect x="28" y="28" width="44" height="58" fill="currentColor"/><path d="M38 32 V82 M50 32 V82 M62 32 V82" stroke="#000" stroke-opacity=".3" stroke-width="4"/>' +
+        '<rect x="18" y="86" width="64" height="10" rx="2" fill="currentColor"/>',
+      fascist: () => '<g transform="rotate(32 50 50)"><path fill="currentColor" d="M50 2 L60 18 V60 H40 V18 Z"/><path d="M50 14 V56" stroke="#000" stroke-opacity=".3" stroke-width="3"/>' +
+        '<rect x="24" y="60" width="52" height="9" rx="4" fill="currentColor"/><rect x="44" y="69" width="12" height="20" fill="currentColor"/><circle cx="50" cy="92" r="6" fill="currentColor"/>' +
+        '<path d="M44 74 H56 M44 80 H56" stroke="#000" stroke-opacity=".3" stroke-width="2"/></g>',
+      dictator: () => '<path fill="currentColor" d="M10 78 L14 30 L30 52 L38 14 L50 46 L62 14 L70 52 L86 30 L90 78 Z"/><rect x="8" y="76" width="84" height="14" rx="3" fill="currentColor"/>' +
+        '<circle cx="28" cy="83" r="3.5"' + CUT + '/><circle cx="50" cy="83" r="3.5"' + CUT + '/><circle cx="72" cy="83" r="3.5"' + CUT + '/>' +
+        '<circle cx="14" cy="28" r="5" fill="currentColor"/><circle cx="38" cy="12" r="5" fill="currentColor"/><circle cx="62" cy="12" r="5" fill="currentColor"/><circle cx="86" cy="28" r="5" fill="currentColor"/>' +
+        '<path d="M50 56 L56 66 L50 72 L44 66 Z"' + CUT + '/>',
+      investigate: () => '<path fill="currentColor" d="M50 30 Q30 20 4 26 Q18 34 20 40 Q8 42 6 50 Q24 48 34 54 Q38 62 44 64 L40 88 L50 80 L60 88 L56 64 Q62 62 66 54 Q76 48 94 50 Q92 42 80 40 Q82 34 96 26 Q70 20 50 30 Z"/>' +
+        '<circle cx="50" cy="22" r="9" fill="currentColor"/><path fill="currentColor" d="M56 20 L66 24 L56 27 Z"/><circle cx="52" cy="20" r="2.2"' + CUT + '/>' +
+        '<path d="M14 34 Q24 36 30 42 M86 34 Q76 36 70 42" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3"/>',
+      peek: () => '<path fill="currentColor" d="M20 48 H80 Q78 66 50 68 Q22 66 20 48 Z"/><rect x="16" y="44" width="68" height="7" rx="3" fill="currentColor"/>' +
+        '<rect x="45" y="66" width="10" height="20" fill="currentColor"/><path fill="currentColor" d="M28 97 L38 84 H62 L72 97 Z"/>' +
+        '<path fill="currentColor" d="M50 4 Q66 18 62 32 Q60 42 50 42 Q40 42 38 32 Q36 22 44 14 Q45 24 50 26 Q54 16 50 4 Z"/><path d="M30 56 H70" stroke="#000" stroke-opacity=".3" stroke-width="3"/>',
+      special: () => [100, 122, 144, 166, 188, 210, 232].map((a) => {
+        const r = a * Math.PI / 180, x = (50 + 34 * Math.cos(r)).toFixed(1), y = (50 + 34 * Math.sin(r)).toFixed(1), x2 = (100 - x).toFixed(1);
+        return '<ellipse cx="' + x + '" cy="' + y + '" rx="11" ry="5" transform="rotate(' + (a + 60) + ' ' + x + ' ' + y + ')" fill="currentColor"/>' +
+          '<ellipse cx="' + x2 + '" cy="' + y + '" rx="11" ry="5" transform="rotate(' + (-(a + 60)) + ' ' + x2 + ' ' + y + ')" fill="currentColor"/>';
+      }).join('') + '<path d="M44 82 L36 98 L46 94 L50 86 L54 94 L64 98 L56 82 Z" fill="currentColor"/><circle cx="50" cy="83" r="6" fill="currentColor"/>',
+      execute: () => '<path fill="currentColor" d="' + Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2, r = i % 2 ? 36 : 46;
+        return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (52 + r * Math.sin(a)).toFixed(1);
+      }).join(' ') + ' Z"/><circle cx="50" cy="54" r="25"' + CUT + '/><circle cx="41" cy="48" r="3.6" fill="currentColor"/><circle cx="59" cy="48" r="3.6" fill="currentColor"/>' +
+        '<path d="M43 58 H57 L50 66 Z" fill="currentColor"/><path d="M50 66 V70 M41 72 Q50 79 59 72" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    },
+    witch: {
+      liberal: () => '<path fill="currentColor" d="M50 4 L76 78 H24 Z"/><ellipse cx="50" cy="80" rx="46" ry="11" fill="currentColor"/>' +
+        '<path d="M50 30 L52.4 36.6 L59.5 36.9 L53.9 41.2 L55.9 48 L50 44 L44.1 48 L46.1 41.2 L40.5 36.9 L47.6 36.6 Z"' + CUT + '/>' +
+        '<path d="M58 58 A9 9 0 1 1 48 68 A7 7 0 1 0 58 58 Z"' + CUT + '/>',
+      fascist: () => '<path fill="currentColor" d="M30 76 L44 32 Q48 14 68 6 Q58 18 58 32 L70 76 Z"/><ellipse cx="50" cy="80" rx="46" ry="10" fill="currentColor"/>' +
+        '<path d="M34 62 H66 L69 74 H31 Z"' + CUT + '/><rect x="44" y="62" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"/>',
+      dictator: () => '<path fill="currentColor" d="M14 44 H86 Q90 88 50 90 Q10 88 14 44 Z"/><rect x="8" y="36" width="84" height="11" rx="5.5" fill="currentColor"/>' +
+        '<rect x="22" y="84" width="8" height="12" rx="2" fill="currentColor"/><rect x="70" y="84" width="8" height="12" rx="2" fill="currentColor"/>' +
+        '<circle cx="34" cy="26" r="7" fill="currentColor"/><circle cx="54" cy="20" r="9" fill="currentColor"/><circle cx="70" cy="28" r="5" fill="currentColor"/><circle cx="44" cy="8" r="4" fill="currentColor"/>' +
+        '<path d="M58 56 A13 13 0 1 1 44 72 A10 10 0 1 0 58 56 Z"' + CUT + '/>',
+      investigate: () => '<circle cx="50" cy="42" r="33" fill="currentColor"/><path d="M30 28 Q36 16 50 14" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M42 50 Q42 38 54 40 Q64 42 60 52 Q56 58 50 54" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="4" stroke-linecap="round"/>' +
+        '<path fill="currentColor" d="M26 72 H74 L82 92 H18 Z"/><rect x="14" y="90" width="72" height="6" rx="2" fill="currentColor"/>',
+      peek: () => '<path fill="currentColor" d="M12 36 H76 Q74 74 44 76 Q14 74 12 36 Z"/><path d="M74 44 Q92 42 90 55 Q88 67 70 63" fill="none" stroke="currentColor" stroke-width="7"/>' +
+        '<ellipse cx="46" cy="84" rx="42" ry="8" fill="currentColor"/>' +
+        '<path d="M30 28 Q24 20 30 12 M46 28 Q40 20 46 10 M62 28 Q56 20 62 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="32" cy="46" r="3.5"' + CUT + '/><circle cx="44" cy="54" r="3"' + CUT + '/><circle cx="56" cy="45" r="3.5"' + CUT + '/>',
+      special: () => '<g transform="rotate(-40 50 50)"><rect x="46" y="30" width="8" height="68" rx="3" fill="currentColor"/><rect x="45" y="76" width="10" height="22" rx="3" fill="#000" fill-opacity=".3"/></g>' +
+        '<path fill="currentColor" d="M27 2 L31 17 L46 21 L31 25 L27 40 L23 25 L8 21 L23 17 Z"/>' +
+        '<path fill="currentColor" d="M54 8 L56 14 L62 16 L56 18 L54 24 L52 18 L46 16 L52 14 Z M10 46 L12 51 L17 53 L12 55 L10 60 L8 55 L3 53 L8 51 Z"/>',
+      execute: () => '<ellipse cx="50" cy="66" rx="40" ry="25" fill="currentColor"/><circle cx="30" cy="44" r="12" fill="currentColor"/><circle cx="70" cy="44" r="12" fill="currentColor"/>' +
+        '<circle cx="30" cy="44" r="5"' + CUT + '/><circle cx="70" cy="44" r="5"' + CUT + '/>' +
+        '<path d="M24 64 Q50 78 76 64" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>' +
+        '<path fill="currentColor" d="M6 90 Q12 80 24 84 L20 94 Z M94 90 Q88 80 76 84 L80 94 Z M38 34 L40 20 L45 27 L50 14 L55 27 L60 20 L62 34 Z"/>'
+    },
     vampire: {
       liberal: () => '<path fill="currentColor" d="M50 8 Q53 20 60 26 Q88 38 86 62 Q84 88 50 90 Q16 88 14 62 Q12 38 40 26 Q47 20 50 8 Z"/>' +
         '<path d="M48 30 Q34 56 42 88 M52 30 Q66 56 58 88 M44 30 Q22 52 26 80 M56 30 Q78 52 74 80" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3"/>' +
@@ -316,6 +392,11 @@
     secret: 'Top secret', role: 'Secret role', party: 'Party membership', chaos: 'Chaos', history: 'Government history',
     executed: 'executed', out: 'Executed', night: 'Night', round: 'Round', policy: 'Policy', check: 'Investigate', kill: 'Execute' };
   const cp = (t, k) => (t && t.copy && t.copy[k]) || COPY[k];
+  // Theme words for the cards: 'policy' / 'policies' in the base game, 'rule' / 'rules' for the dogs, and so on.
+  const plainTheme = (t) => cp(t, 'policy') === 'Policy';
+  const pol = (t, n) => { const w = cp(t, 'policy').toLowerCase(); return n === 1 ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(ch|sh|s|x)$/.test(w) ? w + 'es' : w + 's'; };
+  const aPol = (t) => (/^[aeiou]/.test(pol(t, 1)) ? 'an ' : 'a ') + pol(t, 1);
+  const lc = (t, k) => cp(t, k).toLowerCase();
   const svg = (name, cls) => '<svg class="sd-ico ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true">' + ((OV[TH] && OV[TH][name]) || G[name])() + '</svg>';
 
   // Hub tile and lobby art. In a lobby the shell passes the room settings, so the art follows the theme.
@@ -333,7 +414,10 @@
     heroes: { lib: '#2167e8', fas: '#8e24aa', paper: '#fff6d6', ink: '#0f1330', gold: '#ffde21', rays: '#ffde21', label: 'COMMANDER' },
     pets: { lib: '#3a9bd9', fas: '#e2507f', paper: '#fff3e4', ink: '#231d33', gold: '#9ad14b', rays: '#9ad14b', label: 'TOP DOG' },
     ninja: { lib: '#d14b36', fas: '#4b3f72', paper: '#f4ecdf', ink: '#1a1214', gold: '#f2a7b8', rays: '#f4ecdf', label: 'SHOGUN' },
-    robots: { lib: '#00c2a8', fas: '#ff2e4c', paper: '#e6fbff', ink: '#0a0714', gold: '#b967ff', rays: '#b967ff', label: 'ADMIN' }
+    robots: { lib: '#00c2a8', fas: '#ff2e4c', paper: '#e6fbff', ink: '#0a0714', gold: '#b967ff', rays: '#b967ff', label: 'ADMIN' },
+    egypt: { lib: '#1d8f9c', fas: '#a3324f', paper: '#ead7a4', ink: '#1a1206', gold: '#d9a520', rays: '#d9a520', label: 'PROFESSOR' },
+    rome: { lib: '#c22f3a', fas: '#2f7d4f', paper: '#f4efe6', ink: '#1b1d24', gold: '#d4af37', rays: '#f4efe6', label: 'CONSUL' },
+    witch: { lib: '#4a56d6', fas: '#3fa34d', paper: '#ece4f2', ink: '#0e1410', gold: '#ff9326', rays: '#ff9326', label: 'HEADMASTER' }
   };
   function art(settings) {
     const id = settings && ART[settings.theme] ? settings.theme : 'hitler';
@@ -359,7 +443,7 @@
     return out;
   }
   // Card words for the art (the server sends the full theme only once a game runs).
-  const THEME_WORDS = { mob: ['COP', 'MOBSTER'], pirates: ['PIRATE', 'FISH'], alien: ['HUMAN', 'ALIEN'], vikings: ['VIKING', 'PACKER'], vampire: ['VILLAGER', 'VAMPIRE'], krampus: ['ELF', 'GOBLIN'], zombie: ['SURVIVOR', 'ZOMBIE'], west: ['LAWMAN', 'OUTLAW'], dragon: ['KNIGHT', 'CULTIST'], heroes: ['HERO', 'VILLAIN'], pets: ['DOG', 'CAT'], ninja: ['SAMURAI', 'NINJA'], robots: ['HACKER', 'ROBOT'] };
+  const THEME_WORDS = { mob: ['COP', 'MOBSTER'], pirates: ['PIRATE', 'FISH'], alien: ['HUMAN', 'ALIEN'], vikings: ['VIKING', 'PACKER'], vampire: ['VILLAGER', 'VAMPIRE'], krampus: ['ELF', 'GOBLIN'], zombie: ['SURVIVOR', 'ZOMBIE'], west: ['LAWMAN', 'OUTLAW'], dragon: ['KNIGHT', 'CULTIST'], heroes: ['HERO', 'VILLAIN'], pets: ['DOG', 'CAT'], ninja: ['SAMURAI', 'NINJA'], robots: ['HACKER', 'ROBOT'], egypt: ['EXPLORER', 'MUMMY'], rome: ['SENATOR', 'PLOTTER'], witch: ['WIZARD', 'WITCH'] };
 
   // ---------------------------------------------------------------- per-theme background art (TV, Themed look only)
   function skyline() {
@@ -397,6 +481,22 @@
     ninja: () => '<div class="sd-deco-moon"></div><div class="sd-deco-petals"></div>' +
       '<svg class="sd-deco-castle" viewBox="0 0 1000 200" preserveAspectRatio="none"><path fill="currentColor" d="M0 200 V160 H330 L340 150 L300 150 Q360 136 380 122 H400 L380 112 Q430 100 450 86 H470 L452 76 Q490 62 500 46 Q510 62 548 76 L530 86 H550 Q570 100 620 112 L600 122 H620 Q640 136 700 150 L660 150 L670 160 H1000 V200 Z"/>' +
       '<path fill="currentColor" d="M0 200 V150 Q40 140 60 120 Q80 140 120 150 H140 Q170 128 190 104 Q210 128 240 150 V200 Z M760 200 V150 Q800 136 820 112 Q840 136 880 150 Q920 140 940 120 Q960 140 1000 150 V200 Z" opacity=".75"/></svg>',
+    egypt: () => '<div class="sd-deco-sun"></div><div class="sd-deco-dust"></div>' +
+      '<svg class="sd-deco-pyr" viewBox="0 0 1000 200" preserveAspectRatio="none"><path fill="currentColor" d="M0 200 V170 Q120 150 240 168 L330 168 L470 40 L610 168 L660 168 L740 92 L820 168 Q900 150 1000 166 V200 Z"/>' +
+      '<path fill="currentColor" opacity=".6" d="M120 168 L190 104 L260 168 Z M560 168 L620 118 L680 168 Z"/><path d="M470 40 L520 168" stroke="#d9a520" stroke-width="2" opacity=".35"/></svg>' +
+      '<svg class="sd-deco-palm" viewBox="0 0 100 160"><path fill="currentColor" d="M48 160 Q44 110 52 60 L56 60 Q50 110 56 160 Z M54 60 Q30 40 4 52 Q28 30 54 56 Q40 20 14 14 Q48 10 56 54 Q60 18 88 12 Q70 28 58 56 Q80 34 98 46 Q72 44 56 62 Z"/></svg>',
+    rome: () => '<div class="sd-deco-glow l"></div><div class="sd-deco-glow r"></div>' +
+      '<svg class="sd-deco-cols l" viewBox="0 0 120 400" preserveAspectRatio="none"><g fill="currentColor"><rect x="0" y="0" width="120" height="22"/><rect x="10" y="22" width="100" height="14"/>' +
+      '<rect x="24" y="36" width="72" height="330"/><rect x="10" y="366" width="100" height="16"/><rect x="0" y="382" width="120" height="18"/></g>' +
+      '<path d="M40 40 V362 M60 40 V362 M80 40 V362" stroke="#000" stroke-opacity=".35" stroke-width="5"/></svg>' +
+      '<svg class="sd-deco-cols r" viewBox="0 0 120 400" preserveAspectRatio="none"><g fill="currentColor"><rect x="0" y="0" width="120" height="22"/><rect x="10" y="22" width="100" height="14"/>' +
+      '<rect x="24" y="36" width="72" height="330"/><rect x="10" y="366" width="100" height="16"/><rect x="0" y="382" width="120" height="18"/></g>' +
+      '<path d="M40 40 V362 M60 40 V362 M80 40 V362" stroke="#000" stroke-opacity=".35" stroke-width="5"/></svg>' +
+      '<svg class="sd-deco-steps" viewBox="0 0 1000 60" preserveAspectRatio="none"><path fill="currentColor" d="M0 60 V40 H1000 V60 Z M40 40 V22 H960 V40 Z M90 22 V6 H910 V22 Z"/></svg>',
+    witch: () => '<div class="sd-deco-moon"></div><div class="sd-deco-stars"></div>' +
+      '<svg class="sd-deco-broom" viewBox="0 0 120 70"><path fill="currentColor" d="M4 52 L84 40 L86 44 L6 56 Z M84 34 L118 30 L112 44 L118 58 L86 48 Z M40 46 Q36 30 46 22 Q40 14 46 6 Q52 2 54 10 L58 4 L56 14 Q66 20 60 34 L66 44 Z"/></svg>' +
+      '<svg class="sd-deco-towers" viewBox="0 0 1000 220" preserveAspectRatio="none"><path fill="currentColor" d="M0 220 V150 H60 V110 L90 60 L120 110 V150 H200 V130 H260 V150 H330 V90 L370 20 L410 90 V150 H560 V120 H600 V150 H680 V80 L720 30 L760 80 V150 H860 V100 L895 54 L930 100 V150 H1000 V220 Z"/>' +
+      [[88, 120], [366, 104], [716, 96], [893, 116]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="8" height="14" rx="4" fill="#ff9326" opacity=".6"/>').join('') + '</svg>',
     robots: () => '<div class="sd-deco-grid"></div><div class="sd-deco-scan"></div>' +
       '<svg class="sd-deco-towers" viewBox="0 0 1000 200" preserveAspectRatio="none"><path fill="currentColor" d="M0 200 V' +
       [[0, 110], [50, 60], [110, 130], [160, 40], [230, 100], [280, 20], [330, 90], [400, 120], [450, 50], [510, 110], [560, 30], [620, 95], [690, 60], [760, 125], [810, 45], [880, 100], [940, 70]]
@@ -519,7 +619,7 @@
     }
     const tracker = '<div class="sd-tracker"><span class="sd-tracker-l">' + esc(up(cp(t, 'tracker'))) + '</span>' +
       [1, 2, 3].map((i) => '<span class="sd-tdot' + (v.tracker >= i ? ' on' : '') + (i === 3 ? ' chaos' : '') + '">' + (i === 3 ? '!' : '') + '</span>').join('<span class="sd-tline"></span>') +
-      '<span class="sd-tracker-r">3 = chaos</span></div>';
+      '<span class="sd-tracker-r">3 = ' + esc(lc(t, 'chaos')) + '</span></div>';
     const piles = (side) => side === 'draw'
       ? '<div class="sd-pile draw"><div class="sd-pile-stack">' + policyCard(t, null) + '</div><b>' + v.drawCount + '</b><small>DRAW</small></div>'
       : '<div class="sd-pile discard"><div class="sd-pile-stack">' + policyCard(t, null) + '</div><b>' + v.discardCount + '</b><small>DISCARD</small></div>';
@@ -565,7 +665,7 @@
   function historyHtml(v, limit) {
     const t = v.theme;
     const items = v.history.slice(-(limit || 8));
-    if (!items.length) return '<div class="sd-hist-empty">No governments yet</div>';
+    if (!items.length) return '<div class="sd-hist-empty">' + (plainTheme(t) ? 'No governments yet' : 'No votes yet') + '</div>';
     return items.map((h) => {
       if (h.chaos) return '<div class="sd-hist chaos"><span class="sd-hist-chaos">' + esc(up(cp(t, 'chaos'))) + '</span><span class="sd-hist-pol ' + h.policy + '"></span></div>';
       const p = seatOf(v, h.president), c = seatOf(v, h.chancellor);
@@ -619,30 +719,30 @@
         s.body = govPair(v, { cand: true });
         break;
       case 'vote':
-        s.kicker = 'ELECTION'; s.head = 'Vote!'; s.tone = 'vote';
+        s.kicker = plainTheme(t) ? 'ELECTION' : 'VOTE NOW'; s.head = 'Vote!'; s.tone = 'vote';
         s.sub = 'Should ' + P + ' and ' + C + ' form a ' + esc(t.government) + '? Vote on your phone.';
         s.body = govPair(v, { cand: true }) + '<div class="sd-count">' + v.votedCount + ' / ' + v.voterCount + ' voted</div>';
         break;
       case 'legPres':
         s.kicker = esc(up(cp(t, 'session'))); s.head = 'The ' + esc(t.president) + ' is choosing';
-        s.sub = P + ' draws 3 policies and secretly discards 1. No talking!';
+        s.sub = P + ' draws 3 ' + esc(pol(t, 3)) + ' and secretly discards 1. No talking!';
         s.body = '<div class="sd-hand3"><div class="sd-hc">' + policyCard(t, null) + '</div><div class="sd-hc">' + policyCard(t, null) + '</div><div class="sd-hc">' + policyCard(t, null) + '</div></div>';
         break;
       case 'legChan':
         s.kicker = esc(up(cp(t, 'session'))); s.head = 'The ' + esc(t.chancellor) + ' is choosing';
-        s.sub = C + ' enacts 1 of the 2 policies.' + (v.vetoRefused ? ' The veto was refused.' : v.vetoUnlocked ? ' Veto is unlocked.' : '');
+        s.sub = C + ' enacts 1 of the 2 ' + esc(pol(t, 2)) + '.' + (v.vetoRefused ? ' The veto was refused.' : v.vetoUnlocked ? ' Veto is unlocked.' : '');
         s.body = '<div class="sd-hand2"><div class="sd-hc">' + policyCard(t, null) + '</div><div class="sd-hc">' + policyCard(t, null) + '</div></div>';
         break;
       case 'veto':
         s.kicker = 'VETO PROPOSED'; s.head = 'Veto?'; s.tone = 'veto';
-        s.sub = C + ' wants to throw out both policies. Does ' + P + ' agree?';
+        s.sub = C + ' wants to throw out both ' + esc(pol(t, 2)) + '. Does ' + P + ' agree?';
         s.body = '<div class="sd-bigico veto">' + svg('veto') + '</div>';
         break;
       case 'power': {
         const pw = t.powers[v.power.type];
         s.kicker = esc(up(t.president + "'s power")); s.head = esc(pw.name); s.tone = 'power';
-        if (v.power.type === 'investigate') s.sub = v.power.target ? P + ' investigated ' + nmE(v, v.power.target) + '. Only the ' + esc(t.president) + ' saw their party.' : P + ' is choosing who to investigate.';
-        else if (v.power.type === 'peek') s.sub = P + ' is secretly looking at the top 3 policies.';
+        if (v.power.type === 'investigate') s.sub = v.power.target ? P + (plainTheme(t) ? ' investigated ' : ' checked ') + nmE(v, v.power.target) + '. Only the ' + esc(t.president) + (plainTheme(t) ? ' saw their party.' : ' saw their side.') : P + ' is choosing who to ' + (plainTheme(t) ? 'investigate' : 'check') + '.';
+        else if (v.power.type === 'peek') s.sub = P + ' is secretly looking at the top 3 ' + esc(pol(t, 3)) + '.';
         else if (v.power.type === 'special') s.sub = P + ' is choosing the next ' + esc(t.president) + '.';
         else s.sub = P + ' is choosing a player. ' + esc(pw.desc);
         s.body = '<div class="sd-bigico ' + v.power.type + '">' + svg(v.power.type) + '</div>';
@@ -653,17 +753,17 @@
         if (p.kind === 'vote') {
           s.kicker = 'THE VOTES ARE IN'; s.tone = p.passed ? 'yes' : 'no';
           s.head = '<span class="sd-stamp ' + (p.passed ? 'yes' : 'no') + '">' + esc(up(cp(t, p.passed ? 'elected' : 'rejected'))) + '</span>';
-          s.sub = esc(t.ja) + ' ' + p.ja + ' · ' + esc(t.nein) + ' ' + p.nein + (p.passed ? '. ' + P + ' and ' + C + ' take office.' : '. The election tracker moves.');
+          s.sub = esc(t.ja) + ' ' + p.ja + ' · ' + esc(t.nein) + ' ' + p.nein + (p.passed ? '. ' + P + ' and ' + C + ' take office.' : '. The ' + esc(lc(t, 'tracker')) + ' moves.');
           s.body = v.showVotes ? govPair(v, { cand: !p.passed }) : '<div class="sd-tally">' + ballot(t, true) + '<b>' + p.ja + '</b>' + ballot(t, false) + '<b>' + p.nein + '</b></div>';
         } else if (p.kind === 'enact') {
           const team = teamOf(t, p.policy);
           s.kicker = p.chaos ? esc(up(cp(t, 'chaos'))) + '! THREE FAILED VOTES' : esc(up(cp(t, 'law')));
           s.head = esc(team.policy) + ' enacted'; s.tone = p.policy;
-          s.sub = p.chaos ? 'The top policy was enacted. Term limits are reset.' : 'The ' + esc(t.chancellor) + ' signed it into law.';
+          s.sub = p.chaos ? 'The top ' + esc(pol(t, 1)) + ' was enacted. Term limits are reset.' : 'The ' + esc(t.chancellor) + (plainTheme(t) ? ' signed it into law.' : ' played it.');
           s.body = '<div class="sd-slam">' + policyCard(t, p.policy, 'big') + '</div>';
         } else if (p.kind === 'veto') {
-          s.kicker = 'VETO'; s.head = 'Both policies thrown out'; s.tone = 'veto';
-          s.sub = 'The election tracker moves.';
+          s.kicker = 'VETO'; s.head = 'Both ' + esc(pol(t, 2)) + ' thrown out'; s.tone = 'veto';
+          s.sub = 'The ' + esc(lc(t, 'tracker')) + ' moves.';
           s.body = '<div class="sd-bigico veto">' + svg('veto') + '</div>';
         } else if (p.kind === 'execute') {
           const vic = seatOf(v, p.target);
@@ -759,7 +859,7 @@
     else if (me.role === 'fascist') knows = 'Your team: ' + me.knows.map((k) => nmE(v, k.id) + (k.role === 'dictator' ? ' <em class="sd-k dictator">' + esc(t.leaderName) + '</em>' : ' <em class="sd-k fascist">' + esc(t.fascist.member) + '</em>')).join(', ') + '. Help ' + esc(t.leader) + ' stay hidden.';
     else if (me.knows.length) knows = 'Your ' + esc(t.fascist.team) + ': ' + me.knows.map((k) => nmE(v, k.id)).join(', ') + '. Get elected ' + esc(t.chancellor) + '.';
     else knows = 'You do not know who the ' + esc(t.fascist.team) + ' are, but they know you. Get elected ' + esc(t.chancellor) + '.';
-    const intel = me.intel.length ? '<div class="sd-intel"><b>Your investigations</b>' + me.intel.map((x) => '<div>' + nmE(v, x.target) + ' is <em class="sd-k ' + x.party + '">' + esc(teamOf(t, x.party).party) + '</em></div>').join('') + '</div>' : '';
+    const intel = me.intel.length ? '<div class="sd-intel"><b>' + (plainTheme(t) ? 'Your investigations' : 'What you found') + '</b>' + me.intel.map((x) => '<div>' + nmE(v, x.target) + ' is <em class="sd-k ' + x.party + '">' + esc(teamOf(t, x.party).party) + '</em></div>').join('') + '</div>' : '';
     return '<div class="sd-secret' + (dock ? ' dock' : ' big') + (roleOpen ? ' open' : '') + '">' +
       '<button class="sd-secret-cover" data-sd-role><span class="sd-seal">' + esc(up(cp(t, 'secret'))) + '</span><span class="sd-secret-cta">' + (dock ? 'Your secret role' : 'Tap to see your secret role') + '</span>' +
       (dock ? '<span class="sd-secret-tap">TAP</span>' : '<span class="sd-secret-hint">Make sure nobody is looking</span>') + '</button>' +
@@ -790,10 +890,10 @@
     const t = v.theme;
     const sel = pickedFor(key);
     return '<div class="sd-cardpick n' + cards.length + '" data-sd-group="' + key + '">' + cards.map((c, i) =>
-      '<button class="sd-cp' + (String(sel) === String(i) ? ' on' : '') + '" data-sd-pick="' + i + '" data-sd-label="' + esc(verb + ' this ' + teamOf(t, c).member + ' policy') + '">' + policyCard(t, c) + '</button>').join('') + '</div>' +
+      '<button class="sd-cp' + (String(sel) === String(i) ? ' on' : '') + '" data-sd-pick="' + i + '" data-sd-label="' + esc(verb + ' this ' + (plainTheme(t) ? teamOf(t, c).member + ' policy' : teamOf(t, c).policy)) + '">' + policyCard(t, c) + '</button>').join('') + '</div>' +
       '<p class="sd-help">' + help + '</p>' +
       '<button class="btn btn-primary btn-big btn-block sd-go" data-sd-go="' + key + '" data-sd-field="index" data-act="' + act + '"' +
-      (sel !== null ? ' data-index="' + sel + '"' : ' disabled') + '>' + (sel !== null && cards[sel] ? esc(verb + ' this ' + teamOf(t, cards[sel]).member + ' policy') : 'Tap a card') + '</button>';
+      (sel !== null ? ' data-index="' + sel + '"' : ' disabled') + '>' + (sel !== null && cards[sel] ? esc(verb + ' this ' + (plainTheme(t) ? teamOf(t, cards[sel]).member + ' policy' : teamOf(t, cards[sel]).policy)) : 'Tap a card') + '</button>';
   }
   function govStrip(v) {
     const t = v.theme;
@@ -807,7 +907,7 @@
     const pips = (n, goal, cls) => Array.from({ length: goal }, (_, i) => '<span class="sd-pip ' + cls + (i < n ? ' on' : '') + '"></span>').join('');
     return '<div class="sd-mini"><div class="sd-mini-row"><span class="sd-mini-l liberal">' + svg('liberal') + v.lib + '/' + v.libGoal + '</span>' + pips(v.lib, v.libGoal, 'liberal') + '</div>' +
       '<div class="sd-mini-row"><span class="sd-mini-l fascist">' + svg('fascist') + v.fas + '/' + v.fasGoal + '</span>' + pips(v.fas, v.fasGoal, 'fascist') + '</div>' +
-      '<div class="sd-mini-meta">Tracker <b>' + v.tracker + '/3</b> · Draw <b>' + v.drawCount + '</b> · Discard <b>' + v.discardCount + '</b></div></div>';
+      '<div class="sd-mini-meta">' + (plainTheme(t) ? 'Tracker' : esc(cp(t, 'tracker'))) + ' <b>' + v.tracker + '/3</b> · Draw <b>' + v.drawCount + '</b> · Discard <b>' + v.discardCount + '</b></div></div>';
   }
   function voteResults(v, full) {
     const t = v.theme;
@@ -860,19 +960,19 @@
           ballot(t, false, 'big' + (me.vote === false ? ' on' : me.vote === true ? ' off' : ''), ' data-act="vote" data-ja="0" role="button"') + '</div>' +
           '<p class="sd-help center">' + (me.vote === null ? 'Your vote is secret until everyone has voted.' : 'You voted ' + esc(me.vote ? t.ja : t.nein) + ' You can change it until the last vote is in. (' + v.votedCount + '/' + v.voterCount + ')') + '</p>';
       case 'legPres':
-        if (me && me.isPres && me.hand) return banner(esc(up(cp(t, 'session'))), 'Discard one policy', 'gold') +
+        if (me && me.isPres && me.hand) return banner(esc(up(cp(t, 'session'))), 'Discard one ' + esc(pol(t, 1)), 'gold') +
           cardPicker(v, me.hand, key, 'discard', 'Discard', 'The other 2 go to ' + C + '. No talking!');
-        return banner(esc(up(cp(t, 'session'))), P + ' is choosing policies') + govStrip(v) + wait('No talking during the session');
+        return banner(esc(up(cp(t, 'session'))), P + ' is choosing ' + esc(pol(t, 2))) + govStrip(v) + wait(plainTheme(t) ? 'No talking during the session' : 'No talking right now');
       case 'legChan':
-        if (me && me.isChan && me.hand) return banner(esc(up(cp(t, 'session'))), 'Enact one policy', 'gold') +
+        if (me && me.isChan && me.hand) return banner(esc(up(cp(t, 'session'))), 'Enact one ' + esc(pol(t, 1)), 'gold') +
           cardPicker(v, me.hand, key, 'enact', 'Enact', 'The other one is discarded.' + (v.vetoRefused ? ' The ' + esc(t.president) + ' refused your veto.' : '')) +
-          (me.canVeto ? '<button class="btn btn-red btn-block sd-vetobtn" data-act="proposeVeto" data-confirm="Propose a veto? If the ' + esc(t.president) + ' agrees, both policies are discarded.">Propose a veto</button>' : '');
-        if (me && me.isPres) return banner(esc(up(cp(t, 'session'))), 'You passed 2 policies to ' + C) + govStrip(v) + wait('Waiting for the ' + esc(t.chancellor));
-        return banner(esc(up(cp(t, 'session'))), C + ' is choosing a policy') + govStrip(v) + wait('No talking during the session');
+          (me.canVeto ? '<button class="btn btn-red btn-block sd-vetobtn" data-act="proposeVeto" data-confirm="Propose a veto? If the ' + esc(t.president) + ' agrees, both ' + esc(pol(t, 2)) + ' are discarded.">Propose a veto</button>' : '');
+        if (me && me.isPres) return banner(esc(up(cp(t, 'session'))), 'You passed 2 ' + esc(pol(t, 2)) + ' to ' + C) + govStrip(v) + wait('Waiting for the ' + esc(t.chancellor));
+        return banner(esc(up(cp(t, 'session'))), C + ' is choosing ' + esc(aPol(t))) + govStrip(v) + wait(plainTheme(t) ? 'No talking during the session' : 'No talking right now');
       case 'veto':
         if (me && me.isPres) return banner('VETO PROPOSED', C + ' wants to veto', 'red') +
           '<div class="sd-cardpick n2 static">' + (me.hand || []).map((c) => '<div class="sd-cp">' + policyCard(t, c) + '</div>').join('') + '</div>' +
-          '<p class="sd-help center">Agree and both policies are discarded. The election tracker moves.</p>' +
+          '<p class="sd-help center">Agree and both ' + esc(pol(t, 2)) + ' are discarded. The ' + esc(lc(t, 'tracker')) + ' moves.</p>' +
           '<div class="row"><button class="btn btn-green btn-big grow" data-act="vetoReply" data-accept="1">Agree</button><button class="btn btn-red btn-big grow" data-act="vetoReply" data-accept="0">Refuse</button></div>';
         return banner('VETO PROPOSED', C + ' asked ' + P + ' for a veto') + govStrip(v) + wait('Waiting for the ' + esc(t.president));
       case 'power': {
@@ -886,7 +986,7 @@
             return banner(esc(up(pw.name)), 'Who do you want to check?', 'gold') +
               '<p class="sd-help">You will see their ' + esc(cp(t, 'party').toLowerCase()) + ' card. Each player can be checked once.</p>' + playerPicker(v, v.powerTargets, others, key, 'investigate', 'target', cp(t, 'check'));
           }
-          if (v.power.type === 'peek') return banner(esc(up(pw.name)), 'The next 3 policies', 'gold') +
+          if (v.power.type === 'peek') return banner(esc(up(pw.name)), 'The next 3 ' + esc(pol(t, 3)), 'gold') +
             '<div class="sd-cardpick n3 static">' + (me.peek || []).map((c) => '<div class="sd-cp">' + policyCard(t, c) + '</div>').join('') + '</div>' +
             '<p class="sd-help center">Top of the deck on the left. Only you see this.</p><button class="btn btn-primary btn-big btn-block" data-act="powerDone">Done</button>';
           if (v.power.type === 'special') return banner(esc(up(pw.name)), 'Pick the next ' + esc(t.president), 'gold') +
@@ -894,7 +994,7 @@
           return banner(esc(up(pw.name)), 'Choose a player', 'red') +
             '<p class="sd-help">' + esc(pw.desc) + ' If they are ' + esc(t.leader) + ', the ' + esc(t.liberal.team) + ' win.</p>' + playerPicker(v, v.powerTargets, others, key, 'execute', 'target', cp(t, 'kill'));
         }
-        if (v.power.type === 'investigate' && v.power.target) return banner(esc(up(pw.name)), P + ' investigated ' + nmE(v, v.power.target)) + wait('Waiting for the ' + esc(t.president));
+        if (v.power.type === 'investigate' && v.power.target) return banner(esc(up(pw.name)), P + (plainTheme(t) ? ' investigated ' : ' checked ') + nmE(v, v.power.target)) + wait('Waiting for the ' + esc(t.president));
         return banner(esc(up(t.president + "'s power")), esc(pw.name)) + '<p class="sd-help center">' + esc(pw.desc) + '</p>' + wait(nm(v, v.president) + ' is deciding');
       }
       case 'pause': {
@@ -902,7 +1002,7 @@
         const skip = api.isHost ? '<p class="center"><button class="link-btn" data-act="advance">Continue ›</button></p>' : '';
         if (p.kind === 'vote') return banner(esc(up(cp(t, p.passed ? 'elected' : 'rejected'))), p.passed ? P + ' and ' + C + ' are in' : 'The vote failed', p.passed ? 'green' : 'red') + voteResults(v, api.mode === 'phones') + skip;
         if (p.kind === 'enact') return banner(esc(up(cp(t, p.chaos ? 'chaos' : 'law'))) + (p.chaos ? '!' : ''), esc(teamOf(t, p.policy).policy) + ' enacted', p.policy) + '<div class="sd-slam ph">' + policyCard(t, p.policy, 'big') + '</div>' + skip;
-        if (p.kind === 'veto') return banner('VETO', 'Both policies were thrown out', 'red') + skip;
+        if (p.kind === 'veto') return banner('VETO', 'Both ' + esc(pol(t, 2)) + ' were thrown out', 'red') + skip;
         if (p.kind === 'execute') {
           const meDead = me && me.id === p.target;
           return banner(esc(up(t.powers.execute.name)), (meDead ? 'You were ' : nmE(v, p.target) + ' was ') + esc(cp(t, 'executed')), 'red') +
@@ -951,7 +1051,7 @@
   }
 
   // Music, lobby words and the page look follow the theme picked in the lobby.
-  const MUSIC = { hitler: 'tense', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie', west: 'secret-west', dragon: 'secret-dragon', heroes: 'secret-heroes', pets: 'secret-pets', ninja: 'secret-ninja', robots: 'secret-robots' };
+  const MUSIC = { hitler: 'tense', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie', west: 'secret-west', dragon: 'secret-dragon', heroes: 'secret-heroes', pets: 'secret-pets', ninja: 'secret-ninja', robots: 'secret-robots', egypt: 'secret-egypt', rome: 'secret-rome', witch: 'secret-witch' };
   const themeOf = (settings) => (settings && ART[settings.theme] ? settings.theme : 'hitler');
   function lobbyMeta(m, settings) {
     const th = m.themes && m.themes[themeOf(settings)];

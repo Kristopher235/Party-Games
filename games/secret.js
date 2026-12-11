@@ -196,10 +196,54 @@ const THEMES = {
       ['Hand off root', 'Root'], ['Unplug', 'Unplug', 'The Admin unplugs a player. They are out of the game.']),
     copy: { tracker: 'System load', session: 'Server room', law: 'Update pushed', elected: 'Access granted', rejected: 'Access denied',
       secret: 'Encrypted', role: 'Your ID chip', party: 'Chip scan', chaos: 'Crash', history: 'Commit log',
-      executed: 'unplugged', out: 'Unplugged', night: 'Sleep mode', round: 'Cycle', policy: 'Update', check: 'Scan', kill: 'Unplug' }
+      executed: 'unplugged', out: 'Unplugged', night: 'Sleep mode', round: 'Cycle', policy: 'Update', check: 'Scan', kill: 'Unplug' }  },
+  egypt: {
+    name: 'Secret Mummy', emoji: '🏺', tagline: 'Something in the tomb is wrapped too tight. Find the Mummy King.',
+    desc: 'A dig in old Egypt. Mummies hide among the Explorers. One of them is the Mummy King.',
+    liberal: { team: 'Explorers', member: 'Explorer', party: 'the Expedition', policy: 'Discovery', policies: 'Discoveries', color: '#1d8f9c' },
+    fascist: { team: 'Mummies', member: 'Mummy', party: 'the Tomb', policy: 'Curse', policies: 'Curses', color: '#a3324f' },
+    leader: 'the Mummy King', Leader: 'The Mummy King', leaderName: 'Mummy King',
+    president: 'Professor', chancellor: 'Guide', ja: 'Dig it!', nein: 'No way!', government: 'dig team',
+    powers: power('Professor', ['Unwrap test', 'Unwrap', "The Professor tugs one player's sleeve to learn their side."], ['Read the scrolls', 'Scrolls'],
+      ['Pass the torch', 'Torch'], ['Seal the tomb', 'Seal', 'The Professor seals a player in the tomb. They are out of the game.']),
+    copy: { tracker: 'Sandstorm', session: 'Camp tent', law: 'Dug up', elected: 'Hired', rejected: 'Sent home',
+      secret: 'Sealed', role: 'Your scarab', party: 'Scarab', chaos: 'Cave-in', history: 'Dig journal',
+      executed: 'sealed in the tomb', out: 'Sealed in', night: 'Night at the dig', round: 'Day', policy: 'Scroll', check: 'Unwrap', kill: 'Seal' }
+  },
+  rome: {
+    name: 'Secret Tyrant', emoji: '🏛️', tagline: 'Someone in the Senate wants a crown. Find the Tyrant.',
+    desc: 'The Senate of old Rome. Plotters hide among the Senators. One of them is the Tyrant.',
+    liberal: { team: 'Senators', member: 'Senator', party: 'the Senate', policy: 'Senate law', policies: 'Senate laws', color: '#c22f3a' },
+    fascist: { team: 'Plotters', member: 'Plotter', party: 'the Plot', policy: 'Secret plot', policies: 'Secret plots', color: '#2f7d4f' },
+    leader: 'the Tyrant', Leader: 'The Tyrant', leaderName: 'Tyrant',
+    president: 'Consul', chancellor: 'Tribune', ja: 'Thumbs up!', nein: 'Thumbs down!', government: 'senate',
+    powers: power('Consul', ['Read the omens', 'Omens', "The Consul reads the omens to learn one player's side."], ['Ask the oracle', 'Oracle'],
+      ['Pass the laurel', 'Laurel'], ['To the lions', 'Lions', 'The Consul sends a player to the lions. They are out of the game.']),
+    copy: { tracker: 'Mob anger', session: 'Senate floor', law: 'Carved in stone', elected: 'Hail!', rejected: 'Thumbs down',
+      secret: 'Sealed', role: 'Your toga', party: 'Your seal', chaos: 'Civil war', history: 'Senate record',
+      executed: 'sent to the lions', out: 'Lion food', night: 'Ides of March', round: 'Day', policy: 'Law', check: 'Omens', kill: 'Lions' }
+  },
+  witch: {
+    name: 'Secret Witch', emoji: '🧙', tagline: 'A spell school with a coven in the walls. Find the Grand Witch.',
+    desc: 'A school of magic. Witches hide among the Wizards. One of them is the Grand Witch.',
+    liberal: { team: 'Wizards', member: 'Wizard', party: 'the Academy', policy: 'Charm', policies: 'Charms', color: '#4a56d6' },
+    fascist: { team: 'Witches', member: 'Witch', party: 'the Coven', policy: 'Hex', policies: 'Hexes', color: '#3fa34d' },
+    leader: 'the Grand Witch', Leader: 'The Grand Witch', leaderName: 'Grand Witch',
+    president: 'Headmaster', chancellor: 'Prefect', ja: 'Presto!', nein: 'Poof!', government: 'council',
+    powers: power('Headmaster', ['Crystal ball', 'Gaze', "The Headmaster looks into the crystal ball to learn one player's side."], ['Read the tea leaves', 'Tea'],
+      ['Pass the wand', 'Wand'], ['Toad spell', 'Toad', 'The Headmaster turns a player into a toad. They are out of the game.']),
+    copy: { tracker: 'Cauldron', session: 'Great hall', law: 'Spell cast', elected: 'Chosen', rejected: 'Fizzled',
+      secret: 'Sealed', role: 'Your wand', party: 'Your house', chaos: 'Wild magic', history: 'Spell book',
+      executed: 'turned into a toad', out: 'Toad', night: 'Witching hour', round: 'Day', policy: 'Spell', check: 'Gaze', kill: 'Toad' }
   }
 };
 Object.keys(THEMES).forEach((id) => { THEMES[id].id = id; THEMES[id].copy = Object.assign({}, COPY_DEFAULT, THEMES[id].copy); });
+// Card words for log lines and stats: the base game says policy / policies, the dogs say rule / rules.
+const cardWord = (t, many) => {
+  const w = t.copy.policy.toLowerCase();
+  return !many ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(ch|sh|s|x)$/.test(w) ? w + 'es' : w + 's';
+};
+const plainTheme = (t) => t.copy.policy === 'Policy';
 const THEME = THEMES.hitler; // names used in the lobby (how-to text, setting labels)
 const TT = (state) => THEMES[state && state.theme] || THEME;
 
@@ -247,6 +291,9 @@ const settings = [
     { value: 'heroes', label: 'Secret Supervillain (Heroes vs Villains)' },
     { value: 'pets', label: 'Secret Fat Cat (Dogs vs Cats)' }, { value: 'ninja', label: 'Secret Ninja (Samurai vs Ninjas)' },
     { value: 'robots', label: 'Secret Robot (Hackers vs Robots)' },
+    { value: 'egypt', label: 'Secret Mummy (Explorers vs Mummies)' },
+    { value: 'rome', label: 'Secret Tyrant (Senators vs Plotters)' },
+    { value: 'witch', label: 'Secret Witch (Wizards vs Witches)' },
     { value: 'vikings', label: 'Vikings vs Packers' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
@@ -534,7 +581,9 @@ function failElection(state, ctx) {
     state.tracker = 0;
     state.lastPres = null;
     state.lastChan = null;
-    state.log.push('Three failed governments. The country is in chaos: the top policy is enacted.');
+    const t = TT(state);
+    state.log.push(plainTheme(t) ? 'Three failed governments. The country is in chaos: the top policy is enacted.'
+      : 'Three failed votes. ' + t.copy.chaos + '! The top ' + cardWord(t) + ' is enacted.');
     state.history.push({ chaos: true, policy: card });
     enactPolicy(state, ctx, card, true);
     return;
@@ -547,7 +596,7 @@ function enactPolicy(state, ctx, card, chaos) {
   reshuffleIfNeeded(state);
   state.presHand = null;
   state.chanHand = null;
-  state.log.push((card === 'liberal' ? TT(state).liberal.policy : TT(state).fascist.policy) + ' enacted' + (chaos ? ' by chaos.' : '.'));
+  state.log.push((card === 'liberal' ? TT(state).liberal.policy : TT(state).fascist.policy) + ' enacted' + (chaos ? ' by ' + TT(state).copy.chaos.toLowerCase() + '.' : '.'));
   startPause(state, ctx, 'enact', { policy: card, chaos: !!chaos }, 'afterEnact');
 }
 function afterEnact(state, ctx, card, chaos) {
@@ -680,7 +729,7 @@ const actions = {
     state.chanHand = null;
     const h = state.history[state.history.length - 1];
     if (h) h.veto = true;
-    state.log.push('Veto! Both policies were discarded.');
+    state.log.push('Veto! Both ' + cardWord(TT(state), true) + ' were discarded.');
     reshuffleIfNeeded(state);
     startPause(state, ctx, 'veto', {}, 'afterVeto');
   },
@@ -743,7 +792,7 @@ function usePower(state, actor, target, type, ctx) {
     const party = partyOf(state.roles[target]);
     state.power.result = party;
     (state.intel[state.president] = state.intel[state.president] || []).push({ target, party });
-    state.log.push(pres + ' investigated ' + nameOf(state, target) + '.');
+    state.log.push(pres + (plainTheme(TT(state)) ? ' investigated ' : ' checked ') + nameOf(state, target) + '.');
     state.step += 1;
     return;
   }
@@ -991,10 +1040,14 @@ function gameOverStats(state) {
   govs.forEach((h) => { if (h.president) presCount[h.president] = (presCount[h.president] || 0) + 1; });
   const mostPres = maxBy(Object.keys(presCount), (pid) => presCount[pid]);
   const stats = [];
-  stats.push({ label: 'Policies passed', value: state.lib + ' ' + t.liberal.policies + ' · ' + state.fas + ' ' + t.fascist.policies });
-  if (elected) stats.push({ label: 'Governments elected', value: String(elected) });
-  if (failed) stats.push({ label: 'Failed elections', value: String(failed) });
-  if (chaos) stats.push({ label: 'Chaos policies', value: String(chaos) });
+  // The base game keeps its own words. Themes use their card word ("Rules passed", "Zoomies rules").
+  const plain = plainTheme(t);
+  const cards = cardWord(t, true);
+  const Cards = cards.charAt(0).toUpperCase() + cards.slice(1);
+  stats.push({ label: Cards + ' passed', value: state.lib + ' ' + t.liberal.policies + ' · ' + state.fas + ' ' + t.fascist.policies });
+  if (elected) stats.push({ label: plain ? 'Governments elected' : 'Votes passed', value: String(elected) });
+  if (failed) stats.push({ label: plain ? 'Failed elections' : 'Votes failed', value: String(failed) });
+  if (chaos) stats.push({ label: plain ? 'Chaos policies' : t.copy.chaos + ' ' + cards, value: String(chaos) });
   if (vetoes) stats.push({ label: 'Vetoes', value: String(vetoes) });
   if (mostPres && presCount[mostPres] > 1) stats.push({ label: 'Most turns as ' + t.president, value: name(mostPres) + ' · ' + presCount[mostPres] });
   const dictator = state.seats.find((pid) => state.roles[pid] === 'dictator');
@@ -1002,7 +1055,7 @@ function gameOverStats(state) {
   if (state.winHow === 'elected') bestMoment = name(dictator) + ' was elected ' + t.chancellor + ' and was ' + t.leader + ' all along.';
   else if (state.winHow === 'executed') bestMoment = 'The table ' + t.copy.executed + ' ' + t.leader + ' (' + name(dictator) + ').';
   else if (mostPres && presCount[mostPres] > 1) bestMoment = name(mostPres) + ' ran the table as ' + t.president + ' ' + presCount[mostPres] + ' times.';
-  else if (elected) bestMoment = elected + ' government' + (elected === 1 ? '' : 's') + ' formed, ' + failed + ' rejected.';
+  else if (elected) bestMoment = plain ? elected + ' government' + (elected === 1 ? '' : 's') + ' formed, ' + failed + ' rejected.' : elected + ' vote' + (elected === 1 ? '' : 's') + ' passed, ' + failed + ' failed.';
   return { stats, bestMoment };
 }
 

@@ -16,8 +16,10 @@ used.forEach((k) => { if (!global.PG[k]) global.PG[k] = (...a) => ''; });
 global.window = global; global.document = { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false } } }; global.localStorage = { getItem: () => null, setItem() {} }; global.setTimeout = (f) => 0;
 require(path.join(ROOT, 'public/games/secret.js'));
 const sd = global.__sd;
-const THEMES = ['hitler', 'mob', 'pirates', 'alien', 'vikings', 'vampire', 'krampus', 'zombie', 'west', 'dragon', 'heroes', 'pets', 'ninja', 'robots'];
+const THEMES = ['hitler', 'mob', 'pirates', 'alien', 'vikings', 'vampire', 'krampus', 'zombie', 'west', 'dragon', 'heroes', 'pets', 'ninja', 'robots', 'egypt', 'rome', 'witch'];
 const BANNED = /\b(Hitler|Fascists?|Liberals?|President|Chancellor|Ja|Nein|Dictator)\b/;
+// Base-game words that should become theme words (rule, mutiny meter, ...) in the other themes.
+const PLAIN = /\b(polic(y|ies)|legislative|session|election|governments?|chaos|tracker|investigat\w*)\b/i;
 let errs = 0, renders = 0;
 const samples = {};
 function vis(html) { return html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' '); }
@@ -66,6 +68,7 @@ function checkHtml(theme, where, html) {
   const t = vis(html);
   if (/undefined|NaN|\[object Object\]/.test(t)) { errs++; if (errs < 30) console.log('BAD TEXT', theme, where, (t.match(/.{0,40}(undefined|NaN|\[object Object\]).{0,40}/) || [])[0]); }
   if (theme !== 'hitler') { const m = t.match(BANNED); if (m) { errs++; if (errs < 40) console.log('HITLER WORD', theme, where, JSON.stringify(t.slice(Math.max(0, m.index - 50), m.index + 40).replace(/\s+/g, ' '))); } }
+  if (theme !== 'hitler') { const m = t.match(PLAIN); if (m) { errs++; if (errs < 50) console.log('PLAIN WORD', theme, where, JSON.stringify(t.slice(Math.max(0, m.index - 50), m.index + 40).replace(/\s+/g, ' '))); } }
 }
 function keep(theme, kind, v, html) {
   const key = kind + ':' + v.phase + (v.power ? ':' + v.power.type : '') + (v.pause ? ':' + v.pause.kind : '') + (v.me && v.me.role ? ':' + v.me.role : '');
