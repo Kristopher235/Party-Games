@@ -297,3 +297,14 @@ body.in-room .test-fab { display: none; } /* never cover game buttons */
 /* Done button stays visible at the bottom of long sheets (settings, sound) */
 .sheet-foot { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); margin: 18px -20px calc(-22px - env(safe-area-inset-bottom)); padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); background: var(--bg-2); border-top: 1px solid var(--line); }
 body.skin-clean .sheet-foot { background: #fff; }
+
+/* TV: "now playing" note when a new song starts (tap it to open the Sound sheet). */
+.np-pill { position: fixed; left: 66px; top: 18px; z-index: 94; display: flex; align-items: center; gap: 8px; max-width: 46vw; padding: 7px 14px 7px 10px; border-radius: 999px;
+  background: var(--toast-bg, rgba(0,0,0,.75)); color: var(--toast-ink, #fff); font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer;
+  opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .35s, transform .35s; }
+.np-pill.show { opacity: .92; transform: none; pointer-events: auto; }
+.np-pill b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-pill small { opacity: .65; white-space: nowrap; font-size: 12px; }
+.np-pill .np-note { font-size: 16px; animation: np-bob 1s ease-in-out infinite alternate; }
+@keyframes np-bob { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .np-pill .np-note { animation: none; } }

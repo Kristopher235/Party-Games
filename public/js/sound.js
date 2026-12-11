@@ -1,6 +1,9 @@
 // Sound for the TV screen: sound effects + background music that follows the game and phase.
 // Real files: public/audio/sfx/<name>.mp3 and public/audio/music/<mood>/*.mp3 (listed by /api/audio).
 // Anything missing falls back to a small sound generated in the browser.
+// Each game can have its own voice: sfx/<gameId>/<name>.mp3 is played instead of sfx/<name>.mp3 while
+// that game is on (SFX.game(id), set by the shell). tools/make-sfx.py makes the generated ones.
+// Big moments (win, reveal, sting, buzzers) duck the music for a second so they cut through.
 window.SFX = (function () {
   let ctx = null, master = null, sfxGain = null, synthMusic = null;
   const saved = (() => { try { return JSON.parse(localStorage.getItem('pg:sound') || 'null') || {}; } catch (e) { return {}; } })();
@@ -83,10 +86,15 @@ window.SFX = (function () {
     jail(t) { tone(N(43), t, 0.5, { type: 'triangle', slide: N(38), vol: 0.14 }); tone(N(55) * 2.32, t, 0.4, { type: 'sine', vol: 0.04 }); noise(t + 0.3, 0.03, 0.05, sfxGain, 2500); },
     gavel(t) { [0, 0.2].forEach((d) => { tone(420, t + d, 0.12, { type: 'sine', slide: 190, vol: 0.2 }); noise(t + d, 0.02, 0.06, sfxGain, 1200); }); }
   };
-  const ALIAS = { cheer: 'win', score: 'ding', upgrade: 'build', card: 'pop', trade: 'ding', robber: 'bad', steal: 'pop', flip: 'pop', policy: 'build', sting: 'reveal' };
+  const ALIAS = { timeup: 'bad', cheer: 'win', score: 'ding', upgrade: 'build', card: 'pop', trade: 'ding', robber: 'bad', steal: 'pop', flip: 'pop', policy: 'build', sting: 'reveal', needle: 'tick',
+    transition: 'phase', correct: 'reveal', wrong: 'bad', buzz: 'bad', chip: 'tick', chips: 'dice', coin: 'cash', drumroll: 'dice', applause: 'win', heartbeat: 'build',
+    riser: 'reveal', dial: 'needle', lock: 'vote', skip: 'pop', slide: 'pop', tock: 'tick' };
   // Old names that now play another sound. Kris disliked the whoosh, so any game still asking
-  // for 'whoosh' gets the soft phase chime instead.
-  const REMAP = { whoosh: 'phase' };
+  // for 'whoosh' gets the soft phase chime (or the game's own transition sound) instead.
+  const REMAP = { whoosh: 'transition' };
+  // Sounds that duck the music: how far down (0-1) and for how long (ms).
+  const DUCK = { win: [0.25, 2600], cheer: [0.3, 2200], reveal: [0.55, 1100], sting: [0.2, 2400], timeup: [0.35, 1300], buzz: [0.4, 900],
+    correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900] };
 
   // ---------------------------------------------------------------- real files
   function loadBuffers() {
@@ -98,30 +106,84 @@ window.SFX = (function () {
     });
   }
   const lastPlayed = {};
-  function play(name) {
+  let gameId = null;
+  // opts: { rate: 1.12 (pitch/speed), vol: 0.6, force: true (allow quick repeats) }
+  function play(name, opts) {
+    opts = opts || {};
     name = REMAP[name] || name;
     if (muted || !ctx || ctx.state !== 'running') return;
     const now = performance.now();
-    if (lastPlayed[name] && now - lastPlayed[name] < 120) return; // no machine-gun repeats
+    if (!opts.force && lastPlayed[name] && now - lastPlayed[name] < 120) return; // no machine-gun repeats
     lastPlayed[name] = now;
-    const b = buffers[name];
+    if (DUCK[name]) duck(DUCK[name][0], DUCK[name][1]);
+    // The game's own voice first, then the shared file, then a shared file it stands in for.
+    const b = (gameId && buffers[gameId + '/' + name]) || buffers[name] || (ALIAS[name] && buffers[ALIAS[name]]);
     if (b) {
       const src = ctx.createBufferSource();
-      src.buffer = b; src.connect(sfxGain); src.start();
+      src.buffer = b;
+      if (opts.rate) src.playbackRate.value = opts.rate;
+      let out = sfxGain;
+      if (opts.vol !== undefined) { out = ctx.createGain(); out.gain.value = opts.vol; out.connect(sfxGain); }
+      src.connect(out); src.start();
       return;
     }
     const fn = SYNTH[name] || SYNTH[ALIAS[name]];
     if (fn) fn(ctx.currentTime + 0.01);
   }
+  // Music dips under a big sound effect, then comes back up.
+  let duckUntil = 0, duckTimer = null, duckLevel = 1;
+  function duck(level, ms) {
+    duckUntil = Math.max(duckUntil, performance.now() + ms);
+    duckLevel = Math.min(duckLevel, level);
+    applyMusicVol(180);
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(function release() {
+      if (performance.now() < duckUntil) { duckTimer = setTimeout(release, duckUntil - performance.now()); return; }
+      duckLevel = 1; applyMusicVol(900);
+    }, ms);
+  }
+  let rampId = 0;
+  function applyMusicVol(ms) {
+    if (synthTimer) synthMusic.gain.setTargetAtTime(musicVol * duckLevel, ctx.currentTime, ms / 3000);
+    const el = current;
+    if (!el) return;
+    const from = el.volume, to = musicVol * duckLevel, t0 = performance.now(), id = ++rampId;
+    const step = () => {
+      if (id !== rampId || current !== el) return;
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
 
   // ---------------------------------------------------------------- music by mood
   // Moods: lobby, writing, chill, spy, quirky, dreamy, tense, island, results.
-  const FALLBACK = { writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
+  // Per-game playlists built from songs in several folders ("folder/file" without .mp3), plus every song in
+  // music/<name>/ if that folder exists (tools/get-music.js fills those with new songs for each game).
+  const MIX = {
+    casino: ['results/hot-swing', 'chill/lobby-time', 'quirky/investigations', 'lobby/life-of-riley'],            // Wits & Bets: lounge, swing
+    gameshow: ['writing/faster-does-it', 'quirky/jaunty-gumption', 'chill/easy-lemon', 'lobby/cheery-monday'],      // Quiz Night: bright, thinking
+    frantic: ['lobby/pixel-peeker-polka', 'lobby/monkeys-spinning-monkeys', 'playful/silly-fun', 'writing/disco-con-tutti'], // Taboo: fast and loud
+    jungle: ['quirky/quirky-dog', 'quirky/marty-gots-a-plan', 'playful/sneaky-snitch', 'playful/call-to-adventure'], // Chameleon: sneaky, jungle-ish
+    retro: ['writing/groove-grove', 'chill/wallpaper', 'dreamy/dreamy-flashback', 'dreamy/floating-cities'],        // Wavelength: 70s groove, spacey
+    cozy: ['chill/gymnopedie-no-1', 'dreamy/dreams-become-real', 'playful/brightly-fancy', 'lobby/carefree'],        // Mind Match: warm, calm
+  };
+  function mixTracks(m) {
+    const all = files.moods;
+    const own = all[m] || [];
+    const picks = (MIX[m] || []).map((key) => {
+      const [dir, file] = key.split('/');
+      return (all[dir] || []).find((u) => decodeURIComponent(u).endsWith('/' + dir + '/' + file + '.mp3'));
+    }).filter(Boolean);
+    return own.concat(picks.filter((u) => !own.includes(u)));
+  }
+  const FALLBACK = { casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby' };
   let mood = null, current = null, playingMood = null;
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).
   let banned = (() => { try { return JSON.parse(localStorage.getItem('pg:musicOff') || '[]'); } catch (e) { return []; } })();
-  const usable = (k) => (files.moods[k] || []).filter((u) => !banned.includes(u));
+  const usable = (k) => (MIX[k] ? mixTracks(k) : (files.moods[k] || [])).filter((u) => !banned.includes(u));
   function tracksFor(m) {
     let k = m, guard = 0;
     while (k && !usable(k).length && guard++ < 4) k = FALLBACK[k];
@@ -176,11 +238,13 @@ window.SFX = (function () {
     el.addEventListener('ended', () => {
       if (current !== el) return;
       const nx = nextTrack(m);
-      if (nx) { el.src = nx; el.play().catch(() => {}); }
+      if (nx) { el.src = nx; el.play().then(announce).catch(() => {}); }
     });
     current = el;
-    el.play().then(() => fadeIn(el, musicVol)).catch(() => {});
+    el.play().then(() => { fadeIn(el, musicVol * duckLevel); announce(); }).catch(() => {});
   }
+  let onTrack = null;
+  function announce() { if (onTrack) setTimeout(() => { try { onTrack(nowPlaying()); } catch (e) { /* ignore */ } }, 300); }
   function setMood(m) {
     m = m || null;
     if (m === mood) return;
@@ -261,13 +325,16 @@ window.SFX = (function () {
   }
   function setMusicVol(v) {
     musicVol = Math.max(0, Math.min(1, v)); persist();
-    if (current) current.volume = musicVol;
+    if (current) current.volume = musicVol * duckLevel;
     if (synthTimer) synthMusic.gain.setTargetAtTime(musicVol, ctx.currentTime, 0.1);
   }
   function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol; }
 
   return {
-    play, mood: setMood, unlock, setMuted, isMuted: () => muted,
+    play, mood: setMood, duck,
+    game: (id) => { gameId = id || null; setGame(gameId); }, // per-game sound voice (sfx/<gameId>/...) and music switch
+    onTrack: (fn) => { onTrack = fn; },     // called with nowPlaying() when a new song starts
+    playlist: (m) => usable(m), moods: () => Object.keys(files.moods).concat(Object.keys(MIX)), unlock, setMuted, isMuted: () => muted,
     music: (on) => setMood(on ? 'lobby' : null), // old name
     musicVolume: () => musicVol, sfxVolume: () => sfxVol, setMusicVolume: setMusicVol, setSfxVolume: setSfxVol,
     ready: () => !!ctx && ctx.state === 'running', currentMood: () => mood,

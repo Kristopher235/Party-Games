@@ -370,7 +370,7 @@
     if (S.role === 'screen') {
       if (r.players.length > prevCount && r.phase === 'lobby') SFX.play('join');
       if (prevPhase === 'lobby' && r.phase === 'playing') SFX.play('start');
-      if (r.phase === 'lobby') { SFX.setGame(null); SFX.mood('lobby'); }
+      if (r.phase === 'lobby') { SFX.game(null); SFX.mood('lobby'); }
       // Tonight's standings: a finished game (or more, after rematches) just went back to the lobby.
       const done = r.tonight ? r.tonight.games : 0;
       if (r.phase === 'playing' && prevPhase !== 'playing') S.doneAtStart = done;
@@ -389,9 +389,7 @@
   socket.on('game:view', ({ gameId, view }) => {
     S.prevView = S.viewGame === gameId ? S.view : null;
     if (S.role === 'screen' && view) {
-      if (S.prevView && view.phase === 'over' && S.prevView.phase !== 'over') SFX.play('win');
-      // Soft two-note chime on a phase change (it replaced the old whoosh), unless the game plays its own sounds.
-      else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('phase');
+      if (r.phase === 'lobby') { SFX.mood('lobby'); SFX.game(null); }
       // Turn chime (TV only; phones stay silent): whoever is up changed inside the same phase.
       else if (S.prevView && view.phase === S.prevView.phase) {
         const tk = (x) => [x.turn, x.turnTeam, x.current, x.presidentId, x.giverId].join('|');
@@ -453,7 +451,7 @@
     renderNowPlaying();
     renderRemoved();
     const later = () => { setTimeout(renderNowPlaying, 1600); };
-    $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); renderRemoved(); later(); } });
+    $('snd-songs').addEventListener('change', (e) => { if (e.target.dataset.song) { SFX.setBanned(e.target.dataset.song, !e.target.checked); syncSongBox(e.target.dataset.song); renderRemoved(); later(); } });
     $('snd-now').addEventListener('click', (e) => {
       const b = e.target.closest('[data-snd]');
       if (!b) return;
@@ -477,6 +475,7 @@
     $('snd-sfx').onchange = () => SFX.play('ding');
   };
   const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing', chill: 'Chill', spy: 'Spy', quirky: 'Quirky', playful: 'Playful', dreamy: 'Dreamy', tense: 'Tense', island: 'Island', results: 'Game over',
+    casino: 'Wits & Bets mix', gameshow: 'Quiz Night mix', frantic: 'Taboo mix', jungle: 'Chameleon mix', retro: 'Wavelength mix', cozy: 'Mind Match mix',
     'secret-mob': 'Secret Mob Boss', 'secret-pirates': 'Secret Kraken', 'secret-alien': 'Secret Alien', 'secret-vikings': 'Vikings vs Packers', 'secret-vampire': 'Secret Vampire', 'secret-krampus': 'Secret Krampus', 'secret-zombie': 'Secret Zombie',
     'secret-west': 'Secret Outlaw', 'secret-dragon': 'Secret Dragon', 'secret-heroes': 'Secret Supervillain',
     'secret-pets': 'Secret Fat Cat', 'secret-ninja': 'Secret Ninja', 'secret-robots': 'Secret Robot', 'secret-egypt': 'Secret Mummy', 'secret-rome': 'Secret Tyrant', 'secret-witch': 'Secret Witch' };
@@ -487,10 +486,19 @@
     if (m === 'chill' && PG.games.quiplash) users.push('Quiplash votes');
     return (MOOD_NAMES[m] || m) + (users.length ? ': ' + users.join(', ') : '');
   }
+  // A song can be listed twice (in "Playing now" and in its folder), so keep every box in step.
   function syncSongBox(url) {
-    const box = document.querySelector('[data-song="' + CSS.escape(url) + '"]');
-    if (box) box.checked = !SFX.isBanned(url);
+    document.querySelectorAll('[data-song="' + CSS.escape(url) + '"]').forEach((box) => { box.checked = !SFX.isBanned(url); });
   }
+  // TV: a small "now playing" note when a new song starts, so a song you don't like is easy to find and remove.
+  SFX.onTrack((np) => {
+    if (!np || S.role !== 'screen') return;
+    let el = $('np-pill');
+    if (!el) { el = document.createElement('div'); el.id = 'np-pill'; el.className = 'np-pill'; document.body.appendChild(el); el.onclick = () => $('sound-btn').click(); }
+    el.innerHTML = '<span class="np-note">♪</span><b>' + esc(np.title) + '</b><small>🔊 to skip or remove</small>';
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 4500);
+  });
   function renderNowPlaying() {
     const el = $('snd-now');
     if (!el) return;
@@ -514,7 +522,11 @@
   }
   function songListHtml() {
     const lib = SFX.library();
-    return '<details class="howto snd-songs" id="snd-songs" style="margin-top:14px"><summary>All songs</summary>' +
+    // The playlist playing now comes first (with its own name), then every folder.
+    const cur = SFX.currentMood();
+    const songs = (list) => list.map((u) => '<label class="snd-song"><input type="checkbox" data-song="' + esc(u) + '"' + (SFX.isBanned(u) ? '' : ' checked') + '><span>' + esc(SFX.titleOf(u)) + '</span></label>').join('');
+    const nowBlock = cur && !lib[cur] ? '<div class="snd-mood">Playing now: ' + esc(MOOD_NAMES[cur] || cur) + '</div>' + songs(SFX.playlist(cur)) : '';
+    return '<details class="howto snd-songs" id="snd-songs" style="margin-top:14px"' + (nowBlock ? ' open' : '') + '><summary>All songs</summary>' + nowBlock +
       Object.keys(lib).map((m) => '<div class="snd-mood">' + esc(moodLabel(m)) + '</div>' + lib[m].map((u) =>
         '<label class="snd-song"><input type="checkbox" data-song="' + esc(u) + '"' + (SFX.isBanned(u) ? '' : ' checked') + '><span>' + esc(SFX.titleOf(u)) + '</span></label>').join('')).join('') +
       '<p class="help">Unticked songs never play on this TV.</p></details>';
@@ -1024,6 +1036,7 @@
   // ---------------------------------------------------------------- game screens
   function api() {
     const me = meP();
+    const fresh = S.view !== S.drawnView;
     return {
       me: me ? Object.assign({}, me) : null,
       role: S.role, mode: S.room.mode, room: S.room,
@@ -1031,11 +1044,14 @@
       players: S.room.players,
       player: (id) => S.room.players.find((p) => p.id === id),
       prev: S.prevView,
+      // fresh: true only on the first draw of a new game view. Room updates (someone joins, reconnects, changes look)
+      // redraw with the same view and prev, so sounds and phone buzzes should only fire when fresh.
+      fresh,
       action: (type, payload) => socket.emit('game:action', Object.assign({ type }, payload || {})),
       core: (cmd) => socket.emit('room:' + cmd),
       render: PG.render, esc: PG.esc, avatar: PG.avatar, toast,
       // Sound effect on the TV only (phones stay quiet). Names: see public/js/sound.js.
-      sfx: (name) => { if (S.role === 'screen') SFX.play(name); },
+      sfx: (name, opts) => { if (S.role === 'screen' && fresh) SFX.play(name, opts); }, // opts: { rate, vol, force }. Silent on redraws.
       now: () => Date.now() + S.clockOffset
     };
   }
@@ -1055,11 +1071,13 @@
       return;
     }
     try {
-      if (S.role === 'screen') def.tv(el, S.view, api()); else def.phone(el, S.view, api());
+      const a = api();
+      if (S.role === 'screen') def.tv(el, S.view, a); else def.phone(el, S.view, a);
     } catch (e) {
       console.error(e);
       PG.render(el, '<div class="panel center">Something went wrong drawing this screen. ' + esc(e.message) + '</div>');
     }
+    S.drawnView = S.view;
     tickTimers();
   }
   // Generic click handling for game screens: data-act="move" data-index="3" sends {type:'move', index:3}.
@@ -1099,15 +1117,24 @@
     });
   });
   // Countdown text: <span data-ends="1712345678901"></span> shows m:ss and gets .urgent near zero.
+  // On the TV the last 5 seconds tick (tick, tock...) like a game-show clock. A game can turn it off with quietTicks: true,
+  // or one timer with data-quiet.
+  let lastTickSec = null;
   function tickTimers() {
     const now = Date.now() + S.clockOffset;
+    let soonest = null;
     document.querySelectorAll('.view.active [data-ends]').forEach((el) => {
       const ends = Number(el.dataset.ends);
       if (!ends) return;
       const left = ends - now;
       el.textContent = PG.fmtTime(left);
       el.classList.toggle('urgent', left < 10000);
+      if (left > 0 && el.dataset.quiet === undefined && (soonest === null || left < soonest)) soonest = left;
     });
+    if (S.role !== 'screen' || soonest === null || (PG.games[S.viewGame] || {}).quietTicks) { lastTickSec = null; return; }
+    const sec = Math.ceil(soonest / 1000);
+    if (sec <= 5 && sec >= 1 && sec !== lastTickSec) SFX.play(sec % 2 ? 'tick' : 'tock', { vol: sec <= 3 ? 1 : 0.7 });
+    lastTickSec = sec;
   }
   setInterval(tickTimers, 250);
 

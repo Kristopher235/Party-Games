@@ -1,4 +1,4 @@
-// Shared game-feel (Dec 2026). Pure visuals + haptics, no game logic, no sound.
+// Shared game-feel (Dec 2026). Visuals + haptics, no game logic. The only sound is the TV's game-over reveal.
 // Phones: tap pop + haptic on any action button. TV: confetti when a game-over screen appears.
 (function () {
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,17 +53,32 @@
     if (head) head.classList.add('fx-wait');
     const gap = rows.length > 8 ? 380 : 800;
     const live = () => document.body.classList.contains('fx-over');
+    const snd = (n, o) => { if (window.SFX && document.body.classList.contains('is-tv')) SFX.play(n, Object.assign({ force: true }, o)); };
+    // Sound: each place pops a little higher than the last, a drumroll before first place, then the fanfare.
+    document.body.classList.add('fx-staging');
+    const done = () => document.body.classList.remove('fx-staging');
     let i = rows.length - 1;
     (function next() {
-      if (!live()) { rows.forEach((r) => r.classList.remove('fx-wait')); if (head) head.classList.remove('fx-wait'); return; }
-      if (i >= 0) {
+      if (!live()) { rows.forEach((r) => r.classList.remove('fx-wait')); if (head) head.classList.remove('fx-wait'); done(); return; }
+      if (i > 0) {
         const r = rows[i--];
         r.classList.remove('fx-wait'); r.classList.add('fx-rise');
+        snd('pop', { rate: 0.85 + (rows.length - 1 - i) * 0.07, vol: 0.8 });
         setTimeout(next, gap);
-      } else setTimeout(() => {
+      } else if (i === 0) {
+        const r = rows[i--];
+        snd('drumroll');
+        setTimeout(() => {
+          if (!live()) { next(); return; }
+          r.classList.remove('fx-wait'); r.classList.add('fx-rise');
+          setTimeout(next, 300);
+        }, 1500);
+      } else {
         if (head) { head.classList.remove('fx-wait'); head.classList.add('fx-bigwin'); }
+        snd('win');
         burst();
-      }, 500);
+        setTimeout(done, 600);
+      }
     })();
     return true;
   }
