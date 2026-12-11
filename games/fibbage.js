@@ -755,4 +755,30 @@ function view(state, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, BOT_LIES, BOT_LINES, BOT_FAKES, TRUTH_PTS, FOOL_PTS, VOTE_PTS, STAR_BONUS, MODES };
+// A phone that has been off for a while (server.js asks every few seconds). The round stops waiting
+// on it: once everyone still here has written (or voted), it moves on, like the host's Next. Their
+// seat, their points and anything they already sent are kept.
+function autoSkip(state, pid, ctx) {
+  const here = (x) => ctx.players.some((p) => p.id === x && p.connected);
+  if (state.phase === 'write') {
+    if (state.lies[pid] !== undefined || (state.mode === 'aboutyou' && pid === state.star)) return false;
+    const ws = writersOf(state, ctx);
+    if (!ws.length || !ws.every((x) => state.lies[x] !== undefined)) return false;
+    finishWrite(state, ctx);
+    return true;
+  }
+  if (state.phase === 'vote') {
+    if (!allVoted(state, ctx)) return false;
+    if (state.mode === 'aboutyou') {
+      const starAway = pid === state.star && state.starPick === null;
+      const voterAway = pid !== state.star && state.votes[pid] === undefined && canVote(state, pid);
+      if (!starAway && !voterAway) return false;
+      if (!starAway && state.starPick === null && here(state.star)) return false; // the star is still picking
+    } else if (state.votes[pid] !== undefined || !canVote(state, pid)) return false;
+    scoreRound(state, ctx);
+    return true;
+  }
+  return false;
+}
+
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot, BOT_LIES, BOT_LINES, BOT_FAKES, TRUTH_PTS, FOOL_PTS, VOTE_PTS, STAR_BONUS, MODES };

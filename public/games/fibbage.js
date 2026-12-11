@@ -9,6 +9,7 @@
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const MODE_LABEL = { trivia: 'Trivia', aboutyou: 'About You', definitions: 'Definitions' };
   const modeLabel = (v) => MODE_LABEL[v.mode] || 'Trivia';
+  const cap = (t) => (t ? String(t).charAt(0).toUpperCase() + String(t).slice(1) : '');
   const roundKicker = (v) => 'Round ' + v.round + ' of ' + v.rounds + ' · ' + modeLabel(v);
   // Rank movement vs the standings at the start of this round: green up,
   // red down, grey dash for no change. Null move (round 1) shows nothing.
@@ -210,6 +211,14 @@
     if (v.mode === 'definitions') return 'Vote on your phone for the definition you think is real. +100 for the truth, +50 for every player your fake fools.';
     return 'Vote on your phone for the answer you think is the truth. +100 for the truth, +50 for every player your lie fools.';
   }
+  // Host buttons that throw away writing or votes ask first (one stray tap used to wipe a round).
+  function skipConfirm(v) {
+    if (v.mode === 'aboutyou') return 'Skip this prompt? Answers written so far are thrown out.';
+    if (v.mode === 'definitions') return 'Skip this word? Answers written so far are thrown out.';
+    return 'Skip this question? Answers written so far are thrown out.';
+  }
+  const SHOW_CONFIRM = 'Show the answers now? Anyone still writing is left out this round.';
+  const COUNT_CONFIRM = 'Count the votes now? Anyone who has not voted is left out.';
   function skipLabel(v) {
     if (v.mode === 'aboutyou') return 'Skip prompt ›';
     if (v.mode === 'definitions') return 'Skip word ›';
@@ -235,21 +244,21 @@
     let head = '', main = '', ctl = '';
     if (v.phase === 'write') {
       const done = (v.writers || []).filter((w) => w.done).length;
-      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(q.category || '') : '') + '</div>' + promptKicker(v);
+      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(cap(q.category)) : '') + '</div>' + promptKicker(v);
       main = promptHtml(v) +
         '<div class="fb-wait">' + writeLine(v) + '</div>' +
         '<div class="fb-prog"><b>' + done + '</b> of ' + v.writers.length + ' in</div>' + writerProgress(v) + timer(v);
       ctl = api.isController
-        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="skip">' + skipLabel(v) + '</button>' +
-          '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Show answers ›</button>'
+        ? '<button class="btn btn-ghost btn-sm btn-block" data-act="skip" data-confirm="' + esc(skipConfirm(v)) + '">' + skipLabel(v) + '</button>' +
+          '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="' + SHOW_CONFIRM + '">Show answers ›</button>'
         : '';
     } else if (v.phase === 'vote') {
-      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(q.category || '') : '') + '</div>' + promptKicker(v);
+      head = '<div class="fb-k">' + roundKicker(v) + (v.mode === 'trivia' ? ' · ' + esc(cap(q.category)) : '') + '</div>' + promptKicker(v);
       main = promptHtml(v, true) +
         '<div class="fb-sub">' + voteLine(v) + '</div>' +
         answerCards(v) +
         '<div class="fb-prog"><b>' + v.voted + '</b> of ' + v.voters + ' votes in' + (v.mode === 'aboutyou' ? (v.starPicked ? ' · ★ star picked' : ' · star still picking') : '') + '</div>' + timer(v);
-      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Count the votes ›</button>' : '';
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="' + COUNT_CONFIRM + '">Count the votes ›</button>' : '';
     } else if (v.phase === 'reveal') {
       head = '<div class="fb-k">' + roundKicker(v) + '</div>';
       main = promptHtml(v, true) + answerCards(v);
@@ -269,7 +278,7 @@
       return '<div class="fb-promptcard"><small>The word is</small><b>' + esc(v.word ? v.word.word : '') + '</b></div>';
     }
     const q = v.q || {};
-    return '<div class="fb-promptcard"><small>' + esc(q.category || '') + ' · Hint: ' + esc(q.hint || '') + '</small><b>' + esc(q.text || '') + '</b></div>';
+    return '<div class="fb-promptcard"><small>' + esc(cap(q.category)) + ' · Hint: ' + esc(q.hint || '') + '</small><b>' + esc(q.text || '') + '</b></div>';
   }
   function writeRole(v) {
     if (v.mode === 'aboutyou') return '<span>✏️ Write something funny</span>';
@@ -332,16 +341,16 @@
           '<button class="btn btn-ghost btn-block fb-random" type="button" id="fb-random">🎲 Random</button>' +
           '<p class="fb-hint">' + writeHint(v) + '</p>' + writerProgress(v);
       }
-      if (api.isController && !me.star) body += '<div class="fb-host"><button class="btn btn-ghost btn-block" data-act="skip">' + skipLabel(v) + '</button><button class="btn btn-ghost btn-block fb-next" data-act="next">Show answers ›</button></div>';
+      if (api.isController && !me.star) body += '<div class="fb-host"><button class="btn btn-ghost btn-block" data-act="skip" data-confirm="' + esc(skipConfirm(v)) + '">' + skipLabel(v) + '</button><button class="btn btn-ghost btn-block fb-next" data-act="next" data-confirm="' + SHOW_CONFIRM + '">Show answers ›</button></div>';
     } else if (v.phase === 'vote') {
       if (me.star) {
         // About You star: pick a favorite (changeable until votes are counted).
         body += '<div class="fb-role"><span>⭐ You are the star: pick your favorite</span></div>' +
           phonePromptCard(v) +
           '<p class="fb-hint">The author of your favorite gets +200 on top of the votes. Tap one — you can change it until the votes are counted.</p>' +
-          '<div class="fb-vote-list">' + (v.choices || []).map((a) =>
+          '<div class="fb-vote-list">' + (v.choices || []).map((a, i) =>
             '<button class="btn fb-vote-btn' + (me.starPick === a.key ? ' picked' : '') + '" data-act="starPick" data-pick="' + a.key + '">' +
-            '<span class="fb-text">“' + esc(a.text) + '”</span>' + (me.starPick === a.key ? '<span class="fb-picked">★ your pick</span>' : '') + '</button>').join('') + '</div>' +
+            '<span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span>' + (me.starPick === a.key ? '<span class="fb-picked">★ your pick</span>' : '') + '</button>').join('') + '</div>' +
           '<div class="fb-wait">' + v.voted + ' of ' + v.voters + ' votes in' + (v.starPicked ? ' · ★ you picked' : '') + '</div>';
       } else if (me.vote) {
         const myChoice = (v.choices || []).find((a) => a.key === me.vote);
@@ -350,15 +359,15 @@
       } else {
         body += '<div class="fb-role">' + voteRole(v) + '</div>' +
           phonePromptCard(v) +
-          '<div class="fb-vote-list">' + (v.choices || []).map((a) => {
+          '<div class="fb-vote-list">' + (v.choices || []).map((a, i) => {
             const isMine = me.lieKey && a.key === me.lieKey;
             return isMine
-              ? '<div class="btn fb-vote-btn mine" aria-disabled="true"><span class="fb-text">“' + esc(a.text) + '”</span><span class="fb-picked">Yours — you can\'t vote for it</span></div>'
-              : '<button class="btn fb-vote-btn" data-act="vote" data-pick="' + a.key + '"><span class="fb-text">“' + esc(a.text) + '”</span></button>';
+              ? '<div class="btn fb-vote-btn mine" aria-disabled="true"><span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span><span class="fb-picked">Yours — you can\'t vote for it</span></div>'
+              : '<button class="btn fb-vote-btn" data-act="vote" data-pick="' + a.key + '"><span class="fb-letter">' + (letters[i] || '?') + '</span><span class="fb-text">“' + esc(a.text) + '”</span></button>';
           }).join('') + '</div>' +
           '<p class="fb-hint">' + voteHint(v) + '</p>';
       }
-      if (api.isController) body += '<button class="btn btn-ghost btn-block fb-next" data-act="next">Count the votes ›</button>';
+      if (api.isController) body += '<button class="btn btn-ghost btn-block fb-next" data-act="next" data-confirm="' + COUNT_CONFIRM + '">Count the votes ›</button>';
     } else if (v.phase === 'reveal') {
       const gained = me.lastPts || 0;
       body += '<div class="fb-pcard"><div class="big">' + revealTitle(v) + '</div><p>' + esc(v.mode === 'aboutyou' ? (v.prompt || '') : v.mode === 'definitions' ? (v.word ? v.word.word : '') : (q.text || '')) + '</p>' +

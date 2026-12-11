@@ -353,5 +353,32 @@ check('single-category game only draws that category',
   check('game still finishes after a skip', st.phase === 'over', st.phase);
 })();
 
+// --- away phones (autoSkip): the round stops waiting on a locked phone ----
+(function () {
+  const mk = (modes) => {
+    const players = ['p1', 'p2', 'p3'].map((id, i) => ({ id, name: 'P' + (i + 1), color: '#fff', connected: true }));
+    const settings = {}; mod.settings.forEach((x) => { settings[x.key] = x.default; });
+    if (modes) Object.assign(settings, modes);
+    const ctx = (actor) => ({ mode: 'tv', test: true, settings, players, actor: actor || null, meta: mod.meta,
+      fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
+    const st = mod.setup(ctx(null));
+    const act = (pid, type, msg) => mod.actions[type](st, { id: pid, name: pid, isController: pid === 'p1' }, Object.assign({ type }, msg || {}), ctx());
+    return { players, ctx, st, act };
+  };
+  const g = mk();
+  check('away: setup starts in write', g.st.phase === 'write', g.st.mode);
+  g.act('p1', 'lie', { text: 'A haunted toaster' });
+  g.act('p2', 'lie', { text: 'Exactly three bees' });
+  check('away: a phone still here is waited on', mod.autoSkip(g.st, 'p3', g.ctx()) === false && g.st.phase === 'write');
+  g.players[2].connected = false;
+  check('away: once it is off, the write moves on to the vote', mod.autoSkip(g.st, 'p3', g.ctx()) === true && g.st.phase === 'vote', g.st.phase);
+  const pickFor = (pid) => g.st.shown.find((a) => !(a.pids || []).includes(pid)).key;
+  g.act('p1', 'vote', { pick: pickFor('p1') });
+  check('away: a vote still missing from someone here keeps waiting', mod.autoSkip(g.st, 'p3', g.ctx()) === false && g.st.phase === 'vote');
+  g.act('p2', 'vote', { pick: pickFor('p2') });
+  check('away: all here voted -> reveal', g.st.phase === 'reveal' || (mod.autoSkip(g.st, 'p3', g.ctx()) && g.st.phase === 'reveal'), g.st.phase);
+  check('away: the away player keeps their seat and score', 'p3' in g.st.scores);
+})();
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

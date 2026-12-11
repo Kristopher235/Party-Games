@@ -470,3 +470,10 @@ body.skin-themed .fb-ph .fb-vote-btn:active { transform: rotate(0) translateY(2p
   body.skin-themed .fb-answers.rev .fb-ans, body.skin-themed .fb-answers.rev .fb-ans * { animation: none !important; }
   body.skin-themed .fb-answers.rev .fb-ans.truth::after, body.skin-themed .fb-answers.rev:has(.truth) .fb-ans:not(.truth) { animation: none !important; transition: none; }
 }
+
+/* Phone choices carry the same A, B, C letters as the TV (playtest). Text beside the letter; notes wrap under. */
+.fb-vote-btn { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+.fb-vote-btn .fb-letter { width: 28px; height: 28px; font-size: 14px; flex: none; }
+.fb-vote-btn .fb-text { flex: 1 1 0; min-width: 0; }
+.fb-vote-btn .fb-picked { flex-basis: 100%; }
+.fb-ph .fb-vote-list:has(> :nth-child(7)) .fb-vote-btn .fb-letter { width: 22px; height: 22px; font-size: 11px; }
