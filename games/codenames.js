@@ -128,23 +128,28 @@ function setup(ctx, prev) {
 function keepSeats(state, prev, ids) {
   if (!prev || !prev.seats) return false;
   const seats = {};
-  const seenSpy = {};
   ids.forEach((pid) => {
     const s = prev.seats[pid];
     if (!s || !TEAMS.includes(s.team)) return;
-    const role = s.role === 'spymaster' && !seenSpy[s.team] ? 'spymaster' : 'operative';
-    if (role === 'spymaster') seenSpy[s.team] = true;
-    seats[pid] = { team: s.team, role };
+    seats[pid] = { team: s.team, role: 'operative' };
   });
   ids.forEach((pid) => {
     if (seats[pid]) return;
     const red = members({ seats }, 'red').length, blue = members({ seats }, 'blue').length;
     seats[pid] = { team: red <= blue ? 'red' : 'blue', role: 'operative' };
   });
+  // Same teams, new Spymasters: the job passes to the next teammate in seat order,
+  // so everyone gets a turn giving clues over a few games.
   for (const t of TEAMS) {
-    const mem = Object.keys(seats).filter((pid) => seats[pid].team === t);
+    const mem = ids.filter((pid) => seats[pid] && seats[pid].team === t);
     if (mem.length < 2) return false;
-    if (!mem.some((pid) => seats[pid].role === 'spymaster')) seats[mem[0]].role = 'spymaster';
+    // Walk the old seat order (it still has the old Spymaster if they left), then newcomers.
+    const line = Object.keys(prev.seats).filter((pid) => prev.seats[pid].team === t);
+    mem.forEach((pid) => { if (!line.includes(pid)) line.push(pid); });
+    const old = line.findIndex((pid) => prev.seats[pid] && prev.seats[pid].team === t && prev.seats[pid].role === 'spymaster');
+    let next = null;
+    for (let i = 1; i <= line.length && !next; i++) { const pid = line[(old + i + line.length) % line.length]; if (mem.includes(pid)) next = pid; }
+    seats[next || mem[0]].role = 'spymaster';
   }
   state.seats = seats;
   return true;

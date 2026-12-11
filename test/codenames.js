@@ -166,5 +166,24 @@ check('TV plays card drops and turn sounds, and never the whoosh', sounds.has('s
   check('themeOf falls back to Spy Dossier', client.themeOf({}) === 'dossier' && client.themeOf({ look: 'nope' }) === 'dossier' && client.themeOf(null) === 'dossier');
 })();
 
+// Play again, same teams: each team's Spymaster job passes to the next teammate, and comes back round.
+(function spyRotation() {
+  const players = 'abcdefg'.split('').map((id) => ({ id, name: 'P' + id.toUpperCase(), color: '#fff', connected: true }));
+  const c = { settings: { size: 25, assassins: 1, guessLimit: 'plus1', timer: 60, pack: ['classic'] }, players, fail() {}, win() {}, setTimer() {}, clearTimer() {} };
+  let prev = mod.setup(c);
+  prev.seats = { a: { team: 'red', role: 'spymaster' }, b: { team: 'red', role: 'operative' }, c: { team: 'red', role: 'operative' },
+    d: { team: 'blue', role: 'operative' }, e: { team: 'blue', role: 'spymaster' }, f: { team: 'blue', role: 'operative' }, g: { team: 'blue', role: 'operative' } };
+  const spies = (st) => ['red', 'blue'].map((t) => Object.keys(st.seats).find((pid) => st.seats[pid].team === t && st.seats[pid].role === 'spymaster')).join(',');
+  const seen = [spies(prev)];
+  for (let i = 0; i < 4; i++) { prev = mod.setup(c, prev); seen.push(spies(prev)); }
+  check('rematch: same teams, Spymasters rotate in seat order', seen.join(' ') === 'a,e b,f c,g a,d b,e', seen.join(' '));
+  const one = Object.values(prev.seats).filter((s) => s.role === 'spymaster').length;
+  check('rematch: still one Spymaster per team, teams unchanged', one === 2 && ['a', 'b', 'c'].every((p) => prev.seats[p].team === 'red') && ['d', 'e', 'f', 'g'].every((p) => prev.seats[p].team === 'blue'));
+  // The old Spymaster left: the next teammate after them still gets it.
+  const c2 = Object.assign({}, c, { players: players.filter((p) => p.id !== 'b') });
+  const after = mod.setup(c2, prev);
+  check('rematch: Spymaster who left is skipped, the next one takes it', after.seats.c.role === 'spymaster', spies(after));
+})();
+
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');
 process.exit(failed ? 1 : 0);

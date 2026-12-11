@@ -18,8 +18,8 @@
   container-type: inline-size;
 }
 .cn-card .cn-face { width: 100%; background: var(--cn-label); border-radius: 5px; padding: 6% 4%; text-align: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
-.cn-card .cn-word { font-family: 'Barlow Condensed', 'Inter', sans-serif; font-weight: 800; color: var(--cn-ink); text-transform: uppercase; letter-spacing: .02em; font-size: 15cqw; line-height: 1.05; display: block; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.cn-card.f-m .cn-word { font-size: 13cqw; } .cn-card.f-l .cn-word { font-size: 11.5cqw; } .cn-card.f-xl .cn-word { font-size: 10cqw; }
+.cn-card .cn-word { font-family: 'Barlow Condensed', 'Inter', sans-serif; font-weight: 800; color: var(--cn-ink); text-transform: uppercase; letter-spacing: .02em; font-size: calc(15cqw * var(--cn-ws, 1)); line-height: 1.05; display: block; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.cn-card.f-m .cn-word { font-size: calc(13cqw * var(--cn-ws, 1)); } .cn-card.f-l .cn-word { font-size: calc(11.5cqw * var(--cn-ws, 1)); } .cn-card.f-xl .cn-word { font-size: calc(10cqw * var(--cn-ws, 1)); }
 .cn-card .cn-word2 { display: none; }
 .cn-card::before { /* the little agent photo box like the real cards */
   content: ''; position: absolute; top: 9%; right: 9%; width: 22%; aspect-ratio: 1; border-radius: 3px;
@@ -35,7 +35,7 @@
 .cn-card.revealed { align-items: center; justify-content: center; }
 .cn-card.revealed::before { display: none; }
 .cn-card.revealed .cn-face { background: transparent; box-shadow: none; padding: 0; position: absolute; left: 0; right: 0; bottom: 7%; }
-.cn-card.revealed .cn-word { font-size: 9.5cqw; color: rgba(255,255,255,.75); }
+.cn-card.revealed .cn-word { font-size: calc(9.5cqw * var(--cn-ws, 1)); color: rgba(255,255,255,.75); }
 .cn-card.revealed.red { background: repeating-linear-gradient(135deg, var(--cn-red) 0 10px, #df3c32 10px 20px); box-shadow: 0 4px 0 var(--cn-red-d), 0 8px 14px rgba(0,0,0,.35); }
 .cn-card.revealed.blue { background: repeating-linear-gradient(135deg, var(--cn-blue) 0 10px, #2a74d6 10px 20px); box-shadow: 0 4px 0 var(--cn-blue-d), 0 8px 14px rgba(0,0,0,.35); }
 .cn-card.revealed.neutral { background: repeating-linear-gradient(135deg, var(--cn-neutral) 0 10px, #d0bb90 10px 20px); box-shadow: 0 4px 0 #9d8760, 0 8px 14px rgba(0,0,0,.35); }
@@ -58,7 +58,7 @@
 
 /* ---------- TV ---------- */
 .cn-tv {
-  height: 100%; display: grid; grid-template-columns: 19% 1fr 19%; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 1.8) calc(var(--u) * 2);
+  height: 100%; display: grid; grid-template-columns: 14% 1fr 14%; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 1.8) calc(var(--u) * 2);
   background: radial-gradient(70% 60% at 50% 40%, #2a3a42, #10171b 75%);
   position: relative; overflow: hidden;
 }
@@ -69,8 +69,8 @@
    bar in clue phase, and the stats + log + last-clue stack in over phase.
    Cap the board width so the whole column fits; the over screen carries the
    most chrome, so it gets the tighter cap. */
-.cn-tv.phase-clue .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 45); }
-.cn-tv.phase-over .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 41); }
+.cn-tv.phase-clue .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 56); }
+.cn-tv.phase-over .cn-board { align-self: center; width: 100%; max-width: calc(var(--u) * 50); }
 /* On the game-over screen the stats already show the best clue, so the
    "Red goes first." log line is redundant there; hiding it is what lets the
    last-clue recap fit on screen. */
@@ -266,8 +266,8 @@ body.skin-clean .cn-tv { background: #e9ecf2; }
 body.skin-clean .cn-card { background: #fff; border-radius: 9%/14%; padding: 0 7%; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(23,26,46,.13), 0 1px 2px rgba(23,26,46,.06), 0 6px 16px rgba(23,26,46,.08); }
 body.skin-clean .cn-card::before { display: none; }
 body.skin-clean .cn-card .cn-face { background: none; box-shadow: none; padding: 0; }
-body.skin-clean .cn-card .cn-word { font-family: var(--font); font-weight: 800; color: #171a2e; letter-spacing: .01em; font-size: 13.5cqw; text-overflow: ellipsis; }
-body.skin-clean .cn-card.f-m .cn-word { font-size: 11.5cqw; } body.skin-clean .cn-card.f-l .cn-word { font-size: 10cqw; } body.skin-clean .cn-card.f-xl .cn-word { font-size: 8.6cqw; }
+body.skin-clean .cn-card .cn-word { font-family: var(--font); font-weight: 800; color: #171a2e; letter-spacing: .01em; font-size: calc(13.5cqw * var(--cn-ws, 1)); text-overflow: ellipsis; }
+body.skin-clean .cn-card.f-m .cn-word { font-size: calc(11.5cqw * var(--cn-ws, 1)); } body.skin-clean .cn-card.f-l .cn-word { font-size: calc(10cqw * var(--cn-ws, 1)); } body.skin-clean .cn-card.f-xl .cn-word { font-size: calc(8.6cqw * var(--cn-ws, 1)); }
 body.skin-clean .cn-card.key-red { background: #fdeceb; box-shadow: inset 0 0 0 2px var(--cn-red), 0 4px 12px rgba(23,26,46,.06); }
 body.skin-clean .cn-card.key-red .cn-word { color: #a3271f; }
 body.skin-clean .cn-card.key-blue { background: #e9f0fd; box-shadow: inset 0 0 0 2px var(--cn-blue), 0 4px 12px rgba(23,26,46,.06); }
@@ -278,7 +278,7 @@ body.skin-clean .cn-card.key-assassin { background: #171a2e; box-shadow: 0 4px 1
 body.skin-clean .cn-card.key-assassin .cn-face { background: none; }
 body.skin-clean .cn-card.key-assassin::after { top: 6%; left: 7%; font-size: 18cqw; opacity: .6; }
 body.skin-clean .cn-card.revealed .cn-face { bottom: 8%; padding: 0 6%; }
-body.skin-clean .cn-card.revealed .cn-word { font-size: 8.5cqw; color: rgba(255,255,255,.85); }
+body.skin-clean .cn-card.revealed .cn-word { font-size: calc(8.5cqw * var(--cn-ws, 1)); color: rgba(255,255,255,.85); }
 body.skin-clean .cn-card.revealed.red { background: var(--cn-red); box-shadow: 0 4px 12px rgba(23,26,46,.1); }
 body.skin-clean .cn-card.revealed.blue { background: var(--cn-blue); box-shadow: 0 4px 12px rgba(23,26,46,.1); }
 body.skin-clean .cn-card.revealed.neutral { background: #e7e2d7; box-shadow: 0 4px 12px rgba(23,26,46,.06); }
@@ -403,11 +403,11 @@ body.skin-themed .cn-card.key-red { background: linear-gradient(172deg, #f0c9bb,
 body.skin-themed .cn-card.key-blue { background: linear-gradient(172deg, #c9d6ea, #adc0de); box-shadow: inset 0 0 0 calc(var(--u) * .25) var(--cn-blue), 0 calc(var(--u) * .5) calc(var(--u) * .9) rgba(25, 10, 0, .5); }
 body.skin-themed .cn-card.key-assassin { background: linear-gradient(172deg, #4a433c, #2e2924); box-shadow: inset 0 0 0 calc(var(--u) * .25) #120f0c, 0 calc(var(--u) * .5) calc(var(--u) * .9) rgba(25, 10, 0, .5); }
 body.skin-themed .cn-card.key-assassin .cn-face { background: #1f1b17; }
-body.skin-themed .cn-card.key-assassin .cn-word2 { color: rgba(255, 240, 220, .35); }
+body.skin-themed .cn-card.key-assassin .cn-word2 { color: rgba(255, 240, 220, .2); }
 /* agent cards dropped on top: framed, illustrated, slightly turned */
 body.skin-themed .cn-card.revealed { border-radius: 5%/8%; }
 body.skin-themed .cn-card.revealed:nth-child(2n) { rotate: -1.6deg; } body.skin-themed .cn-card.revealed:nth-child(3n) { rotate: 2deg; } body.skin-themed .cn-card.revealed:nth-child(5n+1) { rotate: -2.4deg; }
-body.skin-themed .cn-card.revealed .cn-word { font-size: 9cqw; color: rgba(255, 244, 225, .8); letter-spacing: .08em; }
+body.skin-themed .cn-card.revealed .cn-word { font-size: calc(9cqw * var(--cn-ws, 1)); color: rgba(255, 244, 225, .8); letter-spacing: .08em; }
 body.skin-themed .cn-card.revealed.red { background: radial-gradient(85% 90% at 50% 35%, #d24a3d, #a82c22 75%); box-shadow: inset 0 0 0 calc(var(--u) * .28) #f0dcc0, inset 0 0 0 calc(var(--u) * .4) #7d1c14, 0 calc(var(--u) * .7) calc(var(--u) * 1.2) rgba(25, 10, 0, .55); }
 body.skin-themed .cn-card.revealed.blue { background: radial-gradient(85% 90% at 50% 35%, #3e72b6, #224c87 75%); box-shadow: inset 0 0 0 calc(var(--u) * .28) #f0dcc0, inset 0 0 0 calc(var(--u) * .4) #15335d, 0 calc(var(--u) * .7) calc(var(--u) * 1.2) rgba(25, 10, 0, .55); }
 body.skin-themed .cn-card.revealed.neutral { background: radial-gradient(85% 90% at 50% 35%, #e3d1a8, #c8b083 75%); box-shadow: inset 0 0 0 calc(var(--u) * .28) #f6ead2, inset 0 0 0 calc(var(--u) * .4) #9b845a, 0 calc(var(--u) * .7) calc(var(--u) * 1.2) rgba(25, 10, 0, .5); }
@@ -566,7 +566,7 @@ body.skin-clean .cn-num { opacity: .75; }
 .cn-log-empty { color: var(--muted); }
 body.skin-themed .cn-score:not(.on) { opacity: .85; }
 body.skin-themed .cn-num { opacity: .75; }
-body.skin-themed .cn-card .cn-word2 { color: rgba(70, 55, 35, .55); }
+body.skin-themed .cn-card .cn-word2 { color: rgba(70, 55, 35, .28); }
 /* long typed clues (up to 20 letters) shrink to fit */
 .cn-clue.long .w { font-size: calc(var(--u) * 3.6); } .cn-clue.xlong .w { font-size: calc(var(--u) * 2.7); }
 body.skin-clean .cn-clue.long .w { font-size: calc(var(--u) * 3.1); } body.skin-clean .cn-clue.xlong .w { font-size: calc(var(--u) * 2.3); }
@@ -609,7 +609,6 @@ body.skin-clean .cn-ph-banner.clue .w.xlong { font-family: 'Barlow Condensed', s
 @keyframes cnSlide { from { transform: translateY(-20px) scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
 .cn-left, .cn-score b, .cn-num { display: inline-block; animation: cnPop .4s both; }
 .cn-tv:has(.cn-card.revealed.assassin) { animation: cnShake .6s both; }
-.cn-tv:has(.cn-card.revealed.assassin)::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40; animation: cnRed 1s ease-out both; }
 .cn-card.revealed.red, .cn-card.revealed.blue { animation: cnFlash .6s ease-out; }
 .cn-card.revealed.neutral { animation: cnFlash .6s ease-out; }
 .cn-pips > *, .cn-ph-dots > * { animation: cnPop .4s both; }
@@ -851,11 +850,11 @@ body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv {
     radial-gradient(80% 70% at 50% 40%, #1a4a82, #0e2f58 80%);
 }
 /* Space Mono is wide: smaller card words so long ones still fit */
-body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card .cn-word { font-size: 12.5cqw; font-weight: 700; letter-spacing: 0; }
-body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-m .cn-word { font-size: 11cqw; }
-body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-l .cn-word { font-size: 9.6cqw; }
-body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-xl .cn-word { font-size: 7.6cqw; }
-body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.revealed .cn-word { font-size: 7.6cqw; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card .cn-word { font-size: calc(12.5cqw * var(--cn-ws, 1)); font-weight: 700; letter-spacing: 0; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-m .cn-word { font-size: calc(11cqw * var(--cn-ws, 1)); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-l .cn-word { font-size: calc(9.6cqw * var(--cn-ws, 1)); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.f-xl .cn-word { font-size: calc(7.6cqw * var(--cn-ws, 1)); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.revealed .cn-word { font-size: calc(7.6cqw * var(--cn-ws, 1)); }
 /* drafting marks: the photo box is a crosshair, the label a dimension line */
 body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card:not(.revealed)::before { background: linear-gradient(rgba(232, 241, 255, .7), rgba(232, 241, 255, .7)) center / 1px 100% no-repeat, linear-gradient(rgba(232, 241, 255, .7), rgba(232, 241, 255, .7)) center / 100% 1px no-repeat; box-shadow: inset 0 0 0 1px rgba(232, 241, 255, .7); }
 body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-card.key-red::before { background: #d7263d; box-shadow: none; }
@@ -895,3 +894,28 @@ body.g-codenames[data-gtheme="blueprint"]:is(.skin-party, .skin-clean) .cn-tv .c
 /* Blueprint: the mono timer needs a little more room beside the clue */
 body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner.cluecard { padding-right: calc(var(--u) * 11); }
 body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-banner .cn-timer { font-size: calc(var(--u) * 1.9); }
+/* Batch 3: bigger board words on the TV. The side panels are narrower (14%), the cards are a little
+   wider and every card word is scaled by --cn-ws. The phone keeps its own sizes. */
+.cn-tv { --cn-ws: 1.16; }
+.cn-tv .cn-card { aspect-ratio: 1.75; }
+/* The side panels are narrower now: the Spymaster's SPY tag sits under the name so the name has room. */
+.cn-tv .cn-side .cn-member.spy { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: calc(var(--u) * .8); row-gap: calc(var(--u) * .2); align-items: center; }
+.cn-tv .cn-side .cn-member.spy > .avatar { grid-row: span 2; }
+.cn-tv .cn-side .cn-member.spy em { grid-column: 2; margin-left: 0; justify-self: start; font-size: .62em; }
+/* Guessed cards: the word is stamped on the team colour, so everyone can still read it. Every look
+   used to print it on a label of the same colour, which hid it. */
+body.g-codenames .cn-card.revealed .cn-face { background: transparent !important; box-shadow: none !important; display: flex; justify-content: center; padding: 0 6%; }
+body.g-codenames .cn-card.revealed .cn-word { display: inline-block; max-width: 100%; border: max(1.5px, 1.1cqw) solid currentColor; border-radius: 2cqw; padding: .08em .45em .04em; rotate: -3deg; }
+body.g-codenames .cn-tv .cn-card.revealed .cn-word { font-size: calc(10.5cqw * var(--cn-ws, 1)); }
+body.g-codenames .cn-tv .cn-card.revealed.f-l .cn-word, body.g-codenames .cn-tv .cn-card.revealed.f-xl .cn-word { font-size: calc(8.6cqw * var(--cn-ws, 1)); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.revealed .cn-word { font-size: calc(9cqw * var(--cn-ws, 1)); }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-card.revealed:is(.f-l, .f-xl) .cn-word { font-size: calc(7.2cqw * var(--cn-ws, 1)); }
+body.g-codenames .cn-card.revealed .cn-word { color: rgba(255, 255, 255, .95); }
+body.g-codenames .cn-card.revealed.neutral .cn-word { color: rgba(70, 52, 25, .85); }
+/* The stamp lands just after the card turns over. */
+body.g-codenames .cn-card.revealed.flip .cn-word { animation: cnStampIn .35s .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes cnStampIn { 0% { transform: scale(2.4); opacity: 0; } 70% { transform: scale(.94); opacity: 1; } 100% { transform: none; opacity: 1; } }
+/* Assassin: the whole TV goes dark red for a moment while the alarm sounds. */
+.cn-tv:has(.cn-card.revealed.assassin)::after { content: 'ASSASSIN'; position: fixed; inset: 0; pointer-events: none; z-index: 40; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', 'Inter', sans-serif; font-weight: 900; font-size: calc(var(--u) * 11); letter-spacing: .08em; color: rgba(255, 225, 215, .92); text-shadow: 0 0 calc(var(--u) * 3) #ff1a1a; background: radial-gradient(ellipse at center, rgba(125, 0, 0, .92), rgba(35, 0, 0, .97)); animation: cnAlarm 1.7s ease-out both; }
+@keyframes cnAlarm { 0% { opacity: 0; } 6% { opacity: 1; } 20% { opacity: .8; } 34% { opacity: 1; } 48% { opacity: .8; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cn-tv:has(.cn-card.revealed.assassin)::after { animation: none; opacity: 0; } }

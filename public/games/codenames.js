@@ -125,7 +125,12 @@
     return '<span class="cn-pips">' + PG.plural(v.guessesLeft, 'guess', 'guesses') + ' left</span>';
   }
   function timer(v) { return v.timerEnds ? '<span class="cn-timer" data-ends="' + v.timerEnds + '"></span>' : ''; }
-  function logLine(v) { const l = v.log && v.log.length ? v.log[v.log.length - 1] : ''; return l ? '<div class="cn-logline">' + esc(l) + '</div>' : ''; }
+  // The last log line under the board. "Red goes first." is only news before the first clue.
+  function logLine(v) {
+    const l = v.log && v.log.length ? v.log[v.log.length - 1] : '';
+    if (!l || (/ goes first\.$/.test(l) && ((v.history && v.history.length) || v.phase !== 'clue'))) return '';
+    return '<div class="cn-logline">' + esc(l) + '</div>';
+  }
   // TV callout when a new Spymaster takes over (the old one's phone went away). Replaces the log line.
   function noticeLine(v) { return v.notice && v.phase !== 'over' ? '<div class="cn-notice ' + v.notice.team + '">🕵️ ' + esc(v.notice.text) + '</div>' : logLine(v); }
   // Last-clue recap on the TV, so late joiners can catch up: the most
@@ -173,7 +178,8 @@
     if (flips.size) {
       const c = v.board[[...flips][0]];
       const team = p.turn; // the team that was guessing
-      if (c.color === 'assassin') { api.sfx('slide'); api.sfx('sting'); return; }
+      // Assassin: an alarm (sfx/codenames/alarm.mp3) under the sting while the TV goes dark red.
+      if (c.color === 'assassin') { api.sfx('slide'); api.sfx('alarm'); api.sfx('sting', { vol: 0.8 }); return; }
       api.sfx('slide', { vol: 0.8 });
       if (v.phase === 'over') return; // last agent found: the shell plays the win
       if (c.color === team) {
