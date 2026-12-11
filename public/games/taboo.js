@@ -35,6 +35,7 @@
   function buzzNote(v) {
     // Only a fresh buzz shows (and it fades itself). An old one never re-flashes on later updates.
     if (!v.lastBuzz || !v.lastBuzz.at || (v.now || Date.now()) - v.lastBuzz.at > 3000) return '';
+    if (v.lastBuzz.undone) return '<div class="tb-buzz-note undone" id="tb-bz-' + v.lastBuzz.at + '">↩ ' + esc(v.lastBuzz.byName) + ' took the buzz back · +1</div>';
     const w = v.lastBuzz.word ? ': they said “' + esc(v.lastBuzz.word) + '”' : '';
     return '<div class="tb-buzz-note" id="tb-bz-' + v.lastBuzz.at + '">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
   }
@@ -83,6 +84,7 @@
       // The clock ran out (not the host ending the turn early): time up.
       const ranOut = p.phase === 'play' && p.timerEnds && api.now() >= p.timerEnds - 1500;
       if (v.phase === 'play') api.sfx('start');
+      else if (v.phase === 'ready') api.sfx(p.phase === 'play' ? 'timeup' : 'ding');
       else if (v.phase === 'recap') api.sfx(ranOut ? 'timeup' : 'transition');
       else if (v.phase === 'over' && ranOut) api.sfx('timeup');
       return;
@@ -91,6 +93,7 @@
     // Each card in a streak rings a little higher.
     if (v.turnGot > p.turnGot) api.sfx('correct', { rate: 1 + Math.min(v.turnGot - 1, 8) * 0.03, force: true });
     if (v.turnBuzzed > p.turnBuzzed) api.sfx('bad', { force: true });
+    if (v.turnBuzzed < p.turnBuzzed) api.sfx('ding'); // a buzz was taken back
     if (v.turnPassed > p.turnPassed) api.sfx('skip', { vol: 0.8 });
   }
 
@@ -122,14 +125,65 @@
       '<div class="tb-gone-stamp">' + stamp + '</div>' +
       (m.kind === 'buzz' && m.banned ? '<div class="tb-gone-said">said “' + esc(m.banned) + '”</div>' : '') + '</div>';
   }
+  // A buzz on the TV: the whole screen flashes red with a big BUZZ!, once per buzzed card.
+  function buzzFlash(v) {
+    const m = v.lastCard;
+    if (!m || m.kind !== 'buzz' || !m.at || (v.now || Date.now()) - m.at > 1500) return '';
+    return '<div class="tb-flash" id="tb-flash-' + m.n + '"><div class="tb-flash-in"><b>BUZZ!</b>' +
+      (m.banned ? '<span>They said “' + esc(m.banned) + '”</span>' : '<span>Banned word!</span>') + '</div></div>';
+  }
+  // The last 10 seconds of a turn: a huge number over the TV and a loud beep each second.
+  // The number is drawn here and kept up to date by finalTick between updates, in the same markup,
+  // so a redraw never restarts its pulse.
+  let clockOff = 0, finalSec = null;
+  const finalNum = (ends, now) => { const s = Math.ceil((ends - now) / 1000); return s >= 1 && s <= 10 ? s : 0; };
+  function finalHtml(v, api) {
+    if (v.phase !== 'play' || !v.timerEnds) return '';
+    const s = finalNum(v.timerEnds, api.now());
+    return '<div class="tb-final' + (s ? ' on' + (s <= 3 ? ' last' : '') : '') + '" data-end="' + v.timerEnds + '">' + (s ? '<b id="tb-final-' + s + '">' + s + '</b>' : '') + '</div>';
+  }
+  function finalTick() {
+    const el = document.querySelector('.view.active .tb-final') || document.querySelector('.tb-final');
+    if (!el) { finalSec = null; return; }
+    const s = finalNum(Number(el.dataset.end), Date.now() + clockOff);
+    const b = el.firstElementChild;
+    if (!s) { if (b) { el.className = 'tb-final'; el.innerHTML = ''; } finalSec = null; return; }
+    if (!b || b.id !== 'tb-final-' + s) { el.className = 'tb-final on' + (s <= 3 ? ' last' : ''); el.innerHTML = '<b id="tb-final-' + s + '">' + s + '</b>'; }
+    if (s !== finalSec) {
+      finalSec = s;
+      if (window.SFX && window.SFX.play) window.SFX.play('count', { rate: s <= 3 ? 1.45 : 1 + (10 - s) * 0.035, vol: s <= 3 ? 1 : 0.85, force: true });
+    }
+  }
+  if (typeof setInterval === 'function' && typeof document !== 'undefined' && document.querySelector) setInterval(finalTick, 200);
+
+  // The ready step on the TV: who gives clues next, and that the clock waits for them.
+  function readyTv(v, api, side) {
+    const team = teamOf(v, v.turnTeam);
+    const giver = v.giver || {};
+    const ctl = api.isController ? '<button class="btn btn-primary btn-sm btn-block" data-act="start">Start now ›</button>' : '';
+    return '<div class="tb-tv ready"><main class="tb-main"><div class="tb-ready" id="tb-ready-' + v.turn + '">' +
+      '<div class="tb-k">Turn ' + v.turn + ' of ' + v.totalTurns + ' · ' + esc(team ? team.name : '') + '</div>' +
+      PG.avatar(giver) + '<h1>' + esc(giver.name || 'Clue-giver') + ', grab your phone</h1>' +
+      '<p>Tap <b>Start my turn</b> on your phone. The clock starts then.</p>' +
+      (v.timerEnds ? '<div class="tb-ready-t">Starts on its own in ' + quietTimer(v) + '</div>' : '') +
+      '</div></main>' + side(team, ctl) + '</div>';
+  }
+  // Undo for a mistaken buzz (the clue-giver and the host), while the window is open.
+  function undoBtn(v, api, cls) {
+    if (!v.undoUntil || api.now() > v.undoUntil) return '';
+    return '<button class="btn ' + (cls || 'btn-ghost') + ' tb-undo" data-act="undoBuzz">↩ Undo buzz <span class="tb-timer" data-ends="' + v.undoUntil + '" data-quiet></span></button>';
+  }
+
   function tv(el, v, api) {
     tvSounds(v, api);
+    clockOff = api.now() - Date.now();
     if (v.phase === 'over') { api.render(el, overHtml(v, api)); return; }
     const side = (team, ctl) => '<aside class="tb-side"><div class="tb-side-h"><span class="tb-k">Turn ' + Math.min(v.turn, v.totalTurns) + ' / ' + v.totalTurns + '</span></div>' +
       (v.timerEnds && v.phase === 'play' ? '<div class="tb-clock">' + timer(v) + '</div>' : '') +
       '<div class="tb-rows">' + scoreRows(v) + '</div>' +
       (team ? '<div class="tb-team-mems">' + memberChips(team) + '</div>' : '') +
       '<div class="tb-ctl">' + ctl + '</div></aside>';
+    if (v.phase === 'ready') { api.render(el, readyTv(v, api, side)); return; }
     if (v.phase === 'recap' && v.recap) {
       const r = v.recap, up = v.upNext;
       const ctl = api.isController ? '<button class="btn btn-primary btn-sm btn-block" data-act="next">Next team ›</button>' : '';
@@ -153,10 +207,10 @@
       '<span class="tb-cardno">Card ' + v.turnCardNo + '</span>' + goneCard(v) + '</div></div>';
     const main = stage + timeBar(v, api, 'tv') + tally(v) + buzzNote(v) +
       '<div class="tb-wait">' + esc(team ? team.name : 'Their team') + ' shouts guesses. ' + esc(other ? other.name : 'The other team') + ' listens for banned words.</div>';
-    const ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="End this turn now?">End turn ›</button>' : '';
+    const ctl = api.isController ? undoBtn(v, api, 'btn-primary btn-sm btn-block') + '<button class="btn btn-ghost btn-sm btn-block" data-act="next" data-confirm="End this turn now?">End turn ›</button>' : '';
     const go = fresh ? '<div class="tb-go" id="tb-go-' + v.turn + '"><div class="tb-go-in">' + PG.avatar(giver) + '<b>GO!</b><span>' + esc(giver.name || '') + ' starts</span></div></div>' : '';
     api.render(el, '<div class="tb-tv play"><main class="tb-main"><div class="tb-head">' + head + '</div><div class="tb-dev">' + main + '</div></main>' +
-      side(team, ctl) + go + '</div>');
+      side(team, ctl) + finalHtml(v, api) + go + buzzFlash(v) + '</div>');
   }
 
   // ---------------------------------------------------------------- phone
@@ -214,6 +268,24 @@
           : up ? '<div class="tb-pcard slim">' + PG.avatar(up.giver) + '<p>Up next: <b>' + esc(up.giver.name) + '</b> for ' + esc(up.teamName) + '</p></div>' : '') +
         '<div class="tb-recap-box"><div class="tb-recap-title">' + esc(r.teamName) + ' <b>' + net(r) + '</b> this turn</div>' + recapLists(r) + '</div>' +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block tb-next" data-act="next">Next team ›</button>' : '');
+    } else if (v.phase === 'ready') {
+      // Ready step: the clue-giver starts the clock when they have their phone in hand.
+      const g = v.giver || {};
+      const myTurnTeam = me.team && me.team === v.turnTeam;
+      body = '<div class="tb-strip"><span>Turn <b>' + Math.min(v.turn, v.totalTurns) + '</b>/' + v.totalTurns + '</span>' +
+        '<span class="tb-myteam"><i style="background:' + esc(team ? team.color : '#888') + '"></i>' + esc(team ? team.name : 'Your team') + ' <b>' + (me.myScore == null ? 0 : me.myScore) + '</b></span></div>';
+      if (me.isGiver) {
+        cls = ' giver ready';
+        body += '<div class="tb-pcard you-next"><div class="big">Your turn to give clues!</div><p>Keep your screen to yourself. The clock starts when you tap.</p></div>' +
+          '<button class="btn btn-primary btn-big btn-block tb-start" data-act="start">Start my turn</button>' +
+          (v.timerEnds ? '<p class="tb-hint">Starts on its own in ' + quietTimer(v) + '</p>' : '');
+      } else {
+        cls = ' ready';
+        body += '<div class="tb-pcard shout">' + PG.avatar(g) + '<div class="big">' + (myTurnTeam ? 'Get ready to guess!' : 'Get ready to listen!') + '</div>' +
+          '<p><b>' + esc(g.name || '') + '</b> ' + (myTurnTeam ? 'gives the clues. Shout your guesses out loud.' : 'gives the clues. Buzz if they say a banned word.') + '</p>' +
+          (v.timerEnds ? '<p class="tb-hint">Starts in ' + quietTimer(v) + '</p>' : '') + '</div>' +
+          (api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="start">Start ' + esc(g.name || 'their') + '\'s turn now</button>' : '');
+      }
     } else if (me.isGiver) {
       cls = ' giver';
       const n = v.cardNo || 0;
@@ -222,6 +294,7 @@
       body += timeBar(v, api, 'ph') + cardHtml(v, false) +
         '<div class="tb-actions"><button class="btn btn-primary tb-got" data-act="got" data-card="' + n + '">✓ Got it!</button>' +
         '<button class="btn btn-ghost tb-pass" data-act="pass" data-card="' + n + '">Pass ›</button></div>' +
+        undoBtn(v, api) +
         (first ? '<p class="tb-hint">Describe it. Tap <b>Got it!</b> when your team shouts the word.</p>' : tally(v)) + buzzNote(v) +
         (api.isController ? '<button class="link-btn tb-endturn" data-act="next" data-confirm="End this turn now?">End turn</button>' : '');
     } else if (me.isBuzzer) {
@@ -230,14 +303,14 @@
         '<div class="tb-role"><span>🚨 Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
         cardHtml(v, true) +
         '<button class="btn btn-red tb-buzz" data-act="buzz" data-card="' + (v.cardNo || 0) + '">BUZZ!</button>' +
-        buzzNote(v) + hostEnd;
+        buzzNote(v) + (api.isController ? undoBtn(v, api) : '') + hostEnd;
     } else if (v.phase === 'play') {
       // Guessing teammate: never sees the word.
       cls = ' guesser';
       body += '<div class="tb-pcard shout">' + PG.avatar(v.giver || {}) + '<div class="big">Shout your guesses!</div>' +
         '<p><b>' + esc(v.giver ? v.giver.name : '') + '</b> is giving clues. They tap Got it when you shout the word.</p></div>' +
         '<div class="tb-bigcount" id="tb-cnt-' + v.turnGot + '"><b>' + v.turnGot + '</b><span>got this turn</span></div>' +
-        tally(v) + buzzNote(v) + hostEnd;
+        tally(v) + buzzNote(v) + (api.isController ? undoBtn(v, api) : '') + hostEnd;
     }
     api.render(el, '<div class="tb-ph' + cls + '">' + body + '</div>');
   }
@@ -245,5 +318,6 @@
   // Look (host setting): classic (default), arcade, zine. The shell puts it on body[data-gtheme].
   const LOOKS = ['classic', 'arcade', 'zine'];
   const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'classic');
-  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true, themeOf });
+  // quietTicks: the TV's own last-10-seconds countdown (finalTick) replaces the shell's 5-second tick.
+  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true, quietTicks: true, themeOf });
 })();

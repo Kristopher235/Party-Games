@@ -5,7 +5,6 @@
 
   sfx/codenames/alarm.mp3   the assassin alarm: a two-tone klaxon that whoops three times
   sfx/taboo/count.mp3       the last 10 seconds of a turn: a loud, dry clock beep (the TV raises its pitch)
-  sfx/taboo/buzzer.mp3      a big game-show buzzer for the red flash when someone buzzes
 
 The TV plays sfx/<game>/<name> while that game is on (see public/js/sound.js).
 """
@@ -77,15 +76,6 @@ def count_beep():
     return fade(x + 0.5 * click, 0.001, 0.02)
 
 
-def buzzer():
-    # Two detuned low saws, square-ish and rough, 0.7 s.
-    d = 0.7
-    t = t_(d)
-    x = saw(t * 110) + saw(t * 113.5) + 0.6 * np.sign(np.sin(2 * np.pi * 55 * t))
-    x = lowpass(x, 1800)
-    return fade(x, 0.004, 0.08)
-
-
 def write(path, sig, peak=0.9):
     sig = sig / (np.max(np.abs(sig)) or 1) * peak
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -101,4 +91,3 @@ def write(path, sig, peak=0.9):
 if __name__ == '__main__':
     write(os.path.join(ROOT, 'codenames', 'alarm.mp3'), alarm(), 0.85)
     write(os.path.join(ROOT, 'taboo', 'count.mp3'), count_beep(), 0.95)
-    write(os.path.join(ROOT, 'taboo', 'buzzer.mp3'), buzzer(), 0.9)

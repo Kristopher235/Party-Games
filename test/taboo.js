@@ -57,7 +57,12 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   const state = mod.setup(ctx);
   check('setup splits 6 players into two teams of 3', state.members.A.length === 3 && state.members.B.length === 3, JSON.stringify(state.members));
   check('turn 1 is Team A, 4 turns total', mod.teamIdForTurn(1) === 'A' && state.totalTurns === 4);
-  check('game starts in play with a card', state.phase === 'play' && !!state.card);
+  check('game starts at the ready step: giver named, no card, no clock yet', state.phase === 'ready' && !!state.giver && !state.card && !viewAs(state, state.giver, ctx).card);
+  let refused = false;
+  try { act(state, ctx, state.members.B.find((pid) => pid !== 'p0'), 'start'); } catch (e) { refused = e.isGameError; }
+  check('ready: only the clue-giver (or host) starts the turn', refused && state.phase === 'ready');
+  act(state, ctx, state.giver, 'start');
+  check('Start my turn deals the card and starts the clock', state.phase === 'play' && !!state.card && !!state.timerEnds);
 
   // View gating on turn 1 (Team A giving clues).
   const giver = state.giver;
@@ -104,7 +109,8 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
         state.phase === 'recap' && (() => { const v = viewAs(state, 'tv', ctx, true); return v.recap && v.recap.turn === turn && v.recap.cards.got.length === 2 && v.recap.cards.passed.length === 1 && v.recap.cards.buzzed.length === 1 && v.recap.cards.buzzed[0].banned === banned; })(), state.phase);
       check('turn ' + turn + ': TV never sees the word, even on the recap', viewAs(state, 'tv', ctx, true).card === null);
       act(state, ctx, 'p0', 'next');
-      check('turn ' + turn + ': recap moves on to the next turn', state.phase === 'play' && state.turn === turn + 1, 'phase=' + state.phase + ' turn=' + state.turn);
+      check('turn ' + turn + ': recap moves on to the next turn\'s ready step', state.phase === 'ready' && state.turn === turn + 1, 'phase=' + state.phase + ' turn=' + state.turn);
+      act(state, ctx, state.giver, 'start');
     }
   }
   check('4 turns reach game over', state.phase === 'over', state.phase);
@@ -118,7 +124,8 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   const before = { A: state.members.A.slice(), B: state.members.B.slice() };
   const again = mod.setup(fakeCtx(PLAYERS, { turnsPerTeam: 2, turnTime: 60, category: 'all' }).ctx, state);
   check('rematch keeps the teams', JSON.stringify(again.members.A.slice().sort()) === JSON.stringify(before.A.slice().sort()) && JSON.stringify(again.members.B.slice().sort()) === JSON.stringify(before.B.slice().sort()), JSON.stringify(again.members));
-  check('rematch resets the scores and starts playing', again.phase === 'play' && again.scores.A === 0 && again.scores.B === 0 && again.turn === 1);
+  check('rematch resets the scores and goes to the ready step', again.phase === 'ready' && again.scores.A === 0 && again.scores.B === 0 && again.turn === 1);
+  act(again, ctx, again.giver, 'start');
   check('rematch deals a new card', !!again.card && again.used.length === 1);
 })();
 
@@ -126,6 +133,7 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
 (function doubleTaps() {
   const { ctx } = fakeCtx(PLAYERS, { turnsPerTeam: 2, turnTime: 60, category: 'all' });
   const state = mod.setup(ctx);
+  act(state, ctx, state.giver, 'start');
   const t = mod.teamIdForTurn(1);
   const g = state.giver;
   const opp = state.members[t === 'A' ? 'B' : 'A'];
@@ -159,7 +167,85 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   mod.playerLeft(state, giver, ctx2);
   check('clue-giver leaving ends the turn into the recap', state.phase === 'recap' && state.turn === 2, 'phase=' + state.phase + ' turn=' + state.turn);
   act(state, ctx2, 'p0', 'next');
-  check('recap moves on with a new clue-giver', state.phase === 'play' && state.turn === 2 && state.giver !== giver, 'turn=' + state.turn + ' giver=' + state.giver);
+  check('recap moves on with a new clue-giver', state.phase === 'ready' && state.turn === 2 && state.giver !== giver, 'turn=' + state.turn + ' giver=' + state.giver);
+})();
+
+// ---------------------------------------------------------------- ready step, Everyone once, rotation on rematch
+(function readyStep() {
+  const timers = {};
+  const ctx = { settings: { turnTime: 60, category: 'all' }, players: PLAYERS.slice(0, 5),
+    fail(m) { throw new GameError(m); }, win() {}, setTimer(k, ms, fn) { timers[k] = { ms, fn }; }, clearTimer(k) { delete timers[k]; } };
+  mod.settings.forEach((s) => { if (ctx.settings[s.key] === undefined) ctx.settings[s.key] = s.default; });
+  check('default turns is Everyone once', mod.settings.find((s) => s.key === 'turnsPerTeam').default === 'all');
+  const state = mod.setup(ctx);
+  check('Everyone once: 5 players (3 v 2) play 3 turns per team', state.turnsPerTeam === 3 && state.totalTurns === 6, state.totalTurns);
+  check('ready: a 20 second timer auto-starts the turn', timers.tb && timers.tb.ms === 20000);
+  const tvv = viewAs(state, 'tv', ctx, true);
+  check('ready: TV knows the giver and their team, never a card', tvv.phase === 'ready' && tvv.giver && tvv.giver.id === state.giver && tvv.turnTeam === 'A' && tvv.card === null);
+  timers.tb.fn(state, ctx);
+  check('ready: auto-start deals a card and starts the turn clock', state.phase === 'play' && !!state.card && timers.tb.ms === 60000);
+  // Host can start a turn too.
+  act(state, ctx, 'p0', 'next'); act(state, ctx, 'p0', 'next');
+  check('host Next on the recap goes to ready, host can start it', state.phase === 'ready');
+  act(state, ctx, 'p0', 'start');
+  check('host start works', state.phase === 'play');
+  // Play out the game, then rematch: rotation carries on.
+  while (state.phase !== 'over') { if (state.phase === 'ready') act(state, ctx, 'p0', 'start'); else act(state, ctx, 'p0', 'next'); }
+  const givers = state.history.map((h) => h.giver);
+  check('Everyone once: every player gave clues', new Set(givers).size === 5, givers.join(','));
+  const lastA = state.lastGiver.A;
+  const again = mod.setup(ctx, state);
+  const lineA = state.members.A, want = lineA[(lineA.indexOf(lastA) + 1) % lineA.length];
+  // Team B has 2 players and 3 turns, so one of them went twice. Next game, the other one goes first.
+  const bTwice = state.members.B.find((pid) => givers.filter((x) => x === pid).length === 2);
+  act(again, ctx, 'p0', 'start'); act(again, ctx, 'p0', 'next'); act(again, ctx, 'p0', 'next');
+  check('rematch: the clue-giver rotation carries on, so nobody is skipped', again.history[0].giver === want && again.phase === 'ready' && again.giver !== bTwice && state.members.B.includes(again.giver), again.history[0].giver + ' vs ' + want + ', B: ' + again.giver + ' (twice: ' + bTwice + ')');
+  // Giver away at the ready step: the turn is skipped, nothing scored.
+  const s2 = mod.setup(ctx);
+  const g = s2.giver;
+  check('ready: an away clue-giver is skipped', mod.autoSkip(s2, g, ctx) && s2.phase === 'recap' && s2.history[0].got === 0);
+})();
+
+// ---------------------------------------------------------------- undo a mistaken buzz
+(function undoBuzz() {
+  const timers = {};
+  const ctx = { settings: { turnsPerTeam: 2, turnTime: 60, category: 'all' }, players: PLAYERS,
+    fail(m) { throw new GameError(m); }, win() {}, setTimer(k, ms, fn) { timers[k] = { ms, fn }; }, clearTimer(k) { delete timers[k]; } };
+  const state = mod.setup(ctx);
+  act(state, ctx, state.giver, 'start');
+  const t = mod.teamIdForTurn(1), g = state.giver;
+  const opp = state.members[t === 'A' ? 'B' : 'A'];
+  const guesser = state.members[t].find((p) => p !== g && p !== 'p0');
+  act(state, ctx, g, 'got');
+  const card = state.card, score = state.scores[t];
+  act(state, ctx, opp[0], 'buzz', { word: card.banned[1] });
+  const next = state.card;
+  check('buzz: a 5 second undo window opens', timers.tbu && timers.tbu.ms === 5000 && viewAs(state, g, ctx).undoUntil > Date.now());
+  let refused = false;
+  try { act(state, ctx, guesser, 'undoBuzz'); } catch (e) { refused = e.isGameError; }
+  check('undo: a teammate who is not the giver or host is refused', refused && state.scores[t] === score - 1);
+  act(state, ctx, g, 'undoBuzz');
+  check('undo: the card and the point come back', state.card.id === card.id && state.scores[t] === score && state.turnBuzzed === 0 && state.turnCards.buzzed.length === 0, JSON.stringify(state.scores));
+  check('undo: TV says the buzz was taken back, the window closes', (() => { const v = viewAs(state, 'tv', ctx, true); return v.lastBuzz.undone && v.undoUntil === null && !timers.tbu; })());
+  act(state, ctx, g, 'got');
+  check('undo: the card dealt after the buzz comes up next', state.card.id === next.id);
+  // Host can undo; a second undo is refused; a got after the buzz closes the window.
+  act(state, ctx, opp[0], 'buzz', {});
+  act(state, ctx, 'p0', 'undoBuzz');
+  check('undo: the host can undo too', state.turnBuzzed === 0);
+  refused = false;
+  try { act(state, ctx, g, 'undoBuzz'); } catch (e) { refused = e.isGameError; }
+  check('undo: only once per buzz', refused);
+  act(state, ctx, opp[0], 'buzz', {});
+  act(state, ctx, g, 'got');
+  refused = false;
+  try { act(state, ctx, g, 'undoBuzz'); } catch (e) { refused = e.isGameError; }
+  check('undo: closed once the next card is settled', refused && state.turnBuzzed === 1);
+  act(state, ctx, opp[0], 'buzz', {});
+  timers.tbu.fn(state, ctx);
+  refused = false;
+  try { act(state, ctx, g, 'undoBuzz'); } catch (e) { refused = e.isGameError; }
+  check('undo: closed after 5 seconds', refused && state.turnBuzzed === 2 && viewAs(state, g, ctx).undoUntil === null);
 })();
 
 // ---------------------------------------------------------------- bots alone
@@ -296,7 +382,7 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
       if (step % 7 === 0 || state.phase !== 'play') drawAll();
     }
     drawAll();
-    check('looks: ' + id + ' draws TV and phones through a whole game', errs === 0 && bad === 0 && draws > 50 && phases.has('play') && phases.has('recap') && phases.has('over'),
+    check('looks: ' + id + ' draws TV and phones through a whole game', errs === 0 && bad === 0 && draws > 40 && phases.has('ready') && phases.has('play') && phases.has('recap') && phases.has('over'),
       'draws=' + draws + ' errs=' + errs + ' bad=' + bad + ' phases=' + [...phases].join(','));
     check('looks: themeOf names ' + id, def.themeOf({ look: id }) === id);
   });

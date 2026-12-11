@@ -26,10 +26,11 @@ const meta = {
   color: '#695AB2',
   howTo: [
     'Players split into two teams. One player per team gives clues, rotating each turn.',
-    'The clue-giver sees the word and its five banned words on their phone.',
+    'The clue-giver sees the word and its five banned words on their phone. The clock starts when they tap Start my turn.',
     'Their team shouts guesses out loud. Tap "Got it!" when they shout the right word: +1 point, new card.',
     'Stuck? Tap "Pass" to skip the card. No point, new card.',
     'The other team sees the card too. Tap a banned word you heard them say to buzz: the giving team loses 1 point and the card is skipped.',
+    'A buzz by mistake? The clue-giver or the host has 5 seconds to undo it.',
     'Most points after every team has had its turns wins.'
   ]
 };
@@ -41,9 +42,10 @@ const TEAM_DEFS = [
 ];
 
 const settings = [
-  { key: 'turnsPerTeam', label: 'Turns per team', tv: true, type: 'select', default: 3, options: [
+  { key: 'turnsPerTeam', label: 'Turns per team', tv: true, type: 'select', default: 'all', options: [
+    { value: 'all', label: 'Everyone once' },
     { value: 2, label: '2 turns each' }, { value: 3, label: '3 turns each' }, { value: 4, label: '4 turns each' }
-  ] },
+  ], help: 'Everyone once: each player gives clues at least once (the bigger team sets the count).' },
   { key: 'turnTime', label: 'Time per turn', type: 'select', default: 60, options: [
     { value: 45, label: '45 seconds' }, { value: 60, label: '60 seconds' }, { value: 90, label: '90 seconds' }
   ] },
@@ -66,6 +68,19 @@ const settings = [
 // End-of-turn recap. It also names who gives clues next, so it doubles as
 // the "get ready" beat before the next turn's clock starts.
 const RECAP_MS = 6000;
+// Ready step: the clue-giver grabs their phone and taps Start my turn. The
+// clock starts then, or on its own after this long.
+const READY_MS = 20000;
+// How long a buzz can be taken back by the clue-giver or the host.
+const UNDO_MS = 5000;
+
+// Turns per team. "Everyone once" gives each team as many turns as the bigger
+// team has players, so both teams get the same number and nobody is left out.
+function turnsFor(s, members) {
+  const n = Number(s.turnsPerTeam);
+  if (n > 0) return n;
+  return Math.max(1, members.A.length, members.B.length);
+}
 
 function cardPool(s) {
   const cats = selList(s.category, CATS);
@@ -84,11 +99,13 @@ function setup(ctx, prev) {
   const s = ctx.settings;
   // Rematch keeps the finished game's teams; otherwise shuffle fresh.
   const ids = ctx.players.map((p) => p.id);
-  const members = keepTeams(prev, ids) || freshTeams(ids);
+  const kept = keepTeams(prev, ids);
+  const members = kept || freshTeams(ids);
+  const perTeam = turnsFor(s, members);
   const state = {
-    phase: 'play', turn: 1,
-    turnsPerTeam: Number(s.turnsPerTeam) || 3,
-    totalTurns: (Number(s.turnsPerTeam) || 3) * 2,
+    phase: 'ready', turn: 1,
+    turnsPerTeam: perTeam,
+    totalTurns: perTeam * 2,
     turnTime: Number(s.turnTime) || 60,
     category: selList(s.category, CATS),
     pool: cardPool(s), deck: [], used: [],
@@ -96,10 +113,12 @@ function setup(ctx, prev) {
     members,
     // Last clue-giver per team, so the rotation goes to the next person in
     // line even after someone leaves. gone = players who left the game.
-    lastGiver: { A: null, B: null }, gone: [],
+    // A rematch with the same teams carries the rotation on, so the next game
+    // starts with whoever is next in line, not the same first person again.
+    lastGiver: kept && prev.lastGiver ? { A: prev.lastGiver.A || null, B: prev.lastGiver.B || null } : { A: null, B: null }, gone: [],
     scores: { A: 0, B: 0 },
     giver: null, card: null, cardNo: 0, lastCard: null,
-    turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null,
+    turnGot: 0, turnPassed: 0, turnBuzzed: 0, lastBuzz: null, undo: null,
     // The cards this turn, for the end-of-turn recap: words guessed,
     // words passed, and words buzzed (with the banned word named, if any).
     turnCards: { got: [], passed: [], buzzed: [] },
@@ -194,10 +213,14 @@ function aliveTeam(state, ctx) {
   return alive.length === 1 ? alive[0].id : (alive.length === 0 ? null : 'both');
 }
 
+// A new turn starts at the ready step: the clue-giver is named and grabs
+// their phone. Nobody sees a card and the clock waits until they tap
+// Start my turn (or READY_MS passes).
 function startTurn(state, ctx) {
   ctx.clearTimer('tb');
+  clearUndo(state, ctx);
   state.timerEnds = null;
-  state.phase = 'play';
+  state.phase = 'ready';
   if (state.turn > state.totalTurns) { finish(state, ctx); return; }
   const alive = aliveTeam(state, ctx);
   if (alive === null) { finish(state, ctx, []); return; }
@@ -206,7 +229,7 @@ function startTurn(state, ctx) {
   const giver = nextGiver(state, ctx, teamId);
   if (!giver) { finish(state, ctx, state.members[teamId === 'A' ? 'B' : 'A'].slice()); return; }
   state.giver = giver;
-  state.card = drawCard(state);
+  state.card = null;
   state.turnGot = 0;
   state.turnPassed = 0;
   state.turnBuzzed = 0;
@@ -214,12 +237,30 @@ function startTurn(state, ctx) {
   state.lastCard = null;
   state.turnCards = { got: [], passed: [], buzzed: [] };
   state.step += 1;
+  timer(state, ctx, READY_MS / 1000, (st, c) => beginTurn(st, c));
+}
+
+// The clue-giver tapped Start my turn (or the ready step ran out): deal the
+// first card and start the clock.
+function beginTurn(state, ctx) {
+  if (state.phase !== 'ready') return;
+  state.phase = 'play';
+  state.card = drawCard(state);
+  state.step += 1;
   timer(state, ctx, state.turnTime, (st, c) => endTurn(st, c));
 }
 
+function clearUndo(state, ctx) {
+  if (state.undo) ctx.clearTimer('tbu');
+  state.undo = null;
+}
+
 function endTurn(state, ctx) {
+  // A turn skipped at the ready step (the clue-giver left or went away) counts as played, with nothing scored.
+  if (state.phase === 'ready') beginTurn(state, ctx);
   if (state.phase !== 'play') return;
   ctx.clearTimer('tb');
+  clearUndo(state, ctx);
   state.timerEnds = null;
   const teamId = teamIdForTurn(state.turn);
   state.history.push({
@@ -239,6 +280,7 @@ function endTurn(state, ctx) {
 
 function finish(state, ctx, winners) {
   ctx.clearTimer('tb');
+  clearUndo(state, ctx);
   state.timerEnds = null;
   state.phase = 'over';
   state.step += 1;
@@ -296,6 +338,7 @@ const actions = {
     if (actor.id !== state.giver) { ctx.fail('Only the clue-giver taps Got it.'); return; }
     if (staleCard(state, msg)) return;
     const teamId = teamIdForTurn(state.turn);
+    clearUndo(state, ctx);
     state.scores[teamId] += 1;
     state.turnGot += 1;
     state.turnCards.got.push(state.card.word);
@@ -308,6 +351,7 @@ const actions = {
     if (state.phase !== 'play') return;
     if (actor.id !== state.giver) { ctx.fail('Only the clue-giver can pass.'); return; }
     if (staleCard(state, msg)) return;
+    clearUndo(state, ctx);
     state.turnPassed += 1;
     state.turnCards.passed.push(state.card.word);
     settle(state, 'pass');
@@ -336,13 +380,44 @@ const actions = {
     state.lastBuzz = { by: actor.id, byName: actor.name || state.names[actor.id] || '', word: named, at: Date.now() };
     state.turnCards.buzzed.push({ word: state.card.word, banned: named });
     settle(state, 'buzz', named);
+    const buzzed = state.card;
     state.card = drawCard(state);
+    // A mistaken buzz can be taken back for a few seconds, while the next card is still live.
+    clearUndo(state, ctx);
+    state.undo = { card: buzzed, cardNo: state.cardNo, team: teamId, until: Date.now() + UNDO_MS };
+    ctx.setTimer('tbu', UNDO_MS, (st) => { if (st.undo) { st.undo = null; st.step += 1; } });
     state.step += 1;
+  },
+  // Clue-giver or host: that buzz was a mistake. The buzzed card comes back
+  // with the point, and the card dealt after it goes back on the deck.
+  undoBuzz(state, actor, msg, ctx) {
+    if (state.phase !== 'play') return;
+    if (actor.id !== state.giver && !actor.isController) { ctx.fail('Only the clue-giver or the host can undo a buzz.'); return; }
+    const u = state.undo;
+    if (!u || u.cardNo !== state.cardNo || Date.now() > u.until) { ctx.fail('Too late to undo that buzz.'); return; }
+    clearUndo(state, ctx);
+    state.scores[u.team] += 1;
+    state.turnBuzzed = Math.max(0, state.turnBuzzed - 1);
+    state.turnCards.buzzed.pop();
+    state.deck.push(state.card);
+    state.used = state.used.filter((id) => id !== state.card.id);
+    state.card = u.card;
+    state.cardNo += 1; // taps aimed at the card that went back are ignored
+    state.lastCard = null;
+    state.lastBuzz = { undone: true, by: actor.id, byName: actor.name || state.names[actor.id] || 'The host', word: null, at: Date.now() };
+    state.step += 1;
+  },
+  // Clue-giver (or the host): the clock starts now.
+  start(state, actor, msg, ctx) {
+    if (state.phase !== 'ready') return;
+    if (actor.id !== state.giver && !actor.isController) { ctx.fail('Only the clue-giver starts the turn.'); return; }
+    beginTurn(state, ctx);
   },
   // Host/TV: end this turn early, or move on from the end-of-turn recap.
   next(state, actor, msg, ctx) {
     if (!actor.isController) return;
-    if (state.phase === 'play') endTurn(state, ctx);
+    if (state.phase === 'ready') beginTurn(state, ctx);
+    else if (state.phase === 'play') endTurn(state, ctx);
     else if (state.phase === 'recap') startTurn(state, ctx);
   }
 };
@@ -351,6 +426,7 @@ const actions = {
 // team buzzes a banned word now and then. Out-loud guessing cannot be
 // simulated, so the giver auto-scores after a beat instead.
 function bot(state, pid, ctx) {
+  if (state.phase === 'ready') return pid === state.giver ? { type: 'start' } : null;
   if (state.phase !== 'play') return null;
   const card = state.cardNo;
   if (pid === state.giver) {
@@ -396,14 +472,15 @@ function playerLeft(state, pid, ctx) {
 // the turn the way the host's End turn does (the team keeps what it got).
 // Buzzers and guessers are never waited on. Their seat stays.
 function autoSkip(state, pid, ctx) {
-  if (state.phase !== 'play' || pid !== state.giver) return false;
+  if ((state.phase !== 'play' && state.phase !== 'ready') || pid !== state.giver) return false;
   endTurn(state, ctx);
   return true;
 }
 
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
-  const teamId = state.phase === 'play' ? teamIdForTurn(state.turn) : null;
+  const live = state.phase === 'play' || state.phase === 'ready';
+  const teamId = live ? teamIdForTurn(state.turn) : null;
   const canSeeCard = state.phase === 'play' && state.card && !viewer.isScreen &&
     (viewer.id === state.giver || state.teamOf[viewer.id] !== teamId);
   const mapTurn = (h) => ({
@@ -420,7 +497,9 @@ function view(state, viewer, ctx) {
     // The TV never sees the word; the guessing team does not either.
     card: canSeeCard ? { word: state.card.word, banned: state.card.banned.slice(), category: state.card.category } : null,
     turnGot: state.turnGot, turnPassed: state.turnPassed, turnBuzzed: state.turnBuzzed,
-    lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word, at: state.lastBuzz.at } : null,
+    lastBuzz: state.lastBuzz ? { by: state.lastBuzz.by, byName: state.lastBuzz.byName, word: state.lastBuzz.word, at: state.lastBuzz.at, undone: !!state.lastBuzz.undone } : null,
+    // A buzz that can still be taken back: until when (the clue-giver and the host get the Undo button).
+    undoUntil: state.phase === 'play' && state.undo && state.undo.cardNo === state.cardNo ? state.undo.until : null,
     teams: TEAM_DEFS.map((t) => ({
       id: t.id, name: t.name, color: t.color, score: state.scores[t.id],
       members: state.members[t.id].filter((pid) => ctx.players.some((p) => p.id === pid)).map((pid) => P(pid)),

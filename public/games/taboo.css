@@ -598,3 +598,37 @@ body.skin-party.g-taboo[data-gtheme="zine"] .tb-ph .tb-pcard p b { color: #1C1C1
 body.skin-party.g-taboo[data-gtheme="zine"] .tb-ph .tb-recap-box .tb-recap-k { color: var(--muted); }
 body.skin-clean.g-taboo[data-gtheme="zine"] .tb-tv::before { display: block; }
 @media (prefers-reduced-motion: reduce) { body.g-taboo[data-gtheme="zine"] .tb-card { rotate: none; } }
+/* ---- Batch 3: ready step, buzz flash, last 10 seconds, undo ---- */
+body.g-taboo { --tbx-hot: #F26873; --tbx-buzz: #F26873; --tbx-deep: #150D40; }
+body.g-taboo[data-gtheme="arcade"] { --tbx-hot: #FF7A00; --tbx-buzz: #ff4b4b; --tbx-deep: #101010; }
+body.g-taboo[data-gtheme="zine"] { --tbx-hot: #FF4FD8; --tbx-buzz: #e2475a; --tbx-deep: #1C1C1C; }
+/* Ready step (TV): the clue-giver grabs their phone; the clock waits for them. */
+.tb-tv.ready .tb-main { justify-content: center; }
+.tb-ready { display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(var(--u) * 1.2); animation: tbGoIn .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tb-ready .avatar { width: calc(var(--u) * 11); height: calc(var(--u) * 11); font-size: calc(var(--u) * 4.4); box-shadow: 0 0 0 calc(var(--u) * .45) var(--tbx-hot); animation: tbBeat 1.4s ease-in-out infinite; }
+.tb-ready h1 { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 5); line-height: 1.05; max-width: calc(var(--u) * 58); margin: 0; }
+.tb-ready p { font-size: calc(var(--u) * 2); font-weight: 700; margin: 0; opacity: .85; }
+.tb-ready p b { color: var(--tbx-hot); }
+.tb-ready-t { font-size: calc(var(--u) * 1.5); font-weight: 800; opacity: .7; }
+.tb-ready-t .tb-timer, .tb-ready-t .tb-timer.urgent, .tb-hint .tb-timer, .tb-hint .tb-timer.urgent, .tb-undo .tb-timer, .tb-undo .tb-timer.urgent,
+  body.g-taboo .tb-ready-t .tb-timer.urgent, body.g-taboo .tb-hint .tb-timer.urgent, body.g-taboo .tb-undo .tb-timer.urgent { background: none; color: inherit; padding: 0; box-shadow: none; text-shadow: none; rotate: none; font: inherit; animation: none; }
+/* Ready step (phone) */
+.tb-start { min-height: 72px; font-size: 22px; margin-top: 6px; }
+/* Undo a mistaken buzz */
+.tb-undo { display: block; width: 100%; margin-top: 10px; min-height: 48px; font-weight: 900; }
+.tb-ph .tb-undo { border: 2px solid var(--tbx-hot); }
+/* A buzz: the whole TV flashes red. */
+.tb-flash { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; pointer-events: none; background: var(--tbx-buzz); animation: tbFlash 1.3s ease-out forwards; }
+.tb-flash-in { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .8); color: #fff; animation: tbShake .45s both; }
+.tb-flash-in b { font-family: 'Arial Black', var(--font-display); font-weight: 900; font-size: calc(var(--u) * 15); line-height: 1; text-shadow: 0 calc(var(--u) * .7) 0 var(--tbx-deep); }
+.tb-flash-in span { font-weight: 900; font-size: calc(var(--u) * 2.8); text-shadow: 0 calc(var(--u) * .3) 0 var(--tbx-deep); }
+@keyframes tbFlash { 0% { opacity: 0; } 5% { opacity: 1; } 14% { opacity: .82; } 22% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+/* The last 10 seconds: a huge number over the stage, pulsing once a second (the edge glow is above). */
+.tb-final { position: absolute; inset: 0 calc(var(--u) * 25.4) 0 0; z-index: 6; display: none; place-items: center; pointer-events: none; }
+.tb-final.on { display: grid; }
+.tb-final b { font-family: 'Arial Black', var(--font-display); font-weight: 900; font-size: calc(var(--u) * 30); line-height: 1; color: var(--tbx-hot); -webkit-text-stroke: calc(var(--u) * .35) var(--tbx-deep); text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, .45); animation: tbCount 1s ease-out both; }
+.tb-final.last b { font-size: calc(var(--u) * 36); }
+@keyframes tbCount { 0% { transform: scale(1.5); opacity: 0; } 14% { transform: scale(1); opacity: 1; } 80% { opacity: .95; } 100% { transform: scale(.94); opacity: .6; } }
+body.g-taboo .tb-tv .tb-clock .tb-timer.urgent { font-size: calc(var(--u) * 5.6); }
+body.g-taboo[data-gtheme="arcade"] .tb-tv .tb-clock .tb-timer.urgent { font-size: calc(var(--u) * 3.4); } /* the pixel font is wide */
+@media (prefers-reduced-motion: reduce) { .tb-flash, .tb-flash-in, .tb-final b, .tb-ready, .tb-ready .avatar { animation: none; } .tb-flash { display: none; } }
