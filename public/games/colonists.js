@@ -388,7 +388,7 @@
     const pad = o.act ? '<span></span>' : '';
     let h = '<div class="co-tt' + (o.act ? ' act' : '') + (o.tv ? ' tv' : '') + '">' +
       '<div class="co-tt-row head"><span></span><small>' + (mine ? 'You give' : 'Gives') + '</small><span></span><small>' + (mine ? 'You get' : 'Gets') + '</small>' + pad + '</div>' +
-      '<div class="co-tt-row offer">' + who(from, mine ? 'Offer' : from.name) + cols(tr.give, tr.want) + pad + '</div>';
+      '<div class="co-tt-row offer">' + who(from, mine ? 'You' : from.name) + cols(tr.give, tr.want) + pad + '</div>';
     others.forEach((p) => {
       const r = tr.responses[p.id];
       const c = r === 'counter' && tr.counters ? tr.counters[p.id] : null;
@@ -397,8 +397,9 @@
           (o.act ? '<button class="btn btn-primary btn-sm" data-act="acceptCounter" data-with="' + p.id + '" data-id="' + tr.id + '"' + (enough(me.hand, c.give) ? '' : ' disabled') + '>Accept</button>' : '') + '</div>';
         return;
       }
-      const nm = o.tv ? '<b>' + esc(p.name) + '</b> ' : '';
-      const txt = r === 'accept' ? '✓ ' + nm + (o.tv ? 'accepts' : 'Accepts') : r === 'decline' ? '✗ ' + nm + (o.tv ? 'says no' : 'No thanks') : '… ' + nm + (o.tv ? 'is thinking' : 'Thinking');
+      // The name sits in the answer line, where there is room for it on a phone too.
+      const nm = '<b>' + esc(p.name) + '</b> ';
+      const txt = r === 'accept' ? '✓ ' + nm + 'accepts' : r === 'decline' ? '✗ ' + nm + 'says no' : '… ' + nm + 'is thinking';
       h += '<div class="co-tt-row ' + (r || 'wait') + '">' + who(p) + '<span class="co-tt-st">' + txt + '</span>' +
         (o.act ? (r === 'accept' ? '<button class="btn btn-green btn-sm" data-act="confirmTrade" data-with="' + p.id + '"' + (enough(me.hand, tr.give) ? '' : ' disabled') + '>Trade</button>' : '<span></span>') : '') + '</div>';
     });

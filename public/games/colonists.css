@@ -994,3 +994,16 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 /* the +N chips wait for the icons to land */
 .co-pl-gains.fly > * { animation-delay: 1.75s; }
 .b3d .co-pl-gains.fly > * { animation-delay: 2.55s; }
+
+/* Game over on the TV: one row of stats and a shorter card, so Play again stays on screen. */
+.co-over:not(.ph) .co-over-card { padding-top: calc(var(--u) * 1.6); padding-bottom: calc(var(--u) * 1.6); max-height: 96%; }
+.co-over:not(.ph) .co-over-title { font-size: calc(var(--u) * 4.2); margin: calc(var(--u) * .4) 0; }
+.co-over:not(.ph) .co-over-reason { margin-bottom: calc(var(--u) * .8); }
+.tv-root .co-over:not(.ph) .go-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--u) * .5); margin-top: calc(var(--u) * .8); max-width: none; }
+.tv-root .co-over:not(.ph) .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * .9); }
+.tv-root .co-over:not(.ph) .go-stat .k { font-size: calc(var(--u) * 1.05); }
+.tv-root .co-over:not(.ph) .go-stat .v { font-size: calc(var(--u) * 1.7); }
+.tv-root .co-over:not(.ph) .go-best { font-size: calc(var(--u) * 1.8); margin-top: calc(var(--u) * .5); }
+.co-over:not(.ph) .co-over-btns { margin-top: calc(var(--u) * 1); }
+/* Phone trade table: answer rows carry the name in the answer line, so the narrow name column shows only the chip. */
+.co-tt:not(.tv) .co-tt-row:not(.offer):not(.counter):not(.head) .co-tt-who > span { display: none; }
