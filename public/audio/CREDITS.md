@@ -48,6 +48,9 @@ Converted: 44.1 kHz stereo, 96 kbps mp3, loudnorm about -18 LUFS, 1 s fade in. T
 - music/playful/silly-fun.mp3: "Silly Fun" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silly%20Fun.mp3, CC-BY 4.0
 - music/playful/brightly-fancy.mp3: "Brightly Fancy" by Kevin MacLeod, https://incompetech.com/music/royalty-free/mp3-royaltyfree/Brightly%20Fancy.mp3, CC-BY 4.0
 
+## Generated sounds
+Every sound effect not listed above from a pack, and every file under `sfx/<gameId>/` (each game's own voice), is made by `tools/make-sfx.py` (numpy + ffmpeg, original, no samples). Run `python3 tools/make-sfx.py` to rebuild them. It never overwrites the pack recordings or the shell's phase, needle, timeup and whoosh sounds.
+
 ## Sound effects
 Converted: mono 128 kbps mp3, leading silence trimmed, peak about -3 dBFS.
 Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
