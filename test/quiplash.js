@@ -199,14 +199,14 @@ function botGame(n, settings, label) {
   check(label + ': reaches game over with bots', st.phase === 'over', 'phase=' + st.phase + ' steps=' + steps);
   check(label + ': TV and phones render every step with no errors', errors === 0 && renders > 20, 'renders=' + renders + ' errors=' + errors);
   check(label + ': no whoosh (Kris does not like it)', !sounds.includes('whoosh'), sounds.join(','));
-  check(label + ': answers flip in, votes and reveals make a sound', sounds.includes('flip') && sounds.includes('vote') && (sounds.includes('reveal') || sounds.includes('cheer')));
+  check(label + ': answers swoosh in, votes and reveals make a sound', sounds.includes('transition') && sounds.includes('vote') && sounds.includes('reveal'));
   return { st, c, players };
 }
 botGame(3, {}, '3 players');
 botGame(8, { rounds: 3 }, '8 players, 3 rounds');
 const g12 = botGame(12, {}, '12 players (phones only)');
 const lastHtml = render(qp.phone, JSON.parse(JSON.stringify(Object.assign(mod.view(g12.st, { id: 'b1', isScreen: false }, g12.c), { phase: 'lastVote' }))), { me: { id: 'b1' }, mode: 'tv' });
-check('Last Lash phone vote with 11 answers uses the two-per-row list', /qp-lvlist many/.test(lastHtml) && (lastHtml.match(/qp-lvn/g) || []).length === 11);
+check('Last Lash phone vote with 11 answers uses the compact numbered list', /qp-lvs many lots/.test(lastHtml) && (lastHtml.match(/qp-lnum/g) || []).length === 11);
 
 // A player who left with the top score can not win.
 (function () {

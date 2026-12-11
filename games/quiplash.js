@@ -120,7 +120,7 @@ function setup(ctx) {
     phase: 'answer', round: 1, rounds: Number(s.rounds) || 2, lastLash: s.lastLash !== false,
     pool: promptPool(s), deck: [], used: [],
     names: {}, colors: {}, scores: {}, roundPts: {}, prevBoard: null,
-    players: [], matchups: [], current: 0, last: null,
+    players: [], matchups: [], pastMatchups: [], current: 0, last: null,
     timerEnds: null, step: 1
   };
   ctx.players.forEach((p) => { state.names[p.id] = p.name; state.colors[p.id] = p.color; state.scores[p.id] = 0; });
@@ -138,6 +138,9 @@ function startRound(state, ctx) {
   // after the round can show rank movement vs the previous round. Round 1
   // has no previous standings, so prevBoard stays null until round 2.
   if (state.round > 1) state.prevBoard = standings(state);
+  // Keep finished rounds for the game-over stats and top answers.
+  if (!state.pastMatchups) state.pastMatchups = [];
+  state.matchups.forEach((m) => { if (m.result) state.pastMatchups.push(m); });
   const prompts = draw(state, ids.length);
   // each prompt goes to two players; everyone gets two prompts
   state.matchups = ids.map((pid, i) => ({ prompt: prompts[i], authors: [pid, ids[(i + 1) % ids.length]], answers: {}, votes: {}, result: null }));
@@ -208,7 +211,7 @@ function score(state, ctx, m) {
   const total = counts[a] + counts[b];
   const pts = { [a]: 0, [b]: 0 };
   let tag = null;
-  if (ansA && ansB && ansA.toLowerCase() === ansB.toLowerCase()) tag = 'jinx';
+  if (ansA && ansB && sameAnswer(ansA, ansB)) tag = 'jinx';
   else if (!ansA && !ansB) tag = 'blank';
   else if (!ansA || !ansB) { const w = ansA ? a : b; pts[w] = 500 * mult(state); tag = 'forfeit'; m.winner = w; }
   else if (total > 0) {
@@ -222,6 +225,12 @@ function score(state, ctx, m) {
     state.roundPts[pid] = (state.roundPts[pid] || 0) + pts[pid];
   });
   m.result = { counts, pts, tag, total };
+}
+// Jinx: the same answer, ignoring case, spaces and punctuation ("Taxes." = "taxes").
+function sameAnswer(x, y) {
+  const n = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const a = n(x), b = n(y);
+  return a || b ? a === b : x.toLowerCase() === y.toLowerCase();
 }
 function nextMatchup(state, ctx) {
   state.current += 1;
@@ -300,21 +309,23 @@ function finishGame(state, ctx) {
 // Game-over stats, computed only from what the game already kept: every
 // matchup's result tag. (Top-voted answers are already shown separately
 // via topAnswers, so they are not repeated here.)
+function allMatchups(state) { return (state.pastMatchups || []).concat(state.matchups.filter((m) => m.result)); }
 function gameOverStats(state) {
   const name = (pid) => state.names[pid] || 'Someone';
   const stats = [];
   let bestMoment = null;
   const qCount = {};
-  state.matchups.forEach((m) => { if (m.result && m.result.tag === 'quiplash' && m.winner) qCount[m.winner] = (qCount[m.winner] || 0) + 1; });
+  const allM = allMatchups(state);
+  allM.forEach((m) => { if (m.result && m.result.tag === 'quiplash' && m.winner) qCount[m.winner] = (qCount[m.winner] || 0) + 1; });
   const qTop = maxBy(Object.keys(qCount), (pid) => qCount[pid]);
   if (qTop) {
     stats.push({ label: 'Quiplashes', value: name(qTop) + ' · ' + qCount[qTop] });
-    bestMoment = name(qTop) + ' swept every vote ' + qCount[qTop] + (qCount[qTop] === 1 ? ' time' : ' times') + ' — ' + qCount[qTop] + (qCount[qTop] === 1 ? ' Quiplash!' : ' Quiplashes!');
+    bestMoment = name(qTop) + ' swept every vote ' + qCount[qTop] + (qCount[qTop] === 1 ? ' time. Quiplash!' : ' times. Quiplashes!');
   }
-  const jinxes = state.matchups.filter((m) => m.result && m.result.tag === 'jinx').length;
+  const jinxes = allM.filter((m) => m.result && m.result.tag === 'jinx').length;
   if (jinxes) {
     stats.push({ label: 'Jinxes', value: String(jinxes) });
-    if (!bestMoment) bestMoment = 'The room jinxed ' + jinxes + (jinxes === 1 ? ' time' : ' times') + ' — same answer, nobody scores.';
+    if (!bestMoment) bestMoment = 'The room jinxed ' + jinxes + (jinxes === 1 ? ' time' : ' times') + '. Same answer, nobody scores.';
   }
   return { stats, bestMoment };
 }
@@ -332,6 +343,7 @@ const actions = {
     if (allAnswered(state)) finishAnswers(state, ctx);
   },
   safety(state, actor, { index }, ctx) {
+    if (actor.isScreen || !ctx.players.some((p) => p.id === actor.id)) return;
     if (state.phase === 'lastAnswer') { state.last.answers[actor.id] = pickSafety(Object.values(state.last.answers)); if (lastAllIn(state, ctx)) finishLastAnswers(state, ctx); return; }
     if (state.phase !== 'answer') return;
     const m = state.matchups[Number(index)];
@@ -442,6 +454,45 @@ function playerLeft(state, pid, ctx) {
   }
 }
 
+// A phone that has been off for a while (server.js calls this every few
+// seconds). Only acts when that player is the last one the step is waiting
+// on: missing answers go in blank (like the answer timer running out), and a
+// missing vote is skipped. No points for them, and their seat is kept.
+function autoSkip(state, pid, ctx) {
+  const on = (x) => ctx.players.some((p) => p.id === x && p.connected);
+  if (state.phase === 'answer') {
+    const missing = myMatchups(state, pid).some((x) => x.m.answers[pid] === undefined) && state.players.includes(pid);
+    if (!missing) return false;
+    const othersBusy = state.matchups.some((m) => m.authors.some((a) => a !== pid && on(a) && state.players.includes(a) && m.answers[a] === undefined));
+    if (othersBusy) return false;
+    finishAnswers(state, ctx);
+    return true;
+  }
+  if (state.phase === 'vote') {
+    const m = state.matchups[state.current];
+    if (!m || m.authors.includes(pid) || m.votes[pid]) return false;
+    if (!voters(state, ctx, m.authors).every((x) => m.votes[x] || !on(x))) return false;
+    score(state, ctx, m);
+    state.phase = 'reveal';
+    state.step += 1;
+    timer(state, ctx, REVEAL_MS / 1000, (st, c) => nextMatchup(st, c));
+    return true;
+  }
+  if (state.phase === 'lastAnswer') {
+    if (state.last.answers[pid] !== undefined || !lastAllIn(state, ctx)) return false;
+    finishLastAnswers(state, ctx);
+    return true;
+  }
+  if (state.phase === 'lastVote') {
+    if (state.last.votes[pid]) return false;
+    const need = ctx.players.filter((p) => p.connected).map((p) => p.id);
+    if (!need.every((x) => state.last.votes[x] || Object.keys(state.last.answers).filter((y) => y !== x).length === 0)) return false;
+    scoreLast(state, ctx);
+    return true;
+  }
+  return false;
+}
+
 function view(state, viewer, ctx) {
   const P = (pid) => ({ id: pid, name: state.names[pid], color: state.colors[pid] });
   const m = state.matchups[state.current];
@@ -464,7 +515,7 @@ function view(state, viewer, ctx) {
   let topAnswers = null;
   if (state.phase === 'over') {
     const all = [];
-    state.matchups.forEach((m) => {
+    allMatchups(state).forEach((m) => {
       if (!m.result) return;
       m.authors.forEach((pid) => {
         const text = (m.answers[pid] || '').trim();
@@ -524,10 +575,11 @@ function view(state, viewer, ctx) {
     const me = { score: state.scores[viewer.id] || 0 };
     if (state.phase === 'answer') me.todo = myMatchups(state, viewer.id).map((x) => ({ index: x.i, prompt: x.m.prompt, answered: x.m.answers[viewer.id] !== undefined }));
     if (showVote && m) { me.isAuthor = m.authors.includes(viewer.id); me.vote = m.votes[viewer.id] || null; }
+    if (state.phase === 'over') me.won = (state.winners || []).includes(viewer.id);
     if (state.last) { me.lastAnswered = state.last.answers[viewer.id] !== undefined; me.lastVote = state.last.votes[viewer.id] || null; }
     v.me = me;
   }
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, autoSkip, bot };

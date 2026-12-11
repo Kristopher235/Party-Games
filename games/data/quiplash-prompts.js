@@ -525,7 +525,7 @@ A rejected name for a reality show about a family of sentient toasters
 The worst thing to scream during a silent retreat
 A terrible name for a food truck that only serves gas station sushi
 What your Roomba found under the couch
-A terrible name for a strip club
+A terrible name for a sex dungeon
 The worst thing to find in a clown's basement
 A rejected name for a support group for serial killers in recovery
 What the man in the trench coat at the playground is selling

@@ -46,7 +46,9 @@ const PG = {
   avatar: (p) => (p ? '<span class="avatar">' + PG.esc((p.name || '?')[0]) + '</span>' : ''),
   register: (id, d) => { reg = d; }
 };
-const sandbox = { PG, console, setTimeout: () => 0, clearTimeout: () => {}, document: { addEventListener() {}, getElementById() { return null; } } };
+// Timeouts are kept, not run (the reveal's delayed sounds are flushed by hand below).
+const pending = [];
+const sandbox = { PG, console, setTimeout: (fn) => { pending.push(fn); return 0; }, clearTimeout: () => {}, document: { addEventListener() {}, getElementById() { return null; } } };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'wavelength.js'), 'utf8'), sandbox);
 function fakeEl() {
   const kids = {};
@@ -73,7 +75,7 @@ function playGame(n, settings, label) {
   const tvEl = fakeEl();
   const phoneEls = {};
   let prevTv = null, renders = 0, errors = 0, steps = 0, revealsAuto = 0;
-  let barChecks = 0, barBad = [], barMoved = false, lastWidths = null, revealsSeen = 0, preShown = 0;
+  let barChecks = 0, barBad = [], barMoved = false, lastWidths = null, revealsSeen = 0, preShown = 0, gains = 0;
   const draw = () => {
     const tvv = room.view('tv');
     try { reg.tv(tvEl, tvv, api(null, true, prevTv)); renders++; } catch (e) { errors++; console.log(e.stack); }
@@ -95,11 +97,14 @@ function playGame(n, settings, label) {
       if (sorted.some((r, i) => i && r.score > sorted[i - 1].score)) barBad.push('order not by score');
       if (pre) {
         preShown++;
+        if (tvv.scores.some((s) => s.gained)) gains++;
         // The delayed draw (after the dial drama) shows the new scores.
         const after = raceRows(sandboxRows(tvv));
         after.forEach((r) => { const s = tvv.scores.find((x) => x.id === r.id); if (r.score !== s.score) barBad.push('after-reveal ' + r.id + ' ' + r.score + ' vs ' + s.score); });
         const w = JSON.stringify(after.map((r) => r.width));
         if (lastWidths !== null && w !== lastWidths) barMoved = true;
+        // ... or, within this reveal, the settled scores differ from the held ones.
+        if (after.some((r) => { const was = rows.find((x) => x.id === r.id); return was && was.score !== r.score; })) barMoved = true;
         lastWidths = w;
       }
     }
@@ -137,7 +142,8 @@ function playGame(n, settings, label) {
   check(label + ': TV and phones render every step with no errors', errors === 0 && renders > 10, 'renders=' + renders + ' errors=' + errors);
   check(label + ': every reveal moved on by itself', revealsSeen > 0 && revealsAuto === revealsSeen, revealsAuto + '/' + revealsSeen);
   check(label + ': race bars show the right scores, widths and order (' + barChecks + ' TV draws)', barBad.length === 0, barBad.slice(0, 5).join('; '));
-  check(label + ': race bars hold the old scores at the start of a reveal, then move', preShown > 0 && barMoved, 'pre=' + preShown);
+  // (A game where nobody ever scores has nothing to move.)
+  check(label + ': race bars hold the old scores at the start of a reveal, then move', preShown > 0 && (barMoved || !gains), 'pre=' + preShown + ' gains=' + gains);
   const over = room.view('tv');
   check(label + ': game over has winners who are on the board', over.winners.length > 0 && over.winners.every((id) => over.scores.some((s) => s.id === id)));
   return room;
@@ -150,6 +156,9 @@ playGame(6, { mode: 'teams', turns: 2 }, 'teams 6 players');
 playGame(5, { guessTime: 30 }, 'solo with a guess timer');
 
 // ---- sounds: no whoosh, and the key moments make a sound
+// The reveal's needle and payoff sounds are timed after the riser: run the kept timeouts.
+pending.splice(0).forEach((fn) => { try { fn(); } catch (e) { /* stale fake DOM */ } });
+check('reveal starts with the riser', sounds.includes('riser'));
 check('no whoosh in Wavelength sounds', !sounds.includes('whoosh'));
 check('reveal plays the needle', sounds.includes('needle'));
 check('a new turn deals a card', sounds.includes('card'));
@@ -174,8 +183,9 @@ check('locking in plays a vote', sounds.includes('vote'));
   gs.slice(0, -1).forEach((id) => r.act(id, { type: 'guess', value: 40 }));
   check('solo: still waiting while the last guesser is here', r.state.phase === 'guess');
   r.players.find((p) => p.id === gs[2]).connected = false;
-  r.fire('wpoll');
-  check('solo: dropped phone -> the check reveals without them', r.state.phase === 'reveal', r.state.phase);
+  // server.js calls autoSkip once the phone has been gone for AWAY_MS.
+  check('solo: autoSkip reports a change', mod.autoSkip(r.state, gs[2], r.ctx(null)) === true);
+  check('solo: dropped phone -> autoSkip reveals without them', r.state.phase === 'reveal', r.state.phase);
 })();
 (function () {
   // Solo: the psychic leaves after giving the clue -> the round goes on.
@@ -209,8 +219,8 @@ check('locking in plays a vote', sounds.includes('vote'));
   r.act(r.state.psychic, { type: 'clue', spoken: true });
   const cap = r.state.captain;
   r.players.find((p) => p.id === cap).connected = false;
-  r.fire('wpoll');
-  check('teams: dropped captain -> dial handed to a teammate', r.state.captain !== cap && r.state.phase === 'guess');
+  mod.autoSkip(r.state, cap, r.ctx(null));
+  check('teams: dropped captain -> autoSkip hands the dial to a teammate', r.state.captain !== cap && r.state.phase === 'guess');
 })();
 (function () {
   // Teams: the psychic leaves during the clue -> a teammate gives it instead (same turn).

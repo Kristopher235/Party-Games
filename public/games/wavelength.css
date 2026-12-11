@@ -343,3 +343,45 @@ body.skin-themed .wl-side .wl-mv.same, body.skin-themed .wl-board .wl-mv.same { 
 .wl-board.two { width: calc(var(--u) * 70); }
 /* the side board already waits for the dial (JS shows the new scores after ~2.4 s), so +points pop in at once */
 .wl-rows .wl-row em { animation-delay: 0s; }
+
+/* Reveal facts wait for the dial to open instead of spoiling it. */
+.wl-status > .wl-st.rev:nth-of-type(n) { animation: wlBand .5s 2.1s both; }
+
+/* Reveal payoff stamp on the TV dial, sized to the best guess. */
+.wl-pay { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%) rotate(-6deg); pointer-events: none; z-index: 2; }
+.wl-pay span { position: relative; display: block; white-space: nowrap; font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: .02em; line-height: 1;
+  padding: .26em .6em .3em; border-radius: .45em; background: #2ec4b6; color: #062a27; box-shadow: 0 0 0 .1em #1b1433, 0 .14em 0 .1em #1b1433; animation: wlPay 2.8s 1.85s both; }
+.wl-pay.p3 span { background: #ffd23f; color: #2a1f00; }
+.wl-pay.p2 span { background: #ff9f1c; color: #2a1800; }
+.wl-pay.p0 span { background: #ff3b5c; color: #fff; }
+.wl-tv .wl-pay span { font-size: calc(var(--u) * 3.4); }
+.wl-tv .wl-pay.p4 span { font-size: calc(var(--u) * 4.6); }
+.wl-pay.p4::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; margin: -60% 0 0 -60%; border-radius: 50%; border: calc(var(--u) * .5) solid #2ec4b6; opacity: 0; animation: wlRing 1s 1.85s ease-out both; }
+@keyframes wlPay { 0% { transform: scale(2.4); opacity: 0; } 12% { transform: scale(.94); opacity: 1; } 20% { transform: scale(1); } 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(.92) translateY(-25%); opacity: 0; } }
+.wl-dial.pay4 .wl-b4 { animation: wlFlash .3s 1.9s 4 alternate; }
+@keyframes wlFlash { to { opacity: .3; } }
+body.skin-themed .wl-pay span { font-family: 'Fraunces', var(--font-display); font-variation-settings: 'SOFT' 100; background: #3a9e96; color: #f6ead0; box-shadow: 0 0 0 .1em #10172e, 0 .14em 0 .1em #10172e; }
+body.skin-themed .wl-pay.p3 span { background: #f2c14e; color: #1b2440; }
+body.skin-themed .wl-pay.p2 span { background: #e8863a; color: #1b2440; }
+body.skin-themed .wl-pay.p0 span { background: #d7392b; color: #f6ead0; }
+body.skin-themed .wl-pay.p4::before { border-color: #f2c14e; }
+body.skin-clean .wl-pay span { background: #fff; color: #171a2e; box-shadow: inset 0 0 0 .08em #3fb5a5, 0 .2em .6em rgba(25, 28, 60, .18); }
+body.skin-clean .wl-pay.p4 span { color: #1f7f73; }
+body.skin-clean .wl-pay.p3 span { box-shadow: inset 0 0 0 .08em #e9b93a, 0 .2em .6em rgba(25, 28, 60, .18); }
+body.skin-clean .wl-pay.p2 span { box-shadow: inset 0 0 0 .08em #f6b26b, 0 .2em .6em rgba(25, 28, 60, .18); }
+body.skin-clean .wl-pay.p0 span { color: #e5484d; box-shadow: inset 0 0 0 .08em #e5484d, 0 .2em .6em rgba(25, 28, 60, .18); }
+body.skin-clean .wl-pay.p4::before { border-color: #3fb5a5; }
+
+/* Phone: aim with one thumb. The dial and the card under it are one drag zone; fine-tune with the arrows. */
+.wl-zone { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.wl-fine { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.wl-fine .wl-range { flex: 1; min-width: 0; margin: 0; }
+.wl-nudge { flex: none; width: 52px; min-height: 48px; padding: 0; font-size: 28px; font-weight: 900; line-height: 1; touch-action: manipulation; }
+.wl-hint b { color: var(--ink); }
+.wl-change { margin-top: 10px; }
+.wl-ph .late { animation: wlPop .4s 2s both; }
+@media (max-height: 720px) { .wl-fine { margin: 4px 0 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  .wl-shutter.open { transform: rotate(180deg); }
+  .wl-pay.p4::before { display: none; }
+}

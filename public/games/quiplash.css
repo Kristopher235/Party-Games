@@ -41,7 +41,7 @@
 .qp-author { display: flex; align-items: center; gap: calc(var(--u) * .8); font-weight: 800; font-size: calc(var(--u) * 1.6); background: rgba(0,0,0,.25); padding: calc(var(--u) * .4) calc(var(--u) * 1.2) calc(var(--u) * .4) calc(var(--u) * .4); border-radius: 999px; animation: qpPop .5s .6s both; }
 .qp-author .avatar { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); font-size: calc(var(--u) * 1.3); }
 .qp-author em { font-style: normal; color: var(--sun); margin-left: calc(var(--u) * .4); }
-.qp-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-10deg); font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 9); color: var(--sun); text-shadow: 0 calc(var(--u) * .6) 0 #b4570e, 0 0 calc(var(--u) * 4) rgba(0,0,0,.6); animation: qpStamp .6s 1s cubic-bezier(.2,.9,.3,1.5) both; pointer-events: none; }
+.qp-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-10deg); font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 9); color: var(--sun); text-shadow: 0 calc(var(--u) * .6) 0 #b4570e, 0 0 calc(var(--u) * 4) rgba(0,0,0,.6); animation: qpStamp .6s 1.1s cubic-bezier(.2,.9,.3,1.5) both; pointer-events: none; }
 .qp-stamp.jinx { color: #fff; text-shadow: 0 calc(var(--u) * .6) 0 #555, 0 0 calc(var(--u) * 4) rgba(0,0,0,.6); }
 @keyframes qpStamp { from { transform: translate(-50%, -50%) rotate(-10deg) scale(3); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; } }
 .qp-foot { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.7); color: #e6dcff; }
@@ -263,10 +263,10 @@ body.skin-themed .qp-top-row { background: #fff; color: #111; border: calc(var(-
 @keyframes qpFlipIn { from { transform: perspective(700px) rotateY(90deg); opacity: 0; } to { opacity: 1; } }
 @keyframes qpPop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes qpFloat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
-.qp-bubble.win { animation: qpWin .9s ease-out both; }
+.qp-bubble.win { animation: qpWin .9s 1s ease-out both; }
 /* the losing answer steps back (its entrance animation is done, so a new one can shrink it) */
 @keyframes qpLose { from { transform: none; opacity: 1; } to { transform: scale(.94); opacity: .78; } }
-.qp-bubble.rev:not(.win) { animation: qpLose .5s .9s ease-out both; }
+.qp-bubble.rev:not(.win) { animation: qpLose .5s 1s ease-out both; }
 .qp-pick.on { animation: qpPop .3s cubic-bezier(.3, 1.6, .5, 1); }
 .qp-pick:not(.on) { transition: opacity .3s; }
 .qp-lgrid .qp-lcard { animation: qpFlipIn .5s both; }
@@ -279,14 +279,31 @@ body.skin-themed .qp-top-row { background: #fff; color: #111; border: calc(var(-
 .qp-bubble .wins, .qp-row .wins { display: inline-block; animation: qpFloat 1.4s ease-out both; position: relative; }
 @media (prefers-reduced-motion: reduce) { .qp-tv *, .qp-ph * { animation: none !important; } }
 
-/* Last Lash vote on a phone: numbered like the TV cards; 6+ answers go two per row so
-   up to 11 answers fit one screen. */
-.qp-lvlist { display: flex; flex-direction: column; }
-.qp-pick.lv { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 12px 14px; margin-bottom: 9px; border-radius: 16px; }
-.qp-lvn { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 900; background: var(--sun, #ffcf3f); color: #1b1433; }
-.qp-lvlist.many { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.qp-lvlist.many .qp-pick.lv { margin: 0; font-size: 14px; line-height: 1.15; padding: 9px 10px; gap: 7px; min-height: 58px; overflow-wrap: anywhere; }
-.qp-lvlist.many .qp-lvn { width: 22px; height: 22px; font-size: 12px; }
-body.skin-clean .qp-lvn { background: #171a2e; color: #fff; }
-body.skin-themed .qp-lvn { background: #111; color: #ffd23f; }
 .qp-hostskip { margin-top: 10px; }
+
+/* ---- polish (Dec 11) ---- */
+/* Reveal timing: bars fill, the author pops (.6 s), then the winner swells (1 s) and the stamp lands (1.1 s) with the sound
+   (see .qp-stamp, .qp-bubble.win and qpLose above). */
+.qp-why { font-size: calc(var(--u) * 2); animation: qpPop .4s 1.4s both; }
+/* In TV mode phone results wait a beat so they don't spoil the TV. */
+.qp-ph .qp-ph-stamp.late { animation-delay: 1.1s; }
+.qp-ph .qp-mini.late { animation: qpPop .35s .8s both; }
+.qp-ph .qp-mini.late.b { animation-delay: .9s; }
+/* Answer box: a bigger "safety quip" tap target. */
+.qp-answer .link-btn { min-height: 48px; padding: 12px 16px; }
+/* Last Lash vote: numbered like the TV cards; compact when there are many answers so it fits one screen. */
+.qp-pick.lv { display: flex; align-items: center; gap: 10px; text-align: left; }
+.qp-lnum { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, .22); font-size: 15px; }
+.qp-lvs.many .qp-pick.lv { padding: 10px 12px; font-size: 15.5px; margin-bottom: 7px; border-radius: 14px; min-height: 48px; }
+.qp-lvs.many .qp-lnum { width: 24px; height: 24px; font-size: 13px; }
+body.skin-clean .qp-lnum { background: #eef0f5; color: #171a2e; }
+body.skin-themed .qp-lnum { background: #ffd23f; color: #111; box-shadow: 0 0 0 2px #111; }
+/* Bug fixes (Dec 11): big groups fit one phone screen. */
+.qp-lvs.lots .qp-pick.lv { font-size: 14px; padding: 8px 10px; margin-bottom: 5px; line-height: 1.15; }
+.qp-lvs.many .qp-pick.lv { overflow: hidden; }
+.qp-ph .qp-overbtns-ph { margin: 0 0 12px; }
+.qp-ph .qp-rank { padding: 16px 14px; margin-bottom: 10px; }
+.qp-ph .qp-rank .e { font-size: 34px; }
+.qp-ph .player-row.me { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qp-more { margin: 6px 0 4px; }
+.qp-more > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--muted); }
