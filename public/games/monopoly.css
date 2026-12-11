@@ -86,6 +86,8 @@
 .mo-badge { display: inline-flex; align-items: center; flex: none; font-size: .68em; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 1; padding: .3em .55em; border-radius: 99px; background: rgba(255,255,255,.14); color: inherit; white-space: nowrap; }
 .mo-badge.turn { background: #fef200; color: #1b1b1b; }
 .mo-badge.jail { background: #f7941d; color: #1b1b1b; }
+.mo-piece { flex: none; line-height: 1; font-size: 1.05em; }
+.mo-pcname-row .mo-piece { font-size: calc(var(--u) * 1.1); }
 .mo-badge.card { background: #4a86c7; color: #fff; }
 .mo-badge.hol { background: #1fb25a; color: #fff; }
 .mo-badge.out { background: #555; color: #fff; }

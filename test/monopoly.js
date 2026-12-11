@@ -6,6 +6,7 @@
 // - the token moves the TV animates (lastMove.legs) chain up and end where the token is
 // Run: node test/monopoly.js
 const mod = require('../games/monopoly');
+const THEME_IDS = require('../games/data/monopoly-themes').THEMES.map((t) => t.id);
 
 let fails = 0;
 function check(name, ok, detail) {
@@ -21,7 +22,7 @@ for (const n of [2, 4, 6]) {
     const settings = {};
     mod.settings.forEach((s) => { settings[s.key] = s.default; });
     settings.jackpot = on; settings.goBonus = on;
-    settings.auction = g % 3 !== 2; settings.theme = ['classic', 'fm', 'northpole', 'world', 'space', 'golf'][g % 6]; settings.houseLimit = g % 4 !== 3;
+    settings.auction = g % 3 !== 2; settings.theme = THEME_IDS[g % THEME_IDS.length]; settings.pieces = g % 2 === 1; settings.houseLimit = g % 4 !== 3;
     const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { const e = new Error(m); e.isGameError = true; throw e; }, win() {}, setTimer() {}, clearTimer() {} });
     const st = mod.setup(ctx(null));
     let lastSeq = 0;
@@ -212,11 +213,42 @@ for (const n of [2, 4, 6]) {
   check('theme: classic is the default', vc.theme.id === 'classic' && vc.board[39].name === 'Boardwalk');
   const bad = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'nope' }) }));
   check('theme: an unknown theme falls back to classic', bad.theme === 'classic');
+  // Card text follows the board, and the money on a card never changes.
+  const allCards = mod.CHANCE.concat(mod.CHEST);
+  const ids = new Set(allCards.map((c) => c.id));
+  check('cards: every card has its own id', ids.size === allCards.length && allCards.every((c) => /^[ck]\d+$/.test(c.id)));
+  const nums = (t) => (t.match(/\$\d+|\d+ credits/g) || []).map((x) => x.replace(/\D/g, '')).join(',');
+  let cardBad = [];
+  THEMES.forEach((t) => Object.keys(t.cards || {}).forEach((id) => {
+    const c = allCards.find((x) => x.id === id);
+    if (!c) cardBad.push(t.id + ' ' + id + ' unknown');
+    else if (nums(c.text) !== nums(t.cards[id])) cardBad.push(t.id + ' ' + id + ' amount');
+    if (/\u2014/.test(t.cards[id])) cardBad.push(t.id + ' ' + id + ' dash');
+  }));
+  check('cards: themed cards match a real card and keep its amount' + (cardBad.length ? ' (' + cardBad.join('; ') + ')' : ''), !cardBad.length);
+  const jailCard = mod.CHANCE.find((c) => c.id === 'c2'), freeCard = mod.CHANCE.find((c) => c.id === 'c10'), rrCard = mod.CHANCE.find((c) => c.id === 'c6');
+  const gs = { theme: 'golf' }, ss = { theme: 'starwars' }, cs = { theme: 'classic' }, hs = { theme: 'hawley' };
+  check('cards: golf sends you to the Bunker', /Bunker/.test(mod.cardText(gs, jailCard)) && !/Jail/.test(mod.cardText(gs, jailCard)));
+  check('cards: golf keeps a Get Out of the Bunker card', /Get Out of the Bunker Free/.test(mod.cardText(gs, freeCard)));
+  check('cards: the station card names the board\'s own word', /nearest Cart/.test(mod.cardText(gs, rrCard)) && /nearest Lane/.test(mod.cardText(ss, rrCard)) && /nearest Railroad/.test(mod.cardText(cs, rrCard)));
+  check('cards: a board with no card of its own keeps the original', mod.cardText(hs, mod.CHANCE.find((c) => c.id === 'c7')) === mod.CHANCE.find((c) => c.id === 'c7').text);
+  check('cards: classic text is unchanged', mod.cardText(cs, jailCard) === jailCard.text);
+  check('theme: Hawley and Fargo-Moorhead are separate boards', THEMES.some((t) => t.id === 'hawley') && THEMES.some((t) => t.id === 'fm') && !THEMES.find((t) => t.id === 'fm').names.some((n) => /Hawley/.test(n)));
+  ['lotr', 'starwars', 'parks', 'potter'].forEach((id) => check('theme: ' + id + ' is on the list', THEMES.some((t) => t.id === id)));
+  // Board tokens: off by default; on gives every player the board's own piece.
+  const sp0 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf' }) }));
+  const vp0 = mod.view(sp0, { id: 'tv', isScreen: true }, ctx(null));
+  check('pieces: off by default', vp0.players.every((p) => !p.piece));
+  const sp1 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf', pieces: true }) }));
+  const vp1 = mod.view(sp1, { id: 'tv', isScreen: true }, ctx(null));
+  const golfPieces = THEMES.find((t) => t.id === 'golf').pieces;
+  check('pieces: on gives each player a golf piece', vp1.players.every((p) => golfPieces.includes(p.piece)) && new Set(vp1.players.map((p) => p.piece)).size === vp1.players.length);
+  THEMES.forEach((t) => check('pieces: ' + t.id + ' has 8 pieces', Array.isArray(t.pieces) && t.pieces.length === 8 && new Set(t.pieces).size === 8));
 }
 
 // Copy rule: no em dashes in any Monopoly text.
 const fs = require('fs'), path = require('path');
-const src = ['games/monopoly.js', 'public/games/monopoly.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+const src = ['games/monopoly.js', 'public/games/monopoly.js', 'games/data/monopoly-themes.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
 check('no em dashes in Monopoly copy', src.indexOf('—') < 0);
 
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

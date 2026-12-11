@@ -39,6 +39,7 @@ const settings = [
   { key: 'theme', label: 'Board', tv: true, type: 'select', default: 'classic',
     options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label })),
     help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
+  { key: 'pieces', label: 'Board tokens', type: 'toggle', default: false, help: 'Players move pieces that match the board (a top hat, a golf cart, a reindeer) instead of their own emoji.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },
     { value: 15, label: 'Quick · 15 rounds' },
@@ -124,40 +125,40 @@ const COLOR_HEX = {
 // effect: go | jail | pay (to the bank, or the pot with the jackpot on) | collect (from bank) | payall | collectall
 // | station | utility | back | jailfree | holiday | poorest (bank pays poorest)
 const CHANCE = [
-  { t: 'go', text: 'Advance to GO. Collect $200.' },
-  { t: 'jail', text: 'Busted sneaking snacks into the cinema. Go straight to Jail.' },
-  { t: 'pay', amt: 50, text: 'You threw a party and forgot the snacks. Pay $50.' },
-  { t: 'collect', amt: 100, text: 'Your meme went viral. The bank pays you $100.' },
-  { t: 'collect', amt: 50, text: 'Bank pays you a $50 dividend. Treat yourself.' },
-  { t: 'station', text: 'Advance to the nearest Station. If owned, pay double rent.' },
-  { t: 'utility', text: 'Advance to the nearest Utility. If owned, pay 10× the dice roll.' },
-  { t: 'payall', amt: 25, text: 'Pizza for everyone! Pay each player $25.' },
-  { t: 'collectall', amt: 25, text: 'It is your birthday! Collect $25 from each player.' },
-  { t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
-  { t: 'back', n: 3, text: 'You took a wrong turn. Go back 3 spaces.' },
-  { t: 'lottery', amt: 150, text: 'You won the snack lottery! Collect $150.' },
-  { t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
-  { t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
-  { t: 'collect', amt: 75, text: 'You sold your old board games. Collect $75.' },
-  { t: 'pay', amt: 75, text: 'Your phone fell in the pool. Pay $75 for repairs.' }
+  { id: 'c1', t: 'go', text: 'Advance to GO. Collect $200.' },
+  { id: 'c2', t: 'jail', text: 'Busted sneaking snacks into the cinema. Go straight to Jail.' },
+  { id: 'c3', t: 'pay', amt: 50, text: 'You threw a party and forgot the snacks. Pay $50.' },
+  { id: 'c4', t: 'collect', amt: 100, text: 'Your meme went viral. The bank pays you $100.' },
+  { id: 'c5', t: 'collect', amt: 50, text: 'Bank pays you a $50 dividend. Treat yourself.' },
+  { id: 'c6', t: 'station', text: 'Advance to the nearest Station. If owned, pay double rent.' },
+  { id: 'c7', t: 'utility', text: 'Advance to the nearest Utility. If owned, pay 10× the dice roll.' },
+  { id: 'c8', t: 'payall', amt: 25, text: 'Pizza for everyone! Pay each player $25.' },
+  { id: 'c9', t: 'collectall', amt: 25, text: 'It is your birthday! Collect $25 from each player.' },
+  { id: 'c10', t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
+  { id: 'c11', t: 'back', n: 3, text: 'You took a wrong turn. Go back 3 spaces.' },
+  { id: 'c12', t: 'lottery', amt: 150, text: 'You won the snack lottery! Collect $150.' },
+  { id: 'c13', t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
+  { id: 'c14', t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
+  { id: 'c15', t: 'collect', amt: 75, text: 'You sold your old board games. Collect $75.' },
+  { id: 'c16', t: 'pay', amt: 75, text: 'Your phone fell in the pool. Pay $75 for repairs.' }
 ];
 const CHEST = [
-  { t: 'collect', amt: 100, text: 'Holiday fund matures. Collect $100.' },
-  { t: 'pay', amt: 50, text: 'Doctor fee. Pay $50.' },
-  { t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
-  { t: 'poorest', amt: 150, text: 'Comeback Cash! The poorest player collects $150 from the bank.' },
-  { t: 'collectall', amt: 20, text: 'It is your birthday! Collect $20 from each player.' },
-  { t: 'collect', amt: 75, text: 'Tax refund! Collect $75.' },
-  { t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
-  { t: 'payall', amt: 10, text: 'You owe everyone a coffee. Pay each player $10.' },
-  { t: 'collect', amt: 25, text: 'You found $25 in an old jacket.' },
-  { t: 'pay', amt: 100, text: 'Speeding ticket (in a board game?!). Pay $100.' },
-  { t: 'go', text: 'Advance to GO. Collect $200.' },
-  { t: 'collect', amt: 200, text: 'You won the dance-off. Collect $200!' },
-  { t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
-  { t: 'collect', amt: 50, text: 'Garage sale profits. Collect $50.' },
-  { t: 'pay', amt: 25, text: 'Lost a bet on a coin flip. Pay $25.' },
-  { t: 'jail', text: 'Caught double-dipping at the buffet. Go to Jail.' }
+  { id: 'k1', t: 'collect', amt: 100, text: 'Holiday fund matures. Collect $100.' },
+  { id: 'k2', t: 'pay', amt: 50, text: 'Doctor fee. Pay $50.' },
+  { id: 'k3', t: 'jailfree', text: 'Get Out of Jail Free! Keep this card for a rainy day.' },
+  { id: 'k4', t: 'poorest', amt: 150, text: 'Comeback Cash! The poorest player collects $150 from the bank.' },
+  { id: 'k5', t: 'collectall', amt: 20, text: 'It is your birthday! Collect $20 from each player.' },
+  { id: 'k6', t: 'collect', amt: 75, text: 'Tax refund! Collect $75.' },
+  { id: 'k7', t: 'holiday', text: 'Rent Holiday! The next rent you owe is free.' },
+  { id: 'k8', t: 'payall', amt: 10, text: 'You owe everyone a coffee. Pay each player $10.' },
+  { id: 'k9', t: 'collect', amt: 25, text: 'You found $25 in an old jacket.' },
+  { id: 'k10', t: 'pay', amt: 100, text: 'Speeding ticket (in a board game?!). Pay $100.' },
+  { id: 'k11', t: 'go', text: 'Advance to GO. Collect $200.' },
+  { id: 'k12', t: 'collect', amt: 200, text: 'You won the dance-off. Collect $200!' },
+  { id: 'k13', t: 'poorest', amt: 100, text: 'Underdog bonus! The poorest player collects $100 from the bank.' },
+  { id: 'k14', t: 'collect', amt: 50, text: 'Garage sale profits. Collect $50.' },
+  { id: 'k15', t: 'pay', amt: 25, text: 'Lost a bet on a coin flip. Pay $25.' },
+  { id: 'k16', t: 'jail', text: 'Caught double-dipping at the buffet. Go to Jail.' }
 ];
 
 // ---------------------------------------------------------------- setup
@@ -180,6 +181,7 @@ function setup(ctx) {
     walk: ctx.settings.walk === 'fast' ? 'fast' : 'normal',
     theme: getTheme(ctx.settings.theme).id,
     names: getTheme(ctx.settings.theme).names.slice(),
+    pieces: !!ctx.settings.pieces,
     auction: null, auctionSeq: 0,
     turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
@@ -508,6 +510,15 @@ function afterLanding(s, ctx) {
     t.step = 'end';
   }
 }
+// The card's words on this board: the theme's own version if it has one,
+// with Jail and the railroads called what this board calls them.
+function cardText(s, card) {
+  const t = getTheme(s.theme);
+  let text = (t.cards && t.cards[card.id]) || card.text;
+  text = text.replace(/\bto Jail\b/g, 'to ' + t.jailName).replace(/Get Out of Jail Free/g, 'Get Out of ' + t.jailName + ' Free')
+    .replace(/nearest Station/g, 'nearest ' + t.stationOne);
+  return text;
+}
 function drawCard(s, ctx, deckType, depth) {
   const pid = s.turn.pid;
   const p = s.players[pid];
@@ -518,8 +529,9 @@ function drawCard(s, ctx, deckType, depth) {
   }
   const card = deck.pop();
   s.cardSeq = (s.cardSeq || 0) + 1;
-  s.lastCard = { deck: deckType, text: card.text };
-  log(s, '🃏 ' + p.name + ' drew a ' + getTheme(s.theme).decks[deckType === 'chance' ? 'chance' : 'chest'] + ': ' + card.text, 'card');
+  const text = cardText(s, card);
+  s.lastCard = { deck: deckType, text };
+  log(s, '🃏 ' + p.name + ' drew a ' + getTheme(s.theme).decks[deckType === 'chance' ? 'chance' : 'chest'] + ': ' + text, 'card');
   applyCard(s, ctx, card, depth);
 }
 function applyCard(s, ctx, card, depth) {
@@ -1147,6 +1159,13 @@ function bot(state, pid, ctx) {
 }
 
 // ---------------------------------------------------------------- view
+// The token a player moves: their emoji, or the board's piece for their seat.
+function pieceOf(s, pid) {
+  if (!s.pieces) return null;
+  const list = getTheme(s.theme).pieces || [];
+  const i = s.order.indexOf(pid);
+  return i >= 0 && list.length ? list[i % list.length] : null;
+}
 function themeView(s) {
   const t = getTheme(s.theme);
   return {
@@ -1161,7 +1180,7 @@ function view(s, viewer, ctx) {
     const p = s.players[pid];
     const cp = ctx.players.find((x) => x.id === pid);
     return {
-      id: pid, name: p.name, color: p.color, emoji: p.emoji,
+      id: pid, name: p.name, color: p.color, emoji: p.emoji, piece: pieceOf(s, pid),
       money: p.money, pos: p.pos, inJail: p.inJail, jailTurns: p.jailTurns,
       jailFree: p.jailFree, rentHoliday: p.rentHoliday, bankrupt: p.bankrupt,
       connected: cp ? cp.connected : false,
@@ -1175,7 +1194,7 @@ function view(s, viewer, ctx) {
     owner: s.owner[i] || null, houses: s.houses[i] || 0, mortgaged: !!s.mortgaged[i],
     rentNow: s.owner[i] && !s.mortgaged[i] ? rentFor(s, i, 7) : null,
     tokens: s.order.filter((pid) => !s.players[pid].bankrupt && s.players[pid].pos === i)
-      .map((pid) => ({ id: pid, emoji: s.players[pid].emoji, color: s.players[pid].color, inJail: s.players[pid].inJail }))
+      .map((pid) => ({ id: pid, emoji: s.players[pid].emoji, piece: pieceOf(s, pid), color: s.players[pid].color, inJail: s.players[pid].inJail }))
   }));
   const v = {
     phase: s.phase, step: s.phase === 'play' ? s.turn.step : null,
@@ -1206,4 +1225,4 @@ function view(s, viewer, ctx) {
   return v;
 }
 
-module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, BOARD, GROUPS, START_MONEY };
+module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot, BOARD, GROUPS, START_MONEY, CHANCE, CHEST, cardText };

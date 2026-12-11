@@ -11,6 +11,11 @@
 // decks: the names of the two card piles. jailWord / jailIn: the words in
 // the jail corner; jailName: Jail in the log ("goes to the Bunker"). cell / center: the board's paper colours (optional).
 // freeIcon: 'car' (default) or 'flag' for the Free Parking corner.
+// pieces: the board's own token set, used when the host turns on board
+// tokens (each player gets one by seat; their avatar stays everywhere else).
+// stationOne: one railroad space on cards ("Advance to the nearest Cart").
+// cards: the theme's own words for a Chance or Chest card, by the card's id
+// in games/monopoly.js (c1..c16 Chance, k1..k16 Chest). Amounts must match.
 
 const CLASSIC_NAMES = [
   'GO', 'Mediterranean Avenue', 'Community Chest', 'Baltic Avenue', 'Income Tax',
@@ -35,7 +40,8 @@ function withNames(map) {
 
 const THEMES = [
   {
-    id: 'classic', label: 'Classic', sub: '', emoji: '🎩',
+    id: 'classic', label: 'Classic', sub: '', emoji: '🎩', stationOne: 'Railroad',
+    pieces: ['🎩', '🚗', '🐕', '🚢', '👢', '🐈', '🦖', '🦆'],
     blurb: 'The standard board.',
     stationWord: 'railroads',
     decks: { chance: 'Chance', chest: 'Community Chest' }, jailWord: 'Jail',
@@ -43,15 +49,70 @@ const THEMES = [
     palette: CLASSIC_PALETTE
   },
   {
-    id: 'fm', label: 'Hawley & F-M', sub: 'Hawley & Fargo-Moorhead Edition', emoji: '🦬',
-    blurb: 'Local edition: Hawley on the cheap end, the Fargodome at the top.',
+    id: 'hawley', label: 'Hawley', sub: 'Hawley, Minnesota Edition', emoji: '🤠', stationOne: 'Route',
+    pieces: ['🤠', '⛵', '🚂', '🎣', '🐎', '🏈', '🦆', '🚜'],
+    cards: {
+      c2: 'Caught tubing the Buffalo River after dark. Go straight to Jail.',
+      c3: 'Your truck got stuck on a gravel road. Pay $50 for a tow.',
+      c4: 'The Nuggets won the section title! The bank pays you $100.',
+      c5: 'Your sweet corn stand had a big week. Collect $50.',
+      c8: 'Lefse for the whole table! Pay each player $25.',
+      c11: 'You missed the turn off Highway 10. Go back 3 spaces.',
+      c12: 'You won the bull riding pot at Rodeo Fest! Collect $150.',
+      c15: 'You sold an old tractor at the threshing show. Collect $75.',
+      c16: 'A deer jumped out on Highway 10. Pay $75 for the bumper.',
+      k2: 'Bait and tackle run before the opener. Pay $50.',
+      k6: 'Refund from the city utility. Collect $75.',
+      k8: 'You owe everyone a hotdish. Pay each player $10.',
+      k9: 'You found $25 in your snowmobile suit.',
+      k10: 'Speeding through town on Main Street. Pay $100.',
+      k12: 'Your pie took first at the county fair. Collect $200!',
+      k14: 'Garage sale on Hobart Street. Collect $50.',
+      k16: 'The Empire Builder blew through and you tried to wave it down. Go to Jail.'
+    },
+    blurb: 'Hawley only: Hobart Street on the cheap end, the Hjemkomst Shipyard and the golf club at the top.',
+    stationWord: 'routes',
+    cell: '#efe3cc', center: '#e6d3ad',
+    names: withNames({
+      1: 'Hobart Street', 3: 'Hartford Street', 4: 'Lefse Tax',
+      5: 'BNSF Tracks', 6: 'Westgate Park', 8: 'Riverbend Park', 9: 'Valley Street',
+      11: 'Front Street', 12: 'Hawley Public Utilities', 13: 'Hawley Lanes', 14: 'Hawley Public Library',
+      15: 'Highway 10', 16: 'Rodeo Drive', 18: 'Hawley Community Center', 19: 'Hawley Herald',
+      21: 'Lee Lake', 23: 'Bluestem Prairie', 24: 'Buffalo River',
+      25: 'Hawley Airport', 26: 'Hawley High School', 27: 'Rodeo Grounds', 28: 'Water Tower', 29: 'Buffalo River State Park',
+      31: 'Main Street', 32: 'Hawley City Hall', 34: 'Rollag Steam Grounds',
+      35: 'Snowmobile Trail', 37: 'Hjemkomst Shipyard', 38: 'Mosquito Tax', 39: 'Hawley Golf Club'
+    }),
+    palette: {
+      brown: '#7b4f2c', lightblue: '#79b9d9', pink: '#cf6f9b', orange: '#e2832b',
+      red: '#b8352f', yellow: '#eec43a', green: '#2f7d3b', darkblue: '#24406f'
+    }
+  },
+  {
+    id: 'fm', label: 'Fargo-Moorhead', sub: 'Fargo-Moorhead Edition', emoji: '🦬', stationOne: 'Route',
+    pieces: ['🦬', '🐉', '🎣', '🏒', '❄️', '🦆', '🌽', '🛷'],
+    cards: {
+      c2: 'Caught ice fishing without a license. Go straight to Jail.',
+      c3: 'Your car got stuck in a snowbank. Pay $50 for a tow.',
+      c4: 'The Bison won it all! The bank pays you $100.',
+      c11: 'Construction on 13th Avenue. Go back 3 spaces.',
+      c12: 'You won the meat raffle! Collect $150.',
+      c16: 'A pothole on I-94 took out a tire. Pay $75.',
+      k2: 'Spring flood sandbags. Pay $50.',
+      k8: 'You owe everyone a hotdish. Pay each player $10.',
+      k9: 'You found $25 in your parka.',
+      k10: 'Speeding ticket on Highway 10. Pay $100.',
+      k12: 'Your pie took first at the Red River Valley Fair. Collect $200!',
+      k16: 'Parked on the wrong side during a snow emergency. Go to Jail.'
+    },
+    blurb: 'Fargo and Moorhead: Dilworth on the cheap end, Broadway and the Fargodome at the top.',
     stationWord: 'routes',
     cell: '#d6ecd8', center: '#cde6d0',
     names: withNames({
-      1: 'Hawley Main Street', 3: 'River Bend Park', 4: 'Sandbag Duty',
-      5: 'Highway 10', 6: 'Hawley Golf Club', 8: 'Buffalo River State Park', 9: 'Dilworth',
-      11: 'Woodlawn Park', 12: 'Moorhead Public Service', 13: 'Village Green', 14: 'Center Avenue',
-      15: 'Interstate 94', 16: 'MSUM', 18: 'Concordia College', 19: 'Hjemkomst Center',
+      1: 'Dilworth', 3: 'Gooseberry Mound Park', 4: 'Sandbag Duty',
+      5: 'Highway 10', 6: 'Woodlawn Park', 8: 'Oak Grove Park', 9: 'Viking Ship Park',
+      11: 'Center Avenue', 12: 'Moorhead Public Service', 13: 'Village Green', 14: 'Concordia College',
+      15: 'Interstate 94', 16: 'MSUM', 18: 'Rourke Art Museum', 19: 'Hjemkomst Center',
       21: 'Bonanzaville', 23: 'Red River Zoo', 24: 'Fargo Air Museum',
       25: 'Hector Airport', 26: 'Island Park', 27: 'Lindenwood Park', 28: 'Red River Water', 29: 'Plains Art Museum',
       31: 'University Drive', 32: 'NDSU', 34: 'Fargo Theatre',
@@ -63,7 +124,21 @@ const THEMES = [
     }
   },
   {
-    id: 'northpole', label: 'North Pole', sub: 'North Pole Edition', emoji: '🎅',
+    id: 'northpole', label: 'North Pole', sub: 'North Pole Edition', emoji: '🎅', stationOne: 'Line',
+    pieces: ['🎅', '🦌', '⛄', '🎁', '🍪', '🐧', '🎄', '🔔'],
+    cards: {
+      c2: 'Caught peeking at the presents. Go straight to Jail.',
+      c3: 'You forgot the cookies for Santa. Pay $50.',
+      c4: 'Your snowman went viral. The bank pays you $100.',
+      c8: 'Hot cocoa for everyone! Pay each player $25.',
+      c12: 'You won the gingerbread house contest! Collect $150.',
+      c16: 'Your sleigh clipped a chimney. Pay $75 for repairs.',
+      k2: 'Reindeer checkup. Pay $50.',
+      k8: 'You owe everyone a candy cane. Pay each player $10.',
+      k10: 'Sleigh speeding ticket. Pay $100.',
+      k12: 'You won the ugly sweater contest. Collect $200!',
+      k16: 'You made the naughty list. Go to Jail.'
+    },
     blurb: 'Candy Cane Lane, the Ice Rink and Santa’s Workshop.',
     stationWord: 'lines',
     decks: { chance: 'Chance', chest: 'Gift Box' }, cell: '#e4f1f8', center: '#d3e7f1',
@@ -83,7 +158,17 @@ const THEMES = [
     }
   },
   {
-    id: 'world', label: 'World Tour', sub: 'World Tour Edition', emoji: '🌍',
+    id: 'world', label: 'World Tour', sub: 'World Tour Edition', emoji: '🌍', stationOne: 'Route',
+    pieces: ['✈️', '🗽', '🗼', '🧳', '🚂', '🐪', '🗿', '⛵'],
+    cards: {
+      c2: 'You lost your passport at customs. Go straight to Jail.',
+      c3: 'You missed your connecting flight. Pay $50.',
+      c4: 'Your travel vlog went viral. The bank pays you $100.',
+      c12: 'You won a street food contest! Collect $150.',
+      c16: 'Your luggage went to the wrong continent. Pay $75.',
+      k10: 'Overweight bag fee. Pay $100.',
+      k16: 'Caught sneaking souvenirs past customs. Go to Jail.'
+    },
     blurb: 'Cities around the globe, from Kathmandu to Tokyo.',
     stationWord: 'routes',
     cell: '#f2e9d2', center: '#e8dab7',
@@ -103,7 +188,20 @@ const THEMES = [
     }
   },
   {
-    id: 'space', label: 'Space Race', sub: 'Space Race Edition', emoji: '🚀',
+    id: 'space', label: 'Space Race', sub: 'Space Race Edition', emoji: '🚀', stationOne: 'Port',
+    pieces: ['🚀', '👽', '🛸', '🌙', '🪐', '🛰️', '☄️', '🤖'],
+    cards: {
+      c2: 'Caught joyriding the moon buggy. Go straight to Jail.',
+      c3: 'You forgot to refill the oxygen. Pay $50.',
+      c4: 'You found water on Mars! The bank pays you $100.',
+      c8: 'Space ice cream for the whole crew! Pay each player $25.',
+      c11: 'Your gravity slingshot misfired. Go back 3 spaces.',
+      c16: 'A meteor dented your rocket. Pay $75 for repairs.',
+      k2: 'Spacesuit repair. Pay $50.',
+      k10: 'Ticket for breaking the speed of light. Pay $100.',
+      k12: 'You won the zero gravity dance-off. Collect $200!',
+      k16: 'Caught smuggling moon rocks. Go to Jail.'
+    },
     blurb: 'From a crater camp to the Andromeda galaxy.',
     stationWord: 'ports',
     decks: { chance: 'Chance', chest: 'Supply Drop' }, cell: '#e6e3f4', center: '#d6d1ee',
@@ -123,7 +221,225 @@ const THEMES = [
     }
   },
   {
-    id: 'golf', label: 'Golf Courses', sub: 'Golf Course Edition', emoji: '⛳',
+    id: 'lotr', label: 'Lord of the Rings', sub: 'Middle-earth Edition', emoji: '💍', stationOne: 'Route',
+    pieces: ['💍', '🧙', '🏹', '🪓', '🐎', '🦅', '🍄', '🗡️'],
+    cards: {
+      c1: 'Back to the Shire! Advance to GO. Collect $200.',
+      c2: 'Captured by orcs on the road. Go straight to the Dungeon.',
+      c3: 'Uninvited dwarves ate your pantry bare. Pay $50.',
+      c4: 'You found a troll hoard. The bank pays you $100.',
+      c5: 'Mushrooms from Farmer Maggot. Collect $50.',
+      c8: 'You threw a long-expected party! Pay each player $25.',
+      c9: 'Your eleventy-first birthday! Collect $25 from each player.',
+      c10: 'Get Out of the Dungeon Free! Keep this card for a dark day.',
+      c11: 'The mountain pass is snowed in. Go back 3 spaces.',
+      c12: 'A riddle game in the dark goes your way! Collect $150.',
+      c14: 'The innkeeper forgot your tab! Rent Holiday: the next rent you owe is free.',
+      c15: 'You sold some old mithril. Collect $75.',
+      c16: 'A cave troll smashed your cart. Pay $75.',
+      k1: 'Your share of the dragon gold arrives. Collect $100.',
+      k2: 'A healer from the Houses of Healing. Pay $50.',
+      k3: 'Get Out of the Dungeon Free! Keep this card for a dark day.',
+      k6: 'The Shirriffs refund your fine. Collect $75.',
+      k8: 'You owe everyone second breakfast. Pay each player $10.',
+      k9: 'You found $25 in an old waistcoat.',
+      k10: 'Fined for fireworks without a wizard. Pay $100.',
+      k12: 'Your pipe-weed took first prize. Collect $200!',
+      k14: 'You sold old maps of the Lonely Mountain. Collect $50.',
+      k15: 'You lost a bet on a game of riddles. Pay $25.',
+      k16: 'Caught sneaking into the Mirkwood cellars. Go to the Dungeon.'
+    },
+    blurb: 'A long walk from Hobbiton to Minas Tirith and Mount Doom.',
+    stationWord: 'routes',
+    decks: { chance: 'Quest', chest: 'Hoard' }, jailWord: 'Dungeon', jailIn: 'In the', jailName: 'the Dungeon', freeIcon: 'mug',
+    cell: '#efe6cf', center: '#e2d3ac',
+    names: withNames({
+      0: 'GO', 1: 'Hobbiton', 2: 'Hoard', 3: 'Bag End', 4: 'Bridge Toll',
+      5: 'Great East Road', 6: 'Buckland', 7: 'Quest', 8: 'Bree', 9: 'Weathertop',
+      10: 'Just Visiting', 11: 'Rivendell', 12: 'Palantír', 13: 'Mines of Moria', 14: 'Lothlórien',
+      15: 'River Anduin', 16: 'Fangorn Forest', 17: 'Hoard', 18: 'Edoras', 19: "Helm's Deep",
+      20: 'The Prancing Pony', 21: 'Isengard', 22: 'Quest', 23: 'Dead Marshes', 24: 'Osgiliath',
+      25: 'Paths of the Dead', 26: 'Lake-town', 27: 'Dale', 28: 'Mirror of Galadriel', 29: 'Erebor',
+      30: 'Go To The Dungeon', 31: 'Grey Havens', 32: 'Black Gate', 33: 'Hoard', 34: 'Barad-dûr',
+      35: 'Flight of Eagles', 36: 'Quest', 37: 'Minas Tirith', 38: 'Dragon Tax', 39: 'Mount Doom'
+    }),
+    palette: {
+      brown: '#7a5634', lightblue: '#8bbdcc', pink: '#b97aa4', orange: '#d4893a',
+      red: '#a83a2c', yellow: '#d9b43e', green: '#4f7a3a', darkblue: '#2c3a5e'
+    }
+  },
+  {
+    id: 'starwars', label: 'Star Wars', sub: 'Galaxy Edition', emoji: '🪐', stationOne: 'Lane',
+    pieces: ['🚀', '🤖', '👾', '🌌', '⚔️', '🛸', '🌑', '🐻'],
+    cards: {
+      c1: 'Jump to hyperspace. Advance to GO. Collect $200.',
+      c2: 'Caught smuggling spice. Go straight to Carbonite.',
+      c3: 'Your droid needs a new motivator. Pay $50.',
+      c4: 'You won big at a podrace. The bank pays you $100.',
+      c5: 'A bounty paid out. Collect $50.',
+      c8: 'Drinks for the whole cantina! Pay each player $25.',
+      c9: 'Life day! Collect $25 from each player.',
+      c10: 'Get Out of Carbonite Free! Keep this card for a cold day.',
+      c11: 'Your hyperdrive failed. Go back 3 spaces.',
+      c12: 'You won a hand of sabacc! Collect $150.',
+      c14: 'The Empire lost your file! Rent Holiday: the next rent you owe is free.',
+      c15: 'You sold some old droid parts. Collect $75.',
+      c16: 'An asteroid dinged your ship. Pay $75 for repairs.',
+      k1: 'Rebel back pay arrives. Collect $100.',
+      k2: 'Bacta tank visit. Pay $50.',
+      k3: 'Get Out of Carbonite Free! Keep this card for a cold day.',
+      k6: 'Docking fee refund. Collect $75.',
+      k8: 'You owe everyone blue milk. Pay each player $10.',
+      k9: 'You found 25 credits in an old flight suit.',
+      k10: 'Imperial speeding fine. Pay $100.',
+      k12: 'You made the Kessel Run in record time. Collect $200!',
+      k14: 'Junk sale on Jakku. Collect $50.',
+      k15: 'You lost a bet on a game of holochess. Pay $25.',
+      k16: 'You owe Jabba money. Go to Carbonite.'
+    },
+    blurb: 'From Jakku and Tatooine up to the Jedi Temple and Coruscant.',
+    stationWord: 'lanes',
+    decks: { chance: 'Force', chest: 'Holocron' }, jailWord: 'Carbonite', jailIn: 'In', jailName: 'Carbonite', freeIcon: 'ship',
+    cell: '#dde3ee', center: '#c9d1e2',
+    names: withNames({
+      0: 'GO', 1: 'Jakku', 2: 'Holocron', 3: 'Tatooine', 4: 'Imperial Tax',
+      5: 'Kessel Run', 6: 'Hoth', 7: 'Force', 8: 'Dagobah', 9: 'Endor',
+      10: 'Just Visiting', 11: 'Bespin', 12: 'Kyber Crystals', 13: 'Kashyyyk', 14: 'Naboo',
+      15: 'Corellian Run', 16: 'Mos Eisley Cantina', 17: 'Holocron', 18: "Jabba's Palace", 19: 'Cloud City',
+      20: 'Docking Bay', 21: 'Mustafar', 22: 'Force', 23: 'Geonosis', 24: 'Kamino',
+      25: 'Hydian Way', 26: 'Scarif', 27: 'Yavin 4', 28: 'Moisture Farm', 29: 'Alderaan',
+      30: 'Go To Carbonite', 31: 'Starkiller Base', 32: 'Exegol', 33: 'Holocron', 34: 'Death Star',
+      35: 'Perlemian Trade Route', 36: 'Force', 37: 'Jedi Temple', 38: 'Hutt Toll', 39: 'Coruscant'
+    }),
+    palette: {
+      brown: '#9a6b3f', lightblue: '#86c3e0', pink: '#c96aa6', orange: '#e58a2e',
+      red: '#c4302b', yellow: '#efc53a', green: '#3d8a4a', darkblue: '#24345e'
+    }
+  },
+  {
+    id: 'parks', label: 'National Parks', sub: 'National Parks Edition', emoji: '🏞️', stationOne: 'Trail',
+    pieces: ['🐻', '🦌', '🦅', '🥾', '🦬', '🐺', '🌲', '🛶'],
+    cards: {
+      c1: 'Back to the trailhead. Advance to GO. Collect $200.',
+      c2: 'You fed the bears. Go straight to the Bear Cave.',
+      c3: 'You forgot the bug spray. Pay $50.',
+      c4: 'Your sunrise photo went viral. The bank pays you $100.',
+      c5: 'You sold your extra firewood. Collect $50.',
+      c8: "S'mores for the whole campground! Pay each player $25.",
+      c9: 'Birthday hike! Collect $25 from each player.',
+      c10: 'Get Out of the Bear Cave Free! Keep this card for a rainy day.',
+      c11: 'You missed the trail marker. Go back 3 spaces.',
+      c12: 'You won the park photo contest! Collect $150.',
+      c14: 'Free park day! Rent Holiday: the next rent you owe is free.',
+      c15: 'You sold your old camping gear. Collect $75.',
+      c16: 'A raccoon got into your cooler. Pay $75.',
+      k1: 'Your seasonal ranger pay arrives. Collect $100.',
+      k2: 'New hiking boots. Pay $50.',
+      k3: 'Get Out of the Bear Cave Free! Keep this card for a rainy day.',
+      k6: 'Campsite refund after a storm. Collect $75.',
+      k8: 'You owe everyone hot cocoa. Pay each player $10.',
+      k9: 'You found $25 in your backpack.',
+      k10: 'Ticket for parking in a bison jam. Pay $100.',
+      k12: 'You finished the junior ranger badge. Collect $200!',
+      k14: 'You sold trail mix at the visitor center. Collect $50.',
+      k15: 'You lost a bet on when the geyser would go off. Pay $25.',
+      k16: 'Caught walking off the boardwalk. Go to the Bear Cave.'
+    },
+    blurb: 'American parks, from Theodore Roosevelt and the Badlands to Yosemite and Yellowstone.',
+    stationWord: 'trails',
+    decks: { chance: 'Trail Map', chest: 'Ranger Station' }, jailWord: 'Bear Cave', jailIn: 'In the', jailName: 'the Bear Cave', freeIcon: 'tent',
+    cell: '#e3eedb', center: '#cfe0c0',
+    names: withNames({
+      0: 'GO', 1: 'Theodore Roosevelt', 2: 'Ranger Station', 3: 'Badlands', 4: 'Park Pass Fee',
+      5: 'Appalachian Trail', 6: 'Voyageurs', 7: 'Trail Map', 8: 'Wind Cave', 9: 'Great Sand Dunes',
+      10: 'Just Visiting', 11: 'Acadia', 12: 'Visitor Center', 13: 'Shenandoah', 14: 'Great Smoky Mountains',
+      15: 'Pacific Crest Trail', 16: 'Everglades', 17: 'Ranger Station', 18: 'Joshua Tree', 19: 'Arches',
+      20: 'Campground', 21: 'Zion', 22: 'Trail Map', 23: 'Bryce Canyon', 24: 'Glacier',
+      25: 'Going-to-the-Sun Road', 26: 'Denali', 27: 'Olympic', 28: 'Old Faithful', 29: 'Rocky Mountain',
+      30: 'Go To The Bear Cave', 31: 'Grand Teton', 32: 'Sequoia', 33: 'Ranger Station', 34: 'Grand Canyon',
+      35: 'Blue Ridge Parkway', 36: 'Trail Map', 37: 'Yosemite', 38: 'Campsite Fee', 39: 'Yellowstone'
+    }),
+    palette: {
+      brown: '#8a5b34', lightblue: '#7fbcd6', pink: '#c9789c', orange: '#dd7f2c',
+      red: '#b5402f', yellow: '#e6bd3c', green: '#3e7d3f', darkblue: '#26476b'
+    }
+  },
+  {
+    id: 'potter', label: 'Harry Potter', sub: 'Wizarding Edition', emoji: '🪄', stationOne: 'Ride',
+    pieces: ['🦉', '🪄', '🧹', '🐈‍⬛', '🐸', '🐍', '🦡', '🦅'],
+    cards: {
+      c1: 'Floo straight home. Advance to GO. Collect $200.',
+      c2: 'Caught using magic in front of Muggles. Go straight to Azkaban.',
+      c3: 'Your cauldron melted in Potions. Pay $50.',
+      c4: 'Your house won the cup! The bank pays you $100.',
+      c5: 'Galleons from your Gringotts vault. Collect $50.',
+      c8: 'Butterbeer for the whole common room! Pay each player $25.',
+      c9: 'A wizard birthday! Collect $25 from each player.',
+      c10: 'Get Out of Azkaban Free! Keep this card for a dark night.',
+      c11: 'The staircase moved on you. Go back 3 spaces.',
+      c12: 'You caught the Snitch! Collect $150.',
+      c14: 'Hogsmeade weekend! Rent Holiday: the next rent you owe is free.',
+      c15: 'You sold your old spellbooks. Collect $75.',
+      c16: 'The Whomping Willow hit your broom. Pay $75.',
+      k1: 'Prize money from the Triwizard fund. Collect $100.',
+      k2: 'A trip to the hospital wing. Pay $50.',
+      k3: 'Get Out of Azkaban Free! Keep this card for a dark night.',
+      k6: 'The Ministry refunds a fine. Collect $75.',
+      k8: 'You owe everyone a Chocolate Frog. Pay each player $10.',
+      k9: 'You found $25 in your old robes.',
+      k10: 'Fined for flying a car to school. Pay $100.',
+      k12: 'You won the dueling club final. Collect $200!',
+      k14: 'You sold your rare Chocolate Frog cards. Collect $50.',
+      k15: 'You lost a bet on a Quidditch match. Pay $25.',
+      k16: 'Caught in the Restricted Section after hours. Go to Azkaban.'
+    },
+    blurb: 'From Privet Drive and the Burrow up to Hogwarts Castle.',
+    stationWord: 'rides',
+    decks: { chance: 'Spells', chest: 'Chocolate Frog' }, jailWord: 'Azkaban', jailIn: 'In', jailName: 'Azkaban', freeIcon: 'mug',
+    cell: '#ece3d0', center: '#ded0b1',
+    names: withNames({
+      0: 'GO', 1: 'Privet Drive', 2: 'Chocolate Frog', 3: "Spinner's End", 4: 'Wand Repair',
+      5: 'Platform 9¾', 6: 'The Burrow', 7: 'Spells', 8: "Godric's Hollow", 9: 'Shell Cottage',
+      10: 'Just Visiting', 11: 'Knockturn Alley', 12: 'Owl Post', 13: 'Leaky Cauldron', 14: 'Diagon Alley',
+      15: 'Knight Bus', 16: 'Hogsmeade', 17: 'Chocolate Frog', 18: 'Honeydukes', 19: 'Shrieking Shack',
+      20: 'Three Broomsticks', 21: 'Forbidden Forest', 22: 'Spells', 23: "Hagrid's Hut", 24: 'Quidditch Pitch',
+      25: 'Floo Network', 26: 'Grimmauld Place', 27: 'Ministry of Magic', 28: 'Black Lake', 29: 'Gringotts',
+      30: 'Go To Azkaban', 31: 'Room of Requirement', 32: 'Great Hall', 33: 'Chocolate Frog', 34: 'Gryffindor Tower',
+      35: 'Flying Car', 36: 'Spells', 37: "Dumbledore's Office", 38: 'Ministry Fine', 39: 'Hogwarts Castle'
+    }),
+    palette: {
+      brown: '#7a4f2e', lightblue: '#7fb2cf', pink: '#b46a92', orange: '#d9812e',
+      red: '#9e2b2b', yellow: '#d8ae38', green: '#2f6b45', darkblue: '#2a3460'
+    }
+  },
+  {
+    id: 'golf', label: 'Golf Courses', sub: 'Golf Course Edition', emoji: '⛳', stationOne: 'Cart',
+    pieces: ['🏌️', '⛳', '🏆', '🧢', '🏌️‍♀️', '🦆', '🐿️', '🧤'],
+    cards: {
+      c2: 'Your drive found the deep sand. Go straight to the Bunker.',
+      c3: 'You forgot to tip your caddie. Pay $50.',
+      c4: 'Hole in one! The bank pays you $100.',
+      c5: 'Club championship winnings. Collect $50.',
+      c8: 'Drinks for the whole foursome! Pay each player $25.',
+      c9: 'Birthday round! Collect $25 from each player.',
+      c10: 'Get Out of the Bunker Free! Keep this card for a rough day.',
+      c11: 'You hit it out of bounds. Go back 3 spaces.',
+      c12: 'You won the long drive contest! Collect $150.',
+      c14: 'Rain delay! Rent Holiday: the next rent you owe is free.',
+      c15: 'You sold your old irons. Collect $75.',
+      c16: 'Your driver snapped on the range. Pay $75.',
+      k1: 'League prize money. Collect $100.',
+      k2: 'New grips on every club. Pay $50.',
+      k3: 'Get Out of the Bunker Free! Keep this card for a rough day.',
+      k6: 'Refund for a rained out round. Collect $75.',
+      k8: 'You owe everyone a drink at the turn. Pay each player $10.',
+      k9: 'You found $25 in your golf bag.',
+      k10: 'Slow play penalty. Pay $100.',
+      k12: 'You won the skins game. Collect $200!',
+      k14: 'Found ball sale. Collect $50.',
+      k15: 'You lost a putting bet. Pay $25.',
+      k16: 'Caught driving the cart across the green. Go to the Bunker.'
+    },
     blurb: 'Famous courses, from Chambers Bay to Augusta National.',
     stationWord: 'carts',
     decks: { chance: 'Mulligan', chest: 'Pro Shop' }, jailWord: 'Bunker', jailIn: 'In the', jailName: 'the Bunker', freeIcon: 'flag',
@@ -156,6 +472,8 @@ THEMES.forEach((t) => {
   t.jailIn = t.jailIn || 'In';
   t.jailName = t.jailName || 'Jail';
   t.freeIcon = t.freeIcon || 'car';
+  t.stationOne = t.stationOne || 'Railroad';
+  t.cards = t.cards || {};
 });
 
 module.exports = { THEMES, getTheme, CLASSIC_NAMES, CLASSIC_PALETTE };

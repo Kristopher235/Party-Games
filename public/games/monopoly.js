@@ -20,6 +20,8 @@
   const setTheme = (v) => { THEME = (v && v.theme) || null; };
   const colorHex = (c) => (THEME && THEME.palette && THEME.palette[c]) || COLORS[c] || '#8a8f98';
   const deckName = (k) => (THEME && THEME.decks && THEME.decks[k]) || (k === 'chance' ? 'Chance' : 'Community Chest');
+  const jw = () => (THEME && THEME.jailWord) || 'Jail';
+  const jin = () => ((THEME && THEME.jailIn) || 'In') + ' ' + jw().toLowerCase();
   const stationWord = () => (THEME && THEME.stationWord) || 'railroads';
   const groupLabel = (k) => (k === 'station' ? stationWord().charAt(0).toUpperCase() + stationWord().slice(1) : GROUP_LABEL[k] || '');
   const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n || 0).toLocaleString('en-US');
@@ -67,6 +69,9 @@
     ring: '<svg viewBox="0 0 32 32" class="mo-svg"><circle cx="16" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9l5-5 5 5-5 4z" fill="#aae0fa" stroke="currentColor" stroke-width="1.5"/></svg>',
     car: '<svg viewBox="0 0 44 26" class="mo-svg"><path d="M4 18v-5l5-1 5-6h14l6 6 6 1v5z" fill="#ed1b24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="19" r="4" fill="currentColor"/><circle cx="33" cy="19" r="4" fill="currentColor"/><path d="M16 8h5v4h-8zM24 8h4l3 4h-7z" fill="#aae0fa"/></svg>',
     cop: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M6 11l10-6 10 6-2 3H8z" fill="#0b2f6b" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="19" r="7" fill="#f3c9a1" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="8.5" r="1.6" fill="#f2c14e"/><path d="M12 29h8l2 3H10z" fill="#0b2f6b"/></svg>',
+    tent: '<svg viewBox="0 0 40 30" class="mo-svg"><path d="M3 27 L20 4 L37 27 Z" fill="#e0782f" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 4 L14 27 H26 Z" fill="#5a3416" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M1 27.5h38" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    mug: '<svg viewBox="0 0 36 32" class="mo-svg"><path d="M6 8h18v18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#c98a2b" stroke="currentColor" stroke-width="1.6"/><path d="M24 12h4a4 4 0 0 1 0 8h-4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 9c0-4 4-6 7-4 2-3 7-3 9 0 3-1 5 1 4 4z" fill="#fff8e6" stroke="currentColor" stroke-width="1.4"/><path d="M11 13v11M16 13v11" stroke="#fff3" stroke-width="1.6"/></svg>',
+    ship: '<svg viewBox="0 0 44 28" class="mo-svg"><path d="M3 16 L18 9 L36 9 L41 14 L36 19 L18 19 Z" fill="#c9ced8" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 9 L22 3 H30 L28 9 M18 19 L22 25 H30 L28 19" fill="#9aa3b4" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="33" cy="14" r="2.2" fill="#56b6f0" stroke="currentColor" stroke-width="1"/><path d="M1 13h4M1 16h3M1 19h4" stroke="#ff9a3c" stroke-width="1.8" stroke-linecap="round"/></svg>',
     arrow: '<svg viewBox="0 0 60 24" class="mo-svg"><path d="M2 12L20 2v6h38v8H20v6z" fill="#ed1b24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
   };
 
@@ -271,7 +276,7 @@
   function tokenHtml(t, v) {
     const arrived = v.lastMove && v.lastMove.pid === t.id && v.lastMove.legs && v.lastMove.legs.length;
     const hidden = walk.active && walk.active.pid === t.id;
-    return '<span class="mo-tk' + (t.id === v.current ? ' cur' : '') + (hidden ? ' hide' : '') + '" style="--c:' + t.color + '"' + (arrived ? ' id="mo-tk-' + t.id + '-' + v.lastMove.seq + '"' : '') + '>' + esc(t.emoji || '●') + '</span>';
+    return '<span class="mo-tk' + (t.id === v.current ? ' cur' : '') + (hidden ? ' hide' : '') + '" style="--c:' + t.color + '"' + (arrived ? ' id="mo-tk-' + t.id + '-' + v.lastMove.seq + '"' : '') + '>' + esc(t.piece || t.emoji || '●') + '</span>';
   }
 
   // ---------------------------------------------------------------- token walk (TV)
@@ -320,7 +325,7 @@
     const p = v.players.find((x) => x.id === walk.active.pid);
     if (!p) return '';
     const s0 = cellCentre(walk.active.plan.start);
-    return '<span class="mo-walker" id="mo-walk-' + walk.active.seq + '" style="--c:' + p.color + ';left:' + s0.x + '%;top:' + s0.y + '%">' + esc(p.emoji || '●') + '</span>';
+    return '<span class="mo-walker" id="mo-walk-' + walk.active.seq + '" style="--c:' + p.color + ';left:' + s0.x + '%;top:' + s0.y + '%">' + esc(p.piece || p.emoji || '●') + '</span>';
   }
   function updateWalk(v, api) {
     const lm = v.lastMove;
@@ -416,7 +421,7 @@
         '<span class="mo-visit">Just visiting</span>' + (visiting.length ? '<span class="mo-visitors">' + tk(visiting) + '</span>' : '');
     } else if (sp.type === 'free') {
       const w = cornerWords(sp.name, 'Free', 'Parking');
-      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + (THEME && THEME.freeIcon === 'flag' ? ICON.flag : ICON.car) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
+      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + ((THEME && ICON[THEME.freeIcon]) || ICON.car) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     } else {
       const w = sp.name && /^go to /i.test(sp.name) ? ['Go to', sp.name.slice(6)] : ['Go to', 'Jail'];
       inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
@@ -561,8 +566,8 @@
     const isCur = p.id === v.current;
     const offline = v.away && v.away.pid === p.id;
     return '<div class="mo-pc' + (isCur ? ' cur' : '') + (p.bankrupt ? ' out' : '') + '" style="--pc:' + p.color + '">' + PG.avatar(p) +
-      '<span class="mo-pcname-row"><span class="mo-pcname">' + esc(p.name) + '</span>' +
-      (p.inJail ? '<span class="mo-badge jail">Jail</span>' : '') +
+      '<span class="mo-pcname-row"><span class="mo-pcname">' + esc(p.name) + '</span>' + (p.piece ? '<span class="mo-piece" title="Token">' + esc(p.piece) + '</span>' : '') +
+      (p.inJail ? '<span class="mo-badge jail">' + esc(jw()) + '</span>' : '') +
       (p.jailFree ? '<span class="mo-badge card" title="Get Out of Jail Free">Free card' + (p.jailFree > 1 ? ' ×' + p.jailFree : '') + '</span>' : '') +
       (p.rentHoliday ? '<span class="mo-badge hol">Rent holiday</span>' : '') + (offline ? '<span class="mo-badge off">Offline</span>' : '') +
       (p.bankrupt ? '<span class="mo-badge out">Bankrupt</span>' : '') + '</span>' +
@@ -610,7 +615,7 @@
     const stock = v.houseLimit && st && (st.houses < 12 || st.hotels < 4)
       ? '<span class="mo-stock' + (!st.houses || !st.hotels ? ' out' : '') + '" title="Left in the bank">Bank: ' + st.houses + ' house' + (st.houses === 1 ? '' : 's') + ' · ' + st.hotels + ' hotel' + (st.hotels === 1 ? '' : 's') + '</span>' : '';
     const turn = cur && !cur.bankrupt
-      ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname">' + esc(cur.name) + '’s turn</span>' + (cur.inJail ? '<span class="mo-badge jail">In jail</span>' : '') + '</div>'
+      ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname">' + esc(cur.name) + '’s turn</span>' + (cur.inJail ? '<span class="mo-badge jail">' + esc(jin()) + '</span>' : '') + '</div>'
       : '';
     const away = awayText(v, null);
     api.render(el, '<div class="mo-tv"><main class="mo-main">' + boardHtml(v) + '</main>' +
@@ -794,7 +799,7 @@
   function playersTab(v, api) {
     const myId = api.me && api.me.id;
     return '<div class="mo-scroll">' + v.players.map((p, i) => '<div class="mo-prow' + (p.id === myId ? ' me' : '') + (p.bankrupt ? ' out' : '') + '"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(p) +
-      '<span class="nm"><span class="mo-pn">' + esc(p.name) + (p.id === v.current ? ' <span class="mo-badge turn">Turn</span>' : '') + (p.inJail ? ' <span class="mo-badge jail">Jail</span>' : '') + (p.bankrupt ? ' <span class="mo-badge out">Out</span>' : '') + '</span>' +
+      '<span class="nm"><span class="mo-pn">' + esc(p.name) + (p.id === v.current ? ' <span class="mo-badge turn">Turn</span>' : '') + (p.piece ? ' <span class="mo-piece">' + esc(p.piece) + '</span>' : '') + (p.inJail ? ' <span class="mo-badge jail">' + esc(jw()) + '</span>' : '') + (p.bankrupt ? ' <span class="mo-badge out">Out</span>' : '') + '</span>' +
       '<span class="mo-port sm">' + p.props.slice().sort((a, b) => a - b).map((x) => miniDeed(v.board[x])).join('') + '</span></span>' +
       '<span class="mo-pm"><b>' + money(p.money) + '</b><small>worth ' + money(p.netWorth) + '</small></span></div>').join('') +
       '<div class="mo-sec-sm">Latest</div><div class="mo-log ph">' + (v.log || []).slice(-6).reverse().map((e) => '<div class="mo-logline">' + esc(e.text) + '</div>').join('') + '</div></div>';
@@ -808,7 +813,7 @@
     if (v.auction) return out + auctionPanel(v, api);
     if (!me.myTurn) {
       const sp = me.pos !== undefined ? v.board[me.pos] : null;
-      out += '<div class="mo-waitcard">' + (cur ? PG.avatar(cur) : '') + '<div><b>' + esc(cur ? cur.name : '') + '</b>’s turn<small>' + roundText(v) + ' · you’re on ' + esc(sp ? sp.name : '') + (me.inJail ? ' (in jail)' : '') + '</small></div></div>';
+      out += '<div class="mo-waitcard">' + (cur ? PG.avatar(cur) : '') + '<div><b>' + esc(cur ? cur.name : '') + '</b>’s turn<small>' + roundText(v) + ' · you’re on ' + esc(sp ? sp.name : '') + (me.inJail ? ' (' + esc(jin().toLowerCase()) + ')' : '') + '</small></div></div>';
       // Phones-only rooms have no TV Skip button, so the host gets one here.
       if (api.isHost && api.mode === 'phones' && cur) out += '<button type="button" class="mo-hostskip" data-act="next" data-confirm="Skip ' + esc(cur.name) + '’s turn?">Host: skip ' + esc(cur.name) + '’s turn</button>';
 
@@ -821,7 +826,7 @@
       if (me.inJail) {
         const tryN = (me.jailTurns || 0) + 1;
         const opt = (act, title, sub, ok, primary) => '<button class="mo-jopt' + (primary ? ' main' : '') + '" data-act="' + act + '"' + (ok ? '' : ' disabled') + '><b>' + title + '</b><small>' + sub + '</small></button>';
-        out += '<div class="mo-jailcard"><div class="mo-jailtitle">In jail</div><p>Pick a way out. Try ' + tryN + ' of 3.</p></div>' +
+        out += '<div class="mo-jailcard"><div class="mo-jailtitle">' + esc(jin()) + '</div><p>Pick a way out. Try ' + tryN + ' of 3.</p></div>' +
           '<div class="mo-jopts">' +
           opt('roll', 'Roll for doubles', tryN >= 3 ? 'Last try. Miss and you pay $50, then move.' : 'Doubles and you walk out and move. Free.', true, true) +
           opt('payJail', 'Pay $50', me.money >= 50 ? 'Leave now, then roll as normal.' : 'Not enough cash.', me.money >= 50) +
