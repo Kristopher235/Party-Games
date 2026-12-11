@@ -29,7 +29,7 @@ const io = new Server(server, {
 // and a matching public/games/<id>.js + .css for its screens, then add its id here.
 // Files in games/ that are NOT in GAME_ORDER stay on disk (unwired): they are
 // never loaded, never listed, and can never be picked or started.
-const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight', 'witsbets', 'taboo', 'fibbage', 'monopoly'];
+const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight', 'witsbets', 'taboo', 'fibbage', 'monopoly', 'werewolf'];
 const GAMES = {};
 fs.readdirSync(path.join(__dirname, 'games'))
   .filter((f) => f.endsWith('.js') && !f.startsWith('_'))

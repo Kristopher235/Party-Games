@@ -483,7 +483,10 @@
     casino: 'Wits & Bets mix', gameshow: 'Quiz Night mix', frantic: 'Taboo mix', jungle: 'Chameleon mix', retro: 'Wavelength mix', cozy: 'Mind Match mix',
     'secret-mob': 'Secret Mob Boss', 'secret-pirates': 'Secret Kraken', 'secret-alien': 'Secret Alien', 'secret-vikings': 'Vikings vs Packers', 'secret-vampire': 'Secret Vampire', 'secret-krampus': 'Secret Krampus', 'secret-zombie': 'Secret Zombie',
     'secret-west': 'Secret Outlaw', 'secret-dragon': 'Secret Dragon', 'secret-heroes': 'Secret Supervillain',
-    'secret-pets': 'Secret Fat Cat', 'secret-ninja': 'Secret Ninja', 'secret-robots': 'Secret Robot', 'secret-egypt': 'Secret Mummy', 'secret-rome': 'Secret Tyrant', 'secret-witch': 'Secret Witch' };
+    'secret-pets': 'Secret Fat Cat', 'secret-ninja': 'Secret Ninja', 'secret-robots': 'Secret Robot', 'secret-egypt': 'Secret Mummy', 'secret-rome': 'Secret Tyrant', 'secret-witch': 'Secret Witch',
+    'ww-classic-night': 'Werewolf night', 'ww-classic-day': 'Werewolf day', 'ww-lodge-night': 'Yeti Lodge night', 'ww-lodge-day': 'Yeti Lodge day',
+    'ww-camp-night': 'Camp Slasher night', 'ww-camp-day': 'Camp Slasher day', 'ww-masque-night': 'Masquerade night', 'ww-masque-day': 'Masquerade day',
+    'ww-farm-night': 'Wolf in Wool night', 'ww-farm-day': 'Wolf in Wool day' };
   // "Quirky: Chameleon, Fibbage" so the song list says where each song plays.
   function moodLabel(m) {
     const users = Object.keys(PG.games).filter((id) => PG.games[id].mood === m && S.byId[id]).map((id) => S.byId[id].name);
