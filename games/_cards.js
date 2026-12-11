@@ -69,6 +69,9 @@ const TABLE_SETTING = { key: 'table', label: 'Table look', type: 'select', optio
   { value: 'oxblood', label: 'Oxblood leather' },
   { value: 'lodge', label: 'Lodge (wood and plaid)' }
 ], default: 'sage', help: 'Felt and card backs for the Themed look.' };
-const tableOf = (settings) => (TABLE_SETTING.options.some((o) => o.value === (settings && settings.table)) ? settings.table : TABLE_SETTING.default);
+// Each game starts on its own look (Cribbage sage, Hold'em midnight, President
+// oxblood) so no two games share a default palette.
+const tableSetting = (def) => Object.assign({}, TABLE_SETTING, { default: def || TABLE_SETTING.default });
+const tableOf = (settings, def) => (TABLE_SETTING.options.some((o) => o.value === (settings && settings.table)) ? settings.table : def || TABLE_SETTING.default);
 
-module.exports = { TABLE_SETTING, tableOf, RANKS, SUITS, SUIT_SYMBOLS, SUIT_NAMES, deck, shuffledDeck, rankOf, suitOf, order, pips, isRed, isCard, label, longName, sortHand, deal, combos };
+module.exports = { TABLE_SETTING, tableSetting, tableOf, RANKS, SUITS, SUIT_SYMBOLS, SUIT_NAMES, deck, shuffledDeck, rankOf, suitOf, order, pips, isRed, isCard, label, longName, sortHand, deal, combos };
