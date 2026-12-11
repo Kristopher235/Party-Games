@@ -92,14 +92,14 @@ window.CO3D = (function () {
       token: { face: '#f4ecd6', ink: '#1f2a22', red: '#b8231c', rim: '#a98f5c' }, badge: { fill: '#f4ecd6', ink: '#1f2a22', ring: '#2c4a3a' },
       robber: 'mosquito', boat: { hull: '#c23b22', sail: null },
       tiles: {
-        wood: { c: '#2a5a34', h: 0.26, d: 'pines', k: { trunk: '#5b3a22', leaf: '#1d4a2a', leaf2: '#2a6236', birch: true } },
-        brick: { c: '#9a8378', h: 0.25, d: 'boulders', k: { rock: '#b49c94', rock2: '#8c7770', block: '#c9b2aa' } },
-        sheep: { c: '#5a9150', h: 0.21, d: 'pond', k: { water: '#3a83bf', dock: '#8a6a44', boat: '#c23b22', reed: '#3d6b2a' } },
-        wheat: { c: '#a3ad52', h: 0.2, d: 'wildrice', k: { water: '#4a8fc0', stalk: '#c9b45a', stalk2: '#8f9a3e', canoe: '#c8501e' } },
+        wood: { c: '#1f4a2a', h: 0.26, d: 'pines', k: { trunk: '#5b3a22', leaf: '#1d4a2a', leaf2: '#2a6236', birch: true } },
+        brick: { c: '#c98a84', h: 0.25, d: 'boulders', k: { rock: '#d8a49c', rock2: '#a8706a', block: '#e6bcb4' } },
+        sheep: { c: '#76b84a', h: 0.21, d: 'pond', k: { water: '#3a83bf', dock: '#8a6a44', boat: '#c23b22', reed: '#3d6b2a' } },
+        wheat: { c: '#dcbc48', h: 0.2, d: 'wildrice', k: { water: '#4a8fc0', stalk: '#f0d468', stalk2: '#b89a30', canoe: '#c8501e' } },
         ore: { c: '#8a4a36', h: 0.28, d: 'pit', k: { tier: '#9c5440', tier2: '#7a3c2c', truck: '#e0b030' } },
         desert: { c: '#3a7fbf', h: 0.12, d: 'lake', k: { loon: '#1a1a1a', white: '#f4f4f0', pad: '#4f8f3a' } }
       },
-      card: { wood: '#2a5a34', brick: '#9a8378', sheep: '#3a83bf', wheat: '#a3ad52', ore: '#8a4a36' }
+      card: { wood: '#2a5a34', brick: '#c98a84', sheep: '#3a83bf', wheat: '#dcbc48', ore: '#8a4a36' }
     },
     pirate: {
       sea: '#1592a8', shallow: '#46c7d0', beach: '#f1dea4', frame: '#5a3a1e', frameTop: '#704a26', table: '#2a1a10', grain: 'wood',
@@ -107,41 +107,83 @@ window.CO3D = (function () {
       robber: 'kraken', boat: { hull: '#3a2414', sail: '#1b1b1b' },
       tiles: {
         wood: { c: '#3f8f3a', h: 0.24, d: 'palms', k: { trunk: '#8a6038', leaf: '#2f8a2a', leaf2: '#45a83a', nut: '#5a3a1e' } },
-        brick: { c: '#8fae4a', h: 0.23, d: 'cane', k: { cane: '#6aa83a', cane2: '#9cc85a', barrel: '#8a5a2e', band: '#3a2a1a' } },
-        sheep: { c: '#5fbf4a', h: 0.22, d: 'parrots', k: { pole: '#6a4a2a', bush: '#2f8a2a', birds: ['#e6302a', '#2a7ae6', '#f2c230', '#2fbf4a'] } },
-        wheat: { c: '#d0c24a', h: 0.22, d: 'bananas', k: { stem: '#7a8a3a', leaf: '#4aa83a', fruit: '#f6d83a' } },
-        ore: { c: '#8c7c6a', h: 0.3, d: 'goldmine', k: { rock: '#7a6a5a', rock2: '#5c5048', gold: '#f2c230', door: '#2a1e14' } },
+        brick: { c: '#a85c34', h: 0.23, d: 'cane', k: { cane: '#7ab83a', cane2: '#a8d25a', barrel: '#6a3a1e', band: '#2a1a10' } },
+        sheep: { c: '#d8709c', h: 0.22, d: 'parrots', k: { pole: '#6a4a2a', bush: '#2f8a2a', birds: ['#e6302a', '#2a7ae6', '#f2c230', '#2fbf4a'] } },
+        wheat: { c: '#ecd040', h: 0.22, d: 'bananas', k: { stem: '#7a8a3a', leaf: '#4aa83a', fruit: '#f6d83a' } },
+        ore: { c: '#7c7470', h: 0.3, d: 'goldmine', k: { rock: '#7a6a5a', rock2: '#5c5048', gold: '#f2c230', door: '#2a1e14' } },
         desert: { c: '#ecd9a0', h: 0.18, d: 'wreck', k: { hull: '#5a3a1e', hull2: '#3a2414', mast: '#4a2e18', sail: '#e8dcc0' } }
       },
       card: { wood: '#3f8f3a', brick: '#a8642e', sheep: '#e6302a', wheat: '#e6c83a', ore: '#d4a62a' }
     },
     frozen: {
-      sea: '#1f4a66', shallow: '#4a86aa', beach: '#e4edf2', frame: '#4a3a2e', frameTop: '#5c4a3a', table: '#18222c', grain: 'speckle',
+      sea: '#122a3e', shallow: '#2a5674', beach: '#e4edf2', frame: '#4a3a2e', frameTop: '#5c4a3a', table: '#18222c', grain: 'speckle',
       token: { face: '#f4f8fb', ink: '#1a2a38', red: '#c0262a', rim: '#9fb4c4' }, badge: { fill: '#f4f8fb', ink: '#1a2a38', ring: '#3a5a72' },
       robber: 'bear', boat: { hull: '#6a4a32', sail: '#e8eef2' }, icebergs: true,
       tiles: {
-        wood: { c: '#e2eaef', h: 0.25, d: 'pines', k: { trunk: '#5b3a22', leaf: '#1f4a34', leaf2: '#2a5a40', snow: '#ffffff' } },
-        brick: { c: '#b9d8ea', h: 0.24, d: 'ice', k: { block: '#cfe8f6', block2: '#a6d0ea', igloo: '#f6fbff' } },
-        sheep: { c: '#dde7ec', h: 0.22, d: 'reindeer', k: { body: '#7a5236', belly: '#e8dccb', antler: '#d8c8a8', tree: '#2a5a40' } },
-        wheat: { c: '#a7cbe0', h: 0.21, d: 'fishholes', k: { hole: '#1c3c56', rack: '#6a4a32', fish: '#c0c8d0', hut: '#b23a2a' } },
-        ore: { c: '#6c727a', h: 0.31, d: 'mountains', k: { rock: '#5c636c', rock2: '#4a5058', snow: '#ffffff', snowy: true } },
-        desert: { c: '#f2f7fa', h: 0.22, d: 'glacier', k: { ice: '#e0f0fa', ice2: '#b8dcf0' } }
+        wood: { c: '#2f5a3e', h: 0.25, d: 'pines', k: { trunk: '#5b3a22', leaf: '#1a3e2a', leaf2: '#24503a', snow: '#ffffff' } },
+        brick: { c: '#6cc8ec', h: 0.24, d: 'ice', k: { block: '#b8ecff', block2: '#8ad8f6', igloo: '#f6fbff' } },
+        sheep: { c: '#b8996a', h: 0.22, d: 'reindeer', k: { body: '#6a4228', belly: '#efe4d2', antler: '#f0e2c4', tree: '#2a5a40' } },
+        wheat: { c: '#3a64a8', h: 0.21, d: 'fishholes', k: { hole: '#0e2238', rack: '#6a4a32', fish: '#d8dee4', hut: '#d23a2a' } },
+        ore: { c: '#4e535c', h: 0.31, d: 'mountains', k: { rock: '#5c636c', rock2: '#40454e', snow: '#ffffff', snowy: true } },
+        desert: { c: '#f4f8fb', h: 0.22, d: 'glacier', k: { ice: '#e0f0fa', ice2: '#b8dcf0' } }
       },
-      card: { wood: '#2a5a40', brick: '#7ab8dc', sheep: '#7a5236', wheat: '#5a8aa8', ore: '#5c636c' }
+      card: { wood: '#2f5a3e', brick: '#4ab8e4', sheep: '#9a7a4a', wheat: '#3a64a8', ore: '#5c636c' }
     },
-    mars: {
-      sea: '#3a170e', shallow: '#5a2616', beach: '#8a4428', frame: '#5f646c', frameTop: '#7a8088', table: '#0b0707', grain: 'stars',
-      token: { face: '#ece6dc', ink: '#2a1610', red: '#c0261a', rim: '#8a8f98' }, badge: { fill: '#ece6dc', ink: '#2a1610', ring: '#5f646c' },
-      robber: 'storm', boat: null,
+    space: {
+      sea: '#0c1030', shallow: '#232a5a', beach: '#6a7080', frame: '#5f646c', frameTop: '#7a8088', table: '#05060c', grain: 'stars', space: true,
+      token: { face: '#eef0f6', ink: '#1a1c2c', red: '#d0262a', rim: '#8a8f98' }, badge: { fill: '#eef0f6', ink: '#1a1c2c', ring: '#5f646c' },
+      robber: 'ufo', boat: null,
       tiles: {
-        wood: { c: '#c8d6e2', h: 0.24, d: 'crystals', k: { ice: '#eaf6ff', ice2: '#9cc8e8' } },
-        brick: { c: '#a8482a', h: 0.24, d: 'hills', k: { hill: '#8a3a20', brick: '#d06a3e' } },
-        sheep: { c: '#b4583c', h: 0.22, d: 'domes', k: { dome: '#7fe0a0', base: '#c8ccd2', tube: '#9aa0a8' } },
-        wheat: { c: '#bc6a40', h: 0.22, d: 'solar', k: { panel: '#22407a', frame: '#c8ccd4' } },
-        ore: { c: '#6e4a40', h: 0.3, d: 'metal', k: { rock: '#4e3a34', rock2: '#3a2c28', vein: '#c8ccd4', rig: '#d8a03a' } },
-        desert: { c: '#c27a4a', h: 0.2, d: 'crater', k: { rim: '#a8603a', rock: '#7a4a30', rover: '#e8e8ec' } }
+        wood: { c: '#bfe6f6', h: 0.24, d: 'crystals', k: { ice: '#f2fbff', ice2: '#8ccdea' } },
+        brick: { c: '#b4482a', h: 0.24, d: 'hills', k: { hill: '#8a3420', brick: '#d86a40' } },
+        sheep: { c: '#3a9a5a', h: 0.22, d: 'domes', k: { dome: '#b8ffd0', base: '#c8ccd2', tube: '#9aa0a8' } },
+        wheat: { c: '#e6aa2a', h: 0.22, d: 'solar', k: { panel: '#1e3a7a', frame: '#e8ecf2' } },
+        ore: { c: '#5a5478', h: 0.3, d: 'metal', k: { rock: '#3e3a58', rock2: '#2e2a44', vein: '#d8dce4', rig: '#f0b030' } },
+        desert: { c: '#a6a29c', h: 0.2, d: 'crater', k: { rim: '#8a8680', rock: '#6a6660', rover: '#e8e8ec' } }
       },
-      card: { wood: '#8ab8dc', brick: '#c0582f', sheep: '#3fbf6a', wheat: '#e6a83a', ore: '#8a8f98' }
+      card: { wood: '#8ab8dc', brick: '#c0582f', sheep: '#3fbf6a', wheat: '#e6a83a', ore: '#7a74a0' }
+    },
+    candy: {
+      sea: '#7a4cc8', shallow: '#a37ae6', beach: '#fff2dc', frame: '#d0904e', frameTop: '#e8b070', table: '#e0609c', grain: 'sprinkles',
+      token: { face: '#fff8f0', ink: '#4a1a3a', red: '#e0204a', rim: '#f0a0c0' }, badge: { fill: '#fff8f0', ink: '#4a1a3a', ring: '#c0508a' },
+      robber: 'gummy', boat: { hull: '#f05a8a', sail: '#ffffff' },
+      tiles: {
+        wood: { c: '#7ad6a4', h: 0.24, d: 'lollipops', k: { stick: '#fbf6ee', pops: ['#f0386a', '#ffb02a', '#3a9af0', '#b04ae0'], swirl: '#ffffff' } },
+        brick: { c: '#b06a34', h: 0.24, d: 'gingerhouses', k: { wall: '#9a5a2a', roof: '#ffffff', door: '#f03a6a', drop: ['#ff4a6a', '#3ac06a', '#ffd23a'] } },
+        sheep: { c: '#f6a0c8', h: 0.22, d: 'gumdrops', k: { drops: ['#ff3a5a', '#ff9a2a', '#ffe03a', '#3ad07a', '#3a8aff', '#b05aff'] } },
+        wheat: { c: '#ffe06a', h: 0.22, d: 'cupcakes', k: { cup: ['#4ab0f0', '#f05a8a', '#8a5ae0'], icing: ['#fff4f8', '#ffc0dc', '#c8f0ff'], cherry: '#e0203a' } },
+        ore: { c: '#5ab0ee', h: 0.3, d: 'rockcandy', k: { stick: '#f6efe4', gems: ['#e8f8ff', '#b8e4ff', '#ffd0f0', '#d8c0ff'] } },
+        desert: { c: '#5a3018', h: 0.16, d: 'choco', k: { choc: '#3e1e0c', wafer: '#e6b46a', drip: '#7a4224' } }
+      },
+      card: { wood: '#f0386a', brick: '#b06a34', sheep: '#f05a9a', wheat: '#f2c23a', ore: '#5ab0ee' }
+    },
+    dino: {
+      sea: '#1f6e6a', shallow: '#3e9e8e', beach: '#dcc890', frame: '#5a4632', frameTop: '#6e5840', table: '#2a2014', grain: 'wood',
+      token: { face: '#f6ecd0', ink: '#2a2014', red: '#c0261a', rim: '#a89060' }, badge: { fill: '#f6ecd0', ink: '#2a2014', ring: '#4a3a24' },
+      robber: 'trex', boat: null,
+      tiles: {
+        wood: { c: '#245a26', h: 0.25, d: 'ferns', k: { trunk: '#5a3e22', frond: '#3a8a2a', frond2: '#5aaa3a' } },
+        brick: { c: '#c4602c', h: 0.24, d: 'hills', k: { hill: '#a24a22', brick: '#e0844a' } },
+        sheep: { c: '#a6d25a', h: 0.22, d: 'nests', k: { nest: '#8a6236', egg: '#f6f0e0', spot: '#7aa0c8' } },
+        wheat: { c: '#e2b444', h: 0.22, d: 'wheat', k: { stalk: '#f0c84a', stalk2: '#c8982a', barn: null } },
+        ore: { c: '#6e5e6a', h: 0.3, d: 'volcano', k: { rock: '#3a3236', rock2: '#5a5056', lava: '#ff5a1a', amber: '#ffa21a' } },
+        desert: { c: '#2a2220', h: 0.16, d: 'tarpit', k: { tar: '#140e0c', bone: '#efe6d0', bubble: '#3a302c' } }
+      },
+      card: { wood: '#3a8a2a', brick: '#c4602c', sheep: '#e8e0c8', wheat: '#e2b444', ore: '#ffa21a' }
+    },
+    golf: {
+      sea: '#1d5e8a', shallow: '#3e8ab8', beach: '#f0e2b0', frame: '#4a5a3a', frameTop: '#5c6e48', table: '#1e3a22', grain: 'mown',
+      token: { face: '#ffffff', ink: '#1a2a1a', red: '#c8261d', rim: '#b8c8a8' }, badge: { fill: '#ffffff', ink: '#1a2a1a', ring: '#3a5a30' },
+      robber: 'goose', boat: null,
+      tiles: {
+        wood: { c: '#28562c', h: 0.25, d: 'oaks', k: { trunk: '#5a3e22', leaf: '#2e7a32', leaf2: '#3e8e3a', tee: '#f4f4f0' } },
+        brick: { c: '#f0dc9a', h: 0.21, d: 'bunkers', k: { sand: '#f8ecc0', lip: '#6aaa3a', rake: '#c8a060' } },
+        sheep: { c: '#8e979e', h: 0.21, d: 'carts', k: { body: '#ffffff', roof: '#2a6a3a', seat: '#3a3a3a', line: '#f4f4f0' } },
+        wheat: { c: '#7ed04e', h: 0.22, d: 'green', k: { green: '#9ae86a', flag: '#e8202a', pole: '#f4f4f4', stripe: '#6ec040' } },
+        ore: { c: '#a8564a', h: 0.26, d: 'clubhouse', k: { wall: '#f4ecdc', roof: '#3a4a5a', bag: ['#1a3a8a', '#c82a2a', '#1a1a1a'], club: '#d8dce0' } },
+        desert: { c: '#2f9ad0', h: 0.12, d: 'hazard', k: { water: '#4ab8e8', pad: '#3a8a3a', fountain: '#e8f6ff', ball: '#ffffff' } }
+      },
+      card: { wood: '#2e7a32', brick: '#e0c878', sheep: '#8e979e', wheat: '#6ec040', ore: '#a8564a' }
     }
   };
   // The Clean and Party looks keep the classic island but brighter, on their own table.
@@ -404,6 +446,15 @@ window.CO3D = (function () {
         for (let k = 1; k <= 8; k++) x.lineTo(k * 64, y + Math.sin(k + i) * 4 * r());
         x.stroke();
       }
+    } else if (L.grain === 'sprinkles') { // a frosted table covered in sprinkles
+      const cols = ['#ffffff', '#ffe03a', '#3ad07a', '#3a8aff', '#ff3a5a', '#b05aff'];
+      for (let i = 0; i < 700; i++) {
+        x.save(); x.translate(r() * 512, r() * 512); x.rotate(r() * Math.PI);
+        x.fillStyle = cols[i % cols.length]; x.fillRect(-5, -1.5, 10, 3); x.restore();
+      }
+    } else if (L.grain === 'mown') { // mown grass stripes
+      for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; x.fillRect(0, i * 64, 512, 64); }
+      for (let i = 0; i < 1400; i++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.05)'; x.fillRect(r() * 512, r() * 512, 1, 3 + r() * 3); }
     } else if (L.grain === 'speckle' || L.grain === 'stars') {
       for (let i = 0; i < (L.grain === 'stars' ? 260 : 1600); i++) {
         const a = L.grain === 'stars' ? 0.3 + r() * 0.7 : 0.05 + r() * 0.08;
@@ -415,10 +466,24 @@ window.CO3D = (function () {
     return texture(cv, { repeat: L.grain === 'stars' ? 3 : 6 });
   }
   // Light ripples on the sea; the texture drifts slowly (cheap: no shader work, just an offset).
-  function seaTexture() {
+  function seaTexture(L) {
     const cv = newCanvas(256, 256), x = cv.getContext('2d');
-    x.fillStyle = '#d4dde8'; x.fillRect(0, 0, 256, 256);
     const r = rng(11);
+    if (L && L.space) { // open space around the colony: a dark sky full of stars and a faint nebula
+      x.fillStyle = L.sea; x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6; i++) {
+        const g = x.createRadialGradient(r() * 256, r() * 256, 2, 128, 128, 140);
+        x.globalAlpha = 0.12; g.addColorStop(0, i % 2 ? '#7a4ad8' : '#2a8ad8'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.globalAlpha = 1;
+      }
+      for (let i = 0; i < 140; i++) {
+        x.fillStyle = 'rgba(255,255,255,' + (0.35 + r() * 0.65).toFixed(2) + ')';
+        const sz = r() < 0.08 ? 2 : 1;
+        x.fillRect(r() * 256, r() * 256, sz, sz);
+      }
+      return texture(cv, { repeat: 3 });
+    }
+    x.fillStyle = '#d4dde8'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 80; i++) {
       const cx = r() * 256, cy = r() * 256, w = 10 + r() * 26;
       x.fillStyle = 'rgba(255,255,255,' + (0.35 + r() * 0.4).toFixed(2) + ')';
@@ -556,7 +621,7 @@ window.CO3D = (function () {
         B.add(geo.cyl6, i % 3 ? k.stalk : k.stalk2, px, top + 0.09, pz, { sx: 0.04, sy: 0.18, sz: 0.04, rz: (r() - 0.5) * 0.2 });
         B.add(geo.cone6, k.stalk2, px, top + 0.2, pz, { sx: 0.045, sy: 0.06, sz: 0.045 });
       });
-      if (n >= 1) {
+      if (n >= 1 && k.barn) {
         const [bx, bz] = spotsFor(r, x, z, 1, 0.55, 0.62)[0];
         B.add(geo.box, k.barn, bx, top + 0.06, bz, { sx: 0.14, sy: 0.12, sz: 0.11, ry: 0.5 });
         B.add(geo.cyl6, '#5a2a1e', bx, top + 0.14, bz, { sx: 0.085, sy: 0.07, sz: 0.085, ry: 0.5 + Math.PI / 6 });
@@ -687,6 +752,154 @@ window.CO3D = (function () {
         B.add(geo.box, i % 2 ? k.ice : k.ice2, px, top + h / 2, pz, { sx: 0.1 + r() * 0.06, sy: h, sz: 0.08 + r() * 0.05, ry: r() * 3, rz: (r() - 0.5) * 0.3 });
       });
     },
+    // ---- Sugar Isle
+    lollipops(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(6 * n) || 3, 0.4, 0.72).forEach(([px, pz], i) => {
+        const s = 0.8 + r() * 0.45, ry = r() * Math.PI;
+        B.add(geo.cyl6, k.stick, px, top + 0.13 * s, pz, { sx: 0.014, sy: 0.26 * s, sz: 0.014 });
+        B.add(geo.cyl12, k.pops[i % k.pops.length], px, top + 0.3 * s, pz, { sx: 0.1 * s, sy: 0.035, sz: 0.1 * s, rx: Math.PI / 2, ry });
+        B.add(geo.torus, k.swirl, px, top + 0.3 * s, pz, { sx: 0.055 * s, sy: 0.055 * s, sz: 0.05, ry });
+      });
+    },
+    gingerhouses(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.45, 0.68).forEach(([px, pz], i) => {
+        const s = 0.85 + r() * 0.3, ry = r() * Math.PI;
+        B.add(geo.box, k.wall, px, top + 0.07 * s, pz, { sx: 0.16 * s, sy: 0.14 * s, sz: 0.13 * s, ry });
+        B.add(geo.cone5, k.roof, px, top + 0.19 * s, pz, { sx: 0.13 * s, sy: 0.12 * s, sz: 0.13 * s, ry: ry + 0.6 });
+        B.add(geo.box, k.door, px + Math.sin(ry) * 0.066 * s, top + 0.04 * s, pz + Math.cos(ry) * 0.066 * s, { sx: 0.04 * s, sy: 0.07 * s, sz: 0.01, ry });
+        B.add(geo.ball, k.drop[i % k.drop.length], px, top + 0.255 * s, pz, { s: 0.025 });
+      });
+      spotsFor(r, x, z, Math.round(5 * n), 0.5, 0.75).forEach(([px, pz], i) => B.add(geo.dome, k.drop[i % k.drop.length], px, top, pz, { s: 0.035 }));
+    },
+    gumdrops(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(9 * n) || 5, 0.38, 0.74).forEach(([px, pz], i) => {
+        const s = 0.06 + r() * 0.05;
+        B.add(geo.dome, k.drops[i % k.drops.length], px, top, pz, { sx: s, sy: s * 1.3, sz: s });
+      });
+    },
+    cupcakes(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.42, 0.7).forEach(([px, pz], i) => {
+        const s = 0.85 + r() * 0.35;
+        B.add(geo.cyl8, k.cup[i % k.cup.length], px, top + 0.04 * s, pz, { sx: 0.07 * s, sy: 0.08 * s, sz: 0.07 * s });
+        B.add(geo.dome, k.icing[i % k.icing.length], px, top + 0.08 * s, pz, { sx: 0.085 * s, sy: 0.08 * s, sz: 0.085 * s });
+        B.add(geo.ball, k.cherry, px, top + 0.17 * s, pz, { s: 0.025 * s });
+      });
+    },
+    rockcandy(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(4 * n) || 3, 0.42, 0.7).forEach(([px, pz], i) => {
+        const h = 0.3 + r() * 0.12;
+        B.add(geo.cyl6, k.stick, px, top + h / 2, pz, { sx: 0.012, sy: h, sz: 0.012 });
+        for (let j = 0; j < 4; j++) B.add(geo.octa, k.gems[(i + j) % k.gems.length], px + (r() - 0.5) * 0.05, top + h * (0.35 + j * 0.15), pz + (r() - 0.5) * 0.05, { sx: 0.05, sy: 0.07, sz: 0.05, ry: r() * 3 });
+      });
+      spotsFor(r, x, z, Math.round(4 * n), 0.5, 0.75).forEach(([px, pz], i) => B.add(geo.octa, k.gems[i % k.gems.length], px, top + 0.03, pz, { s: 0.035, ry: r() * 3 }));
+    },
+    choco(B, x, z, top, r, k, n) { // the empty tile is a chocolate lake with wafer sticks and drips
+      B.add(geo.cyl12, k.choc, x, top + 0.004, z, { sx: 0.6, sy: 0.01, sz: 0.6 });
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.42, 0.68).forEach(([px, pz], i) => {
+        if (i % 2) B.add(geo.box, k.wafer, px, top + 0.04, pz, { sx: 0.04, sy: 0.04, sz: 0.2, ry: r() * 3, rx: 0.3 });
+        else B.add(geo.dome, k.drip, px, top, pz, { sx: 0.07, sy: 0.03, sz: 0.07 });
+      });
+    },
+    // ---- Dino Valley
+    ferns(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(6 * n) || 3, 0.4, 0.72).forEach(([px, pz], i) => {
+        const s = 0.8 + r() * 0.5, tall = i % 2 === 0;
+        const h = tall ? 0.26 * s : 0.02;
+        if (tall) B.add(geo.cyl6, k.trunk, px, top + h / 2, pz, { sx: 0.03, sy: h, sz: 0.03 });
+        for (let j = 0; j < 6; j++) {
+          const a = j / 6 * Math.PI * 2 + r();
+          B.add(geo.cone5, j % 2 ? k.frond : k.frond2, px + Math.sin(a) * 0.07 * s, top + h + 0.03, pz + Math.cos(a) * 0.07 * s, { sx: 0.03 * s, sy: 0.18 * s, sz: 0.012, ry: -a, rx: Math.cos(a) * 1.1, rz: -Math.sin(a) * 1.1 });
+        }
+      });
+    },
+    nests(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.45, 0.68).forEach(([px, pz]) => {
+        B.add(geo.torus, k.nest, px, top + 0.02, pz, { sx: 0.11, sy: 0.11, sz: 0.1, rx: Math.PI / 2 });
+        for (let j = 0; j < 3; j++) {
+          const a = j * 2.1 + r();
+          B.add(geo.ball, j === 2 ? k.spot : k.egg, px + Math.sin(a) * 0.04, top + 0.06, pz + Math.cos(a) * 0.04, { sx: 0.035, sy: 0.05, sz: 0.035 });
+        }
+      });
+      spotsFor(r, x, z, Math.round(4 * n), 0.5, 0.76).forEach(([px, pz]) => B.add(geo.cone5, '#5a9a3a', px, top + 0.04, pz, { sx: 0.03, sy: 0.08, sz: 0.03 }));
+    },
+    volcano(B, x, z, top, r, k, n) {
+      const [px, pz] = spotsFor(r, x, z, 1, 0.48, 0.52)[0];
+      B.add(geo.cone8, k.rock, px, top + 0.2, pz, { sx: 0.3, sy: 0.4, sz: 0.3 });
+      B.add(geo.cyl8, k.lava, px, top + 0.37, pz, { sx: 0.07, sy: 0.04, sz: 0.07 });
+      B.add(geo.cone8, k.lava, px + 0.05, top + 0.28, pz + 0.12, { sx: 0.035, sy: 0.18, sz: 0.02, rx: 0.55 });
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.55, 0.76).forEach(([qx, qz], i) => {
+        if (i % 2) B.add(geo.rock, k.rock2, qx, top + 0.03, qz, { s: 0.05, ry: r() * 3 });
+        else B.add(geo.octa, k.amber, qx, top + 0.05, qz, { sx: 0.045, sy: 0.08, sz: 0.045, ry: r() * 3 });
+      });
+    },
+    tarpit(B, x, z, top, r, k, n) {
+      B.add(geo.cyl12, k.tar, x, top + 0.004, z, { sx: 0.58, sy: 0.01, sz: 0.58 });
+      spotsFor(r, x, z, Math.round(4 * n) || 2, 0.42, 0.66).forEach(([px, pz]) => B.add(geo.dome, k.bubble, px, top, pz, { s: 0.04 + r() * 0.03 }));
+      const [bx, bz] = spotsFor(r, x, z, 1, 0.5, 0.6)[0];
+      for (let j = 0; j < 4; j++) B.add(geo.torus, k.bone, bx + j * 0.05, top + 0.03, bz, { sx: 0.05, sy: 0.05, sz: 0.03, ry: Math.PI / 2 });
+      B.add(geo.ball, k.bone, bx - 0.06, top + 0.04, bz, { sx: 0.06, sy: 0.04, sz: 0.04 });
+    },
+    // ---- Golf Course
+    oaks(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.42, 0.72).forEach(([px, pz], i) => {
+        const s = 0.8 + r() * 0.45;
+        B.add(geo.cyl6, k.trunk, px, top + 0.08 * s, pz, { sx: 0.025, sy: 0.16 * s, sz: 0.025 });
+        B.add(geo.ball, i % 2 ? k.leaf : k.leaf2, px, top + 0.22 * s, pz, { sx: 0.12 * s, sy: 0.11 * s, sz: 0.12 * s });
+      });
+      if (n >= 1) { // a tee box with markers
+        const [tx, tz] = spotsFor(r, x, z, 1, 0.6, 0.66)[0];
+        B.add(geo.box, '#6ac040', tx, top + 0.008, tz, { sx: 0.22, sy: 0.016, sz: 0.12, ry: 0.4 });
+        [-1, 1].forEach((sd) => B.add(geo.ball, k.tee, tx + sd * 0.07, top + 0.03, tz, { s: 0.018 }));
+      }
+    },
+    bunkers(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.42, 0.62).forEach(([px, pz]) => {
+        const s = 0.8 + r() * 0.4, ry = r() * 3;
+        B.add(geo.cyl12, k.lip, px, top + 0.004, pz, { sx: 0.2 * s, sy: 0.008, sz: 0.16 * s, ry });
+        B.add(geo.cyl12, k.sand, px, top + 0.007, pz, { sx: 0.16 * s, sy: 0.01, sz: 0.12 * s, ry });
+      });
+      if (n >= 1) {
+        const [rx, rz] = spotsFor(r, x, z, 1, 0.62, 0.7)[0];
+        B.add(geo.cyl6, k.rake, rx, top + 0.02, rz, { sx: 0.008, sy: 0.24, sz: 0.008, rx: Math.PI / 2, ry: 0.8 });
+        B.add(geo.box, k.rake, rx + 0.08, top + 0.02, rz + 0.08, { sx: 0.08, sy: 0.015, sz: 0.015, ry: 0.8 + Math.PI / 2 });
+      }
+    },
+    carts(B, x, z, top, r, k, n) {
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.42, 0.66).forEach(([px, pz], i) => {
+        const ry = 0.4 + i * 0.05;
+        B.add(geo.box, k.line, px, top + 0.003, pz, { sx: 0.24, sy: 0.004, sz: 0.012, ry });
+        B.add(geo.box, k.body, px, top + 0.05, pz, { sx: 0.16, sy: 0.05, sz: 0.09, ry });
+        B.add(geo.box, k.seat, px - 0.01, top + 0.085, pz, { sx: 0.06, sy: 0.03, sz: 0.08, ry });
+        [-1, 1].forEach((a) => [-1, 1].forEach((b) => B.add(geo.cyl6, '#2a2a2a', px + Math.cos(ry) * a * 0.06 + Math.sin(ry) * b * 0.04, top + 0.12, pz - Math.sin(ry) * a * 0.06 + Math.cos(ry) * b * 0.04, { sx: 0.006, sy: 0.1, sz: 0.006 })));
+        B.add(geo.box, k.roof, px, top + 0.175, pz, { sx: 0.17, sy: 0.015, sz: 0.1, ry });
+        [-1, 1].forEach((a) => [-1, 1].forEach((b) => B.add(geo.cyl8, '#222222', px + Math.cos(ry) * a * 0.055 + Math.sin(ry) * b * 0.048, top + 0.02, pz - Math.sin(ry) * a * 0.055 + Math.cos(ry) * b * 0.048, { sx: 0.022, sy: 0.015, sz: 0.022, rz: Math.PI / 2, ry })));
+      });
+    },
+    green(B, x, z, top, r, k, n) {
+      const [px, pz] = spotsFor(r, x, z, 1, 0.5, 0.56)[0];
+      B.add(geo.cyl12, k.green, px, top + 0.004, pz, { sx: 0.24, sy: 0.01, sz: 0.19, ry: r() * 3 });
+      B.add(geo.cyl12, '#1a1a1a', px, top + 0.008, pz, { sx: 0.025, sy: 0.01, sz: 0.025 });
+      B.add(geo.cyl6, k.pole, px, top + 0.16, pz, { sx: 0.006, sy: 0.32, sz: 0.006 });
+      B.add(geo.box, k.flag, px + 0.045, top + 0.29, pz, { sx: 0.09, sy: 0.055, sz: 0.004 });
+      for (let i = -2; i <= 2; i++) B.add(geo.box, k.stripe, x + i * 0.18, top + 0.002, z, { sx: 0.08, sy: 0.003, sz: 1.2 * Math.sqrt(Math.max(0.1, 1 - (i * 0.18) ** 2 / 0.6)) });
+    },
+    clubhouse(B, x, z, top, r, k, n) {
+      const [px, pz] = spotsFor(r, x, z, 1, 0.48, 0.52)[0];
+      B.add(geo.box, k.wall, px, top + 0.08, pz, { sx: 0.34, sy: 0.16, sz: 0.2, ry: 0.3 });
+      B.add(geo.cone5, k.roof, px, top + 0.23, pz, { sx: 0.26, sy: 0.14, sz: 0.16, ry: 0.3 + Math.PI / 5 });
+      B.add(geo.box, '#6a4a2a', px + 0.03, top + 0.05, pz + 0.1, { sx: 0.05, sy: 0.09, sz: 0.01, ry: 0.3 });
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.6, 0.74).forEach(([qx, qz], i) => {
+        B.add(geo.cyl8, k.bag[i % k.bag.length], qx, top + 0.07, qz, { sx: 0.035, sy: 0.14, sz: 0.035, rz: 0.15 });
+        for (let j = 0; j < 3; j++) B.add(geo.cyl6, k.club, qx + (j - 1) * 0.015 + 0.02, top + 0.17, qz, { sx: 0.005, sy: 0.08, sz: 0.005, rz: 0.15 });
+      });
+    },
+    hazard(B, x, z, top, r, k, n) { // the empty tile is a water hazard: lily pads, a fountain and lost balls
+      spotsFor(r, x, z, Math.round(4 * n) || 2, 0.42, 0.72).forEach(([px, pz]) => B.add(geo.cyl8, k.pad, px, top + 0.004, pz, { sx: 0.05, sy: 0.008, sz: 0.05 }));
+      const [fx, fz] = spotsFor(r, x, z, 1, 0.48, 0.52)[0];
+      B.add(geo.cone8, k.fountain, fx, top + 0.1, fz, { sx: 0.04, sy: 0.2, sz: 0.04 });
+      B.add(geo.dome, k.fountain, fx, top, fz, { sx: 0.12, sy: 0.04, sz: 0.12 });
+      spotsFor(r, x, z, Math.round(3 * n), 0.6, 0.76).forEach(([px, pz]) => B.add(geo.ball, k.ball, px, top + 0.01, pz, { s: 0.02 }));
+    },
     crater(B, x, z, top, r, k, n) {
       const [px, pz] = spotsFor(r, x, z, 1, 0.48, 0.52)[0];
       B.add(geo.torus, k.rim, px, top + 0.01, pz, { sx: 0.22, sy: 0.22, sz: 0.18, rx: Math.PI / 2 });
@@ -744,7 +957,7 @@ window.CO3D = (function () {
     const table = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: '#ffffff', map: tableTexture(L), roughness: 0.92, metalness: 0 }));
     table.rotation.x = -Math.PI / 2; table.position.set(cx, -0.26, cz); table.receiveShadow = true;
     tb.add(table);
-    const metal = L.id === 'mars';
+    const metal = !!L.space;
     const frameMat = new THREE.MeshStandardMaterial({ color: L.frame, roughness: 0.7, metalness: metal ? 0.45 : 0.05, flatShading: true });
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.85, R + 0.95, 0.42, 64, 1, true), frameMat);
     wall.position.set(cx, -0.05, cz); wall.castShadow = true; wall.receiveShadow = true; tb.add(wall);
@@ -754,8 +967,8 @@ window.CO3D = (function () {
     inner.position.set(cx, 0.01, cz); tb.add(inner);
 
     // sea
-    seaTex = seaTexture();
-    const sea = new THREE.Mesh(new THREE.CircleGeometry(R + 0.02, 64), new THREE.MeshStandardMaterial({ color: L.sea, map: seaTex, roughness: 0.35, metalness: 0.08 }));
+    seaTex = seaTexture(L);
+    const sea = new THREE.Mesh(new THREE.CircleGeometry(R + 0.02, 64), new THREE.MeshStandardMaterial({ color: L.space ? '#ffffff' : L.sea, map: seaTex, roughness: 0.35, metalness: 0.08 }));
     sea.rotation.x = -Math.PI / 2; sea.position.set(cx, -0.02, cz); sea.receiveShadow = true;
     gr.add(sea);
 
@@ -841,10 +1054,10 @@ window.CO3D = (function () {
     sc.updateProjectionMatrix();
     sun.position.set(cx - 7, 15, cz + 9);
     sun.target.position.set(cx, 0, cz);
-    sun.intensity = L.id === 'mars' ? 1.7 : L.id === 'frozen' ? 1.5 : 1.9;
-    hemi.color.set(L.id === 'mars' ? '#ffd8c0' : L.id === 'frozen' ? '#e8f2ff' : '#fff8ef');
-    hemi.groundColor.set(L.id === 'mars' ? '#4a2014' : '#6b5a48');
-    hemi.intensity = L.id === 'frozen' ? 1.2 : L.id === 'mars' ? 0.9 : 1.0;
+    sun.intensity = L.space ? 1.8 : L.id === 'frozen' ? 1.5 : 1.9;
+    hemi.color.set(L.space ? '#e4e8ff' : L.id === 'frozen' ? '#e8f2ff' : L.id === 'candy' ? '#fff0f6' : '#fff8ef');
+    hemi.groundColor.set(L.space ? '#24264a' : '#6b5a48');
+    hemi.intensity = L.id === 'frozen' ? 1.2 : L.space ? 1.0 : 1.0;
 
     buildRobber(v);
     if (!dice) buildDice();
@@ -905,6 +1118,57 @@ window.CO3D = (function () {
         sp.add(me);
       }
       shadowDisc();
+    } else if (kind === 'ufo') { // a flying saucer that hovers and spins over the tile
+      const body = new THREE.Group(); body.position.y = 0.42; g.add(body);
+      const sp = new THREE.Group(); body.add(sp); parts.spin = sp;
+      add(geo.ball, std('#c8ccd6', { metalness: 0.6, roughness: 0.3 }), 0, 0, 0, { s: [0.22, 0.05, 0.22] }, sp);
+      add(geo.dome, std('#7ae0ff', { transparent: true, opacity: 0.75, roughness: 0.1 }), 0, 0.02, 0, { s: [0.1, 0.09, 0.1] }, sp);
+      add(geo.ball, std('#5ad05a'), 0, 0.05, 0, { s: [0.035, 0.04, 0.035] }, sp);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(geo.ball, std(k % 2 ? '#ffd23a' : '#ff4a6a', { emissive: k % 2 ? '#806010' : '#801020' }), Math.sin(a) * 0.18, -0.01, Math.cos(a) * 0.18, { s: [0.022, 0.022, 0.022] }, sp); }
+      const beam = new THREE.Mesh(geo.cone8, std('#c8f4ff', { transparent: true, opacity: 0.22, depthWrite: false, emissive: '#4a8aa0' }));
+      beam.scale.set(0.16, 0.4, 0.16); beam.position.y = -0.22; body.add(beam);
+      shadowDisc();
+      parts.body = body;
+    } else if (kind === 'gummy') { // a big red gummy bear
+      const gum = std('#e8283a', { transparent: true, opacity: 0.88, roughness: 0.15, emissive: '#3a0008' });
+      add(geo.ball, gum, 0, 0.17, 0, { s: [0.12, 0.15, 0.1] });
+      add(geo.ball, gum, 0, 0.36, 0, { s: [0.1, 0.09, 0.09] });
+      add(geo.ball, gum, 0, 0.33, 0.08, { s: [0.045, 0.035, 0.035] });
+      [-1, 1].forEach((sd) => {
+        add(geo.ball, gum, sd * 0.07, 0.44, 0, { s: [0.035, 0.035, 0.03] });
+        add(geo.ball, gum, sd * 0.12, 0.22, 0.03, { s: [0.04, 0.07, 0.04], r: [0, 0, sd * 0.5] });
+        add(geo.ball, gum, sd * 0.07, 0.04, 0.03, { s: [0.05, 0.05, 0.06] });
+        add(geo.ball, std('#2a0a0a'), sd * 0.035, 0.38, 0.08, { s: [0.012, 0.012, 0.01] });
+      });
+    } else if (kind === 'trex') {
+      const skin = std('#4f8a3a', { roughness: 0.6 }), belly = std('#b8c87a'), dk = std('#1a1a1a');
+      add(geo.ball, skin, 0, 0.26, 0, { s: [0.09, 0.11, 0.15], r: [-0.35, 0, 0] });
+      add(geo.ball, belly, 0, 0.24, 0.05, { s: [0.07, 0.08, 0.09], r: [-0.35, 0, 0] });
+      add(geo.cone6, skin, 0, 0.2, -0.22, { s: [0.06, 0.26, 0.06], r: [-Math.PI / 2 - 0.3, 0, 0] });
+      add(geo.box, skin, 0, 0.42, 0.14, { s: [0.11, 0.09, 0.17] });
+      add(geo.box, skin, 0, 0.36, 0.17, { s: [0.09, 0.03, 0.14], r: [0.25, 0, 0] });
+      add(geo.box, std('#f6f2e4'), 0, 0.385, 0.2, { s: [0.095, 0.015, 0.1] });
+      [-1, 1].forEach((sd) => {
+        add(geo.ball, std('#f6e43a'), sd * 0.05, 0.45, 0.15, { s: [0.018, 0.018, 0.018] });
+        add(geo.ball, dk, sd * 0.056, 0.452, 0.156, { s: [0.009, 0.012, 0.009] });
+        add(geo.cyl6, skin, sd * 0.06, 0.1, -0.02, { s: [0.035, 0.2, 0.035] });
+        add(geo.box, skin, sd * 0.06, 0.012, 0.03, { s: [0.05, 0.024, 0.08] });
+        add(geo.cyl6, skin, sd * 0.06, 0.28, 0.12, { s: [0.012, 0.06, 0.012], r: [1.0, 0, 0] });
+      });
+    } else if (kind === 'goose') { // a big white goose with an orange beak, wings out
+      const wh = std('#fbfaf6', { roughness: 0.6 }), gr = std('#d8d6cf'), or = std('#f07a12'), dk = std('#1a1a1a');
+      add(geo.ball, wh, 0, 0.17, -0.02, { s: [0.1, 0.09, 0.16] });
+      [-1, 1].forEach((sd) => add(geo.ball, gr, sd * 0.11, 0.2, -0.03, { s: [0.03, 0.06, 0.13], r: [0, 0, sd * -0.9] }));
+      add(geo.cone5, wh, 0, 0.2, -0.18, { s: [0.06, 0.08, 0.04], r: [-Math.PI / 2 - 0.5, 0, 0] });
+      add(geo.cyl6, wh, 0, 0.32, 0.1, { s: [0.03, 0.2, 0.03], r: [0.35, 0, 0] });
+      add(geo.ball, wh, 0, 0.43, 0.15, { s: [0.045, 0.045, 0.06] });
+      add(geo.cone5, or, 0, 0.43, 0.23, { s: [0.022, 0.07, 0.02], r: [Math.PI / 2, 0, 0] });
+      add(geo.ball, or, 0, 0.455, 0.19, { s: [0.016, 0.016, 0.016] });
+      [-1, 1].forEach((sd) => {
+        add(geo.ball, dk, sd * 0.035, 0.445, 0.17, { s: [0.01, 0.012, 0.01] });
+        add(geo.cyl6, or, sd * 0.035, 0.05, 0.0, { s: [0.01, 0.1, 0.01] });
+        add(geo.box, or, sd * 0.035, 0.005, 0.025, { s: [0.05, 0.01, 0.06] });
+      });
     } else { // classic hooded robber
       const dark = shiny('#34343c', { shininess: 30 });
       const prof = [[0, 0], [0.15, 0], [0.155, 0.03], [0.12, 0.08], [0.1, 0.2], [0.08, 0.3], [0.11, 0.36], [0.115, 0.42], [0.08, 0.48], [0, 0.5]];

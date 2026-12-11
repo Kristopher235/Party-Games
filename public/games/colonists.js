@@ -9,13 +9,16 @@
   // The server sends view.theme; applyTheme() swaps the names and icons used everywhere on this screen.
   const BASE_ICON = Object.assign({}, ICON), BASE_LABEL = Object.assign({}, LABEL);
   let THEME = 'classic', ROB = 'robber', ROB_ICON = '🦹', DESERT = 'Desert';
-  const THEME_TILES = { // [light, dark] for the 2D tiles
-    lakes: { wood: ['#3f7a48', '#1f4a2a'], brick: ['#bfaba2', '#857068'], sheep: ['#5f9fd4', '#2f6aa0'], wheat: ['#c4c86a', '#8f9a3e'], ore: ['#b8664a', '#7a3c2c'], desert: ['#5a9fd8', '#2a6aa8'] },
-    pirate: { wood: ['#57b04a', '#2f7a2a'], brick: ['#b07a3e', '#7a4a22'], sheep: ['#7ad05a', '#3f9a3a'], wheat: ['#f2dc5a', '#c8a82a'], ore: ['#e6c25a', '#a8862a'], desert: ['#f4e4b0', '#d8bc7a'] },
-    frozen: { wood: ['#e8f0f4', '#b8c8d2'], brick: ['#cfe8f6', '#8cc0e0'], sheep: ['#e2d6c4', '#a8906e'], wheat: ['#9cc8e4', '#5a8ab0'], ore: ['#8a929c', '#555c66'], desert: ['#ffffff', '#cfe2ee'] },
-    mars: { wood: ['#d8e8f4', '#9cb8d0'], brick: ['#c8603a', '#8a3a20'], sheep: ['#8ad8a0', '#3f9a62'], wheat: ['#e8a85a', '#b06a2a'], ore: ['#8a7068', '#4e3a34'], desert: ['#d08a5a', '#9a5a32'] }
+  const THEME_TILES = { // [light, dark] for the 2D tiles; every tile in a theme has its own clearly different colour
+    lakes: { wood: ['#2f6a3c', '#173a20'], brick: ['#dca29c', '#a8706a'], sheep: ['#8ccc5a', '#58962e'], wheat: ['#ecd05a', '#b89a30'], ore: ['#b8664a', '#7a3c2c'], desert: ['#5a9fd8', '#2a6aa8'] },
+    pirate: { wood: ['#57b04a', '#2f7a2a'], brick: ['#c0703e', '#86441e'], sheep: ['#ec8cb4', '#c0507e'], wheat: ['#f6e050', '#ccae22'], ore: ['#a09890', '#68605a'], desert: ['#f4e4b0', '#d8bc7a'] },
+    frozen: { wood: ['#3f7050', '#1e4230'], brick: ['#8ad8f4', '#44aed8'], sheep: ['#cfb488', '#987a4a'], wheat: ['#5a84c8', '#2a4a88'], ore: ['#6a707a', '#3a3e46'], desert: ['#ffffff', '#d4e6f0'] },
+    space: { wood: ['#d4f0fc', '#94cae4'], brick: ['#cc5c3a', '#8a3420'], sheep: ['#52b872', '#2a7a44'], wheat: ['#f2c04a', '#c08a1a'], ore: ['#7a72a0', '#4a4468'], desert: ['#bcb8b2', '#88847e'] },
+    candy: { wood: ['#94e6bc', '#4ab884'], brick: ['#c8844a', '#8a4e22'], sheep: ['#fab8d8', '#e07aaa'], wheat: ['#fff08a', '#f2c83a'], ore: ['#84caf6', '#3a92d6'], desert: ['#7a4426', '#4a2410'] },
+    dino: { wood: ['#33783a', '#173e1a'], brick: ['#dc7a40', '#a24a1e'], sheep: ['#bce47a', '#86b440'], wheat: ['#f0c85a', '#c0922a'], ore: ['#857682', '#544850'], desert: ['#3e3430', '#1a1412'] },
+    golf: { wood: ['#36703a', '#18401c'], brick: ['#f8eab4', '#dcc47a'], sheep: ['#a8b0b6', '#747c84'], wheat: ['#98e26a', '#5aae32'], ore: ['#c06a5a', '#863c30'], desert: ['#5ab4e6', '#2a7ab4'] }
   };
-  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', mars: '🛰️' };
+  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', space: '🛰️', candy: '🍫', dino: '🦴', golf: '💧' };
   function applyTheme(v) {
     const th = v && v.theme;
     THEME = th && th.id ? th.id : 'classic';

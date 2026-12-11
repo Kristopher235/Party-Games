@@ -3,7 +3,7 @@
 // (q + A/3, r + B/3), so the integer pair (3q + A, 3r + B) names a vertex exactly.
 const { shuffle, maxBy } = require('./_util');
 const MAPS = require('./data/colonists-maps');
-const { THEMES, themeView } = require('./data/colonists-themes');
+const { THEMES, ALIAS: THEME_ALIAS, themeView } = require('./data/colonists-themes');
 
 const TEST = process.env.COLONISTS_TEST === '1';
 const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
@@ -266,7 +266,7 @@ function setup(ctx) {
   const order = ids.slice();
   const s = {
     mapId: st.map in MAPS ? st.map : 'random', mapName: def.name, large,
-    theme: THEMES[st.theme] ? st.theme : 'classic',
+    theme: THEMES[st.theme] ? st.theme : THEME_ALIAS[st.theme] || 'classic',
     target: Number(st.vp) || 10, discardLimit: Number(st.discard) || 7, friendly: !!st.friendly,
     startBoth: st.start === 'both', devOn: st.dev !== false, timerSecs: Number(st.timer) || 0,
     confirmPlace: st.confirm !== false,

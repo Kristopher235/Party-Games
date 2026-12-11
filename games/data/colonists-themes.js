@@ -24,23 +24,37 @@ const THEMES = {
     res: { wood: ['Pine', '🌲'], brick: ['Ice', '🧊'], sheep: ['Reindeer', '🦌'], wheat: ['Fish', '🐟'], ore: ['Iron', '⛏️'] },
     desert: 'Glacier', robber: 'polar bear', robberIcon: '🐻'
   },
-  mars: {
-    label: 'Mars Colony', emoji: '🚀', island: 'Mars',
-    res: { wood: ['Ice', '🧊'], brick: ['Regolith', '🧱'], sheep: ['Algae', '🌱'], wheat: ['Solar', '☀️'], ore: ['Metal', '🔩'] },
-    desert: 'Crater', robber: 'dust storm', robberIcon: '🌪️'
+  space: {
+    label: 'Space Colony', emoji: '🚀', island: 'the space colony',
+    res: { wood: ['Ice', '🧊'], brick: ['Regolith', '🪨'], sheep: ['Algae', '🌱'], wheat: ['Solar', '☀️'], ore: ['Metal', '🔩'] },
+    desert: 'Crater', robber: 'UFO', robberIcon: '🛸'
+  },
+  candy: {
+    label: 'Sugar Isle', emoji: '🍭', island: 'Sugar Isle',
+    res: { wood: ['Lollipops', '🍭'], brick: ['Gingerbread', '🍪'], sheep: ['Gumdrops', '🍬'], wheat: ['Cupcakes', '🧁'], ore: ['Rock candy', '💎'] },
+    desert: 'Chocolate lake', robber: 'gummy bear', robberIcon: '🧸'
+  },
+  dino: {
+    label: 'Dino Valley', emoji: '🦖', island: 'Dino Valley',
+    res: { wood: ['Ferns', '🌿'], brick: ['Clay', '🧱'], sheep: ['Eggs', '🥚'], wheat: ['Grain', '🌾'], ore: ['Amber', '🔶'] },
+    desert: 'Tar pit', robber: 'T. rex', robberIcon: '🦖'
+  },
+  golf: {
+    label: 'Golf Course', emoji: '⛳', island: 'the golf course',
+    res: { wood: ['Tees', '🌳'], brick: ['Bunker sand', '🏖️'], sheep: ['Golf carts', '🚙'], wheat: ['Fairway', '⛳'], ore: ['Clubs', '🏌️'] },
+    desert: 'Water hazard', robber: 'goose', robberIcon: '🪿'
   }
 };
+// Old theme ids that were renamed: a room saved with one of these gets the new theme.
+const ALIAS = { mars: 'space' };
 
-// Ideas shown on the preview page only (not playable yet).
+// Ideas that aren't built yet (shown on the preview page only).
 const IDEAS = [
-  { id: 'candy', label: 'Candy Land', emoji: '🍭', res: ['Licorice', 'Gingerbread', 'Cotton candy', 'Sugar', 'Rock candy'], desert: 'Chocolate lake', robber: 'sugar bug' },
-  { id: 'dino', label: 'Dino Valley', emoji: '🦖', res: ['Ferns', 'Clay', 'Eggs', 'Grain', 'Amber'], desert: 'Tar pit', robber: 'T. rex' },
-  { id: 'farm', label: 'Red River Farm', emoji: '🚜', res: ['Lumber', 'Brick', 'Cattle', 'Sugar beets', 'Steel'], desert: 'Flood plain', robber: 'hail storm' },
-  { id: 'golf', label: 'Golf Course', emoji: '⛳', res: ['Tees', 'Bunker sand', 'Golf carts', 'Fairway', 'Clubs'], desert: 'Water hazard', robber: 'goose' },
-  { id: 'space', label: 'Deep Space', emoji: '🪐', res: ['Hydrogen', 'Hull plates', 'Crew', 'Rations', 'Crystals'], desert: 'Black hole', robber: 'space pirates' }
+  { id: 'farm', label: 'Red River Farm', emoji: '🚜', res: ['Lumber', 'Brick', 'Cattle', 'Sugar beets', 'Steel'], desert: 'Flood plain', robber: 'hail storm' }
 ];
 
 function themeView(id) {
+  if (ALIAS[id]) id = ALIAS[id];
   const t = THEMES[id] || THEMES.classic;
   const key = THEMES[id] ? id : 'classic';
   const names = {}, icons = {};
@@ -48,4 +62,4 @@ function themeView(id) {
   return { id: key, label: t.label, emoji: t.emoji, island: t.island, names, icons, desert: t.desert, robber: t.robber, robberIcon: t.robberIcon };
 }
 
-module.exports = { THEMES, IDEAS, themeView };
+module.exports = { THEMES, IDEAS, ALIAS, themeView };
