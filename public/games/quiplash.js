@@ -412,7 +412,8 @@
       if (over && api.isHost) body += '<div class="row qp-overbtns-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
       // Big groups: top 3 plus your own row; the full list folds away (the TV has it all).
       const row = (s) => '<div class="player-row' + (api.me && s.id === api.me.id ? ' me' : '') + '"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + (s.gained ? '<span style="color:#2fd27a;font-weight:800">+' + s.gained + '</span>' : '') + moveChip(s, false) + '<span class="wins">' + s.score + '</span></div>';
-      if (v.scores.length > 6) {
+      // On the final screen the top answers and stats follow, so fold earlier there (one phone screen).
+      if (v.scores.length > (over ? 4 : 6)) {
         const short = v.scores.filter((s, i) => i < 3 || (api.me && s.id === api.me.id));
         body += short.map(row).join('') + '<details class="qp-more"><summary>All scores</summary>' + v.scores.map(row).join('') + '</details>';
       } else body += v.scores.map(row).join('');
@@ -434,7 +435,7 @@
         : '<div class="qp-wait"><div class="e">🎤</div><b>Results on the TV</b></div>';
     }
     if (api.isHost && v.phase !== 'over') body += '<p class="center qp-hostskip"><button class="btn btn-ghost btn-block" data-act="next"' + skipConfirm(v) + '>Skip ahead ›</button></p>';
-    api.render(el, '<div class="qp-ph">' + body + '</div>');
+    api.render(el, '<div class="qp-ph' + (v.phase === 'over' ? ' qp-over' : '') + '">' + body + '</div>');
   }
 
   // Music: groovier while people write, playful game-show feel while they read and vote.

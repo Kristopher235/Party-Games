@@ -844,3 +844,11 @@ body.skin-clean.g-quiplash[data-gtheme="sticker"] { --q-font: 'Archivo Black', v
 body.skin-clean.g-quiplash[data-gtheme="dive"] { --q-font: 'Alfa Slab One', var(--font-display); --q-hi: #b5491f; }
 body.skin-clean.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"], [data-gtheme="sticker"], [data-gtheme="dive"]) :is(.qp-big, .qp-prompt, .qp-pcard, .qp-stamp, .qp-ph-stamp) { font-family: var(--q-font); font-weight: 400; }
 body.skin-clean.g-quiplash:is([data-gtheme="club"], [data-gtheme="club2"], [data-gtheme="sticker"], [data-gtheme="dive"]) :is(.qp-kicker, .qp-strip b, .qp-author em, .qp-stamp, .qp-ph-stamp) { color: var(--q-hi); }
+/* Final phone screen: tighter rows so the result, scores, top answers and stats fit one screen. */
+.qp-ph.qp-over .qp-rank { padding-top: 10px; padding-bottom: 10px; }
+.qp-ph.qp-over .qp-rank .e { display: none; }
+.qp-ph.qp-over .player-row { min-height: 0; padding-top: 5px; padding-bottom: 5px; margin-bottom: 5px; }
+.qp-ph.qp-over .player-row .avatar { width: 36px; height: 36px; font-size: 20px; }
+.qp-ph.qp-over .qp-more > summary { min-height: 40px; }
+.qp-ph.qp-over .qp-top { margin-top: 6px; gap: 6px; }
+.qp-ph.qp-over .qp-top-row { padding: 7px 12px; }

@@ -269,6 +269,13 @@
     }).join('');
   }
   // Game-over stats (server-computed in v.stats) plus the one best-moment line.
+  // Final scores on the phone: top 3 plus your own row, the rest folded (the TV shows them all), so 5+ players fit one screen.
+  function scoreRows(v, api) {
+    const row = (s) => '<div class="player-row' + (api.me && s.id === api.me.id ? ' me' : '') + '"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wl-pts">' + s.score + '</span></div>';
+    if (v.scores.length <= 4) return v.scores.map(row).join('');
+    const short = v.scores.filter((s, i) => i < 3 || (api.me && s.id === api.me.id));
+    return short.map(row).join('') + '<details class="wl-more"><summary>All scores</summary>' + v.scores.map(row).join('') + '</details>';
+  }
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
@@ -451,7 +458,7 @@
       body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' +
         (api.isHost ? '<div class="row" style="margin:10px 0 14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
         statsHtml(v) +
-        v.scores.map((s) => '<div class="player-row"><span style="font-weight:900;min-width:1.4em;text-align:right">' + s.rank + '</span>' + teamDot(s) + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span><span class="wl-pts">' + s.score + '</span></div>').join('');
+        scoreRows(v, api);
     } else if (me.psychic) {
       body += '<div class="wl-role"><span>🔮 You are the psychic</span></div>';
       if (v.phase === 'clue') {
@@ -543,7 +550,7 @@
     // crowds the dial. Same data the TV used to show; game over keeps
     // its own full history on both screens.
     if ((v.history || []).length && v.phase !== 'over') body += '<details class="wl-hist-ph"><summary>Past turns</summary><div class="wl-hist">' + historyHtml(v, 99, true) + '</div></details>';
-    api.render(el, '<div class="wl-ph">' + body + '</div>');
+    api.render(el, '<div class="wl-ph' + (v.phase === 'over' ? ' wl-ph-over' : '') + '">' + body + '</div>');
     // keep the needle and hidden value in step with a slider that survived a re-render
     const r = el.querySelector('#wl-range');
     if (r) setMine(Number(r.value));

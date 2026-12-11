@@ -627,3 +627,5 @@ body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-clue, body.skin-clean.g-wa
 @media (prefers-reduced-motion: reduce) {
   body.g-wavelength[data-gtheme="synth"] .wl-tv::after, body.g-wavelength[data-gtheme="scope"] .wl-tv::before { animation: none; }
 }
+.wl-more { margin: 6px 0 4px; }
+.wl-more > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--muted); }
