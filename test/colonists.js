@@ -83,6 +83,7 @@ function invariants(g, label) {
   const noBoard = JSON.stringify(Object.assign({}, tvv, { board: null }));
   check(label + ': TV view has no dev card types', !noBoard.includes('"type":"') && tvv.players.every((p) => typeof p.dev === 'number'));
   check(label + ': TV log never names a stolen card', tvv.log.every((e) => !/stole 1 /.test(e.text) && !/You bought/.test(e.text)));
+  if (tvv.swap && tvv.swap.steal) check(label + ': TV steal animation never names the card', !Object.keys(tvv.swap.give).length && !Object.keys(tvv.swap.get).length, JSON.stringify(tvv.swap));
   if (tvv.phase !== 'over') check(label + ': TV hides VP cards', tvv.players.every((p) => p.vpCards === undefined && p.total === undefined));
 
   // adjacency
@@ -521,7 +522,11 @@ async function setupChecks() {
 function botGames() {
   const mod = require(path.join(__dirname, '..', 'games', 'colonists.js'));
   class GErr extends Error { constructor(m) { super(m); this.isGameError = true; } }
-  const cfgs = [[4, { map: 'random' }], [6, { map: 'large' }], [3, { map: 'lake', friendly: true, dev: true }], [3, { map: 'small', dev: false, vp: 8 }]];
+  // Every player count the maps allow: 3 and 4 on the standard island, 5 and 6 on the Large map, plus the other maps.
+  // Each runs a few times (bots play differently every game), so a rare stall shows up here.
+  const base = [[3, { map: 'random' }], [4, { map: 'random' }], [5, { map: 'large' }], [6, { map: 'large' }], [4, { map: 'beginner' }], [4, { map: 'chaos' }],
+    [3, { map: 'lake', friendly: true, dev: true }], [3, { map: 'small', dev: false, vp: 8 }]];
+  const cfgs = [].concat(base, base, base);
   cfgs.forEach(([n, extra], gi) => {
     const settings = Object.assign({ vp: 10, discard: 7, dev: true, randomSeats: true, start: 'second', timer: 0, allow2: false }, extra);
     const players = Array.from({ length: n }, (_, i) => ({ id: 'b' + i, name: 'Bot ' + (i + 1), color: '#999', connected: true }));
@@ -543,6 +548,68 @@ function botGames() {
     if (gi === 0) console.log('  bot game: ' + st.turnNo + ' turns');
   });
   pass('bots play Catan to the end');
+}
+
+// The TV and phone screens (public/games/colonists.js), drawn in a sandbox from real bot-game views:
+// no errors, and the TV's VP numbers and score race bars show public points only (hidden VP cards stay hidden).
+function clientRender() {
+  const fs = require('fs'), vm = require('vm');
+  const mod = require(path.join(__dirname, '..', 'games', 'colonists.js'));
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'colonists.js'), 'utf8');
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const device = (skin) => {
+    let reg = null;
+    const PG = { esc, initials: (nm) => String(nm || '?').slice(0, 2).toUpperCase(), plural: (k, w) => k + ' ' + w + (k === 1 ? '' : 's'), avatar: () => '', register: (id, d) => { reg = d; } };
+    vm.runInNewContext(src, { PG, window: {}, console, setTimeout: () => 0, document: { addEventListener() {}, body: { classList: { contains: (c) => c === skin } } } });
+    return reg;
+  };
+  class GErr extends Error { constructor(m) { super(m); this.isGameError = true; } }
+  const label = 'screens';
+  let draws = 0, hiddenSeen = 0;
+  [[4, 'random', 'skin-themed'], [6, 'large', 'skin-clean'], [3, 'small', 'skin-party']].forEach(([n, map, skin]) => {
+    const settings = { map, vp: 10, discard: 7, dev: map !== 'small', randomSeats: true, start: 'second', timer: 0, allow2: false, confirm: true };
+    const players = Array.from({ length: n }, (_, i) => ({ id: 'c' + i, name: 'Bot ' + (i + 1), color: '#999', connected: i !== 1 }));
+    const ctx = (actor) => ({ mode: 'tv', settings, players, actor, fail(m) { throw new GErr(m); }, win() {}, setTimer() {}, clearTimer() {} });
+    const st = mod.setup(ctx(null));
+    const tv = device(skin), phones = players.map(() => [device(skin), device(skin)]);
+    let prev = null;
+    const api = (me, screen, mode, pv) => ({ me, mode, isController: screen, isHost: !screen && me.id === 'c0', prev: pv, sfx() {}, action() {}, render: (el, html) => { el.html = html; draws++; } });
+    const drawAll = (phonesToo) => {
+      const tvv = JSON.parse(JSON.stringify(mod.view(st, { id: 'tv', isScreen: true, isController: true }, ctx(null))));
+      const el = {};
+      tv.tv(el, tvv, api({ id: 'tv' }, true, 'tv', prev)); prev = tvv;
+      const panels = el.html.split(/<div class="co-pl[ "]/).slice(1);
+      check(label + ': one TV panel per player', panels.length === n, panels.length + '');
+      st.order.forEach((pid, k) => {
+        const pub = tvv.players[k];
+        const want = st.phase === 'over' ? pub.total : pub.vp;
+        const num = (panels[k] || '').match(/co-pl-vp"><b[^>]*>(\d+)</), bar = (panels[k] || '').match(/co-vprace[^>]*><i style="width:(\d+)%/);
+        check(label + ': TV VP number is public VP', num && Number(num[1]) === want, (num && num[1]) + ' vs ' + want);
+        check(label + ': TV VP bar matches', bar && Number(bar[1]) === Math.min(100, Math.round(100 * want / st.target)), (bar && bar[1]) + ' vs ' + want);
+        if (st.phase !== 'over' && st.ps[pid].vpCards) hiddenSeen++;
+      });
+      if (!phonesToo) return;
+      players.forEach((p, i) => {
+        const pv = JSON.parse(JSON.stringify(mod.view(st, { id: p.id }, ctx(null))));
+        ['tv', 'phones'].forEach((mode, j) => { const e2 = {}; phones[i][j].phone(e2, pv, api({ id: p.id }, false, mode, null)); });
+      });
+    };
+    for (let k = 0; k < 20000 && st.phase !== 'over'; k++) {
+      let moved = false;
+      for (const p of players) {
+        const actor = { id: p.id, isController: false };
+        const msg = mod.bot(st, p.id, ctx(actor));
+        if (!msg) continue;
+        try { mod.actions[msg.type](st, actor, msg, ctx(actor)); moved = true; break; } catch (e) { if (!e.isGameError) throw e; }
+      }
+      if (!moved) break;
+      if (k % 3 === 0) drawAll(k % 12 === 0);
+    }
+    drawAll(true);
+    check(label + ': ' + n + 'p ' + map + ' game drawn to the end', st.phase === 'over');
+  });
+  check(label + ': hidden VP cards came up in the drawn games', hiddenSeen > 0);
+  pass(label + ': TV and phones drawn from bot games (' + draws + ' draws)');
 }
 
 // Official rules, checked straight on the game state (games/colonists.js _rules).
@@ -657,6 +724,32 @@ function ruleUnits() {
   tryAct(st, ctx, ids[0], 'roll', {});
   check(label + ': 7 cards keeps them, 8 discards 4, 9 discards 4', !st.pendingDiscard[ids[0]] && st.pendingDiscard[ids[1]] === 4 && st.pendingDiscard[ids[2]] === 4 && !st.pendingDiscard[ids[3]], JSON.stringify(st.pendingDiscard));
   check(label + ': a 7 pays nobody', RES.every((r) => st.ps[ids[3]].hand[r] === (r === 'wood' ? 3 : 0)));
+  check(label + ': a 7 sends the dice and a sting cue', st.fx.some((e) => e.sfx === 'dice') && st.fx.some((e) => e.sfx === 'sting'));
+  // Host / TV discards for someone who is away (players can not).
+  mod.actions.discardFor(st, { id: ids[0], isController: false }, { pid: ids[1] }, ctx({}));
+  check(label + ': only the host or TV can discard for someone', st.pendingDiscard[ids[1]] === 4);
+  mod.actions.discardFor(st, { id: 'tv', isController: true, isScreen: true }, { pid: ids[1] }, ctx({}));
+  check(label + ': discard for an away player takes half their cards', !st.pendingDiscard[ids[1]] && st.ps[ids[1]].hand.wood === 4 && st.turn.step === 'discard');
+  mod.actions.discardFor(st, { id: 'tv', isController: true, isScreen: true }, {}, ctx({}));
+  check(label + ': once every discard is in, the robber moves', !Object.keys(st.pendingDiscard).length && st.ps[ids[2]].hand.wood === 5 && st.turn.step === 'robber');
+
+  // Finished trades are public for the TV swap animation; the turn timer running out plays a cue.
+  ({ st, ctx, ids } = mk(3));
+  toPlay(st, ids[0]);
+  st.ps[ids[0]].hand.wood = 4; st.bank.wood -= 4;
+  check(label + ': bank trade accepted', !tryAct(st, ctx, ids[0], 'bank', { give: 'wood', get: 'ore' }));
+  check(label + ': a bank trade is noted for the TV', st.swap && st.swap.a === ids[0] && st.swap.b === 'bank' && st.swap.give.wood === 4 && st.swap.get.ore === 1, JSON.stringify(st.swap));
+  const sw1 = st.swap.id;
+  st.ps[ids[0]].hand.sheep = 1; st.ps[ids[1]].hand.brick = 1; st.bank.sheep -= 1; st.bank.brick -= 1;
+  tryAct(st, ctx, ids[0], 'offer', { give: { sheep: 1 }, want: { brick: 1 } });
+  check(label + ': a new offer sends a pop cue', st.fx[st.fx.length - 1].sfx === 'pop');
+  tryAct(st, ctx, ids[1], 'respond', { answer: 'accept', id: st.trade.id });
+  check(label + ': player trade accepted', !tryAct(st, ctx, ids[0], 'confirmTrade', { with: ids[1] }));
+  check(label + ': a player trade is noted for the TV', st.swap.id === sw1 + 1 && st.swap.b === ids[1] && st.swap.give.sheep === 1 && st.swap.get.brick === 1);
+  const vs = mod.view(st, { id: 'tv', isScreen: true }, ctx(null));
+  check(label + ': the TV view carries the last swap', vs.swap && vs.swap.id === st.swap.id);
+  R.timeUp(st, ctx({}));
+  check(label + ': time running out sends a cue and ends the turn', st.fx.some((e) => e.sfx === 'timeup') && st.turn.pid !== ids[0]);
 
   // Bank short: one player gets what is left; several players get nothing of it.
   ({ st, ctx, ids } = mk(3));
@@ -700,6 +793,7 @@ function ruleUnits() {
 async function run() {
   try { ruleUnits(); } catch (e) { check('rule checks crashed', false, e.stack); }
   try { botGames(); } catch (e) { check('bot games crashed', false, e.stack); }
+  try { clientRender(); } catch (e) { check('screens crashed', false, e.stack); }
   const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '0', COLONISTS_TEST: '1' }),
     stdio: ['ignore', 'pipe', 'pipe']
@@ -712,7 +806,9 @@ async function run() {
     await rulesChecks();
     await counterChecks();
     await fullGame('standard 4p', 4, { map: 'random' }, 6000);
+    await fullGame('large 5p', 5, { map: 'large', vp: 8 }, 8000);
     await fullGame('large 6p', 6, { map: 'large', vp: 8 }, 8000);
+    await fullGame('standard 3p', 3, { map: 'random', vp: 8 }, 6000);
     await fullGame('lake 3p friendly', 3, { map: 'lake', friendly: true, discard: 9, start: 'both', vp: 8 }, 6000);
     await fullGame('small no-dev', 3, { map: 'small', dev: false, vp: 8 }, 6000);
     await fullGame('chaos 4p', 4, { map: 'chaos', vp: 8 }, 6000);

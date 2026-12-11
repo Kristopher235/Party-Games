@@ -276,6 +276,7 @@ function setup(ctx) {
     trade: null, tradeSeq: 0,
     produced: null,
     log: [], logSeq: 0,
+    swap: null, swapSeq: 0, // the last finished trade, public (TV plays a card swap)
     fx: [], fxSeq: 0, fxGame: Math.random().toString(36).slice(2, 8),
     winner: null, winReason: '', timerEnds: null
   };
@@ -292,7 +293,13 @@ function log(s, text, priv, kind, pid) {
   s.log.push(entry);
   if (s.log.length > 60) s.log = s.log.slice(-60);
 }
-// Public sound cue for the TV (build, upgrade, dice, robber, steal, card, trade, ding).
+// The last finished trade, for the TV's swap animation. a gave `give` to b and got `get`.
+// b may be 'bank' or 'all' (Monopoly). A steal sets steal: true and no card types (the TV never learns them).
+function noteSwap(s, a, b, give, get, steal) {
+  s.swap = { id: ++s.swapSeq, a, b, give: Object.assign({}, give), get: Object.assign({}, get) };
+  if (steal) s.swap.steal = true;
+}
+// Public sound cue for the TV (build, upgrade, dice, robber, steal, card, trade, ding, sting, timeup).
 function fx(s, name) {
   s.fx.push({ id: ++s.fxSeq, sfx: name });
   if (s.fx.length > 8) s.fx = s.fx.slice(-8);
@@ -469,6 +476,7 @@ function timeUp(s, ctx) {
   if (s.phase !== 'setup' && s.phase !== 'play') return;
   const pid = currentPid(s);
   if (pid) log(s, nameOf(s, pid) + ' ran out of time.', null, 'warn', pid);
+  fx(s, 'timeup');
   forceTurn(s, ctx);
 }
 function nextActive(s, pid) {
@@ -561,6 +569,7 @@ function rollDice(s, ctx) {
   s.order.forEach((pid) => { s.ps[pid].gains = null; });
   log(s, nameOf(s, t.pid) + ' rolled ' + total + '.', null, total === 7 ? 'seven' : 'roll', t.pid);
   if (total === 7) {
+    fx(s, 'sting');
     s.produced = { seq: s.dice.seq, hexes: [] };
     const owed = {};
     s.order.forEach((pid) => {
@@ -637,6 +646,7 @@ function stealCard(s, mover, victim) {
   const r = pickOne(pool);
   v.hand[r] -= 1;
   s.ps[mover].hand[r] += 1;
+  noteSwap(s, mover, victim, {}, {}, true);
   fx(s, 'steal');
   log(s, nameOf(s, mover) + ' stole a card from ' + nameOf(s, victim) + '.', {
     [mover]: 'You stole 1 ' + r + ' from ' + nameOf(s, victim) + '.',
@@ -851,6 +861,7 @@ const actions = {
       const want = {}; want[a] = (want[a] || 0) + 1; want[b] = (want[b] || 0) + 1;
       if (Object.keys(want).some((r) => s.bank[r] < want[r])) ctx.fail('The bank does not have that many.');
       Object.keys(want).forEach((r) => { s.bank[r] -= want[r]; p.hand[r] += want[r]; });
+      noteSwap(s, actor.id, 'bank', {}, want);
       log(s, p.name + ' played Year of Plenty and took ' + countsText(want) + '.', null, 'dev', actor.id);
     } else if (card === 'monopoly') {
       const r = payload.res;
@@ -862,6 +873,7 @@ const actions = {
         s.ps[pid].hand[r] = 0;
       });
       p.hand[r] += got;
+      if (got) noteSwap(s, actor.id, 'all', {}, { [r]: got });
       log(s, p.name + ' played Monopoly and took all ' + r + ' (' + got + ').', null, 'dev', actor.id);
     } else {
       p.knights += 1;
@@ -889,6 +901,7 @@ const actions = {
     p.hand[give] -= rate; s.bank[give] += rate;
     p.hand[get] += 1; s.bank[get] -= 1;
     log(s, p.name + ' traded ' + rate + ' ' + give + ' for 1 ' + get + ' with the bank.', null, 'trade', actor.id);
+    noteSwap(s, actor.id, 'bank', { [give]: rate }, { [get]: 1 });
     fx(s, 'trade');
   },
   offer(s, actor, payload, ctx) {
@@ -900,6 +913,7 @@ const actions = {
     // A new offer replaces the old one, so every answer and counter starts over.
     s.trade = { id: ++s.tradeSeq, from: actor.id, give, want, responses: {}, counters: {} };
     log(s, p.name + ' offers ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
+    fx(s, 'pop');
   },
   respond(s, actor, { answer, id }, ctx) {
     const tr = s.trade;
@@ -936,6 +950,7 @@ const actions = {
     tr.responses[actor.id] = 'counter';
     tr.counters[actor.id] = { give: want, want: give };
     log(s, p.name + ' counters with ' + countsText(give) + ' for ' + countsText(want) + '.', null, 'trade', actor.id);
+    fx(s, 'pop');
   },
   confirmTrade(s, actor, payload, ctx) {
     const p = mainTurn(s, actor, ctx);
@@ -948,6 +963,7 @@ const actions = {
     if (!has(o, tr.want)) { delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
     swapCards(p, o, tr.give, tr.want);
     log(s, p.name + ' traded ' + countsText(tr.give) + ' to ' + o.name + ' for ' + countsText(tr.want) + '.', null, 'trade', actor.id);
+    noteSwap(s, actor.id, other, tr.give, tr.want);
     fx(s, 'trade');
     s.trade = null;
   },
@@ -965,6 +981,7 @@ const actions = {
     if (!has(o, c.want)) { delete tr.counters[other]; delete tr.responses[other]; ctx.fail(o.name + ' no longer has those cards.'); }
     swapCards(p, o, c.give, c.want);
     log(s, p.name + ' took ' + o.name + "'s counter: " + countsText(c.give) + ' for ' + countsText(c.want) + '.', null, 'trade', actor.id);
+    noteSwap(s, actor.id, other, c.give, c.want);
     fx(s, 'trade');
     s.trade = null;
   },
@@ -977,6 +994,13 @@ const actions = {
     const pid = currentPid(s);
     log(s, nameOf(s, pid) + "'s turn was skipped.", null, 'warn', pid);
     forceTurn(s, ctx);
+  },
+  // Host or TV: someone who must discard is away (or slow), so discard random cards for them and play on.
+  discardFor(s, actor, { pid }, ctx) {
+    if (!actor.isController || s.phase !== 'play' || !s.turn || s.turn.step !== 'discard') return;
+    const who = pid ? [pid] : Object.keys(s.pendingDiscard);
+    who.forEach((x) => { if (s.pendingDiscard[x]) autoDiscard(s, x); });
+    afterDiscards(s);
   },
   // Test-only hooks (COLONISTS_TEST=1): give cards, force dice, hand out dev cards, expire the timer.
   __test(s, actor, payload, ctx) {
@@ -1104,6 +1128,7 @@ function view(s, viewer, ctx) {
     discard: s.phase === 'play' && t && t.step === 'discard' ? s.pendingDiscard : null,
     stealFrom: t && t.step === 'steal' ? s.stealFrom : [],
     trade: s.trade, // public: the offer, every answer and every counter
+    swap: s.swap, // the last finished trade (public, like the log line)
     fx: { g: s.fxGame, list: s.fx },
     bank: s.bank,
     deckLeft: s.deck.length,
@@ -1124,6 +1149,8 @@ function view(s, viewer, ctx) {
 
   const mine = viewer.id;
   const myTurn = cur === mine && !p.left;
+  // Road Building needs a free road piece and a legal spot (the server refuses it otherwise).
+  const roadRoom = myTurn && s.phase === 'play' && countPieces(s, mine).road < PIECES.road && roadSpots(s, mine, null).length > 0;
   const me = {
     id: mine, color: p.color, colorName: p.colorName, left: p.left,
     hand: Object.assign({}, p.hand), cards: handCount(p),
@@ -1134,8 +1161,9 @@ function view(s, viewer, ctx) {
     dev: p.dev.map((c) => ({
       type: c.type,
       fresh: !!(t && c.bought >= t.n && t.pid === mine),
-      canPlay: c.type !== 'vp' && s.phase === 'play' && myTurn && !t.devPlayed && c.bought < t.n && (t.step === 'roll' || t.step === 'main')
+      canPlay: c.type !== 'vp' && s.phase === 'play' && myTurn && !t.devPlayed && c.bought < t.n && (t.step === 'roll' || t.step === 'main') && (c.type !== 'roads' || roadRoom)
     })),
+    roadRoom,
     myTurn, owes: s.pendingDiscard[mine] || 0,
     must: null, spots: {}, can: {}
   };
@@ -1276,7 +1304,11 @@ function bot(s, pid, ctx) {
   }
   // Bank: swap a big pile for what a settlement or city still needs.
   const rt = rates(s, pid);
-  const goal = left.settlement < PIECES.settlement && settles.length ? COSTS.settlement : COSTS.city;
+  // What to save for: a settlement if there is a spot, else a city, else roads to reach new spots (or a card).
+  let goal = COSTS.road;
+  if (left.settlement < PIECES.settlement && settles.length) goal = COSTS.settlement;
+  else if (left.city < PIECES.city && cities.length) goal = COSTS.city;
+  else if ((left.road >= PIECES.road || !roads.length) && s.devOn && s.deck.length) goal = COSTS.dev;
   const need = RES.filter((r) => (goal[r] || 0) > p.hand[r] && s.bank[r] > 0);
   const give = RES.filter((r) => p.hand[r] >= rt[r] + (goal[r] || 0) && !need.includes(r)).sort((a, b) => p.hand[b] - p.hand[a])[0];
   if (give && need.length && m.banks < 3) { m.banks++; return { type: 'bank', give, get: need[0] }; }
@@ -1295,4 +1327,4 @@ function bot(s, pid, ctx) {
 
 module.exports = { meta, settings, setup, actions, view, playerJoined, playerLeft, bot };
 // Rule internals, for test/colonists.js only.
-module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, PIECES, DEV_DECK };
+module.exports._rules = { recalcTitles, roadLength, produce, rates, canSettle, canRoad, checkWin, startTurn, timeUp, PIECES, DEV_DECK };

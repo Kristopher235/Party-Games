@@ -14,6 +14,43 @@ window.CO3D = (function () {
   let host = null, lastView = null, lastOpts = null, ro = null;
   const groups = {};
   const mats = {};
+  // Animations: new pieces drop onto the board, the robber hops to its new tile.
+  // Pieces are rebuilt on every render, so they are tracked by key (r<edge>, b<vertex><kind>).
+  const anim = { known: null, game: null, born: new Map(), live: [], robber: null, robberAt: null, robberPos: null, raf: 0 };
+  const now = () => (window.performance ? performance.now() : Date.now());
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  // Put every animated piece where it should be right now; true while something still moves.
+  function step() {
+    const t = now();
+    let busy = false;
+    anim.live.forEach((it) => {
+      const t0 = anim.born.get(it.key);
+      if (t0 === undefined) return;
+      const p = Math.min(1, (t - t0) / 520);
+      const drop = (1 - easeOut(p)) * 0.9;
+      it.obj.position.y = it.y + drop;
+      const sq = p > 0.6 && p < 1 ? Math.sin((p - 0.6) / 0.4 * Math.PI) * 0.12 : 0;
+      it.obj.scale.set(1 + sq, 1 - sq, 1 + sq);
+      if (p >= 1) anim.born.delete(it.key); else busy = true;
+    });
+    const r = anim.robber;
+    if (r && r.obj) {
+      const p = Math.min(1, (t - r.t0) / 750);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      r.obj.position.x = r.from.x + (r.to.x - r.from.x) * e;
+      r.obj.position.z = r.from.z + (r.to.z - r.from.z) * e;
+      r.obj.position.y = r.to.y + Math.sin(Math.PI * p) * 0.55;
+      if (p >= 1) anim.robber = null; else busy = true;
+    }
+    return busy;
+  }
+  function tick() {
+    anim.raf = 0;
+    const busy = step();
+    draw();
+    if (busy) anim.raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!anim.raf && (anim.born.size || anim.robber)) anim.raf = requestAnimationFrame(tick); }
 
   const PAL = {
     simple: { wood: '#4c9a5a', brick: '#d97a4e', sheep: '#a6d672', wheat: '#f2c94c', ore: '#a3aab8', desert: '#e9dbb0', sea: '#bfe0f2', seaDeep: '#a9d3ec', token: '#fbf6e9', bg: null },
@@ -256,6 +293,15 @@ window.CO3D = (function () {
   function colorOf(v, pid) { const p = v.players.find((x) => x.id === pid); return (p && p.color) || '#888888'; }
   function buildPieces(v) {
     const gr = clearGroup('pieces');
+    if (anim.game !== boardKey) { anim.game = boardKey; anim.known = null; anim.born.clear(); anim.robber = null; anim.robberAt = null; }
+    const t = now();
+    const seen = new Set();
+    anim.live = [];
+    const track = (key, obj) => {
+      seen.add(key);
+      if (anim.known && !anim.known.has(key) && !anim.born.has(key)) anim.born.set(key, t);
+      anim.live.push({ key, obj, y: obj.position.y });
+    };
     v.roads.forEach((r) => {
       const e = v.board.edges[r.e]; if (!e) return;
       const a = v.board.vertices[e.a], b = v.board.vertices[e.b];
@@ -264,6 +310,7 @@ window.CO3D = (function () {
       const m = mesh(new THREE.BoxGeometry(len * 0.62, 0.09, 0.13), mat('p', colorOf(v, r.pid), { roughness: 0.55 }), mx, topAt(v, mx, mz) + 0.045, mz);
       m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
       gr.add(m);
+      track('r' + r.e, m);
     });
     v.buildings.forEach((bd) => {
       const vx = v.board.vertices[bd.v]; if (!vx) return;
@@ -281,6 +328,7 @@ window.CO3D = (function () {
       g.position.set(vx.x, y, vx.y);
       g.rotation.y = ((bd.v * 37) % 7) * 0.08 - 0.24;
       gr.add(g);
+      track('b' + bd.v + bd.kind, g);
     });
     // robber
     const rh = v.board.hexes[v.robber];
@@ -290,9 +338,14 @@ window.CO3D = (function () {
       const dark = mat('rob', '#3a3a40', { roughness: 0.5 });
       rob.add(mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.32, 10), dark, 0, 0.16, 0));
       rob.add(mesh(new THREE.SphereGeometry(0.1, 10, 8), dark, 0, 0.39, 0));
-      rob.position.set(rh.x - 0.5, top, rh.y + 0.18);
+      const to = { x: rh.x - 0.5, y: top, z: rh.y + 0.18 };
+      rob.position.set(to.x, to.y, to.z);
       gr.add(rob);
+      if (anim.robberAt !== null && anim.robberAt !== v.robber && anim.robberPos) anim.robber = { from: anim.robberPos, to, t0: t };
+      if (anim.robber) anim.robber.obj = rob;
+      anim.robberAt = v.robber; anim.robberPos = to;
     }
+    anim.known = seen;
     // the rolled number glows on its tiles
     const total = v.dice && v.dice.total;
     if (groups.board) groups.board.traverse((o) => {
@@ -322,7 +375,9 @@ window.CO3D = (function () {
     if (key !== boardKey || themed !== themedKey) { boardKey = key; themedKey = themed; buildBoard(view, themed); }
     buildPieces(view);
     fit();
+    step();
     draw();
+    kick();
   }
   function available() { return !failed; }
   return { render, available, preload: load };

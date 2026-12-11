@@ -53,18 +53,24 @@
 
   // ---------------------------------------------------------------- freshness (animate new things once)
   const seenAt = new Map();
+  // How long a new thing counts as new (ms), by key kind: h = tiles that paid, p = TV roll pop, x = trade swap.
+  const FRESH_MS = { h: 3200, p: 2900, x: 2900, l: 6000 };
+  // Log lines only this phone sees (what you stole, what was stolen from you, the card you bought).
+  const newsOf = (v) => (v.me ? v.log.filter((e) => /^You |from you\.$/.test(e.text)) : []);
   let seenGame = null, seeded = false;
   function freshSet(v) {
     const gameKey = v.board.hexes.map((h) => (h.res || '?')[0] + (h.num || '')).join('');
     if (gameKey !== seenGame) { seenAt.clear(); seenGame = gameKey; seeded = false; }
     const keys = v.buildings.map((b) => 'b' + b.v + b.kind).concat(v.roads.map((r) => 'r' + r.e));
-    if (v.dice) keys.push('d' + v.dice.seq, 'h' + v.dice.seq);
+    if (v.dice) keys.push('d' + v.dice.seq, 'h' + v.dice.seq, 'p' + v.dice.seq);
+    if (v.swap) keys.push('x' + v.swap.id);
+    newsOf(v).forEach((e) => keys.push('l' + e.id));
     keys.push('rob' + v.robber);
     const now = Date.now();
     const out = new Set();
     keys.forEach((k) => {
       if (!seenAt.has(k)) seenAt.set(k, seeded ? now : 0);
-      if (now - seenAt.get(k) < (k[0] === 'h' ? 3200 : 1100)) out.add(k);
+      if (now - seenAt.get(k) < (FRESH_MS[k[0]] || 1100)) out.add(k);
     });
     seeded = true;
     return out;
@@ -155,13 +161,16 @@
       ? 'M-33,21 L33,21 L33,-6 L6,-6 L6,-17 L-13,-37 L-33,-17 Z'
       : 'M-22,19 L22,19 L22,-5 L0,-26 L-22,-5 Z';
     const win = b.kind === 'city' ? '<rect x="-20" y="-11" width="9" height="11" fill="#1d1a14" opacity=".5"/><rect x="15" y="4" width="9" height="9" fill="#1d1a14" opacity=".5"/>' : '';
-    return '<g transform="translate(' + n(p.x) + ',' + n(p.y) + ')"><g class="co-bld' + (fresh ? ' co-pop' : '') + '"><path d="' + path + '" fill="' + c + '" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" filter="url(#co-shadow)"/>' + win + '</g></g>';
+    // A new piece drops onto its spot with a ring of dust in the player's color.
+    const burst = fresh ? '<circle class="co-burst" r="34" stroke="' + c + '"/>' : '';
+    return '<g transform="translate(' + n(p.x) + ',' + n(p.y) + ')">' + burst + '<g class="co-bld' + (fresh ? ' co-place' : '') + '"><path d="' + path + '" fill="' + c + '" stroke="#1d1a14" stroke-width="5" stroke-linejoin="round" filter="url(#co-shadow)"/>' + win + '</g></g>';
   }
   function robberSvg(v, fresh) {
     const h = v.board.hexes[v.robber];
     if (!h) return '';
     const x = h.land ? h.x - 0.5 : h.x, y = h.y + 0.02;
-    return '<g transform="translate(' + n(x) + ',' + n(y) + ')"><g class="co-robber' + (fresh ? ' co-drop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
+    // CSS transform (not the SVG attribute) so a move slides across the board; the hop plays on top of the slide.
+    return '<g class="co-robber-pos" style="transform:translate(' + n(x) + 'px,' + n(y) + 'px)"><g class="co-robber' + (fresh ? ' co-hop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
       '<path d="M-16,23 C-16,6 -11,-1 -8,-5 A14,14 0 1 1 8,-5 C11,-1 16,6 16,23 Z" fill="url(#co-g-robber)" stroke="#0e0e12" stroke-width="3"/>' +
       '<ellipse cx="-4" cy="-16" rx="4" ry="5" fill="#fff" opacity=".18"/></g></g>';
   }
@@ -366,6 +375,11 @@
       (nc ? '<span class="co-trade-tag">' + nc + ' counter' + (nc === 1 ? '' : 's') + '</span>' : '') + '</div>' +
       tradeTable(v, { tv: opts.cls === 'tv' }) + '</div>';
   }
+  // Score race bar toward the target. vpKey cycles 3 class names so the number pops again whenever it changes.
+  function raceBar(vp, target) {
+    return '<div class="co-vprace" title="' + vp + ' of ' + target + ' points"><i style="width:' + Math.min(100, Math.round(100 * vp / target)) + '%"></i></div>';
+  }
+  function vpKey(vp) { return 'co-vk' + (Math.max(0, vp) % 3); }
   function badgeRow(p) {
     return (p.longest ? '<span class="co-badge road">🛣️ Longest Road</span>' : '') + (p.army ? '<span class="co-badge army">⚔️ Largest Army</span>' : '');
   }
@@ -379,10 +393,12 @@
     else if (!p.connected) cls.push('away');
     const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
     const status = p.left ? 'left the game' : !p.connected ? 'away' : turn ? 'their turn' : p.colorName;
+    // Public points only (hidden VP cards stay hidden); the real total shows once the game is over.
+    const vp = v.phase === 'over' && typeof p.total === 'number' ? p.total : p.vp;
     return '<div class="' + cls.join(' ') + '" style="--pc:' + p.color + '">' +
       '<div class="co-pl-head">' + chip(p, 'lg') + '<div class="co-pl-name"><b>' + esc(p.name) + '</b><small>' + esc(status) + '</small></div>' +
-      '<div class="co-pl-vp"><b>' + p.vp + '</b><small>VP</small></div></div>' +
-      '<div class="co-vprace" title="' + p.vp + ' of ' + v.target + ' points"><i style="width:' + Math.min(100, Math.round(100 * p.vp / v.target)) + '%"></i></div>' +
+      '<div class="co-pl-vp"><b class="' + vpKey(vp) + '">' + vp + '</b><small>VP</small></div></div>' +
+      raceBar(vp, v.target) +
       '<div class="co-pl-stats">' +
         '<span class="co-st" title="Cards"><i class="co-mini res"></i><b>' + p.cards + '</b></span>' +
         (v.devOn ? '<span class="co-st" title="Development cards"><i class="co-mini dev"></i><b>' + p.dev + '</b></span>' : '') +
@@ -401,7 +417,14 @@
       '<div class="co-status-big">' + st.big + '</div><div class="co-status-small">' + st.small + '</div>' +
       (away ? '<div class="co-status-away">' + esc(st.who.name) + ' is away.</div>' : '') +
       (api.isController && (v.phase === 'setup' || v.phase === 'play') ? '<button class="co-skip' + (away ? ' show' : '') + '" data-act="skipTurn" data-confirm="Skip ' + esc(st.who.name) + '\'s turn?">Skip turn</button>' : '') +
+      (api.isController ? discardForBtns(v, 'co-skip show') : '') +
       '</div>';
+  }
+  // A 7 is waiting on someone who is away: the host or TV can discard random cards for them.
+  function discardForBtns(v, cls) {
+    if (!v.discard || !v.turn || v.turn.step !== 'discard') return '';
+    return Object.keys(v.discard).map((pid) => P(v, pid)).filter((p) => p.id && !p.connected && !p.left)
+      .map((p) => '<button class="' + cls + '" data-act="discardFor" data-pid="' + p.id + '" data-confirm="Discard ' + v.discard[p.id] + ' random cards for ' + esc(p.name) + '?">Discard for ' + esc(p.name) + '</button>').join('');
   }
   function tvBank(v) {
     return '<div class="co-bank"><div class="co-bank-title">Bank</div><div class="co-bank-row">' +
@@ -436,7 +459,8 @@
   // ---------------------------------------------------------------- TV sounds
   // The server keeps a short public list of sound cues (view.fx = { g: game key, list: [{ id, sfx }] }).
   // Play the cues that are new since the previous view: at most 2, the most important ones, in the order they happened.
-  const SFX_RANK = ['ding', 'upgrade', 'steal', 'trade', 'robber', 'card', 'build', 'dice'];
+  const SFX_RANK = ['timeup', 'ding', 'upgrade', 'steal', 'trade', 'robber', 'card', 'build', 'dice', 'sting', 'pop'];
+  const SFX_GAP = { sting: 750 }; // a 7: the dice land first, then the sting
   let sfxView = null;
   function tvSounds(v, api) {
     if (v === sfxView) return; // the same view drawn again (a room update): already handled
@@ -449,8 +473,35 @@
     v.fx.list.forEach((e) => { if (e.id > seen && SFX_RANK.includes(e.sfx) && !names.includes(e.sfx)) names.push(e.sfx); });
     const top = names.slice().sort((a, b) => SFX_RANK.indexOf(a) - SFX_RANK.indexOf(b)).slice(0, 2);
     names.filter((nm) => top.includes(nm)).forEach((nm, i) => {
-      if (i) setTimeout(() => api.sfx(nm), 420); else api.sfx(nm);
+      if (i) setTimeout(() => api.sfx(nm), SFX_GAP[nm] || 420); else api.sfx(nm);
     });
+  }
+
+  // A fresh roll: the number pops big over the island for a moment (a 7 calls the robber).
+  function rollPop(v, fresh) {
+    if (!v.dice || v.phase !== 'play' || !fresh.has('p' + v.dice.seq)) return '';
+    const seven = v.dice.total === 7;
+    const red = v.dice.total === 6 || v.dice.total === 8;
+    let sub = '';
+    if (seven) sub = 'Robber!';
+    else if (v.produced && v.produced.seq === v.dice.seq) {
+      const paid = RES.filter((r) => v.players.some((p) => p.gains && p.gains[r] > 0)).map((r) => ICON[r]);
+      const blocked = v.produced.hexes.includes(v.robber);
+      sub = paid.length ? paid.join(' ') : blocked ? 'Blocked by the robber' : 'Nobody collects';
+    }
+    return '<div class="co-rollpop' + (seven ? ' seven' : red ? ' red' : '') + '"><b>' + v.dice.total + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  }
+  // A finished trade: each side's cards slide across to the other.
+  function swapHtml(v, fresh) {
+    const sw = v.swap;
+    if (!sw || v.phase !== 'play' || !fresh.has('x' + sw.id)) return '';
+    const side = (who) => (who === 'bank' ? '<span class="co-swap-bank">🏦</span><b>Bank</b>'
+      : who === 'all' ? '<span class="co-swap-bank">👥</span><b>Everyone</b>' : chip(P(v, who), 'sm') + '<b>' + esc(P(v, who).name) + '</b>');
+    // A steal: one face-down card goes from the victim to the robber (the TV never knows which).
+    const get = sw.steal ? '<span class="co-rc back">?</span>' : cardsText(sw.get);
+    return '<div class="co-swap' + (sw.steal ? ' steal' : '') + '"><div class="co-swap-who l">' + side(sw.a) + '</div>' +
+      '<div class="co-swap-lane"><span class="co-swap-cards ltr">' + cardsText(sw.give) + '</span><span class="co-swap-cards rtl">' + get + '</span></div>' +
+      '<div class="co-swap-who r">' + side(sw.b) + '</div></div>';
   }
 
   function tv(el, v, api) {
@@ -461,7 +512,7 @@
     const is3d = document.body.classList.contains('board-3d') && !!window.CO3D && window.CO3D.available();
     const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
       '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p)).join('') + '</aside>' +
-      '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) +
+      '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly robber</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
         '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
@@ -593,7 +644,11 @@
         else if (t.step === 'steal') { big = 'Pick who to rob'; small = 'You take 1 random card.'; }
         else if (t.step === 'roads') { big = 'Place ' + t.freeRoads + ' free road' + (t.freeRoads === 1 ? '' : 's'); small = 'Tap a glowing spot.'; }
         else if (ui.mode) { big = 'Build a ' + ui.mode; small = 'Tap a glowing spot on the board.'; }
-        else { big = 'Build, trade or end turn'; small = 'You have ' + me.cards + ' card' + (me.cards === 1 ? '' : 's') + '.'; }
+        else {
+          big = 'Build, trade or end turn';
+          const rolled = v.dice && v.dice.pid === me.id && t.rolled ? 'You rolled ' + v.dice.total + '. ' : '';
+          small = rolled + 'You have ' + me.cards + ' card' + (me.cards === 1 ? '' : 's') + '.';
+        }
       } else {
         const st = statusText(v);
         big = esc(cur.name) + "'s turn"; small = st.big;
@@ -606,19 +661,44 @@
   function phBanner(v, withScore) {
     const b = bannerInfo(v);
     const me = v.me;
-    const score = withScore && me ? '<span class="co-ph-score" style="--pc:' + me.color + '" title="Your points"><i></i><b>' + me.vp + '</b>/' + v.target + '</span>' : '';
+    const score = withScore && me ? '<span class="co-ph-score" style="--pc:' + me.color + '" title="Your points"><i></i><b class="' + vpKey(me.vp) + '">' + me.vp + '</b>/' + v.target + '</span>' : '';
     return '<div class="co-ph-banner' + (b.mine ? ' mine' : '') + '" style="--pc:' + b.color + '">' +
       '<div class="co-ph-banner-txt"><b>' + b.big + '</b><small>' + b.small + '</small></div>' + timerHtml(v) + score + '</div>';
   }
+  // Cards you just got or lost float a +n / -n chip over the card. The tag swaps between i and em on each
+  // change so the chip is a new node (and its animation plays again) even when two changes come close together.
+  const handMem = { key: null, hand: null, d: {} };
+  function trackHand(v) {
+    const me = v.me;
+    if (!me) return;
+    const key = (v.fx && v.fx.g) + ':' + me.id;
+    if (handMem.key !== key) { handMem.key = key; handMem.hand = Object.assign({}, me.hand); handMem.d = {}; return; }
+    RES.forEach((r) => {
+      const diff = me.hand[r] - (handMem.hand[r] || 0);
+      if (diff) { const old = handMem.d[r]; handMem.d[r] = { n: diff, at: Date.now(), k: old ? old.k + 1 : 0 }; }
+    });
+    handMem.hand = Object.assign({}, me.hand);
+  }
+  function handDelta(r) {
+    const d = handMem.d[r];
+    if (!d || Date.now() - d.at > 1700) return '';
+    const tag = d.k % 2 ? 'em' : 'i';
+    return '<' + tag + ' class="co-dl ' + (d.n > 0 ? 'up' : 'down') + '">' + (d.n > 0 ? '+' : '−') + Math.abs(d.n) + '</' + tag + '>';
+  }
   function phHand(v, small) {
     const me = v.me;
-    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + ICON[r] + '</span><b>' + me.hand[r] + '</b><small>' + LABEL[r] + '</small></div>').join('') + '</div>';
+    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + ICON[r] + '</span><b>' + me.hand[r] + '</b><small>' + LABEL[r] + '</small>' + handDelta(r) + '</div>').join('') + '</div>';
+  }
+  // TV mode: the phone has no log, so a private line shows under the banner for a few seconds.
+  function phNews(v, fresh) {
+    const e = newsOf(v).filter((x) => fresh.has('l' + x.id)).pop();
+    return e ? '<div class="co-news k-' + e.kind + '">' + (LOG_ICON[e.kind] || '•') + ' ' + esc(e.text) + '</div>' : '';
   }
   function phTop(v) {
     const me = v.me;
     const p = P(v, me.id);
     return '<div class="co-me" style="--pc:' + me.color + '"><span class="co-me-piece"></span><span class="co-me-name">You are <b>' + esc(me.colorName) + '</b></span>' +
-      badgeRow(p) + '<span class="co-me-vp"><b>' + me.vp + '</b>/' + v.target + ' VP</span></div>';
+      badgeRow(p) + '<span class="co-me-vp"><b class="' + vpKey(me.vp) + '">' + me.vp + '</b>/' + v.target + ' VP</span></div>';
   }
   function needsBoard(v) {
     const me = v.me;
@@ -792,6 +872,7 @@
       if (k === 'vp') btn = '<span class="co-dev-tag">+' + g.n + ' VP</span>';
       else if (g.play) btn = k === 'plenty' || k === 'monopoly' ? '<button class="btn btn-primary btn-sm" data-co="pick" data-card="' + k + '">Play</button>' : '<button class="btn btn-primary btn-sm" data-act="playDev" data-card="' + k + '">Play</button>';
       else if (g.fresh === g.n) btn = '<span class="co-dev-tag">New: next turn</span>';
+      else if (k === 'roads' && me.myTurn && !me.roadRoom && v.turn && !v.turn.devPlayed) btn = '<span class="co-dev-tag">No room</span>';
       return '<div class="co-dev d-' + k + '"><span class="co-dev-ic">' + DEV[k].icon + '</span><span class="co-dev-txt"><b>' + DEV[k].name + (g.n > 1 ? ' ×' + g.n : '') + '</b><small>' + DEV[k].text + '</small></span>' + btn + '</div>';
     }).join('') + '</div>' + (played ? '<p class="co-note">One development card per turn.</p>' : '');
   }
@@ -857,18 +938,24 @@
       '<p class="co-note">' + (same ? 'Same as their offer. Sending it counts as Accept.' : 'Change the amounts, then send. ' + esc(from.name) + ' can take it or leave it.') + '</p></div>' +
       '<div class="co-ov-foot"><button class="btn btn-primary btn-big btn-block" data-co="ctrSend"' + (ok ? '' : ' disabled') + '>' + (same ? 'Accept their offer' : 'Send counter') + '</button></div></div>';
   }
+  // Phones only: everyone at a glance, with a thin score race bar. Others show public points;
+  // your own row shows your real total (your hidden VP cards are yours to see).
   function phPlayers(v) {
     return '<div class="co-mini-players">' + v.players.map((p) => {
       const turn = v.current === p.id && v.phase !== 'over';
-      return '<div class="co-mp' + (turn ? ' turn' : '') + (p.left ? ' gone' : !p.connected ? ' away' : '') + '" style="--pc:' + p.color + '">' + chip(p) +
-        '<span class="co-mp-name"><b>' + esc(p.name) + '</b><small>' + (p.longest ? '🛣️ ' : '') + (p.army ? '⚔️ ' : '') + (p.left ? 'left' : !p.connected ? 'away' : turn ? 'playing' : '') + '</small></span>' +
+      const mine = v.me && v.me.id === p.id;
+      const vp = mine ? v.me.vp : p.vp;
+      return '<div class="co-mp' + (turn ? ' turn' : '') + (mine ? ' me' : '') + (p.left ? ' gone' : !p.connected ? ' away' : '') + '" style="--pc:' + p.color + '">' + chip(p) +
+        '<span class="co-mp-name"><b>' + esc(p.name) + (mine ? ' (you)' : '') + '</b><small>' + (p.longest ? '🛣️ ' : '') + (p.army ? '⚔️ ' : '') + (p.left ? 'left' : !p.connected ? 'away' : turn ? 'playing' : '') + '</small></span>' +
         '<span class="co-mp-st"><i class="co-mini res"></i>' + p.cards + '</span>' + (v.devOn ? '<span class="co-mp-st"><i class="co-mini dev"></i>' + p.dev + '</span>' : '') +
-        '<span class="co-mp-vp">' + p.vp + '</span></div>';
+        '<span class="co-mp-vp ' + vpKey(vp) + '">' + vp + '</span>' +
+        '<span class="co-mp-race"><i style="width:' + Math.min(100, Math.round(100 * vp / v.target)) + '%"></i></span></div>';
     }).join('') + '</div>';
   }
   function phone(el, v, api) {
     last = { el, v, api };
     const fresh = freshSet(v);
+    trackHand(v);
     const me = v.me;
     const phonesMode = api.mode === 'phones';
     if (!me) {
@@ -892,8 +979,10 @@
       (phonesMode ? '' : '<button data-co="board">🗺️ Board</button>') + '</div>';
     const tabPanel = ui.tab === 'trade' ? '<div class="co-tabpanel">' + phTrade(v) + '</div>' : ui.tab === 'cards' ? '<div class="co-tabpanel">' + phCards(v) + '</div>' : '';
     const curName = esc(P(v, v.current).name);
-    const hostSkip = api.isHost && (v.phase === 'setup' || v.phase === 'play') && v.current !== me.id
-      ? '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + curName + '&#39;s turn?">Skip ' + curName + '&#39;s turn</button></p>' : '';
+    const hostDiscard = api.isHost ? discardForBtns(v, 'link-btn') : '';
+    const hostSkip = (api.isHost && (v.phase === 'setup' || v.phase === 'play') && v.current !== me.id
+      ? '<p class="center"><button class="link-btn" data-act="skipTurn" data-confirm="Skip ' + curName + '&#39;s turn?">Skip ' + curName + '&#39;s turn</button></p>' : '') +
+      (hostDiscard ? '<p class="center">' + hostDiscard + '</p>' : '');
     const bigPanel = me.must === 'discard' || me.must === 'steal';
     let html;
     if (phonesMode) {
@@ -906,7 +995,7 @@
         (targets ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     } else {
       // Everything you need fits one screen; extras (trade, cards) open below. An open trade uses the small hand.
-      html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + tradeCard +
+      html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phNews(v, fresh) + tradeCard +
         phHand(v, !!tradeCard) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + tabBar + tabPanel + hostSkip +
         (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     }
