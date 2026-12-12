@@ -90,12 +90,17 @@
   // How the game list is laid out: Sections (default), Shelves (rows that scroll sideways) or List (compact).
   const HUB_LAYOUTS = ['sections', 'shelves', 'list'];
   const hubLayout = () => { const l = store.get('pg:hublay'); return HUB_LAYOUTS.includes(l) ? l : 'sections'; };
+  // The home view on a wide screen (TV, laptop, tablet held sideways): Spotlight (spotlight.js, the default)
+  // or List (the sections page below). Phones always get List; spotlight.css only shows Spotlight when it fits.
+  // Picking Phones only from Spotlight's menu shows List for this visit without changing the saved pick.
+  const hubView = () => (S.hubListOnce || store.get('pg:hubview') === 'list' ? 'list' : 'spotlight');
   function syncHubSkin() {
     const cur = store.get('pg:look2') || 'themed', hs = hubStyle(), lay = hubLayout();
     document.querySelectorAll('[data-hubskin]').forEach((b) => b.classList.toggle('on', b.dataset.hubskin === cur));
     document.querySelectorAll('[data-hubstyle]').forEach((b) => b.classList.toggle('on', b.dataset.hubstyle === hs));
     document.querySelectorAll('[data-hublayout]').forEach((b) => b.classList.toggle('on', b.dataset.hublayout === lay));
     $('hub').dataset.layout = lay;
+    $('hub').dataset.view = hubView();
   }
   // The Looks sheet on the home page: this page's style, its layout, and the look new rooms start with.
   function openHubLooks() {
@@ -172,6 +177,7 @@
     const o = { games: S.games, sections: S.sections, favs, only: S.hubOnly, n: S.hubN, artOf };
     PG.render($('hub-bar'), HUB.hubBar(o));
     PG.render($('hub-sections'), HUB.hubSections(o));
+    if (window.SPOT) SPOT.render(o);
     renderRejoinCards();
   }
   function onTilesClick(e) {
@@ -182,18 +188,77 @@
     startRoom(t.dataset.game);
   }
   $('hub-sections').addEventListener('click', onTilesClick);
+  // Player count: Any -> 2 -> 3 ... 16 and back. One player is not a party, so it is skipped.
+  // The List bar and Spotlight share it (and the section pick), so switching views keeps the filter.
+  function stepCount(up) {
+    const n = S.hubN;
+    S.hubN = up ? Math.min(16, n ? n + 1 : 2) : (n <= 2 ? 0 : n - 1);
+    store.set('pg:hubn', S.hubN);
+    renderHub();
+  }
   $('hub-bar').addEventListener('click', (e) => {
-    const only = e.target.closest('[data-only]'), pc = e.target.closest('[data-pc]');
+    const only = e.target.closest('[data-only]'), pc = e.target.closest('[data-pc]'), view = e.target.closest('button[data-view]');
     if (only) { S.hubOnly = only.dataset.only; renderHub(); }
-    if (pc) {
-      // Any -> 2 -> 3 ... 16 and back. One player is not a party, so it is skipped.
-      const up = Number(pc.dataset.pc) > 0, n = S.hubN;
-      S.hubN = up ? Math.min(16, n ? n + 1 : 2) : (n <= 2 ? 0 : n - 1);
-      store.set('pg:hubn', S.hubN);
-      renderHub();
-    }
+    if (pc) stepCount(Number(pc.dataset.pc) > 0);
+    if (view) setHubView(view.dataset.view);
     if (e.target.closest('#hub-looks')) openHubLooks();
   });
+
+  // ---------------------------------------------------------------- spotlight (TV home)
+  function setHubView(v) {
+    S.hubListOnce = false;
+    store.set('pg:hubview', v === 'list' ? 'list' : 'spotlight');
+    syncHubSkin();
+    renderHub();
+    window.scrollTo(0, 0);
+    if (v !== 'list') { if (!S.tvMode) setTvMode(true); const t = document.querySelector('#hub-spot .sp-t.on'); if (t) t.focus({ preventScroll: true }); }
+  }
+  function spotCodeSheet() {
+    openSheet('<h3>Have a code?</h3><form id="sp-code-form" autocomplete="off"><input id="sp-code" class="input code" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code" autocapitalize="characters" spellcheck="false">' +
+      '<button class="btn btn-primary btn-block" type="submit" style="margin-top:14px">Join</button></form>' +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', () => {});
+    const inp = $('sp-code');
+    inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+    $('sp-code-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (inp.value.length !== 4) { inp.focus(); return; }
+      $('hub-code').value = inp.value;
+      closeSheet();
+      $('hub-join').requestSubmit();
+    });
+    inp.focus();
+  }
+  function spotMoreSheet() {
+    const test = !$('hub-test-link').classList.contains('hidden');
+    openSheet('<h3>More</h3>' +
+      '<button class="btn btn-block" data-sheet="phones">📱 Phones only: no TV, host from a phone</button>' +
+      '<button class="btn btn-block" data-sheet="looks">🎨 Looks</button>' +
+      (test ? '<button class="btn btn-block" data-sheet="test">🧪 Test mode: try any game solo with bots</button>' : '') +
+      '<button class="btn btn-ghost btn-block" data-sheet="no">Close</button>', (v) => {
+      if (v === 'looks') openHubLooks();
+      else if (v === 'test') location.href = $('hub-test-link').getAttribute('href');
+      else if (v === 'phones') {
+        S.hubListOnce = true;
+        syncHubSkin();
+        setTvMode(false);
+        setTimeout(() => $('hub-name').focus(), 0);
+      }
+    });
+  }
+  if (window.SPOT) SPOT.init($('hub-spot'), {
+    play: (id) => { if (!S.tvMode) setTvMode(true); startRoom(id); },
+    fav: (id) => toggleFav(id),
+    only: (id) => { S.hubOnly = id; renderHub(); },
+    count: (d) => stepCount(d > 0),
+    anyCount: () => { S.hubN = 0; store.set('pg:hubn', 0); renderHub(); },
+    view: (v) => setHubView(v),
+    code: spotCodeSheet,
+    more: spotMoreSheet,
+    busy: () => !!$('sheet-root').children.length || !$('view-hub').classList.contains('active')
+  });
+  // Turning a tablet or resizing a window across the line between Spotlight and List.
+  let spotFits = window.SPOT ? SPOT.fits() : false;
+  window.addEventListener('resize', () => { if (!window.SPOT || SPOT.fits() === spotFits) return; spotFits = SPOT.fits(); renderHub(); });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
     // Themed is the usual start. A game whose own Themed look is weaker can ask to start in Party

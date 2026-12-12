@@ -13,6 +13,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/spotlight.css">
 <link rel="stylesheet" href="/games/codenames.css">
 <link rel="stylesheet" href="/games/chameleon.css">
 <link rel="stylesheet" href="/games/colonists.css">
@@ -37,9 +38,11 @@
 <!-- HUB: the game list. On a laptop/TV in TV mode, or on a phone for phones only. -->
 <section id="view-hub" class="view">
   <div class="hub" id="hub" data-layout="sections">
+    <!-- Spotlight: the TV home (spotlight.js). Shown instead of the list below on wide screens when picked. -->
+    <div id="hub-spot" class="spot"></div>
     <header class="hub-head">
-      <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
-      <p class="hub-tag">Pick a game. Everyone plays from their phone.</p>
+      <div class="logo" data-brand="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
+      <p class="hub-tag" data-brand="tagline">Pick a game. Everyone plays from their phone.</p>
     </header>
     <div id="hub-rejoin"></div>
     <div class="hub-start">
@@ -64,7 +67,7 @@
 <!-- JOIN: phones land here from the QR code. -->
 <section id="view-join" class="view">
   <div class="join">
-    <div class="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
+    <div class="logo" data-brand="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
     <div class="stack">
       <label class="field"><span>Room code</span>
         <input id="join-code" class="input code" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -168,6 +171,8 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/pg.js"></script>
 <script src="/js/hub.js"></script>
+<script src="/js/brand.js"></script>
+<script src="/js/spotlight.js"></script>
 <script src="/js/sound.js"></script>
 <script src="/games/codenames.js"></script>
 <script src="/games/chameleon.js"></script>

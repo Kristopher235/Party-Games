@@ -92,6 +92,7 @@ window.HUB = (function () {
           '<button type="button" data-pc="-1" aria-label="Fewer players"' + (o.n ? '' : ' disabled') + '>−</button>' +
           '<b>' + (o.n ? plural(o.n, 'player') : 'Any count') + '</b>' +
           '<button type="button" data-pc="1" aria-label="More players"' + (o.n >= 16 ? ' disabled' : '') + '>+</button></div>' +
+        '<button type="button" class="fchip view-btn" data-view="spotlight" title="Back to the big TV home">▶ Spotlight</button>' +
         '<button type="button" class="fchip looks-btn" id="hub-looks">🎨 Looks</button>' +
       '</div>';
   }
