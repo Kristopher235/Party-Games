@@ -1568,7 +1568,17 @@ window.CO3D = (function () {
   }
 
   // ---------------------------------------------------------------- camera director
-  function addBeat(kind, t0, dur, data) { beats.push({ kind, t0, t1: t0 + dur, data: data || {} }); }
+  // Close-ups (dice, a new piece, the robber) ease back toward the whole-island view when they come thick and fast,
+  // e.g. test bots moving every half second, so the camera doesn't sit zoomed in all game.
+  const CLOSE = { dice: 1, build: 1, robber: 1 };
+  function addBeat(kind, t0, dur, data) {
+    const b = { kind, t0, t1: t0 + dur, data: data || {}, calm: 0 };
+    if (CLOSE[kind]) {
+      const recent = beats.filter((x) => CLOSE[x.kind] && x.t0 > t0 - 6 && x.t0 <= t0).length;
+      b.calm = clamp((recent - 1) / 4, 0, 0.9);
+    }
+    beats.push(b);
+  }
   function placeCam(c, theta, pitch, dist, lk) {
     const cp = Math.cos(pitch);
     c.position.set(lk.x + Math.sin(theta) * cp * dist, lk.y + Math.sin(pitch) * dist, lk.z + Math.cos(theta) * cp * dist);
@@ -1624,6 +1634,25 @@ window.CO3D = (function () {
       return { theta: time * 0.08, pitch: 0.95, dist: fitDist(0, 0.95, center, 0.03, isl.hull) * 1.02, look: center, speed: 1.0 };
     }
     const home = homeTheta(v);
+    const close = closeShot(b, home, center);
+    // home: the whole island (and the dice), leaning toward the current player's side, a gentle sway
+    const L = V3(isl.cx + home.bias.x, 0, isl.cz + home.bias.z);
+    const th = home.theta, pitch = 1.0;
+    const sway = quality > 0 ? 1 : 0;
+    const homeShot = { theta: th + Math.sin(time * 0.19) * 0.035 * sway, pitch: pitch + Math.sin(time * 0.13) * 0.012 * sway, dist: fitDist(th, pitch, L, 0.025, homePts), look: L, speed: 1.4 };
+    if (!close) return homeShot;
+    const m = b.calm || 0;
+    if (!m) return close;
+    return {
+      theta: close.theta + angDiff(homeShot.theta, close.theta) * m,
+      pitch: close.pitch + (homeShot.pitch - close.pitch) * m,
+      dist: close.dist + (homeShot.dist - close.dist) * m,
+      look: close.look.clone().lerp(homeShot.look, m),
+      speed: close.speed + (homeShot.speed - close.speed) * m,
+    };
+  }
+  function closeShot(b, home, center) {
+    if (!b) return null;
     if (b && b.kind === 'dice') {
       const z = diceZone();
       return { theta: home.theta * 0.5, pitch: 1.0, dist: 4.4, look: V3(z.x * 0.92 + isl.cx * 0.08, 0.25, z.z * 0.92 + isl.cz * 0.08), speed: 3.0 };
@@ -1640,11 +1669,7 @@ window.CO3D = (function () {
       const p = robber.group.position;
       return { theta: home.theta * 0.6, pitch: 0.92, dist: 6.2, look: V3(p.x * 0.8 + isl.cx * 0.2, 0.25, p.z * 0.8 + isl.cz * 0.2), speed: 2.4 };
     }
-    // home: the whole island (and the dice), leaning toward the current player's side, a gentle sway
-    const L = V3(isl.cx + home.bias.x, 0, isl.cz + home.bias.z);
-    const th = home.theta, pitch = 1.0;
-    const sway = quality > 0 ? 1 : 0;
-    return { theta: th + Math.sin(time * 0.19) * 0.035 * sway, pitch: pitch + Math.sin(time * 0.13) * 0.012 * sway, dist: fitDist(th, pitch, L, 0.025, homePts), look: L, speed: 1.4 };
+    return null;
   }
   function updateCamera(time, dt) {
     const s = currentShot(time);

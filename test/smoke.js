@@ -443,7 +443,12 @@ const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')]
   env: Object.assign({}, process.env, { PORT: String(PORT), HOLD_MS: '60000' }), stdio: ['ignore', 'ignore', 'inherit']
 });
 (async () => {
-  await wait(1200);
+  // wait for the server to answer (it can take a couple of seconds on a slow machine), up to 15 s
+  for (let i = 0; i < 60; i++) {
+    const up = await new Promise((r) => require('http').get(URL + '/', (res) => { res.resume(); r(true); }).on('error', () => r(false)));
+    if (up) break;
+    await wait(250);
+  }
   let ctx;
   try { ctx = await rooms(); await codenames(ctx); await chameleon(ctx); monopolyNames(); catanThemes(); monopolyBots(); await phonesOnly(); }
   catch (e) { failed++; console.log('FAIL crashed: ' + (e.stack || e.message)); }

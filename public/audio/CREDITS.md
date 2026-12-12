@@ -100,4 +100,6 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 - sfx/cg-slap.mp3, sfx/cg-chipslide.mp3, sfx/cg-allin.mp3, sfx/cg-count.mp3, sfx/cg-crown.mp3, sfx/cg-scum.mp3, sfx/cg-turn.mp3: original sounds made from scratch for this project by synthesis (no samples). Free to use, no credit needed.
 
 ## Catan Middle-earth theme
-- music/catan-middle/ (Hearth and Hillside: hearth-and-hillside.mp3, The Long Road East: the-long-road-east.mp3): original songs composed and synthesized from scratch for this project (no samples, no film or game melodies), made by tools/catan-middle-music-synth.py. Free to use, no credit needed.
+Converted from the 320 kbps originals: 44.1 kHz stereo, 96 kbps mp3, loudnorm about -18 LUFS, 1 s fade in.
+- music/catan-middle/achaidh-cheide.mp3: "Achaidh Cheide" by Kevin MacLeod (incompetech.com), https://incompetech.com/music/royalty-free/mp3-royaltyfree/Achaidh%20Cheide.mp3, CC-BY 4.0
+- music/catan-middle/five-armies.mp3: "Five Armies" by Kevin MacLeod (incompetech.com), https://incompetech.com/music/royalty-free/mp3-royaltyfree/Five%20Armies.mp3, CC-BY 4.0
