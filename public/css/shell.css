@@ -139,22 +139,33 @@ button.mode-card:hover { transform: translateY(-2px); border-color: color-mix(in
 
 /* ---------- TV lobby ---------- */
 /* Left: game, how to play, key settings. Right: join card. Bottom: players + host buttons. Everything in --u so it fits any 16:9. */
-.tvl { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 36); grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--u) * 2) calc(var(--u) * 3); height: 100%; padding: calc(var(--u) * 3) calc(var(--u) * 3.5) calc(var(--u) * 2.6); }
+.tvl { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 36); grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--u) * 1.7) calc(var(--u) * 3); height: 100%; padding: calc(var(--u) * 2.6) calc(var(--u) * 3.5) calc(var(--u) * 2.4); }
 .tvl-game { grid-column: 1; grid-row: 1; display: flex; gap: calc(var(--u) * 2); align-items: center; min-width: 0; }
-.tvl-game .mini-art { --g: var(--violet); width: calc(var(--u) * 10); height: calc(var(--u) * 10); border-radius: calc(var(--u) * 2); display: grid; place-items: center; flex: none; background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--g) 85%, #fff 15%), color-mix(in srgb, var(--g) 70%, #000 30%)); box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgba(0,0,0,.3); }
+.tvl-game .mini-art { --g: var(--violet); width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); border-radius: calc(var(--u) * 2); display: grid; place-items: center; flex: none; background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--g) 85%, #fff 15%), color-mix(in srgb, var(--g) 70%, #000 30%)); box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 2.4) rgba(0,0,0,.3); }
 .tvl-game .mini-art svg { width: 86%; height: 86%; }
-.tvl-game h1 { font-family: var(--font-display); font-size: calc(var(--u) * 5.6); line-height: 0.95; letter-spacing: -0.03em; }
-.tvl-game p { color: var(--muted); font-size: calc(var(--u) * 2.4); margin-top: calc(var(--u) * 0.7); max-width: calc(var(--u) * 58); font-weight: 600; }
-.tvl-game p + p { font-size: calc(var(--u) * 1.95); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tvl-how { grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); }
-.tvl-how ol { list-style: none; counter-reset: how; display: grid; gap: calc(var(--u) * 0.8); }
-.tvl-how li { counter-increment: how; display: flex; gap: calc(var(--u) * 1.1); align-items: flex-start; font-size: var(--how-fs, calc(var(--u) * 2.4)); line-height: 1.3; color: var(--soft); font-weight: 500; }
-.tvl-how li::before { content: counter(how); flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-weight: 900; color: var(--accent); font-size: 0.85em; margin-top: -0.12em; }
+.tvl-game h1 { font-family: var(--lb-font, var(--font-display)); font-size: calc(var(--u) * 5.2); line-height: 0.95; letter-spacing: -0.03em; }
+.tvl-game p { color: var(--muted); font-size: calc(var(--u) * 2.2); margin-top: calc(var(--u) * 0.5); max-width: calc(var(--u) * 58); font-weight: 600; line-height: 1.2; }
+.tvl-title { min-width: 0; flex: 1; }
+.tvl-how { grid-column: 1; grid-row: 2; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--u) * 1.1); background: var(--lb-card, var(--card)); border: 1px solid var(--line); border-radius: var(--lb-radius, calc(var(--u) * 2.4)); padding: calc(var(--u) * 1.6) calc(var(--u) * 2.2) calc(var(--u) * 1.8); position: relative; }
+.tvl-how-h { display: flex; align-items: center; gap: calc(var(--u) * 1.2); flex: none; }
+.tvl-how-h b { font-family: var(--lb-font, var(--font-display)); font-size: calc(var(--u) * 2); letter-spacing: .08em; text-transform: uppercase; color: var(--lb-head, var(--accent)); line-height: 1.1; }
+.tvl-dots { margin-left: auto; display: flex; gap: calc(var(--u) * 0.6); }
+.tvl-dots i { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); border-radius: 50%; background: var(--panel-2); position: relative; overflow: hidden; }
+.tvl-dots i.on { width: calc(var(--u) * 3.4); border-radius: 999px; }
+.tvl-dots i.on::after { content: ''; position: absolute; inset: 0; background: var(--lb-head, var(--accent)); transform-origin: left; animation: howDot 8s linear both; }
+@keyframes howDot { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tvl-how ol.turn li:not([hidden]) { animation: howIn .5s cubic-bezier(.2,.8,.3,1) both; }
+.tvl-how ol.turn li:not([hidden]) + li:not([hidden]) { animation-delay: .08s; }
+@keyframes howIn { from { opacity: 0; transform: translateX(calc(var(--u) * 2)); } to { opacity: 1; transform: none; } }
+.tvl-how ol { list-style: none; display: grid; gap: calc(var(--u) * 0.9); align-content: start; }
+.tvl-how li { display: flex; gap: calc(var(--u) * 1.1); align-items: flex-start; font-size: var(--how-fs, calc(var(--u) * 2.4)); line-height: 1.3; color: var(--soft); font-weight: 500; }
+.tvl-how li::before { content: attr(data-n); flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-weight: 900; color: var(--lb-num, var(--lb-head, var(--accent))); font-size: 0.85em; margin-top: -0.12em; }
 .tvl-how li[hidden] { display: none; }
-.tvl-how li.how-more { color: var(--muted); font-weight: 700; }
-.tvl-how li.how-more::before { content: "+"; }
-.tvl-settings { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.6); max-height: calc(var(--u) * 3.6); overflow: hidden; flex: none; }
-.tvl-settings .chip { font-size: calc(var(--u) * 1.9); padding: calc(var(--u) * 0.4) calc(var(--u) * 1.1); }
+.tvl-chips { display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: calc(var(--u) * 0.6); overflow: hidden; max-width: calc(var(--u) * 46); }
+.tvl-chips:empty { display: none; }
+.tvl-chips > :first-child { margin-left: auto; }
+.tvl-chips .chip { font-size: calc(var(--u) * 1.75); padding: calc(var(--u) * 0.35) calc(var(--u) * 1.05); white-space: nowrap; flex: none; }
+.tvl-chips .chip[hidden] { display: none; }
 .tvl-join { grid-column: 2; grid-row: 1 / span 2; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.9); text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 2.2) calc(var(--u) * 2); }
 .tvl-join .go { font-size: calc(var(--u) * 1.8); font-weight: 800; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.2; }
 .tvl-join .url { font-family: var(--font-display); font-size: calc(var(--u) * 2.3); font-weight: 800; color: var(--ink); line-height: 1.1; word-break: break-all; margin-bottom: calc(var(--u) * 0.6); }
@@ -271,7 +282,7 @@ body.skin-clean .tvl-tonight .tn-head b { color: #171a2e; }
 .tvl-player .pname { font-weight: 800; font-size: clamp(calc(var(--u) * 1.3), calc(var(--pw) * 0.26), calc(var(--u) * 2.2)); max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tvl-player .pwins { font-size: calc(var(--u) * 1.5); color: var(--accent); font-weight: 800; min-height: 1.2em; }
 @keyframes playerPop { from { transform: translateY(40%) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
-.tvl-actions { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u) * 1); flex: none; }
+.tvl-actions { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--u) * 0.8); flex: none; }
 .tvl-status { font-size: calc(var(--u) * 2.2); font-weight: 800; color: var(--muted); text-align: right; padding: calc(var(--u) * 0.45) calc(var(--u) * 1.3); border-radius: 999px; background: var(--panel-2); }
 .tvl-status.ok { color: var(--accent-ink); background: var(--accent); }
 .tvl-actions .row { gap: calc(var(--u) * 0.9); }
@@ -427,6 +438,8 @@ body.hub-night .test-fab { background: #f6ecd0; color: #2a1c05; }
 .pl-seats .se-ring { width: 40px; height: 40px; font-size: 18px; border-width: 2px; }
 .pl-seats .se-label { font-size: 11px; }
 #pl-tonight:not(:empty) { margin-top: 12px; }
+/* #pl-host only wraps the bar; without this the sticky bar could not leave it and slid off the bottom. */
+#pl-host { display: contents; }
 .pl-bar { position: sticky; bottom: 0; z-index: 5; margin: 12px -16px calc(-32px - env(safe-area-inset-bottom)); padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 18px); }
 .pl-bar .row { gap: 8px; margin-top: 10px; }
 .pl-bar .wait-note { margin-top: 0; background: var(--bg); }

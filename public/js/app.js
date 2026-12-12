@@ -679,19 +679,34 @@
         : String(cur) !== String(s.default);
       return s.tv || changed;
     }).slice(0, max || 4);
-    return pick.map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.short || s.label) + ': <b>' + esc(settingLabel(s, v[s.key])) + '</b></span>').join('');
+    return pick.map((s) => '<span class="chip ' + (cls || '') + '">' + esc(s.short || s.label) + ': <b>' + esc(shortLabel(settingLabel(s, v[s.key]))) + '</b></span>').join('');
+  }
+  // A chip shows only the head of a long option name: "Auto (1 for 5-6, ...)" -> "Auto", "Full · pieces walk" -> "Full".
+  function shortLabel(t) {
+    t = String(t);
+    const cut = t.search(/ \(| · | - |: /);
+    return cut > 1 ? t.slice(0, cut) : t;
+  }
+  // A row of chips never shows half a chip: drop chips from the end until the row fits.
+  function fitChips(row) {
+    if (!row || !row.clientWidth) return;
+    const chips = [...row.children];
+    chips.forEach((c) => { c.hidden = false; });
+    for (let i = chips.length - 1; i > 0 && row.scrollWidth > row.clientWidth + 1; i--) chips[i].hidden = true;
   }
 
   // ---------------------------------------------------------------- TV lobby
   function renderTvLobby() {
     const g = meta();
-    PG.render($('tvl-game'), g
-      ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p><p>' + esc(g.desc || '') + '</p><div class="tvl-meta"><span class="chip">👥 <b>' + g.min + (g.max > g.min ? '-' + g.max : '') + '</b> players</span></div></div>' + favStarHtml(g)
-      : '<div><h1>Pick a game</h1><p>Click Pick a game below, or pick one on the host phone.</p></div>');
     const skinName = (SKINS.find((k) => k.id === S.room.skin) || SKINS[1]).name;
-    PG.render($('tvl-how'), g
-      ? '<ol>' + (g.howTo || []).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol><div class="tvl-settings"><span class="chip">Look: <b>' + esc(skinName) + (S.room.board3d && g.board3d ? ' 3D' : '') + '</b></span>' + settingsChips('', 3) + '</div>'
+    PG.render($('tvl-game'), g
+      ? '<div class="mini-art" style="--g:' + g.color + '">' + artOf(g.id) + '</div><div class="tvl-title"><h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p></div>' + favStarHtml(g)
+      : '<div><h1>Pick a game</h1><p>Click Pick a game below, or pick one on the host phone.</p></div>');
+    PG.render($('tvl-how'), g && (g.howTo || []).length
+      ? '<div class="tvl-how-h"><b>' + esc(HOW_TITLE[g.id] || 'How to play') + '</b><span class="tvl-dots"></span></div><ol>' + g.howTo.map((t, i) => '<li data-n="' + (i + 1) + '">' + esc(t) + '</li>').join('') + '</ol>'
       : '');
+    $('tvl-how').classList.toggle('hidden', !(g && (g.howTo || []).length));
+    PG.render($('tvl-chips'), g ? '<span class="chip">Look: <b>' + esc(skinName) + (S.room.board3d && g.board3d ? ' 3D' : '') + '</b></span>' + settingsChips('', 3) : '');
     $('tvl-url').textContent = S.joinHost + '/join';
     if ($('tvl-code').dataset.code !== S.room.code) {
       $('tvl-code').dataset.code = S.room.code;
@@ -718,37 +733,80 @@
     $('tvl-change').textContent = g ? 'Change game' : 'Pick a game';
     $('tvl-start').disabled = !st.ok;
     $('tvl-start').textContent = 'START';
-    requestAnimationFrame(fitHow);
+    requestAnimationFrame(() => { fitChips($('tvl-chips')); fitHow(); });
   }
-  // How to play on the TV: the biggest text that fits the space left (2.6u down to 1.9u). If the
-  // steps still do not fit, the last ones fold into one line that points to the phone's How to play.
+  // Each game's own name for its rules card on the TV lobby.
+  const HOW_TITLE = {
+    quiplash: 'How the show works', fibbage: 'Case briefing', codenames: 'Mission briefing', chameleon: 'How to catch the Chameleon',
+    wavelength: 'How to tune in', justone: 'How to match minds', taboo: 'House rules', quiznight: 'Tonight\'s format',
+    witsbets: 'House rules', secret: 'Top secret briefing', werewolf: 'How the night works', cribbage: 'Table rules',
+    holdem: 'Table rules', president: 'Table rules', colonists: 'How to settle the island', monopoly: 'How to play'
+  };
+  // How to play on the TV: every step, never one cut in half. All steps at the biggest size that fits
+  // (2.7u down to 2.1u). When they do not all fit, the steps go in pages that turn by themselves,
+  // with dots that show which page is up.
+  const HOW = { key: '', page: 0, pages: [], sizes: [] };
   function fitHow() {
     const box = $('tvl-how'); const ol = box && box.querySelector('ol');
     if (!ol || !box.clientHeight) return;
-    ol.querySelectorAll('li.how-more').forEach((li) => li.remove());
     const steps = [...ol.children];
-    steps.forEach((li) => { li.hidden = false; });
+    const dots = box.querySelector('.tvl-dots');
+    const key = (S.room && S.room.gameId) + ':' + steps.length + ':' + box.clientWidth + 'x' + box.clientHeight;
+    const show = (idx) => steps.forEach((li, i) => { li.hidden = !idx.includes(i); });
     const fits = () => box.scrollHeight <= box.clientHeight + 1;
-    let k = 2.6;
-    for (; k > 1.9; k = Math.round((k - 0.1) * 10) / 10) {
-      box.style.setProperty('--how-fs', 'calc(var(--u) * ' + k + ')');
-      if (fits()) return;
+    const size = (k) => box.style.setProperty('--how-fs', 'calc(var(--u) * ' + k + ')');
+    box.classList.remove('paged'); dots.innerHTML = '';
+    show(steps.map((_, i) => i));
+    for (let k = 2.7; k >= 2.1; k = Math.round((k - 0.1) * 10) / 10) {
+      size(k);
+      if (fits()) { HOW.pages = []; HOW.key = key; return; }
     }
-    box.style.setProperty('--how-fs', 'calc(var(--u) * 1.9)');
-    if (fits()) return;
-    const more = document.createElement('li');
-    more.className = 'how-more';
-    ol.appendChild(more);
-    for (let n = steps.length - 1; n >= 1; n--) {
-      steps[n].hidden = true;
-      const left = steps.length - n;
-      more.textContent = left + ' more ' + (left === 1 ? 'step' : 'steps') + ' under How to play on your phone.';
-      if (fits()) return;
+    box.classList.add('paged');
+    dots.innerHTML = '<i></i>';
+    // Fewest pages wins; on a tie the bigger text wins (2.6u down to 2u). A step too long to fit
+    // alone at that size gets a page of its own, in the biggest size that fits it.
+    const group = () => {
+      const out = []; let cur = [];
+      const close = () => { if (cur.length) out.push(cur); cur = []; };
+      for (let i = 0; i < steps.length; i++) {
+        show(cur.concat(i));
+        if (fits()) { cur.push(i); continue; }
+        close(); show([i]);
+        if (fits()) cur = [i]; else out.push([i]);
+      }
+      close();
+      return out;
+    };
+    let pages = null, best = 2;
+    for (let k = 2.6; k >= 2; k = Math.round((k - 0.1) * 10) / 10) {
+      size(k);
+      const g = group();
+      if (!pages || g.length < pages.length) { pages = g; best = k; }
     }
-    // Not even one whole step fits: show only the pointer, never a step cut in half.
-    steps[0].hidden = true;
-    more.textContent = 'How to play is on your phone: ' + steps.length + (steps.length === 1 ? ' step.' : ' short steps.');
+    const sizes = pages.map((pg) => {
+      show(pg);
+      for (let k = best; k >= 1.4; k = Math.round((k - 0.1) * 10) / 10) { size(k); if (fits()) return k; }
+      return 1.4;
+    });
+    if (HOW.key.split(':')[0] !== key.split(':')[0]) HOW.page = 0;
+    HOW.key = key; HOW.pages = pages; HOW.sizes = sizes;
+    showHowPage(false);
   }
+  function showHowPage(turn) {
+    const box = $('tvl-how'); const ol = box && box.querySelector('ol');
+    if (!ol || !HOW.pages.length) return;
+    const steps = [...ol.children];
+    const p = HOW.page % HOW.pages.length;
+    box.style.setProperty('--how-fs', 'calc(var(--u) * ' + HOW.sizes[p] + ')');
+    steps.forEach((li, i) => { li.hidden = !HOW.pages[p].includes(i); });
+    const dots = box.querySelector('.tvl-dots');
+    dots.innerHTML = HOW.pages.map((_, i) => '<i class="' + (i === p ? 'on' : '') + '"></i>').join('');
+    if (turn) { ol.classList.remove('turn'); void ol.offsetWidth; ol.classList.add('turn'); }
+  }
+  setInterval(() => {
+    if (!S.room || S.room.phase !== 'lobby' || S.role !== 'screen' || HOW.pages.length < 2) return;
+    HOW.page++; showHowPage(true);
+  }, 8000);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.room) fitHow(); });
   window.addEventListener('resize', () => { if (S.room && $('view-tv-lobby') && $('view-tv-lobby').offsetParent !== null) fitHow(); });
   $('tvl-game').addEventListener('click', (e) => { const fav = e.target.closest('.fav-star'); if (fav) toggleFav(fav.dataset.game); });
