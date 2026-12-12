@@ -18,7 +18,7 @@ function check(name, ok, extra) {
 }
 
 // ---------------------------------------------------------------- bank
-check('bank has 1300+ questions', QUESTIONS.length >= 1300, String(QUESTIONS.length));
+check('bank has 1250+ questions', QUESTIONS.length >= 1250, String(QUESTIONS.length));
 check('every question has 4 distinct options', QUESTIONS.every((q) => Array.isArray(q.options) && q.options.length === 4 && new Set(q.options.map((o) => String(o).toLowerCase())).size === 4));
 check('every answer index is 0-3', QUESTIONS.every((q) => Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3));
 check('no duplicate ids', new Set(QUESTIONS.map((q) => q.id)).size === QUESTIONS.length);
@@ -28,7 +28,15 @@ check('every question has a known category and difficulty', QUESTIONS.every((q) 
 check('no em dashes in questions or options', QUESTIONS.every((q) => !/—/.test(q.question + q.options.join(' '))));
 // Spot checks on fixed data errors (Dec 2026 review).
 const byId = (id) => QUESTIONS.find((q) => q.id === id);
-check('fixed: England top scorer is Harry Kane', byId('q912') && byId('q912').options[byId('q912').answer] === 'Harry Kane');
+// Kris, Dec 11: people here don't know soccer, and computer questions came up too often.
+const deflt = QUESTIONS.filter((q) => ['easy', 'original'].includes(q.difficulty) && q.category !== 'videogames');
+const soccerRe = /soccer|football club|premier league|fifa|uefa|champions league|world cup|copa am|manchester|arsenal|liverpool/i;
+const soccer = deflt.filter((q) => soccerRe.test(q.question + ' ' + q.options.join(' ')));
+check('soccer: at most 10 in the default pool', soccer.length <= 10, String(soccer.length));
+check('soccer: under 10% of sports', soccer.length / deflt.filter((q) => q.category === 'sports').length < 0.1);
+const compRe = /computer|programming|operating system|\bcpu\b|\bgpu\b|\bram\b|byte|windows|android|linux|software|internet|bios|apple inc|microsoft|nvidia|intel/i;
+const comp = deflt.filter((q) => q.category === 'science' && compRe.test(q.question));
+check('computers: at most 15% of science', comp.length / deflt.filter((q) => q.category === 'science').length <= 0.15, comp.length + ' of science');
 check('fixed: typo Philippines', !QUESTIONS.some((q) => /Phillipines/.test(q.question + q.options.join(' '))));
 
 // ---------------------------------------------------------------- scoring
