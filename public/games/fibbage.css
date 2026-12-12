@@ -189,7 +189,6 @@ body.skin-themed .fb-row b { color: #2a1c05; }
 .fb-ans.truth::after { animation: fbStamp .5s .5s both; }
 .fb-ans:not(.truth) .fb-meta { animation: fbUp .4s .9s both; }
 .fb-bestlie { animation: fbPop .6s .3s cubic-bezier(.3, 1.5, .5, 1) both; }
-.fb-bestlie .fb-k::before { content: '🎗 '; }
 .fb-prog b { display: inline-block; animation: fbPop .3s both; }
 .fb-pcard { animation: fbPop .3s both; }
 @media (prefers-reduced-motion: reduce) { .fb-tv *, .fb-ph * { animation: none !important; } }
