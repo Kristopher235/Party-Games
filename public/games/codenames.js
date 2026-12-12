@@ -317,7 +317,7 @@
     const m = v.me.mark;
     const c = m !== null && m !== undefined ? v.board[m] : null;
     return '<div class="cn-guessbar">' +
-      (c && !c.revealed ? '<button class="btn btn-primary btn-big grow" data-act="reveal" data-index="' + m + '" data-confirm="Reveal ' + esc(c.word) + '? This flips the card for everyone.">Reveal ' + esc(c.word) + '</button>'
+      (c && !c.revealed ? '<button class="btn btn-primary btn-big grow cn-reveal" data-act="reveal" data-index="' + m + '" data-confirm="Reveal ' + esc(c.word) + '? This flips the card for everyone."><small>Reveal</small><b class="cn-rw' + clueLen(c.word) + '">' + esc(c.word) + '</b></button>'
         : '<div class="cn-guesshint grow">Tap a word to point at it. Tap Reveal to guess.</div>') +
       '<button class="btn btn-ghost" data-act="pass"' + (v.guessesMade < 1 ? ' disabled' : '') + '>End turn</button></div>';
   }

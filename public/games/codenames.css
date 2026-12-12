@@ -233,6 +233,12 @@
 .cn-cf-help { font-size: 11.5px; color: var(--dim); text-align: center; margin-top: 8px; line-height: 1.3; }
 .cn-guessbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; gap: 10px; align-items: center; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(13,10,31,.4), rgba(13,10,31,.97) 30%); max-width: 560px; margin: 0 auto; }
 .cn-guessbar .btn-big { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-guessbar .cn-reveal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 10px; line-height: 1.05; }
+.cn-guessbar .cn-reveal small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.cn-guessbar .cn-reveal b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; }
+.cn-guessbar .cn-reveal b.long { font-size: 17px; }
+.cn-guessbar .cn-reveal b.xlong { font-size: 15px; }
+.cn-guessbar .btn-ghost { flex: none; padding-left: 14px; padding-right: 14px; }
 .cn-guesshint { color: var(--muted); font-weight: 700; font-size: 14px; }
 .cn-ph-title { font-family: var(--font-display); font-size: 28px; text-align: center; margin: 4px 0 14px; }
 .cn-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
