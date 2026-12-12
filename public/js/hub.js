@@ -146,7 +146,8 @@ window.HUB = (function () {
     out.host = c.isHost
       ? '<div class="pl-bar"><p class="pl-status' + (c.status.ok ? ' ok' : '') + '">' + esc(c.status.text) + '</p>' +
         '<button class="btn btn-primary btn-big btn-block" id="pl-start"' + (c.status.ok ? '' : ' disabled') + '>' + (g ? 'START ' + esc(g.name.toUpperCase()) : 'PICK A GAME') + '</button>' +
-        '<div class="row"><button class="btn btn-ghost btn-sm grow" id="pl-settings">⚙️ Settings</button><button class="btn btn-ghost btn-sm grow" id="pl-change">' + (g ? '🔁 Change game' : 'Pick a game') + '</button></div></div>'
+        '<div class="row"><button class="btn btn-ghost btn-sm grow" id="pl-settings">⚙️ Settings</button><button class="btn btn-ghost btn-sm grow" id="pl-change">' + (g ? '🔁 Change game' : 'Pick a game') + '</button></div>' +
+        (c.mode === 'tv' ? '<button class="btn btn-ghost btn-sm btn-block pl-bigqr' + (c.bigQr ? ' on' : '') + '" id="pl-bigqr">' + (c.bigQr ? '✕ Hide the big QR on the TV' : '🔳 Show a big QR on the TV') + '</button>' : '') + '</div>'
       : '<div class="pl-bar"><div class="wait-note">' + (g ? 'Waiting for ' + esc(c.hostName || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div></div>';
     out.qr = c.mode === 'phones'
       ? '<div class="pl-invite"><div class="qr-box"><img src="/qr/' + c.code + '.svg" alt="QR code to join"></div><div class="pl-inv-txt"><b>Invite friends</b><span>Scan this, or go to <b>' + esc(c.joinHost) + '/join</b></span><span class="pl-inv-code">' + c.code + '</span></div></div>'
@@ -161,6 +162,14 @@ window.HUB = (function () {
     };
     out.seats = emptySeats(c.players.length, g, 16);
     return out;
+  }
+  // TV: the join QR full screen with the room code (room.bigQr). code: room code, joinHost: site address.
+  function bigQr(code, joinHost) {
+    return '<div class="qrs-card"><div class="qrs-qr"><img src="/qr/' + code + '.svg" alt="QR code to join"></div>' +
+      '<div class="qrs-txt"><b class="qrs-h">Scan to join</b><span class="qrs-sub">Point your phone camera at the code.</span>' +
+      '<span class="qrs-or">Or go to <b>' + esc(joinHost) + '/join</b> and type</span>' +
+      '<div class="code-tiles">' + code.split('').map((ch) => '<span>' + ch + '</span>').join('') + '</div>' +
+      '<span class="qrs-close">Click anywhere to close</span></div></div>';
   }
   // Sheet: big QR and the code, for a friend who cannot see the TV.
   function inviteSheet(code, joinHost) {
@@ -185,5 +194,5 @@ window.HUB = (function () {
       (who.length ? '<div class="jr-who">' + who.slice(0, 6).map((w) => PG.avatar(w)).join('') + '</div>' : '') + '</div></div>';
   }
 
-  return { fit, fitText, range, favStar, tile, groups, liveSections, hubSections, hubBar, picker, emptySeats, countText, phoneLobby, inviteSheet, joinRoomCard };
+  return { fit, fitText, range, favStar, tile, groups, liveSections, hubSections, hubBar, picker, emptySeats, countText, phoneLobby, inviteSheet, bigQr, joinRoomCard };
 })();

@@ -290,6 +290,8 @@ function roomState(room) {
     gameId: room.gameId,
     hostId: room.hostId,
     skin: room.skin, board3d: !!room.board3d,
+    // Big join QR on the TV (lobby only): the host phone or the TV turns it on and off.
+    bigQr: !!room.bigQr && room.phase === 'lobby',
     test: room.test ? { speed: room.botSpeed } : null,
     settings: room.gameId ? room.settings[room.gameId] : null,
     players: room.players.map((p) => Object.assign({
@@ -408,6 +410,7 @@ function startGame(room, actor, prev) {
   // prev is the finished game (rematch only): team games keep their teams.
   room.state = mod.setup(makeCtx(room, actor), prev);
   room.phase = 'playing';
+  room.bigQr = false;
   room.players.forEach((p) => { clearTimeout(p.holdTimer); p.holdTimer = null; });
   broadcastRoom(room);
   syncGame(room);
@@ -723,6 +726,14 @@ io.on('connection', (socket) => {
     if (!room || !actor || !actor.isController) return;
     if (SKINS.includes(skin)) room.skin = skin;
     if (typeof board3d === 'boolean') { room.board3d = board3d; room.board3dPicked = true; }
+    broadcastRoom(room);
+  }));
+
+  // Big join QR on the TV, full screen with the room code. Lobby only; it closes when a game starts.
+  socket.on('room:bigQr', guard(({ on }) => {
+    const { room, actor } = whoIs(socket);
+    if (!room || !actor || !actor.isController || room.phase !== 'lobby' || room.mode !== 'tv') return;
+    room.bigQr = !!on;
     broadcastRoom(room);
   }));
 

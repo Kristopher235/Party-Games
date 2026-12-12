@@ -95,7 +95,7 @@
         <div class="go go-code">Room code</div>
         <div class="code-tiles" id="tvl-code"></div>
         <div class="qr-box"><img id="tvl-qr" alt="Scan to join"></div>
-        <div class="scan">or scan with your camera</div>
+        <button type="button" class="qr-big-btn" id="tvl-bigqr" title="Show the QR code full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Make QR bigger</button>
       </div>
       <!-- Game night so far (after the first finished game). Shares .tvl-join so game looks style it too. -->
       <div class="tvl-join tvl-tonight hidden" id="tvl-tonight"></div>
@@ -116,6 +116,8 @@
       </div>
     </div>
   </div>
+  <!-- Big join QR, full screen. Opened from the TV or the host phone; a click anywhere closes it. -->
+  <div class="qr-stage hidden" id="qr-stage"></div>
   <!-- "Tonight's standings": shown for a few seconds when a finished game goes back to the lobby. -->
   <div class="tn-stage hidden" id="tn-stage"></div>
 </section>

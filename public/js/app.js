@@ -726,6 +726,7 @@
         '<div class="pname">' + esc(p.name) + '</div><div class="pwins">' + (p.wins ? '★ ' + p.wins : (p.connected ? '' : 'away')) + '</div></div>');
     }
     renderTvTonight();
+    renderBigQr();
     if (S.showStandings) { S.showStandings = false; showStandings(); }
     const st = lobbyStatus();
     $('tvl-status').textContent = st.text;
@@ -810,6 +811,19 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.room) fitHow(); });
   window.addEventListener('resize', () => { if (S.room && $('view-tv-lobby') && $('view-tv-lobby').offsetParent !== null) fitHow(); });
   $('tvl-game').addEventListener('click', (e) => { const fav = e.target.closest('.fav-star'); if (fav) toggleFav(fav.dataset.game); });
+  // Big join QR, full screen on the TV. The TV or the host phone opens it (room.bigQr); a click anywhere closes it.
+  function renderBigQr() {
+    const on = !!(S.room && S.room.bigQr && S.room.phase === 'lobby');
+    const el = $('qr-stage');
+    if (on && el.dataset.code !== S.room.code) { el.dataset.code = S.room.code; el.innerHTML = HUB.bigQr(S.room.code, S.joinHost); }
+    el.classList.toggle('hidden', !on);
+    $('view-tv-lobby').classList.toggle('qrs-on', on);
+  }
+  const setBigQr = (on) => socket.emit('room:bigQr', { on });
+  $('tvl-bigqr').onclick = () => setBigQr(true);
+  document.querySelector('#tvl-joincard .qr-box').addEventListener('click', () => setBigQr(true));
+  $('qr-stage').addEventListener('click', () => setBigQr(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.role === 'screen' && S.room && S.room.bigQr) setBigQr(false); });
   $('tvl-start').onclick = () => socket.emit('room:start');
   $('tvl-change').onclick = () => openGamePicker();
   $('tvl-settings').onclick = () => openSettings();
@@ -917,7 +931,7 @@
     const parts = HUB.phoneLobby({
       me, isHost: isHost(), game: g, art: g ? artOf(g.id) : '', fav: g && isFav(g.id), chips: settingsChips('', 2), status: lobbyStatus(),
       mode: S.room.mode, code: S.room.code, joinHost: S.joinHost, players: S.room.players, youId: S.you && S.you.id,
-      canTap: isController(), hostName: hostName()
+      canTap: isController(), hostName: hostName(), bigQr: !!S.room.bigQr
     });
     PG.render($('pl-hero'), parts.hero);
     PG.render($('pl-game'), parts.game);
@@ -941,6 +955,7 @@
     if (b.id === 'pl-start') socket.emit('room:start');
     if (b.id === 'pl-settings') openSettings();
     if (b.id === 'pl-change') openGamePicker();
+    if (b.id === 'pl-bigqr') socket.emit('room:bigQr', { on: !S.room.bigQr });
   });
   $('pl-players').addEventListener('click', (e) => {
     const el = e.target.closest('[data-player]');

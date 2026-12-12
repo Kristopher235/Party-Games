@@ -61,6 +61,36 @@ async function lobbyKick() {
   [tv, ann, ben, cat].forEach((c) => c.close());
 }
 
+// Big join QR on the TV: host phone or TV turns it on, others can't, it closes when a game starts.
+async function bigQr() {
+  const tv = client('tv'); const ann = client('Ann'), ben = client('Ben'), cat = client('Cat');
+  await connected(tv, ann, ben, cat);
+  tv.emit('room:create', { role: 'screen', gameId: 'quiplash' });
+  await wait(250);
+  const code = tv.last['room:joined'].code;
+  for (const p of [ann, ben, cat]) { p.emit('room:join', { code, name: p.name }); await wait(80); }
+  await wait(200);
+  check('big QR: off at first', tv.last['room:state'].bigQr === false);
+  ben.emit('room:bigQr', { on: true }); await wait(150);
+  check('big QR: a non-host phone can not turn it on', tv.last['room:state'].bigQr === false);
+  ann.emit('room:bigQr', { on: true }); await wait(150);
+  check('big QR: host phone turns it on for everyone', tv.last['room:state'].bigQr === true && ben.last['room:state'].bigQr === true);
+  tv.emit('room:bigQr', { on: false }); await wait(150);
+  check('big QR: the TV turns it off', tv.last['room:state'].bigQr === false);
+  tv.emit('room:bigQr', { on: true }); await wait(150);
+  ann.emit('room:start'); await wait(400);
+  check('big QR: closes when the game starts', tv.last['room:state'].phase === 'playing' && tv.last['room:state'].bigQr === false);
+  ann.emit('room:bigQr', { on: true }); await wait(150);
+  check('big QR: can not be turned on mid-game', tv.last['room:state'].bigQr === false);
+  [tv, ann, ben, cat].forEach((c) => c.close());
+  // Phones-only rooms have no TV, so no big QR.
+  const h = client('Hal'); await connected(h);
+  h.emit('room:create', { name: 'Hal', gameId: 'quiplash' }); await wait(200);
+  h.emit('room:bigQr', { on: true }); await wait(150);
+  check('big QR: not in a phones-only room', h.last['room:state'].bigQr === false);
+  h.close();
+}
+
 async function tooFew() {
   const tv = client('tv'); const vic = client('Vic');
   await connected(tv, vic);
@@ -135,6 +165,7 @@ async function midGameKick(gameId) {
   try {
     await lobbyKick();
     await tooFew();
+    await bigQr();
     const games = (await (await fetch(URL + '/api/games')).json()).games.map((g) => g.id);
     for (const g of games) {
       const mod = require(path.join(__dirname, '..', 'games', g + '.js'));

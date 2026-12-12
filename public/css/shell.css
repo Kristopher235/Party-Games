@@ -177,6 +177,24 @@ button.mode-card:hover { transform: translateY(-2px); border-color: color-mix(in
 .tvl-join .qr-box { flex: 1 1 0; min-height: calc(var(--u) * 7); max-height: calc(var(--u) * 17); aspect-ratio: 1 / 1; width: auto; height: auto; margin-top: calc(var(--u) * 1.2); padding: calc(var(--u) * 0.8); border-radius: calc(var(--u) * 1.4); box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 2) rgba(0,0,0,0.18); }
 .tvl-join .qr-box img { width: 100%; height: 100%; }
 .tvl-join .scan { color: var(--dim); font-size: calc(var(--u) * 1.8); font-weight: 700; }
+.tvl-join .qr-box { cursor: pointer; }
+/* Make QR bigger: opens the full screen QR (also a click on the QR itself). */
+.qr-big-btn { flex: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 0.2) calc(var(--u) * 1.2); border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--ink); font: inherit; font-size: calc(var(--u) * 1.6); font-weight: 800; line-height: 1.2; cursor: pointer; }
+.qr-big-btn svg { width: 1.1em; height: 1.1em; }
+.qr-big-btn:hover, .qr-big-btn:focus-visible { background: var(--lb-head, var(--accent)); color: #fff; border-color: transparent; outline: none; }
+/* Full screen QR on the TV. Sits over the lobby, themed by the lobby's own colors. */
+.qr-stage { position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; cursor: pointer; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(calc(var(--u) * 0.8)); animation: tnIn 0.3s ease-out both; }
+.qr-stage.hidden { display: none; }
+.qrs-card { display: flex; align-items: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 3.5) calc(var(--u) * 5); border-radius: calc(var(--u) * 3); background: var(--lb-card, var(--card)); border: 1px solid var(--line); box-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 5) rgba(0, 0, 0, 0.4); animation: qrsPop 0.35s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes qrsPop { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.qrs-qr { width: calc(var(--u) * 42); height: calc(var(--u) * 42); flex: none; background: #fff; border-radius: calc(var(--u) * 2.2); padding: calc(var(--u) * 1.8); line-height: 0; }
+.qrs-qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.qrs-txt { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 1.2); max-width: calc(var(--u) * 34); }
+.qrs-h { font-family: var(--lb-font, var(--font-display)); font-size: calc(var(--u) * 5.4); line-height: 1; color: var(--ink); letter-spacing: -0.02em; }
+.qrs-sub { font-size: calc(var(--u) * 2.2); font-weight: 700; color: var(--muted); line-height: 1.25; }
+.qrs-or { margin-top: calc(var(--u) * 1.6); font-size: calc(var(--u) * 2); font-weight: 700; color: var(--muted); line-height: 1.3; word-break: break-word; }
+.qrs-or b { color: var(--ink); }
+.qrs-close { margin-top: calc(var(--u) * 1.6); font-size: calc(var(--u) * 1.6); font-weight: 800; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
 /* Right column: the join card, plus the Tonight panel once a game has finished in this room.
    Then the join card folds into a compact row (QR left, link + code right) to make room. */
 .tvl-side { grid-column: 2; grid-row: 1 / span 2; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); }
@@ -189,6 +207,10 @@ button.mode-card:hover { transform: translateY(-2px); border-color: color-mix(in
 .tvl.has-tonight #tvl-joincard .code-tiles { align-self: start; }
 .tvl.has-tonight #tvl-joincard .code-tiles { gap: calc(var(--u) * 0.55); }
 .tvl.has-tonight #tvl-joincard .code-tiles span { width: calc(var(--u) * 4.3); height: calc(var(--u) * 5); font-size: calc(var(--u) * 3.3); border-radius: calc(var(--u) * 0.9); box-shadow: 0 calc(var(--u) * 0.4) 0 var(--tile-dark); }
+.tvl.has-tonight #tvl-joincard .qr-big-btn { grid-column: 2; font-size: calc(var(--u) * 1.35); padding: calc(var(--u) * 0.15) calc(var(--u) * 0.9); }
+/* With the Tonight panel the join card is a compact row: the QR spans link, code and button. */
+.tvl.has-tonight #tvl-joincard .qr-box { grid-row: 1 / span 3; width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
+.tvl.has-tonight #tvl-joincard { grid-template-columns: calc(var(--u) * 10) minmax(0, 1fr); row-gap: calc(var(--u) * 0.5); }
 
 /* ---------- Tonight (game night leaderboard) ---------- */
 .tvl-join.tvl-tonight { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 1.3) calc(var(--u) * 1.6); }
@@ -442,6 +464,8 @@ body.hub-night .test-fab { background: #f6ecd0; color: #2a1c05; }
 #pl-host { display: contents; }
 .pl-bar { position: sticky; bottom: 0; z-index: 5; margin: 12px -16px calc(-32px - env(safe-area-inset-bottom)); padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--bg) 18px); }
 .pl-bar .row { gap: 8px; margin-top: 10px; }
+.pl-bar .pl-bigqr { margin-top: 8px; }
+.pl-bar .pl-bigqr.on { background: var(--accent); color: #fff; border-color: transparent; }
 .pl-bar .wait-note { margin-top: 0; background: var(--bg); }
 .pl-status { text-align: center; font-weight: 800; color: var(--muted); font-size: 13.5px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .pl-status.ok { color: var(--ink); }
@@ -503,4 +527,8 @@ body.fx-over .tv-root.active [style*="min-width:1.9em"] { display: none !importa
 .tvl:not(.has-tonight) #tvl-joincard { container-type: size; }
 @container (min-aspect-ratio: 11 / 10) {
   #tvl-joincard > .go:not(.go-code), #tvl-joincard > .scan { display: none; }
+  /* and tightens up, so the Make QR bigger button still fits under the QR */
+  #tvl-joincard .url { margin-bottom: 0; }
+  #tvl-joincard .code-tiles span { width: calc(var(--u) * 5.6); height: calc(var(--u) * 6.4); font-size: calc(var(--u) * 4.4); }
+  #tvl-joincard .qr-box { margin-top: calc(var(--u) * 0.4); }
 }
