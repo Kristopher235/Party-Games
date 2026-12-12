@@ -69,7 +69,7 @@ const THEMES = {
       executed: 'airlocked', out: 'Airlocked', night: 'Lights out', round: 'Cycle', policy: 'Directive', check: 'Probe', kill: 'Airlock' }
   },
   vikings: {
-    name: 'Vikings vs Packers', emoji: '🏈', tagline: 'Skol! Find the Packers Captain before Green Bay takes over.',
+    name: 'Secret Packer', emoji: '🏈', tagline: 'Skol! Find the Packers Captain before Green Bay takes over.',
     desc: 'Game day in Minnesota. Packers fans are hiding in the Vikings locker room. One of them is the Packers Captain.',
     liberal: { team: 'Vikings', member: 'Viking', party: 'the Vikings', policy: 'Vikings play', policies: 'Vikings plays', color: '#4f2683' },
     fascist: { team: 'Packers', member: 'Packer', party: 'the Packers', policy: 'Packers play', policies: 'Packers plays', color: '#203731' },
@@ -294,7 +294,7 @@ const settings = [
     { value: 'egypt', label: 'Secret Mummy (Explorers vs Mummies)' },
     { value: 'rome', label: 'Secret Tyrant (Senators vs Plotters)' },
     { value: 'witch', label: 'Secret Witch (Wizards vs Witches)' },
-    { value: 'vikings', label: 'Vikings vs Packers' }
+    { value: 'vikings', label: 'Secret Packer (Vikings vs Packers)' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'showVotes', label: 'Show who voted how', short: 'Show votes', type: 'toggle', default: true,
     help: 'Standard. Off: the TV only shows the totals.' },
