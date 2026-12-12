@@ -1,0 +1,155 @@
+/* Game lobbies, dressed per game (Themed look only; Clean and Party keep the plain lobby).
+   Each game sets a few knobs and the shell lobby uses them:
+     --lb-font   title font (game name on the TV, rules card heading, phone game card)
+     --lb-head   rules card heading, step numbers and page dots
+     --lb-art    a backdrop behind the whole lobby, drawn from the game's own colors
+     --lb-card   rules card fill;  --lb-radius  card corners
+   Backdrops are built from the palette variables, so a game's other themes follow along. */
+
+body.skin-themed.in-lobby::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--lb-art, none); }
+body.skin-themed.in-lobby #tvl-joincard,
+body.skin-themed.in-lobby .tvl-how { border-radius: var(--lb-radius, calc(var(--u) * 2.4)); }
+body.skin-themed.in-lobby .pl-gc b { font-family: var(--lb-font, inherit); }
+body.skin-themed.in-lobby .tvl-how li::before { color: var(--lb-num, var(--lb-head, var(--accent))); }
+
+/* ---------------------------------------------------------------- Quiplash: stage lights */
+body.skin-themed.in-lobby.g-quiplash {
+  --lb-font: var(--q-font, 'Bangers'), var(--font-display);
+  --lb-art: conic-gradient(from 160deg at 18% -10%, transparent 0 8deg, color-mix(in srgb, var(--accent) 16%, transparent) 12deg 22deg, transparent 26deg),
+            conic-gradient(from 178deg at 82% -10%, transparent 0 8deg, color-mix(in srgb, var(--accent) 12%, transparent) 12deg 22deg, transparent 26deg),
+            radial-gradient(60% 30% at 50% 108%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
+}
+
+/* ---------------------------------------------------------------- Fibbage: case file paper */
+body.skin-themed.in-lobby.g-fibbage {
+  --lb-font: 'Special Elite', 'Courier New', monospace;
+  --lb-radius: calc(var(--u) * 0.8);
+  --lb-art: linear-gradient(90deg, transparent calc(var(--u, 1vw) * 6), color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--u, 1vw) * 6) calc(var(--u, 1vw) * 6.2), transparent 0),
+            repeating-linear-gradient(180deg, transparent 0 calc(var(--u, 1vw) * 3.2), rgba(255, 255, 255, .045) calc(var(--u, 1vw) * 3.2) calc(var(--u, 1vw) * 3.3));
+}
+body.skin-themed.in-lobby.g-fibbage .tvl-how { border-style: dashed; border-width: 2px; }
+body.skin-themed.in-lobby.g-fibbage .tvl-game h1 { letter-spacing: 0; }
+
+/* ---------------------------------------------------------------- Codenames: mission grid */
+body.skin-themed.in-lobby.g-codenames {
+  --lb-font: 'Barlow Condensed', var(--font-display);
+  --lb-radius: calc(var(--u) * 1);
+  --lb-art: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / calc(var(--u, 1vw) * 6) calc(var(--u, 1vw) * 6),
+            linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / calc(var(--u, 1vw) * 6) calc(var(--u, 1vw) * 6),
+            radial-gradient(50% 40% at 100% 0%, color-mix(in srgb, #e04b4b 18%, transparent), transparent 70%),
+            radial-gradient(50% 40% at 0% 100%, color-mix(in srgb, #3b7de0 18%, transparent), transparent 70%);
+}
+body.skin-themed.in-lobby.g-codenames .tvl-game h1 { text-transform: uppercase; letter-spacing: .04em; }
+body.skin-themed.in-lobby.g-codenames .tvl-how { border-left: calc(var(--u) * 0.6) solid #e04b4b; }
+
+/* ---------------------------------------------------------------- Chameleon: scales */
+body.skin-themed.in-lobby.g-chameleon {
+  --lb-font: var(--chl-font, 'Righteous'), var(--font-display);
+  --lb-radius: calc(var(--u) * 3.2);
+  --lb-art: radial-gradient(circle at 50% 0, transparent 62%, rgba(255, 255, 255, .05) 63% 66%, transparent 67%) 0 0 / calc(var(--u, 1vw) * 4) calc(var(--u, 1vw) * 2.4),
+            radial-gradient(70% 50% at 10% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
+}
+
+/* ---------------------------------------------------------------- Wavelength: radio dial */
+body.skin-themed.in-lobby.g-wavelength {
+  --lb-font: var(--lk-title, 'Fraunces'), var(--font-display);
+  --lb-radius: calc(var(--u) * 3);
+  --lb-art: repeating-radial-gradient(circle at 50% 135%, transparent 0 calc(var(--u, 1vw) * 4), color-mix(in srgb, var(--accent) 12%, transparent) calc(var(--u, 1vw) * 4) calc(var(--u, 1vw) * 4.25));
+}
+body.skin-themed.in-lobby.g-wavelength .tvl-game h1 { font-weight: 400; letter-spacing: .02em; }
+
+/* ---------------------------------------------------------------- Mind Match: floating thought bubbles */
+body.skin-themed.in-lobby.g-justone {
+  --lb-font: 'Fredoka', 'Baloo 2', var(--font-display);
+  --lb-radius: calc(var(--u) * 3.6);
+  --lb-art: radial-gradient(circle at 12% 22%, color-mix(in srgb, var(--accent) 16%, transparent) 0 calc(var(--u, 1vw) * 5), transparent calc(var(--u, 1vw) * 5.2)),
+            radial-gradient(circle at 88% 80%, color-mix(in srgb, var(--accent) 12%, transparent) 0 calc(var(--u, 1vw) * 8), transparent calc(var(--u, 1vw) * 8.2)),
+            radial-gradient(circle at 60% 12%, rgba(255, 255, 255, .06) 0 calc(var(--u, 1vw) * 2.5), transparent calc(var(--u, 1vw) * 2.7)),
+            radial-gradient(circle at 35% 92%, rgba(255, 255, 255, .05) 0 calc(var(--u, 1vw) * 3.5), transparent calc(var(--u, 1vw) * 3.7));
+}
+
+/* ---------------------------------------------------------------- Taboo: buzzer stripes */
+body.skin-themed.in-lobby.g-taboo {
+  --lb-font: 'Bebas Neue', var(--font-display);
+  --lb-radius: calc(var(--u) * 1.4);
+  --lb-art: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--accent) 14%, transparent) 0 calc(var(--u, 1vw) * 1.4), transparent calc(var(--u, 1vw) * 1.4) calc(var(--u, 1vw) * 2.8)) bottom / 100% calc(var(--u, 1vw) * 1.6) no-repeat;
+}
+body.skin-themed.in-lobby.g-taboo .tvl-game h1, body.skin-themed.in-lobby.g-taboo .tvl-how-h b { font-weight: 400; letter-spacing: .04em; }
+body.skin-themed.in-lobby.g-taboo .tvl-game h1 { font-size: calc(var(--u) * 6); }
+
+/* ---------------------------------------------------------------- Quiz Night: marquee bulbs and spotlights */
+body.skin-themed.in-lobby.g-quiznight {
+  --lb-font: 'Bebas Neue', var(--font-display);
+  --lb-art: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent) 0 calc(var(--u, 1vw) * 0.3), transparent calc(var(--u, 1vw) * 0.4)) 0 0 / calc(var(--u, 1vw) * 2.4) calc(var(--u, 1vw) * 1.2) repeat-x,
+            radial-gradient(40% 70% at 20% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+            radial-gradient(40% 70% at 80% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+body.skin-themed.in-lobby.g-quiznight .tvl-game h1, body.skin-themed.in-lobby.g-quiznight .tvl-how-h b { font-weight: 400; letter-spacing: .05em; }
+body.skin-themed.in-lobby.g-quiznight .tvl-game h1 { font-size: calc(var(--u) * 6); }
+
+/* ---------------------------------------------------------------- Wits & Bets: casino felt */
+body.skin-themed.in-lobby.g-witsbets {
+  --lb-font: 'Limelight', 'DM Serif Display', Georgia, serif;
+  --lb-head: #e8c35a;
+  --lb-art: radial-gradient(80% 70% at 50% 40%, rgba(255, 255, 255, .05), transparent 70%),
+            repeating-conic-gradient(from 45deg, rgba(0, 0, 0, .06) 0 25%, transparent 0 50%) 0 0 / calc(var(--u, 1vw) * 2) calc(var(--u, 1vw) * 2);
+}
+body.skin-themed.in-lobby.g-witsbets .tvl-game h1 { font-weight: 400; }
+body.skin-themed.in-lobby.g-witsbets .tvl-how, body.skin-themed.in-lobby.g-witsbets #tvl-joincard { box-shadow: inset 0 0 0 calc(var(--u) * 0.3) rgba(232, 195, 90, .35); }
+
+/* ---------------------------------------------------------------- Secret Hitler: classified dossier */
+body.skin-themed.in-lobby.g-secret {
+  --lb-font: 'Big Shoulders Display', 'Barlow Condensed', var(--font-display);
+  --lb-radius: calc(var(--u) * 0.6);
+  --lb-art: repeating-linear-gradient(-45deg, rgba(0, 0, 0, .035) 0 calc(var(--u, 1vw) * 0.5), transparent calc(var(--u, 1vw) * 0.5) calc(var(--u, 1vw) * 1.6));
+}
+body.skin-themed.in-lobby.g-secret .tvl-game h1 { text-transform: uppercase; letter-spacing: .01em; font-weight: 900; }
+body.skin-themed.in-lobby.g-secret .tvl-how { border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent); box-shadow: inset 0 0 0 calc(var(--u) * 0.5) var(--lb-card, var(--card)), inset 0 0 0 calc(var(--u) * 0.6) color-mix(in srgb, var(--ink) 18%, transparent); }
+
+/* ---------------------------------------------------------------- Werewolf: moon and mist */
+body.skin-themed.in-lobby.g-werewolf {
+  --lb-font: 'Cinzel', Georgia, serif;
+  --lb-head: var(--ring);
+  --lb-art: radial-gradient(circle at 92% 6%, color-mix(in srgb, var(--ring) 45%, transparent) 0 calc(var(--u, 1vw) * 5), color-mix(in srgb, var(--ring) 10%, transparent) calc(var(--u, 1vw) * 5.4), transparent calc(var(--u, 1vw) * 16)),
+            radial-gradient(70% 22% at 30% 104%, rgba(255, 255, 255, .07), transparent 70%),
+            radial-gradient(60% 18% at 80% 106%, rgba(255, 255, 255, .05), transparent 70%);
+}
+body.skin-themed.in-lobby.g-werewolf .tvl-game h1 { letter-spacing: .02em; font-weight: 900; }
+
+/* ---------------------------------------------------------------- Card games: felt table with a wooden rail */
+body.skin-themed.in-lobby:is(.g-cribbage, .g-holdem, .g-president) {
+  --lb-font: 'DM Serif Display', Georgia, serif;
+  --lb-head: #e7c873;
+  --lb-art: radial-gradient(90% 70% at 50% 45%, rgba(255, 255, 255, .05), transparent 70%),
+            radial-gradient(circle, rgba(0, 0, 0, .06) 1px, transparent 1.2px) 0 0 / 4px 4px;
+}
+body.skin-themed.in-lobby:is(.g-cribbage, .g-holdem, .g-president) .tvl-game h1 { font-weight: 400; letter-spacing: 0; }
+body.skin-themed.in-lobby:is(.g-cribbage, .g-holdem, .g-president) .tvl-how,
+body.skin-themed.in-lobby:is(.g-cribbage, .g-holdem, .g-president) #tvl-joincard { border: calc(var(--u) * 0.5) solid #5b3a22; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 calc(var(--u) * 0.6) calc(var(--u) * 2) rgba(0, 0, 0, .35); }
+body.skin-themed.in-lobby.g-cribbage {
+  --lb-art: radial-gradient(circle, rgba(0, 0, 0, .22) 0 calc(var(--u, 1vw) * 0.28), transparent calc(var(--u, 1vw) * 0.34)) 0 100% / calc(var(--u, 1vw) * 1.6) calc(var(--u, 1vw) * 1.6) repeat-x,
+            radial-gradient(90% 70% at 50% 45%, rgba(255, 255, 255, .05), transparent 70%),
+            radial-gradient(circle, rgba(0, 0, 0, .06) 1px, transparent 1.2px) 0 0 / 4px 4px;
+}
+body.skin-themed.in-lobby.g-holdem { --lb-art: radial-gradient(46% 38% at 50% 50%, transparent 92%, rgba(231, 200, 115, .1) 93% 95%, transparent 96%), radial-gradient(90% 70% at 50% 45%, rgba(255, 255, 255, .05), transparent 70%), radial-gradient(circle, rgba(0, 0, 0, .06) 1px, transparent 1.2px) 0 0 / 4px 4px; }
+body.skin-themed.in-lobby.g-president .tvl-how, body.skin-themed.in-lobby.g-president #tvl-joincard { border-color: #3d1d16; }
+
+/* ---------------------------------------------------------------- Catan: hex island */
+body.skin-themed.in-lobby.g-colonists {
+  --lb-font: 'Cinzel', Georgia, serif;
+  --lb-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 64v33M0 16L-28 0M56 16l28-16' fill='none' stroke='white' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 56px 97px,
+            radial-gradient(70% 50% at 50% 110%, color-mix(in srgb, #3aa0c8 22%, transparent), transparent 70%);
+}
+body.skin-themed.in-lobby.g-colonists .tvl-game h1 { letter-spacing: .02em; font-weight: 900; }
+
+/* ---------------------------------------------------------------- Monopoly: the board's color bands */
+body.skin-themed.in-lobby.g-monopoly {
+  --lb-font: 'Archivo Black', var(--font-display);
+  --lb-num: var(--ink);
+  --lb-radius: calc(var(--u) * 1.2);
+  --lb-art: linear-gradient(90deg, #8b4f2a 0 12.5%, #a9d8f3 0 25%, #d93a96 0 37.5%, #f7941d 0 50%, #ed1b24 0 62.5%, #fef200 0 75%, #1fb25a 0 87.5%, #0072bb 0) top / 100% calc(var(--u, 1vw) * 0.8) no-repeat,
+            radial-gradient(70% 50% at 50% 110%, rgba(255, 190, 120, .12), transparent 70%);
+}
+body.skin-themed.in-lobby.g-monopoly .tvl-game h1 { font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: calc(var(--u) * 4.8); }
+body.skin-themed.in-lobby.g-monopoly .tvl-how { border-top: calc(var(--u) * 0.7) solid var(--accent); }
+body.skin-themed.in-lobby:is(.g-cribbage, .g-holdem, .g-president) .pl-room b { color: var(--lb-head); }
