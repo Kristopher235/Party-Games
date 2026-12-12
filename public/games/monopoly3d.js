@@ -564,13 +564,27 @@ window.MO3D = (function () {
   let dice = null, card3d = null;
   let prevV = null, lastV = null, lastOpts = {};
   let loopOn = false, lastFrame = 0, slowFrames = 0, quality = 2, envTex = null;
+  let tvBox = false; // a smart TV or TV stick runs the page itself: no extra render scale, smaller board picture
+  let prDrop = 0, shadowUntil = 0; // render-scale steps taken back on a slow machine; redraw shadows until then
+  // Render scale: the screen's own pixel ratio, and a bit above it on 1x screens (most TVs) so the board's small
+  // print stays crisp. A pixel budget keeps a modest laptop on a big TV smooth, and if frames still run slow
+  // while things move, adaptQuality steps the scale down before it drops shadows.
+  function pixelRatio() {
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const floor = Math.min(1, dpr);
+    if (quality <= 0) return floor;
+    const want = dpr < 1.5 && !tvBox ? dpr * (quality >= 2 ? 1.5 : 1.25) : dpr;
+    const w = host ? Math.max(10, host.clientWidth) : 1920, h = host ? Math.max(10, host.clientHeight) : 1080;
+    const fit = Math.sqrt((quality >= 2 ? 5.5e6 : 3.4e6) / (w * h));
+    return Math.max(floor, Math.floor((Math.min(2, want, fit) - prDrop) * 4) / 4);
+  }
   // Cheap devices (TV sticks, smart TVs, small laptops) start one step lighter.
   function startQuality() {
     if (T.quality != null) return T.quality;
     if (typeof window !== 'undefined' && window.MO3D_QUALITY != null) return Number(window.MO3D_QUALITY);
     if (typeof navigator === 'undefined') return 2;
     const ua = navigator.userAgent || '';
-    if (/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|CrKey|AFT[A-Z]|Android TV|GoogleTV|Roku|Viera|AQUOS/i.test(ua)) return 1;
+    if (/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|CrKey|AFT[A-Z]|Android TV|GoogleTV|Roku|Viera|AQUOS/i.test(ua)) { tvBox = true; return 1; }
     if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 1;
     return 2;
   }
@@ -633,13 +647,14 @@ window.MO3D = (function () {
     const opts = { antialias: quality > 0, alpha: true, powerPreference: 'high-performance' };
     if (canvasEl) { opts.canvas = canvasEl.canvas; opts.context = canvasEl.context; }
     renderer = new THREE.WebGLRenderer(opts);
-    renderer.setPixelRatio(quality >= 2 ? Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) : 1);
+    renderer.setPixelRatio(pixelRatio());
     renderer.shadowMap.enabled = quality > 0;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; // redrawn only while something moves (frame)
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
     if (renderer.domElement && renderer.domElement.classList) renderer.domElement.className = 'mo3d-cv';
-    maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+    maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 200);
     root = new THREE.Group();
@@ -687,7 +702,8 @@ window.MO3D = (function () {
   // Board top texture + slab, logo, decks, table. Rebuilt only when the board names or skin change.
   function buildBoard(v, skin) {
     ['board', 'logo', 'decks', 'table'].forEach((n) => { const o = root.getObjectByName(n); if (o) root.remove(o); });
-    const big = renderer.capabilities.maxTextureSize >= 4096 && quality >= 2 ? 4096 : 2048;
+    const big = renderer.capabilities.maxTextureSize >= 4096 && quality >= 1 && !tvBox ? 4096 : 2048; // the board's small print needs the big one
+    shadowUntil = Infinity; // set back by the next frame
     const tex = texture(paintBoard(v.board, big, v.theme));
     const slabH = 0.24;
     const edge = std(shade(BOARD_BG, -0.17), { roughness: 0.75 });
@@ -968,6 +984,7 @@ window.MO3D = (function () {
   }
 
   function diff(v) {
+    shadowUntil = Math.max(shadowUntil, now() + 1); // new houses and deed strips pop in (pawns, dice and cards count as moving)
     const t = now();
     const first = !prevV;
     const lay = layout(v);
@@ -1484,7 +1501,15 @@ window.MO3D = (function () {
     updateCoins(time);
     updateCard(time);
     updateCamera(time, dt);
+    // the shadow map only changes when a piece, die or card moves (the camera doesn't change it)
+    if (renderer.shadowMap.enabled && (time < shadowUntil || !calmAt(time))) {
+      renderer.shadowMap.needsUpdate = true;
+      if (shadowUntil === Infinity) shadowUntil = time + 1;
+    }
     renderer.render(scene, camera);
+  }
+  function calmAt(t) {
+    return Object.values(toks).every((tk) => tk.busyUntil < t) && !beats.some((b) => t < b.t1) && !pops.length && !coins.length && !(card3d && card3d.visible) && !(dice && dice.some((d) => d.anim && t - d.anim.t0 < d.anim.dur));
   }
 
   function loop() {
@@ -1495,7 +1520,7 @@ window.MO3D = (function () {
     const t = now();
     const dt = clamp(t - (lastFrame || t), 0, 0.1);
     // idle, nothing moving: about 30 fps is plenty for the slow sway
-    const calm = Object.values(toks).every((tk) => tk.busyUntil < t) && !beats.some((b) => t < b.t1) && !pops.length && !coins.length && !(card3d && card3d.visible) && !(dice && dice.some((d) => d.anim && t - d.anim.t0 < d.anim.dur));
+    const calm = calmAt(t);
     if (calm && t - lastFrame < 1 / 31) return;
     lastFrame = t;
     adaptQuality(dt, calm);
@@ -1503,12 +1528,14 @@ window.MO3D = (function () {
   }
   function adaptQuality(dt, calm) {
     if (calm || quality <= 0) return;
-    if (dt > 0.045) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
-    if (slowFrames > 45) {
+    if (dt > 0.04) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames > 40) {
       slowFrames = 0;
+      // first a slightly softer picture, then lighter shadows
+      const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      if (pixelRatio() > Math.min(1, dpr)) { prDrop += 0.25; resize(); return; }
       quality--;
       if (quality === 1) {
-        renderer.setPixelRatio(1);
         if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       }
       if (quality === 0) {
@@ -1516,13 +1543,20 @@ window.MO3D = (function () {
         scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((mm) => { mm.needsUpdate = true; }); });
         Object.values(toks).forEach((tk) => { if (tk.blob) tk.blob.visible = true; });
       }
+      shadowUntil = Math.max(shadowUntil, now() + 0.5);
       resize();
     }
   }
+  // Called on every TV redraw, so it only touches the canvas when the size or scale really changed
+  // (resizing a canvas clears it and costs a stall).
   function resize() {
     if (!host || !renderer) return;
-    const w = Math.max(10, host.clientWidth), h = Math.max(10, host.clientHeight);
+    const w = Math.max(10, host.clientWidth), h = Math.max(10, host.clientHeight), pr = pixelRatio();
+    if (w === resize.w && h === resize.h && pr === resize.pr) return;
+    resize.w = w; resize.h = h; resize.pr = pr;
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
+    shadowUntil = Math.max(shadowUntil, now() + 0.2);
     aspect = w / h;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();

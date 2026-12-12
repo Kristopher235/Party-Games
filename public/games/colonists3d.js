@@ -217,6 +217,20 @@ window.CO3D = (function () {
   let host = null, lastV = null, prevV = null, lastOpts = {};
   let boardKey = '', lookKey = '', look = null;
   let quality = 2, loopOn = false, lastFrame = 0, slowFrames = 0, dirty = true, aspect = 16 / 9;
+  let tvBox = false; // a smart TV or TV stick runs the page itself: no extra render scale, smaller board picture
+  let prDrop = 0, shadowUntil = 0, shadowAt = -1; // render-scale steps taken back on a slow machine; shadow redraws
+  // Render scale: the screen's own pixel ratio, and a bit above it on 1x screens (most TVs) so edges and numbers
+  // stay crisp. A pixel budget keeps a modest laptop on a big TV smooth, and if frames still run slow while
+  // things move, adaptQuality steps the scale down before it drops shadows.
+  function pixelRatio() {
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const floor = Math.min(1, dpr);
+    if (quality <= 0) return floor;
+    const want = dpr < 1.5 && !tvBox ? dpr * (quality >= 2 ? 1.5 : 1.25) : dpr;
+    const w = host ? Math.max(10, host.clientWidth || 0) : 1920, h = host ? Math.max(10, host.clientHeight || 0) : 1080;
+    const fit = Math.sqrt((quality >= 2 ? 5.5e6 : 3.4e6) / (w * h));
+    return Math.max(floor, Math.floor((Math.min(2, want, fit) - prDrop) * 4) / 4);
+  }
   const geo = {}, mats = {};
   let isl = null; // island facts: centre, radius, frame radius, hex corners
   const tokens = []; // { hi, group, y, jump }
@@ -239,7 +253,7 @@ window.CO3D = (function () {
     if (typeof window !== 'undefined' && window.CO3D_QUALITY != null) return Number(window.CO3D_QUALITY);
     if (typeof navigator === 'undefined') return 2;
     const ua = navigator.userAgent || '';
-    if (/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|CrKey|AFT[A-Z]|Android TV|GoogleTV|Roku|Viera|AQUOS/i.test(ua)) return 1;
+    if (/SMART-TV|SmartTV|Tizen|Web0S|WebOS|NetCast|BRAVIA|HbbTV|CrKey|AFT[A-Z]|Android TV|GoogleTV|Roku|Viera|AQUOS/i.test(ua)) { tvBox = true; return 1; }
     if ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) return 1;
     return 2;
   }
@@ -313,16 +327,17 @@ window.CO3D = (function () {
     const opts = { antialias: quality > 0, alpha: true, powerPreference: 'high-performance' };
     if (glCanvas) { opts.canvas = glCanvas.canvas; opts.context = glCanvas.context; }
     renderer = new THREE.WebGLRenderer(opts);
-    renderer.setPixelRatio(quality >= 2 ? Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1) : 1);
+    renderer.setPixelRatio(pixelRatio());
     renderer.shadowMap.enabled = quality > 0;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; // redrawn only while something moves (frame)
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
     if (renderer.domElement && renderer.domElement.classList) renderer.domElement.className = 'co3d-canvas';
     if (renderer.domElement && renderer.domElement.addEventListener) {
       renderer.domElement.addEventListener('webglcontextlost', (e) => { if (e.preventDefault) e.preventDefault(); giveUp(); });
     }
-    maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
+    maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 200);
     root = new THREE.Group();
@@ -1040,6 +1055,7 @@ window.CO3D = (function () {
     });
   }
   function buildBoard(v) {
+    shadowAt = -1; // new scenery: redraw the shadows on the next frame
     ['board', 'tokens', 'ports', 'table'].forEach(clearNamed);
     Object.keys(glows).forEach((k) => { root.remove(glows[k]); delete glows[k]; });
     tokens.length = 0;
@@ -1499,6 +1515,7 @@ window.CO3D = (function () {
 
   // ---------------------------------------------------------------- what changed since the last view
   function diff(v, t) {
+    shadowUntil = Math.max(shadowUntil, t + 0.6); // and frame() reports anything still moving after that
     const first = !prevV;
     const newest = syncPieces(v, !first, t);
     syncHalos(v);
@@ -1807,6 +1824,12 @@ window.CO3D = (function () {
     if (seaTex && quality > 0) { seaTex.offset.x = time * 0.006; seaTex.offset.y = Math.sin(time * 0.1) * 0.02; }
     if (updateDice(time)) busy = true;
     updateCamera(time, dt);
+    // The shadow map only changes when something moves (the camera doesn't change it): every frame while pieces,
+    // dice or cards move, about ten times a second for the robber's idle bob.
+    if (renderer.shadowMap.enabled && (busy || time < shadowUntil || time - shadowAt >= 0.1 || time < shadowAt)) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowAt = time;
+    }
     renderer.render(scene, camera);
     return busy;
   }
@@ -1833,12 +1856,15 @@ window.CO3D = (function () {
   }
   function adaptQuality(dt, calm) {
     if (calm || quality <= 0) return;
-    if (dt > 0.045) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
-    if (slowFrames > 45) {
+    if (dt > 0.04) slowFrames++; else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames > 40) {
       slowFrames = 0;
+      // first a slightly softer picture, then lighter shadows
+      const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      if (pixelRatio() > Math.min(1, dpr)) { prDrop += 0.25; resize(); return; }
       quality--;
+      shadowUntil = Math.max(shadowUntil, now() + 0.5);
       if (quality === 1) {
-        renderer.setPixelRatio(1);
         if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       }
       if (quality === 0) {
@@ -1850,10 +1876,12 @@ window.CO3D = (function () {
   }
   function resize() {
     if (!host || !renderer) return;
-    const w = Math.max(10, host.clientWidth || 0), h = Math.max(10, host.clientHeight || 0);
-    if (w === resize.w && h === resize.h) return;
-    resize.w = w; resize.h = h;
+    const w = Math.max(10, host.clientWidth || 0), h = Math.max(10, host.clientHeight || 0), pr = pixelRatio();
+    if (w === resize.w && h === resize.h && pr === resize.pr) return;
+    resize.w = w; resize.h = h; resize.pr = pr;
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
+    shadowUntil = Math.max(shadowUntil, now() + 0.2);
     aspect = w / h;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
