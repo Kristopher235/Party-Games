@@ -86,7 +86,7 @@ const meta = {
     'Guesses go up on the TV smallest to largest. Two players with the same number share one spot, and both get the bonus if it wins.',
     'Each guess pays odds by where it sits: the middle guess pays 2-to-1, the ones beside it pay more, up to 6-to-1 at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 2-to-1: the two middle guesses pay 3-to-1.',
     'Bet on any guess, yours or someone else\u2019s, or on "All guesses too high" if you think every guess is over the answer. That spot pays 6-to-1 and has no writer bonus.',
-    'You bet your own chips: 1, 2, 5, 10, or your whole stack, on one guess. Win and you get your stake back plus the odds as profit, so a 10-chip bet on a 3-to-1 guess pays 40 back. Lose and your stake is gone.',
+    'You bet your own chips on one guess. Slide to pick any amount, from 1 chip up to your whole stack. Win and you get your stake back plus the odds as profit, so a 10-chip bet on a 3-to-1 guess pays 40 back. Lose and your stake is gone.',
     'You can change your bet any time before the reveal. Your old stake comes back first, then the new bet goes on.',
     'Whoever wrote the winning guess gets +10 chips from the bank, each writer if the guess was shared. Guess the answer exactly and you get +25 instead.',
     'Broke? You can always bet up to 10 chips on credit. A loss puts you below zero, a win puts you back in the game.',
@@ -135,8 +135,8 @@ const TOO_HIGH_ODDS = 6;
 const MAX_GUESS = 1e12;
 const AUTHOR_BONUS = 10;  // +10 chips from the bank to each winning-guess author
 const EXACT_BONUS = 25;   // +25 instead of +10 for guessing the answer exactly
-// Fixed bet amounts: 1, 2, 5, 10, or all-in (your whole stack, or 10 on credit).
-const FIXED_BETS = [1, 2, 5, 10];
+// Bets are any whole number of chips from 1 up to the cap (the phone uses a slider).
+// Kris, Dec 11: no 50% cap; you may bet your whole stack in any round.
 // Betting on credit: you can always bet up to this many chips, even at
 // 0 or below — the shortfall is borrowed, and a loss puts you below zero.
 const CREDIT_CAP = 10;
@@ -484,8 +484,8 @@ const actions = {
     if (allGuessed(state, ctx)) finishGuesses(state, ctx);
   },
   // Place your bet for the round: ONE bet, on ONE guess slot (or the
-  // "All guesses too high" slot), for a fixed amount: 1, 2, 5, 10, or
-  // your whole stack (all-in). The stake leaves your stack when you
+  // "All guesses too high" slot), for any amount from 1 chip up to your
+  // whole stack (all-in). The stake leaves your stack when you
   // place it; win and it comes back plus the odds as profit, lose and
   // it is gone. Accepts either { slot, amount } or
   // { placements: [{ slot, amount }] } (the phone sends placements as a
@@ -523,9 +523,7 @@ const actions = {
     const prevAmount = (state.bets[actor.id] || []).reduce((s, pl) => s + (pl.amount || 0), 0);
     const avail = (state.chips[actor.id] || 0) + prevAmount;
     const cap = Math.max(CREDIT_CAP, avail);
-    const allIn = allInAmount(avail);
     if (amount > cap) { ctx.fail('You can risk at most ' + cap + ' of your chips this round.'); return; }
-    if (amount > 0 && amount !== allIn && amount !== cap && !FIXED_BETS.includes(amount)) { ctx.fail('Bet 1, 2, 5, 10, or your whole stack.'); return; }
     if (prevAmount > 0) state.chips[actor.id] = (state.chips[actor.id] || 0) + prevAmount; // refund the old bet's stake
     if (amount > 0) state.chips[actor.id] = (state.chips[actor.id] || 0) - amount; // stake leaves now
     state.bets[actor.id] = amount > 0 ? [{ slot, amount }] : [];
@@ -584,11 +582,9 @@ function bot(state, pid, ctx) {
     if (Math.random() < 0.1) return { type: 'bet', placements: [] }; // pass
     const winIdx = winningSlotIndex(state);
     const slot = Math.random() < 0.6 ? winIdx : Math.floor(Math.random() * state.board.length);
-    // Fixed amounts only: 1, 2, 5, 10, or all-in (the whole stack, or
-    // 10 on credit when broke — maxExtra is never below 10).
-    const options = [1, 2, 5, 10].filter((a) => a <= cap);
-    if (!options.includes(allIn)) options.push(allIn);
-    const amount = Math.random() < 0.25 ? allIn : options[Math.floor(Math.random() * options.length)];
+    // Any amount from 1 up to the cap, like the phone slider; all-in a quarter
+    // of the time (the whole stack, or 10 on credit when broke).
+    const amount = Math.random() < 0.25 ? allIn : 1 + Math.floor(Math.random() * cap);
     return { type: 'bet', placements: [{ slot, amount }] };
   }
   if (state.phase === 'reveal' && Date.now() - (state.revealedAt || 0) > 2500) {

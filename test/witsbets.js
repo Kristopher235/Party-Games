@@ -136,17 +136,26 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
     const r = tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 7 }] });
     return r === 'ok' && g0.state.chips.p0 === 0;
   })());
-  check('bet: 6 on a 7-chip stack is not a fixed amount and not all-in, so it is rejected', (() => {
+  // Dec 11 slider: any whole amount from 1 up to the cap is a bet.
+  check('bet: 6 on a 7-chip stack is accepted (slider amount)', (() => {
     const g0 = betGame(7);
-    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 6 }] }) === 'rejected';
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 6 }] }) === 'ok' && g0.state.chips.p0 === 1;
+  })());
+  check('bet: 37 on a 50-chip stack is accepted (no half-stack cap)', (() => {
+    const g0 = betGame(50);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 37 }] }) === 'ok' && g0.state.chips.p0 === 13;
+  })());
+  check('bet: a fraction of a chip is rejected', (() => {
+    const g0 = betGame(20);
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 2.5 }] }) === 'rejected';
   })());
   check('bet: an amount over the stack is rejected', (() => {
     const g0 = betGame(20);
     return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 21 }] }) === 'rejected';
   })());
-  check('bet: an amount that is not a fixed button is rejected', (() => {
+  check('bet: any amount up to the stack is accepted', (() => {
     const g0 = betGame(20);
-    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 3 }] }) === 'rejected';
+    return tryBet(g0.state, g0.ctx, 'p0', { placements: [{ slot: winIdxOf(g0.state), amount: 3 }] }) === 'ok';
   })());
   check('bet: betting on two guesses is rejected (one bet, one guess)', (() => {
     const g0 = betGame(10);
@@ -227,8 +236,8 @@ const winIdxOf = (state) => mod.winningSlotIndex(state);
     return r === 'rejected' && g.state.chips.p0 === 5 &&
       g.state.bets.p0.length === 1 && g.state.bets.p0[0].amount === 5;
   })());
-  check('re-bet: a non-fixed re-bet amount is rejected and the old bet stands', (() => {
-    const r = bet('p0', { placements: [{ slot: w, amount: 3 }] });
+  check('re-bet: a fraction re-bet is rejected and the old bet stands', (() => {
+    const r = bet('p0', { placements: [{ slot: w, amount: 3.5 }] });
     return r === 'rejected' && g.state.chips.p0 === 5 &&
       g.state.bets.p0.length === 1 && g.state.bets.p0[0].amount === 5;
   })());
@@ -891,7 +900,7 @@ function timedBotGame(n, extra) {
   render(reg.phone, viewAs(g.state, 'p0', g.ctx), { me: { id: 'p0' } }, 'phone/bet-placed');
   render(reg.phone, viewAs(g.state, 'p1', g.ctx), { me: { id: 'p1' } }, 'phone/bet-passed');
   const h = render(reg.phone, viewAs(g.state, 'p2', g.ctx), { me: { id: 'p2' } }, 'phone/bet-open');
-  check('phone bet screen: spots, chips, Place in a data-form, Pass outside it', /class="wb-tile/.test(h) && /data-allin/.test(h) &&
+  check('phone bet screen: spots, amount slider, Place in a data-form, Pass outside it', /class="wb-tile/.test(h) && /<input type="range" id="wb-amt"/.test(h) && /class="wb-qbtn[^"]*" data-v="/.test(h) &&
     /<div class="wb-placebox" data-form><input type="hidden" id="wb-placements" name="placements"/.test(h) && /wb-pass" data-act="bet">Pass<\/button><div class="wb-placebox/.test(h));
 })();
 (function negativeRender() {

@@ -8,7 +8,6 @@
   const timer = (v) => (v.timerEnds ? '<span class="wb-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const nowOf = (api) => (api && typeof api.now === 'function' ? api.now() : Date.now());
   const CAT = { general: 'General', sports: 'Sports', entertainment: 'Entertainment', videogames: 'Video Games', music: 'Music', geography: 'Geography', science: 'Science', history: 'History', food: 'Food', all: 'All' };
-  const AMOUNTS = [1, 2, 5, 10];
   // How long the TV keeps the old chip counts at the reveal, so the
   // leaderboard counts up after the chips have settled on the mat.
   const HOLD_MS = 2400;
@@ -21,7 +20,8 @@
     if (!s || s.move === null || s.move === undefined) return '';
     if (s.move > 0) return '<span class="wb-mv up">▲' + s.move + '</span>';
     if (s.move < 0) return '<span class="wb-mv down">▼' + (-s.move) + '</span>';
-    return '<span class="wb-mv same">–</span>';
+    // No change: show nothing (a dash beside the chip count read like a minus sign).
+    return '';
   }
   function gainedHtml(s) {
     if (!s.gained) return '';
@@ -347,8 +347,9 @@
   }
 
   // ---------------------------------------------------------------- phone: betting
-  // One bet per round, on ONE spot, for a fixed amount: 1, 2, 5, 10, or
-  // all-in. Tap a spot, tap a chip, then Place. The hidden input in the
+  // One bet per round, on ONE spot, for any amount from 1 chip up to your
+  // whole stack (Kris, Dec 11: a slider, no cap). Tap a spot, slide to the
+  // amount (or tap 1, Half or All in), then Place. The hidden input in the
   // [data-form] box carries the bet as JSON, so Place sends
   // { type:'bet', placements:[{slot,amount}] }. Pass sits outside that box,
   // so it sends no placements: an empty bet.
@@ -361,6 +362,14 @@
     if (selSlot === null || selSlot === undefined || selAmount <= 0) return [];
     return [{ slot: selSlot, amount: selAmount }];
   }
+  // Starting amount on the slider: about a quarter of your stack, at least 1.
+  function defaultAmount() { return Math.max(1, Math.min(selCap, Math.round(Math.max(1, selStack) / 4))); }
+  const CREDIT = 10; // matches CREDIT_CAP on the server
+  const clampAmt = (a) => Math.max(1, Math.min(selCap, Math.round(Number(a) || 0)));
+  // How far along the slider an amount sits, as a percent.
+  const pctOf = (a) => selCap > 1 ? ((a - 1) / (selCap - 1)) * 100 : 100;
+  // Borrowed chips: whatever the bet goes past what you actually have.
+  const creditOf = (amount, own) => Math.max(0, amount - Math.max(0, own));
   // "10 on 3,776 at 3:1. Win 40, lose 10." plus credit when borrowed.
   function betLine(v, slot, amount, credit) {
     const s = (v.board || [])[slot];
@@ -371,18 +380,23 @@
   function syncBetUI() {
     if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
     document.querySelectorAll('.wb-tile[data-slot]').forEach((row) => row.classList.toggle('sel', selSlot === Number(row.dataset.slot)));
-    document.querySelectorAll('.wb-amtbtn').forEach((btn) => {
-      const a = btn.dataset.allin ? selStack : Number(btn.dataset.amount);
-      // selStack = what All in bets (your whole stack, or 10 on credit when
-      // broke); selCap = the most you may risk (never under 10, on credit).
-      btn.disabled = selStack <= 0 || a <= 0 || a > selCap;
-      btn.classList.toggle('sel', selAmount === a && a > 0);
-    });
+    // selStack = what All in bets (your whole stack, or 10 on credit when
+    // broke); selCap = the most you may risk (never under 10, on credit).
+    const box = document.getElementById('wb-slide');
+    if (box) {
+      const range = document.getElementById('wb-amt');
+      if (range && Number(range.value) !== selAmount) range.value = selAmount;
+      const out = document.getElementById('wb-amtout');
+      if (out) out.textContent = selAmount;
+      box.classList.toggle('allin', isAllIn());
+      box.classList.toggle('credit', creditOf(selAmount, selOwn) > 0);
+      box.style.setProperty('--v', pctOf(selAmount).toFixed(1) + '%');
+      box.querySelectorAll('.wb-qbtn').forEach((q) => q.classList.toggle('sel', Number(q.dataset.v) === selAmount));
+      box.querySelectorAll('.wb-step').forEach((q) => { q.disabled = Number(q.dataset.step) < 0 ? selAmount <= 1 : selAmount >= selCap; });
+    }
     const sum = document.getElementById('wb-betsum');
     if (sum) {
-      if (selSlot === null) sum.innerHTML = 'Tap the guess you think wins.';
-      else if (selAmount <= 0) sum.innerHTML = 'Now pick your chips.';
-      else sum.innerHTML = betLine(lastV, selSlot, selAmount, Math.max(0, selAmount - selOwn));
+      sum.innerHTML = sumLine(lastV);
     }
     const hidden = document.getElementById('wb-placements');
     if (hidden) hidden.value = JSON.stringify(wbPlacements());
@@ -390,26 +404,57 @@
     if (place) place.disabled = !(selSlot !== null && selAmount > 0);
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'wb-amt') { selAmount = clampAmt(e.target.value); syncBetUI(); }
+    });
     document.addEventListener('click', (e) => {
       const t = e.target;
       if (!t || !t.closest) return;
-      const amt = t.closest('.wb-amtbtn');
-      if (amt) { selAmount = amt.dataset.allin ? selStack : Number(amt.dataset.amount) || 0; syncBetUI(); return; }
+      const q = t.closest('.wb-qbtn');
+      if (q) { selAmount = clampAmt(q.dataset.v); syncBetUI(); return; }
+      const st = t.closest('.wb-step');
+      if (st) { selAmount = clampAmt(selAmount + Number(st.dataset.step)); syncBetUI(); return; }
       if (t.closest('#wb-change')) {
         selChange = true; selPlaced = false; selSlot = null; selAmount = 0;
         if (lastBet && lastBet.length) { selSlot = lastBet[0].slot; selAmount = lastBet[0].amount || 0; }
+        if (selAmount <= 0) selAmount = defaultAmount();
         if (lastEl && lastV && lastApi) phone(lastEl, lastV, lastApi);
         return;
       }
       if (t.closest('#wb-place') || t.closest('.wb-pass')) { selPlaced = true; selChange = false; return; }
       const row = t.closest('.wb-tile[data-slot]');
-      if (row) { const s = Number(row.dataset.slot); selSlot = selSlot === s ? null : s; if (selSlot === null) selAmount = 0; syncBetUI(); }
+      if (row) { const s = Number(row.dataset.slot); selSlot = selSlot === s ? null : s; syncBetUI(); }
     });
   }
   // The board on the phone: inline when short, behind a tap when long.
   function phoneBoard(v, mine) {
     const m = matHtml(v, { compact: true, mine });
     return v.board && v.board.length > 5 ? '<details class="wb-fold"><summary>See all guesses</summary>' + m + '</details>' : m;
+  }
+
+  // The amount picker. Top row: the amount and quick picks (1, Half, All in).
+  // Under it: - , the slider, +. The ALL IN stamp lands on the box when you
+  // bet your whole stack. Broke (0 or less)? The top pick reads Max 10, on credit.
+  const isAllIn = () => selOwn > 0 && selAmount === selStack;
+  function slider() {
+    const half = Math.floor(selStack / 2);
+    const quick = [[1, '1']];
+    if (selOwn > 0 && half > 1 && half < selStack) quick.push([half, 'Half']);
+    quick.push([selStack, selOwn > 0 ? 'All in' : 'Max ' + selStack]);
+    const cls = (isAllIn() ? ' allin' : '') + (creditOf(selAmount, selOwn) > 0 ? ' credit' : '');
+    return '<div class="wb-slide' + cls + '" id="wb-slide" style="--v:' + pctOf(selAmount).toFixed(1) + '%">' +
+      '<i class="wb-stamp" aria-hidden="true">All in</i>' +
+      '<div class="wb-slide-top"><div class="wb-amtbox"><b id="wb-amtout">' + selAmount + '</b><span>chips</span></div>' +
+      '<div class="wb-quick">' + quick.map(([a, l]) => '<button type="button" class="wb-qbtn' + (a === selStack && selOwn > 0 ? ' wb-allin' : '') + (a === selAmount ? ' sel' : '') + '" data-v="' + a + '">' + l + '</button>').join('') + '</div></div>' +
+      '<div class="wb-slide-row"><button type="button" class="wb-step" data-step="-1" aria-label="One chip less"' + (selAmount <= 1 ? ' disabled' : '') + '>&minus;</button>' +
+      '<input type="range" id="wb-amt" min="1" max="' + selCap + '" step="1" value="' + selAmount + '" aria-label="How many chips to bet">' +
+      '<button type="button" class="wb-step" data-step="1" aria-label="One chip more"' + (selAmount >= selCap ? ' disabled' : '') + '>+</button></div></div>';
+  }
+  // The line under the slider: what the bet wins and loses, or what to do first.
+  function sumLine(v) {
+    if (selSlot !== null) return betLine(v, selSlot, selAmount, creditOf(selAmount, selOwn));
+    if (selOwn <= 0) return 'Tap the guess you think wins. You have ' + chipTotal(selOwn) + '. You can still bet up to ' + CREDIT + ' on credit.';
+    return 'Tap the guess you think wins.' + (selOwn < CREDIT ? ' You have ' + chipTotal(selOwn) + ', so you can bet up to ' + CREDIT + ' on credit.' : '');
   }
 
   function betScreen(v, api) {
@@ -420,13 +465,15 @@
     selStack = me.maxExtra === undefined || me.maxExtra === null ? 0 : me.maxExtra;
     selCap = Math.max(selStack, me.cap || 0);
     selOwn = (me.chips || 0) + (me.bet ? me.bet.amount || 0 : 0);
+    if (selAmount <= 0) selAmount = defaultAmount();
+    selAmount = clampAmt(selAmount);
     let h = '<div class="wb-qcard small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
     if (me.bet && !(selChange && !selPlaced)) {
       selChange = false; selPlaced = false;
       lastBet = (me.bet.placements || []).slice();
       const pl = lastBet[0];
       h += pl
-        ? '<div class="wb-pcard"><div class="big">Bet placed</div><p>' + betLine(v, pl.slot, pl.amount, Math.max(0, pl.amount - selOwn)) + '</p><button class="btn btn-ghost btn-sm" id="wb-change" type="button">Change bet</button></div>'
+        ? '<div class="wb-pcard"><div class="big">Bet placed</div><p>' + betLine(v, pl.slot, pl.amount, creditOf(pl.amount, selOwn)) + '</p><button class="btn btn-ghost btn-sm" id="wb-change" type="button">Change bet</button></div>'
         : '<div class="wb-pcard"><div class="big">You passed</div><p>Your chips sit this one out.</p></div>';
       h += phoneBoard(v, pl ? pl.slot : null);
     } else {
@@ -435,13 +482,11 @@
         '<button type="button" class="wb-tile' + (s.tooHigh ? ' th' : '') + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '">' +
         '<span class="wb-val' + valSize(slotLabel(s)) + '">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + s.odds + ':1</span>' +
         '<span class="wb-who">' + (s.tooHigh ? 'Wins if every guess is over' : s.players.map((p) => esc(p.name)).join(', ')) + '</span></button>').join('') + '</div>' +
-        '<div class="wb-amounts">' + AMOUNTS.map((a) => '<button type="button" class="wb-amtbtn" data-amount="' + a + '">' + a + '</button>').join('') +
-        '<button type="button" class="wb-amtbtn allin" data-allin="1">All in<small>' + selStack + '</small></button></div>' +
-        '<div class="wb-betsum" id="wb-betsum">Tap the guess you think wins.</div>' +
+        slider() +
+        '<div class="wb-betsum" id="wb-betsum">' + sumLine(v) + '</div>' +
         '<div class="wb-actrow"><button class="btn btn-ghost wb-pass" data-act="bet">Pass</button>' +
         '<div class="wb-placebox" data-form><input type="hidden" id="wb-placements" name="placements" value="' + esc(JSON.stringify(wbPlacements())) + '">' +
-        '<button class="btn btn-primary btn-block" id="wb-place" data-act="bet" disabled>Place bet</button></div></div>' +
-        (selOwn < 10 ? '<p class="wb-hint">You have ' + chipTotal(selOwn) + '. You can still bet up to 10 on credit.</p>' : '');
+        '<button class="btn btn-primary btn-block" id="wb-place" data-act="bet"' + (selSlot === null ? ' disabled' : '') + '>Place bet</button></div></div>';
     }
     h += '<div class="wb-foot"><span>' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</span>' +
       (api.isController ? '<button class="btn btn-ghost btn-sm" data-act="next" data-confirm="Reveal now? Anyone still betting runs out of time.">Reveal now</button>' : '') + '</div>';
