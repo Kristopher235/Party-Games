@@ -43,6 +43,11 @@ const THEMES = {
     label: 'Golf Course', emoji: '⛳', island: 'the golf course',
     res: { wood: ['Tees', '🌳'], brick: ['Bunker sand', '🏖️'], sheep: ['Golf carts', '🚙'], wheat: ['Fairway', '⛳'], ore: ['Clubs', '🏌️'] },
     desert: 'Water hazard', robber: 'goose', robberIcon: '🪿'
+  },
+  middle: {
+    label: 'Middle-earth', emoji: '💍', island: 'Middle-earth',
+    res: { wood: ['Elven wood', '🌳'], brick: ['Dwarf stone', '🪨'], sheep: ['Horses', '🐎'], wheat: ['Pipe-weed', '🌿'], ore: ['Mithril', '💎'] },
+    desert: 'Mount Doom', robber: 'Eye', robberIcon: '👁️'
   }
 };
 // Old theme ids that were renamed: a room saved with one of these gets the new theme.

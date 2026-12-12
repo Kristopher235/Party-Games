@@ -206,7 +206,7 @@ window.SFX = (function () {
     }).filter(Boolean);
     return own.concat(picks.filter((u) => !own.includes(u)));
   }
-  const FALLBACK = { casefile: 'quirky', tycoon: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby', 'cg-cribbage': 'chill', 'cg-president': 'quirky', 'cg-holdem': 'chill' };
+  const FALLBACK = { casefile: 'quirky', tycoon: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby', 'cg-cribbage': 'chill', 'cg-president': 'quirky', 'cg-holdem': 'chill', 'catan-middle': 'island' };
   let mood = null, current = null, playingMood = null, playingGame = null, forceNext = false;
   // Within one game the song keeps playing across screens: a new mood (Quiplash writing, then voting) only
   // picks the next song. The music changes right away only at real breaks: a new game, the lobby, game over,

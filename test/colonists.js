@@ -810,6 +810,23 @@ function themeSwitch() {
   check('theme switch: the log says so', /Sugar Isle/.test(s.log[s.log.length - 1].text));
   check('theme switch: unknown or same theme is ignored', mod.setTheme(s, 'nope') === false && mod.setTheme(s, 'candy') === false);
   check('theme switch: old id mars gives Space Colony', mod.setTheme(s, 'mars') === true && s.theme === 'space');
+  check('theme switch: to Middle-earth', mod.setTheme(s, 'middle') === true && mod.view(s, { id: 'tv' }, ctx).theme.names.ore === 'Mithril' && mod.view(s, { id: 'tv' }, ctx).theme.robber === 'Eye');
+  // Every built theme has its 2D colours, its desert icon and its 3D look on the screens (a missing one falls back to classic).
+  const { THEMES } = require(path.join(__dirname, '..', 'games', 'data', 'colonists-themes.js'));
+  const fs = require('fs');
+  const c2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'colonists.js'), 'utf8');
+  const c3 = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'colonists3d.js'), 'utf8');
+  const tiles = c2.slice(c2.indexOf('const THEME_TILES'), c2.indexOf('const DESERT_ICON')), icons = c2.slice(c2.indexOf('const DESERT_ICON')).split('\n')[0];
+  const looks = c3.slice(c3.indexOf('const LOOKS'), c3.indexOf('const SKIN_TABLE'));
+  Object.keys(THEMES).filter((id) => id !== 'classic').forEach((id) => {
+    check('theme ' + id + ': 2D tile colours, desert icon and 3D look', new RegExp('\\b' + id + ': \\{ wood:').test(tiles) && new RegExp('\\b' + id + ": '").test(icons) && new RegExp('\\n    ' + id + ': \\{').test(looks));
+  });
+  // Middle-earth plays its own songs; the other themes keep the island songs.
+  check('Middle-earth has its own music', /THEME_MUSIC = \{ middle: 'catan-middle' \}/.test(c2) && fs.readdirSync(path.join(__dirname, '..', 'public', 'audio', 'music', 'catan-middle')).filter((f) => /\.mp3$/.test(f)).length >= 2);
+  // every 3D scenery and robber the looks name exists
+  const decor = c3.slice(c3.indexOf('const DECOR = {'));
+  (looks.match(/d: '([a-z]+)'/g) || []).map((x) => x.slice(4, -1)).forEach((d) => check('3D scenery ' + d + ' exists', new RegExp('\\n    ' + d + '\\(B, x, z, top').test(decor)));
+  (looks.match(/robber: '([a-z]+)'/g) || []).map((x) => x.slice(9, -1)).filter((k) => k !== 'hood') // hood: the classic robber, the default branch.forEach((k) => check('3D robber ' + k + ' exists', c3.indexOf("kind === '" + k + "'") > 0));
 }
 
 // ---------------------------------------------------------------- run

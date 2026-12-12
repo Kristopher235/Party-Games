@@ -98,3 +98,6 @@ Packs (all CC0 by Kenney unless noted), hosted on OpenGameArt:
 - music/cg-president/ (Top Dog Rag: top-dog-rag.mp3, Pecking Order: pecking-order.mp3): original songs composed and synthesized from scratch for this project (no samples). Free to use, no credit needed.
 - music/cg-holdem/ (Slow Play: slow-play.mp3, The River Card: the-river-card.mp3): original songs composed and synthesized from scratch for this project (no samples). Free to use, no credit needed.
 - sfx/cg-slap.mp3, sfx/cg-chipslide.mp3, sfx/cg-allin.mp3, sfx/cg-count.mp3, sfx/cg-crown.mp3, sfx/cg-scum.mp3, sfx/cg-turn.mp3: original sounds made from scratch for this project by synthesis (no samples). Free to use, no credit needed.
+
+## Catan Middle-earth theme
+- music/catan-middle/ (Hearth and Hillside: hearth-and-hillside.mp3, The Long Road East: the-long-road-east.mp3): original songs composed and synthesized from scratch for this project (no samples, no film or game melodies), made by tools/catan-middle-music-synth.py. Free to use, no credit needed.

@@ -184,6 +184,20 @@ window.CO3D = (function () {
         desert: { c: '#2f9ad0', h: 0.12, d: 'hazard', k: { water: '#4ab8e8', pad: '#3a8a3a', fountain: '#e8f6ff', ball: '#ffffff' } }
       },
       card: { wood: '#2e7a32', brick: '#e0c878', sheep: '#8e979e', wheat: '#6ec040', ore: '#a8564a' }
+    },
+    middle: { // Middle-earth: original art, no film designs. Golden elf woods, dwarf halls, horse plains, round green doors, mithril peaks.
+      sea: '#2a4e5e', shallow: '#4a7a84', beach: '#cdbf96', frame: '#3e3226', frameTop: '#54442f', table: '#1e1812', grain: 'wood',
+      token: { face: '#f2e6c4', ink: '#2a2014', red: '#a8201a', rim: '#a8905a' }, badge: { fill: '#f2e6c4', ink: '#2a2014', ring: '#6a5428' },
+      robber: 'eye', boat: { hull: '#e8e4d8', sail: '#f6f2e6' },
+      tiles: {
+        wood: { c: '#2e5a2c', h: 0.25, d: 'elvenwood', k: { trunk: '#c8c4b4', gold: '#e0b43a', gold2: '#f0d060', green: '#3e7a34', lamp: '#fff2b0' } },
+        brick: { c: '#8a7c6c', h: 0.27, d: 'dwarfhold', k: { rock: '#6e6458', rock2: '#8e8476', door: '#3a3430', trim: '#d8c89a', stone: '#b4a894' } },
+        sheep: { c: '#c8b468', h: 0.22, d: 'horses', k: { coats: ['#6a4426', '#f0ece0', '#3a2a20', '#a87a4a'], mane: '#2a1e16', grass: '#a89848', banner: '#2e6a3a', pole: '#8a6a3a' } },
+        wheat: { c: '#62b03e', h: 0.23, d: 'smials', k: { hill: '#8ccc5a', door: ['#2e7a3a', '#e0b030', '#b03a2a'], knob: '#e8c860', window: '#f8e8a8', crop: '#3e8a2a', crop2: '#78b84a', fence: '#8a6a44' } },
+        ore: { c: '#7a8a9a', h: 0.32, d: 'mithril', k: { rock: '#5a626e', rock2: '#7a8492', snow: '#f4f8fc', snowy: true, gems: ['#e8f4ff', '#c4dcf4', '#f4f8ff'] } },
+        desert: { c: '#5e4038', h: 0.18, d: 'doom', k: { rock: '#2a1a16', rock2: '#4a2e26', lava: '#ff5a14', amber: '#ff9a2a', ash: '#8a7a74' } }
+      },
+      card: { wood: '#e0b43a', brick: '#8a7c6c', sheep: '#a87a4a', wheat: '#5aa63a', ore: '#a8c4dc' }
     }
   };
   // The Clean and Party looks keep the classic island but brighter, on their own table.
@@ -840,6 +854,83 @@ window.CO3D = (function () {
       for (let j = 0; j < 4; j++) B.add(geo.torus, k.bone, bx + j * 0.05, top + 0.03, bz, { sx: 0.05, sy: 0.05, sz: 0.03, ry: Math.PI / 2 });
       B.add(geo.ball, k.bone, bx - 0.06, top + 0.04, bz, { sx: 0.06, sy: 0.04, sz: 0.04 });
     },
+    // ---- Middle-earth (original shapes, nothing taken from the films)
+    elvenwood(B, x, z, top, r, k, n) { // tall pale trees with golden crowns, a few green ones, one small lantern
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.42, 0.72).forEach(([px, pz], i) => {
+        const s = 0.85 + r() * 0.45, gold = i % 3 !== 2;
+        B.add(geo.cyl6, k.trunk, px, top + 0.17 * s, pz, { sx: 0.022, sy: 0.34 * s, sz: 0.022 });
+        B.add(geo.ball, gold ? k.gold : k.green, px, top + 0.33 * s, pz, { sx: 0.1 * s, sy: 0.08 * s, sz: 0.1 * s });
+        B.add(geo.ball, gold ? k.gold2 : k.gold, px + 0.02, top + 0.42 * s, pz - 0.01, { sx: 0.07 * s, sy: 0.07 * s, sz: 0.07 * s });
+      });
+      if (n >= 1) {
+        const [lx, lz] = spotsFor(r, x, z, 1, 0.6, 0.66)[0];
+        B.add(geo.cyl6, k.trunk, lx, top + 0.06, lz, { sx: 0.008, sy: 0.12, sz: 0.008 });
+        B.add(geo.ball, k.lamp, lx, top + 0.13, lz, { s: 0.022 });
+      }
+    },
+    dwarfhold(B, x, z, top, r, k, n) { // a rocky hill with a carved stone gate, and cut stone blocks stacked outside
+      const [hx, hz] = spotsFor(r, x, z, 1, 0.5, 0.52)[0];
+      const ry = Math.atan2(x - hx, z - hz);
+      const fx = Math.sin(ry), fz = Math.cos(ry);
+      B.add(geo.rock, k.rock, hx, top + 0.09, hz, { sx: 0.27, sy: 0.25, sz: 0.17, ry });
+      B.add(geo.rock, k.rock2, hx - fz * 0.16, top + 0.05, hz + fx * 0.16, { sx: 0.16, sy: 0.14, sz: 0.16, ry: r() * 3 });
+      B.add(geo.box, k.trim, hx + fx * 0.17, top + 0.09, hz + fz * 0.17, { sx: 0.17, sy: 0.18, sz: 0.04, ry });
+      B.add(geo.box, k.door, hx + fx * 0.185, top + 0.075, hz + fz * 0.185, { sx: 0.11, sy: 0.14, sz: 0.03, ry });
+      [-1, 1].forEach((sd) => B.add(geo.box, k.trim, hx + fx * 0.19 + fz * sd * 0.075, top + 0.09, hz + fz * 0.19 - fx * sd * 0.075, { sx: 0.025, sy: 0.19, sz: 0.04, ry }));
+      spotsFor(r, x, z, Math.round(4 * n) || 2, 0.45, 0.74).forEach(([px, pz], i) => {
+        const rr = r() * 3;
+        B.add(geo.box, k.stone, px, top + 0.025, pz, { sx: 0.09, sy: 0.05, sz: 0.06, ry: rr });
+        if (i % 2 === 0) B.add(geo.box, k.stone, px, top + 0.07, pz, { sx: 0.07, sy: 0.04, sz: 0.05, ry: rr + 0.4 });
+      });
+    },
+    horses(B, x, z, top, r, k, n) { // horses grazing on golden grass, and a green banner on a pole
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.42, 0.68).forEach(([px, pz], i) => {
+        const ry = r() * Math.PI * 2, c = Math.cos(ry), s = Math.sin(ry), coat = k.coats[i % k.coats.length];
+        B.add(geo.box, coat, px, top + 0.1, pz, { sx: 0.17, sy: 0.07, sz: 0.065, ry });
+        B.add(geo.box, coat, px + c * 0.09, top + 0.15, pz - s * 0.09, { sx: 0.045, sy: 0.1, sz: 0.04, ry, rz: -0.6 });
+        B.add(geo.box, coat, px + c * 0.135, top + 0.18, pz - s * 0.135, { sx: 0.07, sy: 0.035, sz: 0.035, ry, rz: 0.5 });
+        B.add(geo.box, k.mane, px + c * 0.085, top + 0.18, pz - s * 0.085, { sx: 0.06, sy: 0.025, sz: 0.015, ry, rz: -0.6 });
+        B.add(geo.box, k.mane, px - c * 0.1, top + 0.08, pz + s * 0.1, { sx: 0.02, sy: 0.08, sz: 0.015, ry, rz: 0.4 });
+        [[0.065, 0.022], [0.065, -0.022], [-0.065, 0.022], [-0.065, -0.022]].forEach(([a, b]) => B.add(geo.cyl6, coat, px + c * a + s * b, top + 0.035, pz - s * a + c * b, { sx: 0.011, sy: 0.07, sz: 0.011 }));
+      });
+      spotsFor(r, x, z, Math.round(5 * n), 0.4, 0.74).forEach(([px, pz]) => B.add(geo.cone5, k.grass, px, top + 0.035, pz, { sx: 0.045, sy: 0.07, sz: 0.045 }));
+      if (n >= 1) {
+        const [bx, bz] = spotsFor(r, x, z, 1, 0.62, 0.68)[0];
+        B.add(geo.cyl6, k.pole, bx, top + 0.15, bz, { sx: 0.01, sy: 0.3, sz: 0.01 });
+        B.add(geo.box, k.banner, bx + 0.045, top + 0.25, bz, { sx: 0.08, sy: 0.1, sz: 0.006 });
+      }
+    },
+    smials(B, x, z, top, r, k, n) { // grassy mounds with round coloured doors and a window, rows of leafy crops, a little fence
+      spotsFor(r, x, z, n >= 1 ? 2 : 1, 0.5, 0.62).forEach(([hx, hz], i) => {
+        const ry = (r() - 0.5) * 1.2, fx = Math.sin(ry), fz = Math.cos(ry), s = 0.9 + r() * 0.2; // doors face the TV camera
+        B.add(geo.dome, k.hill, hx, top, hz, { sx: 0.24 * s, sy: 0.15 * s, sz: 0.24 * s });
+        // the door and a window lean back with the slope so they show from the TV camera above
+        const dx = fx * 0.21 * s, dy = 0.08 * s, lean = Math.PI / 2 - 0.65;
+        B.add(geo.cyl12, k.door[i % k.door.length], hx + dx, top + dy, hz + fz * 0.21 * s, { sx: 0.095, sy: 0.02, sz: 0.085, rz: lean, ry: ry + Math.PI / 2 });
+        B.add(geo.ball, k.knob, hx + fx * 0.225 * s, top + dy + 0.01, hz + fz * 0.225 * s, { s: 0.012 });
+        B.add(geo.cyl6, k.fence, hx - fx * 0.08, top + 0.15 * s, hz - fz * 0.08, { sx: 0.016, sy: 0.07, sz: 0.016 });
+        const wr = ry - 0.75, wx = Math.sin(wr), wz = Math.cos(wr);
+        B.add(geo.cyl12, k.window, hx + wx * 0.19 * s, top + 0.095 * s, hz + wz * 0.19 * s, { sx: 0.04, sy: 0.02, sz: 0.04, rz: lean, ry: wr + Math.PI / 2 });
+      });
+      spotsFor(r, x, z, Math.round(6 * n) || 3, 0.42, 0.74).forEach(([px, pz], i) => B.add(geo.ball, i % 2 ? k.crop : k.crop2, px, top + 0.03, pz, { sx: 0.045, sy: 0.04, sz: 0.045 }));
+      if (n >= 1) {
+        const [fx0, fz0] = spotsFor(r, x, z, 1, 0.66, 0.7)[0], a = Math.atan2(fx0 - x, fz0 - z) + Math.PI / 2;
+        for (let j = -1; j <= 1; j++) B.add(geo.box, k.fence, fx0 + Math.sin(a) * j * 0.07, top + 0.03, fz0 + Math.cos(a) * j * 0.07, { sx: 0.012, sy: 0.06, sz: 0.012 });
+        B.add(geo.box, k.fence, fx0, top + 0.045, fz0, { sx: 0.006, sy: 0.01, sz: 0.16, ry: a });
+      }
+    },
+    mithril(B, x, z, top, r, k, n) { // snowy peaks with silver-blue crystals glinting at their feet
+      DECOR.mountains(B, x, z, top, r, k, n);
+      spotsFor(r, x, z, Math.round(3 * n) || 2, 0.5, 0.74).forEach(([px, pz], i) => B.add(geo.octa, k.gems[i % k.gems.length], px, top + 0.045, pz, { sx: 0.045, sy: 0.1, sz: 0.045, ry: r() * 3 }));
+    },
+    doom(B, x, z, top, r, k, n) { // a dark fire mountain with a lava path down its side, ash rocks around
+      const [px, pz] = spotsFor(r, x, z, 1, 0.46, 0.5)[0];
+      B.add(geo.cone8, k.rock, px, top + 0.24, pz, { sx: 0.32, sy: 0.48, sz: 0.32 });
+      B.add(geo.cyl8, k.lava, px, top + 0.45, pz, { sx: 0.065, sy: 0.03, sz: 0.065 });
+      B.add(geo.cone8, k.lava, px + 0.06, top + 0.3, pz + 0.13, { sx: 0.03, sy: 0.24, sz: 0.018, rx: 0.6 });
+      B.add(geo.cone8, k.amber, px - 0.1, top + 0.24, pz + 0.08, { sx: 0.022, sy: 0.2, sz: 0.014, rx: 0.5, rz: 0.5 });
+      spotsFor(r, x, z, Math.round(5 * n) || 3, 0.55, 0.76).forEach(([qx, qz], i) => B.add(geo.rock, i % 2 ? k.ash : k.rock2, qx, top + 0.03, qz, { s: 0.04 + r() * 0.02, ry: r() * 3 }));
+    },
     // ---- Golf Course
     oaks(B, x, z, top, r, k, n) {
       spotsFor(r, x, z, Math.round(5 * n) || 3, 0.42, 0.72).forEach(([px, pz], i) => {
@@ -1061,7 +1152,7 @@ window.CO3D = (function () {
     sun.position.set(cx - 7, 15, cz + 9);
     sun.target.position.set(cx, 0, cz);
     sun.intensity = L.space ? 1.8 : L.id === 'frozen' ? 1.5 : 1.9;
-    hemi.color.set(L.space ? '#e4e8ff' : L.id === 'frozen' ? '#e8f2ff' : L.id === 'candy' ? '#fff0f6' : '#fff8ef');
+    hemi.color.set(L.space ? '#e4e8ff' : L.id === 'frozen' ? '#e8f2ff' : L.id === 'candy' ? '#fff0f6' : L.id === 'middle' ? '#fff0dc' : '#fff8ef');
     hemi.groundColor.set(L.space ? '#24264a' : '#6b5a48');
     hemi.intensity = L.id === 'frozen' ? 1.2 : L.space ? 1.0 : 1.0;
 
@@ -1082,7 +1173,7 @@ window.CO3D = (function () {
       me.castShadow = true; (parent || g).add(me); return me;
     };
     const shadowDisc = () => { const me = add(geo.disc, std('#000000', { transparent: true, opacity: 0.25, depthWrite: false }), 0, 0.01, 0, { s: [0.16, 1, 0.16] }); me.castShadow = false; };
-    const parts = { spin: null, flap: [], body: null };
+    const parts = { spin: null, flap: [], body: null, look: null };
     if (kind === 'mosquito') {
       const dark = std('#2a2622'), wing = std('#dfe8f0', { transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.2 });
       const body = new THREE.Group(); body.position.y = 0.42; g.add(body);
@@ -1175,6 +1266,17 @@ window.CO3D = (function () {
         add(geo.cyl6, or, sd * 0.035, 0.05, 0.0, { s: [0.01, 0.1, 0.01] });
         add(geo.box, or, sd * 0.035, 0.005, 0.025, { s: [0.05, 0.01, 0.06] });
       });
+    } else if (kind === 'eye') { // a dark stone spire with a fiery eye that turns to look around (original design)
+      const stone = std('#24201e', { roughness: 0.8 }), stone2 = std('#3a3430', { roughness: 0.75 });
+      add(geo.cyl6, stone2, 0, 0.04, 0, { s: [0.14, 0.08, 0.14] });
+      add(geo.cyl6, stone, 0, 0.2, 0, { s: [0.085, 0.28, 0.085] });
+      add(geo.cone6, stone, 0, 0.06, 0, { s: [0.13, 0.14, 0.13] });
+      const head = new THREE.Group(); head.position.y = 0.36; g.add(head); parts.look = head;
+      [-1, 1].forEach((sd) => add(geo.cone5, stone, sd * 0.08, 0.1, 0, { s: [0.03, 0.24, 0.035], r: [0, 0, -sd * 0.4] }, head));
+      add(geo.ball, std('#ff7a1a', { emissive: '#ff4a00', emissiveIntensity: 1.2, roughness: 0.3 }), 0, 0.1, 0.0, { s: [0.08, 0.05, 0.045] }, head);
+      add(geo.ball, std('#120806', { roughness: 0.4 }), 0, 0.1, 0.04, { s: [0.012, 0.044, 0.012] }, head);
+      add(geo.ball, std('#ffd24a', { emissive: '#ffb020', transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.1, 0, { s: [0.11, 0.075, 0.065] }, head);
+      shadowDisc();
     } else { // classic hooded robber
       const dark = shiny('#34343c', { shininess: 30 });
       const prof = [[0, 0], [0.15, 0], [0.155, 0.03], [0.12, 0.08], [0.1, 0.2], [0.08, 0.3], [0.11, 0.36], [0.115, 0.42], [0.08, 0.48], [0, 0.5]];
@@ -1670,6 +1772,7 @@ window.CO3D = (function () {
         g.position.set(robber.pos.x, robber.pos.y + lift, robber.pos.z);
       }
       if (rp.spin) rp.spin.rotation.y = time * 4;
+      if (rp.look) rp.look.rotation.y = Math.sin(time * 0.7) * 1.1;
       rp.flap.forEach((w) => { w.m.rotation.x = Math.PI / 2 + w.side * (0.4 + Math.sin(time * 40) * 0.35); });
       if (rp.body) rp.body.position.y = 0.42 + Math.sin(time * 2.2) * 0.04;
     }

@@ -16,9 +16,10 @@
     space: { wood: ['#d4f0fc', '#94cae4'], brick: ['#cc5c3a', '#8a3420'], sheep: ['#52b872', '#2a7a44'], wheat: ['#f2c04a', '#c08a1a'], ore: ['#7a72a0', '#4a4468'], desert: ['#bcb8b2', '#88847e'] },
     candy: { wood: ['#94e6bc', '#4ab884'], brick: ['#c8844a', '#8a4e22'], sheep: ['#fab8d8', '#e07aaa'], wheat: ['#fff08a', '#f2c83a'], ore: ['#84caf6', '#3a92d6'], desert: ['#7a4426', '#4a2410'] },
     dino: { wood: ['#33783a', '#173e1a'], brick: ['#dc7a40', '#a24a1e'], sheep: ['#bce47a', '#86b440'], wheat: ['#f0c85a', '#c0922a'], ore: ['#857682', '#544850'], desert: ['#3e3430', '#1a1412'] },
-    golf: { wood: ['#36703a', '#18401c'], brick: ['#f8eab4', '#dcc47a'], sheep: ['#a8b0b6', '#747c84'], wheat: ['#98e26a', '#5aae32'], ore: ['#c06a5a', '#863c30'], desert: ['#5ab4e6', '#2a7ab4'] }
+    golf: { wood: ['#36703a', '#18401c'], brick: ['#f8eab4', '#dcc47a'], sheep: ['#a8b0b6', '#747c84'], wheat: ['#98e26a', '#5aae32'], ore: ['#c06a5a', '#863c30'], desert: ['#5ab4e6', '#2a7ab4'] },
+    middle: { wood: ['#3c6e3a', '#1c3e1c'], brick: ['#a89884', '#6e6252'], sheep: ['#dcc47a', '#a88e44'], wheat: ['#76c64e', '#3e8a26'], ore: ['#c8d8e6', '#7c94aa'], desert: ['#5a2c22', '#24100c'] }
   };
-  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', space: '🛰️', candy: '🍫', dino: '🦴', golf: '💧' };
+  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', space: '🛰️', candy: '🍫', dino: '🦴', golf: '💧', middle: '🌋' };
   function applyTheme(v) {
     const th = v && v.theme;
     THEME = th && th.id ? th.id : 'classic';
@@ -1213,5 +1214,7 @@
   }
 
   // mood: the shell's music for this game. quietPhases: skip the shell's phase whoosh (Catan changes phase all the time).
-  PG.register('colonists', { art, tv, phone, mood: 'island', quietPhases: true });
+  // music: a theme with its own songs (music/catan-<theme>/) plays those; the rest keep the island songs.
+  const THEME_MUSIC = { middle: 'catan-middle' };
+  PG.register('colonists', { art, tv, phone, mood: 'island', music: (v) => (v && v.theme && THEME_MUSIC[v.theme.id]) || 'island', quietPhases: true });
 })();
