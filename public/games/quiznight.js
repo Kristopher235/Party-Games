@@ -8,7 +8,8 @@
   const LETTERS = ['A', 'B', 'C', 'D'];
   const SHAPES = ['▲', '◆', '●', '■'];
   const CAT = { general: 'General', sports: 'Sports', entertainment: 'Entertainment', videogames: 'Video Games', music: 'Music', geography: 'Geography', science: 'Science', history: 'History', all: 'All' };
-  const BET_LABEL = { 0: 'Nothing', 0.25: '25%', 0.5: '50%', 1: 'All in' };
+  // Final bet tag on the TV: "All in", the points, or "No bet".
+  const stakeLabel = (st) => (st.allIn ? 'All in' : st.pts > 0 ? st.pts + ' pts' : 'No bet');
   const timer = (v) => (v.timerEnds ? '<span class="qn-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const nowOf = (api) => (api && typeof api.now === 'function' ? api.now() : Date.now());
 
@@ -58,7 +59,7 @@
     (v.stakes || []).forEach((s) => { stake[s.id] = s; });
     return '<div class="qn-prog-row">' + v.scores.map((s) => {
       const st = stake[s.id];
-      const tag = st ? '<small class="qn-stake' + (st.frac === 1 ? ' allin' : '') + '">' + BET_LABEL[st.frac] + '</small>' : '';
+      const tag = st ? '<small class="qn-stake' + (st.allIn ? ' allin' : '') + '">' + stakeLabel(st) + '</small>' : '';
       return '<div class="qn-prog-p' + (done.has(s.id) ? ' done' : '') + '">' + PG.avatar(s) + '<span class="qn-prog-nm">' + esc(s.name) + '</span>' + tag + '</div>';
     }).join('') + '</div>';
   }
@@ -245,18 +246,69 @@
   }
 
   // ---------------------------------------------------------------- phone
+  // Final bet: a slider for any amount from 0 to everything (Kris, Dec 11),
+  // like Wits & Bets. The amount lives here so a re-render keeps it.
+  let wAmt = 0, wBase = 0, wKey = null;
+  const wStep = (base) => (base >= 200 ? 10 : base >= 50 ? 5 : 1);
+  const wClamp = (a) => Math.max(0, Math.min(wBase, Math.round(Number(a) || 0)));
+  function wLine(a) { return a > 0 ? 'Right: <b class="up">+' + a + '</b>. Wrong: <b class="down">−' + a + '</b>.' : 'No bet. Your ' + wBase + ' points are safe.'; }
+  function wLock(a) { return a <= 0 ? 'Bet nothing' : a >= wBase ? 'Go all in: ' + a : 'Bet ' + a + ' points'; }
+  function syncWager() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const box = document.getElementById('qn-wager');
+    if (!box) return;
+    const r = document.getElementById('qn-amt');
+    if (r && Number(r.value) !== wAmt) r.value = wAmt;
+    const pct = wBase ? (wAmt / wBase) * 100 : 0;
+    box.style.setProperty('--p', pct.toFixed(1) + '%');
+    box.classList.toggle('allin', wBase > 0 && wAmt >= wBase);
+    const out = document.getElementById('qn-amtout'); if (out) out.textContent = wAmt;
+    const line = document.getElementById('qn-wline'); if (line) line.innerHTML = wLine(wAmt);
+    const lock = document.getElementById('qn-lock'); if (lock) lock.textContent = wLock(wAmt);
+    box.querySelectorAll('.qn-wq').forEach((q) => q.classList.toggle('sel', Number(q.dataset.v) === wAmt));
+    box.querySelectorAll('.qn-wstep').forEach((s) => { s.disabled = Number(s.dataset.step) < 0 ? wAmt <= 0 : wAmt >= wBase; });
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('input', (e) => { if (e.target && e.target.id === 'qn-amt') { wAmt = wClamp(e.target.value); syncWager(); } });
+    document.addEventListener('click', (e) => {
+      const t = e.target && e.target.closest ? e.target : null;
+      if (!t || !t.closest('#qn-wager')) return;
+      const q = t.closest('.qn-wq');
+      const s = t.closest('.qn-wstep');
+      if (q) { wAmt = wClamp(q.dataset.v); syncWager(); }
+      else if (s && !s.disabled) {
+        // Steps snap to the step size, then move by one step.
+        const st = wStep(wBase); const dir = Number(s.dataset.step);
+        wAmt = wClamp(dir > 0 ? Math.floor(wAmt / st) * st + st : Math.ceil(wAmt / st) * st - st);
+        syncWager();
+      }
+    });
+  }
   function betButtons(v) {
     const me = v.me || {};
     const base = me.betBase !== null && me.betBase !== undefined ? me.betBase : (me.score || 0);
     if (me.bet !== null && me.bet !== undefined) {
       if (base <= 0) return '<div class="qn-pcard"><div class="big">Nothing to stake</div><p>You have 0 points, so this one is just for fun. Get ready.</p></div>';
-      const pts = Math.floor(base * me.bet);
-      return '<div class="qn-pcard"><div class="big">' + (me.bet === 0 ? 'No bet' : 'Bet locked: ' + pts) + '</div><p>' +
-        (me.bet === 0 ? 'Your ' + base + ' points are safe.' : 'Right: +' + pts + '. Wrong: −' + pts + '.') + '</p></div>';
+      const pts = me.bet;
+      return '<div class="qn-pcard"><div class="big">' + (pts === 0 ? 'No bet' : pts >= base ? 'All in: ' + pts : 'Bet locked: ' + pts) + '</div><p>' +
+        (pts === 0 ? 'Your ' + base + ' points are safe.' : 'Right: +' + pts + '. Wrong: −' + pts + '.') + '</p></div>';
     }
-    return '<p class="qn-hint">You have <b>' + base + '</b> points. Right wins your stake. Wrong loses it.</p>' +
-      '<div class="qn-bets">' + [0, 0.25, 0.5, 1].map((f) =>
-        '<button class="btn btn-primary btn-big qn-bet' + (f === 1 ? ' allin' : '') + '" data-act="bet" data-frac="' + f + '"><span>' + BET_LABEL[f] + '</span><small>' + (f ? Math.floor(base * f) + ' pts' : 'play safe') + '</small></button>').join('') + '</div>';
+    const key = v.step + ':' + base;
+    if (wKey !== key) { wKey = key; wBase = base; wAmt = Math.floor(base / 2 / wStep(base)) * wStep(base); }
+    wBase = base; wAmt = wClamp(wAmt);
+    const half = Math.floor(base / 2);
+    const quick = [[0, 'None']].concat(half > 0 && half < base ? [[half, 'Half']] : []).concat([[base, 'All in']]);
+    const pct = base ? (wAmt / base) * 100 : 0;
+    return '<p class="qn-hint">You have <b>' + base + '</b> points. Right wins your bet. Wrong loses it.</p>' +
+      '<div class="qn-wager' + (wAmt >= base ? ' allin' : '') + '" id="qn-wager" data-form style="--p:' + pct.toFixed(1) + '%">' +
+      '<i class="qn-wstamp">All in</i>' +
+      '<div class="qn-wtop"><div class="qn-wamt"><b id="qn-amtout">' + wAmt + '</b><small>pts</small></div>' +
+      '<div class="qn-wquick">' + quick.map(([a, l]) => '<button type="button" class="qn-wq' + (a === base ? ' all' : '') + (a === wAmt ? ' sel' : '') + '" data-v="' + a + '">' + l + '</button>').join('') + '</div></div>' +
+      '<div class="qn-wrow"><button type="button" class="qn-wstep" data-step="-1" aria-label="Less"' + (wAmt <= 0 ? ' disabled' : '') + '>−</button>' +
+      '<input type="range" id="qn-amt" name="amount" min="0" max="' + base + '" step="1" value="' + wAmt + '" aria-label="How many points to bet">' +
+      '<button type="button" class="qn-wstep" data-step="1" aria-label="More"' + (wAmt >= base ? ' disabled' : '') + '>+</button></div>' +
+      '<p class="qn-wline" id="qn-wline">' + wLine(wAmt) + '</p>' +
+      '<button class="btn btn-primary btn-big btn-block qn-lock" id="qn-lock" data-act="bet">' + wLock(wAmt) + '</button></div>';
   }
 
   function answerButtons(v) {
@@ -321,6 +373,7 @@
         (api.isController ? '<button class="btn btn-primary btn-block qn-next" data-act="next">' + (v.isFinal ? 'Final scores' : 'Next question') + '</button>' : '');
     }
     api.render(el, '<div class="qn-ph" data-phase="' + v.phase + '">' + body + '</div>');
+    if (v.phase === 'bet') syncWager();
   }
 
   // Phones stay silent; a short buzz says right or wrong.

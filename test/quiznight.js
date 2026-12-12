@@ -167,20 +167,51 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
   check('players on 0 skip the bet', s.bets.p1 === 0 && s.bets.p2 === 0 && s.bets.p0 === undefined);
   check('bet view has my stake base', viewAs(s, 'p0', f.ctx).me.betBase === 200);
   check('stakes hidden while betting', viewAs(s, 'p1', f.ctx).stakes === null);
-  let threw = false;
-  try { mod.actions.bet(s, actor('p0'), { frac: 0.3 }, f.ctx); } catch (e) { threw = e instanceof GameError; }
-  check('odd stake rejected', threw && s.phase === 'bet');
-  mod.actions.bet(s, actor('p0'), { frac: 0.5 }, f.ctx);
+  const rejects = (msg) => { let t = false; try { mod.actions.bet(s, actor('p0'), msg, f.ctx); } catch (e) { t = e instanceof GameError; } return t && s.phase === 'bet' && s.bets.p0 === undefined; };
+  check('old odd share rejected', rejects({ frac: 0.3 }));
+  check('bet over your score rejected', rejects({ amount: 201 }));
+  check('negative bet rejected', rejects({ amount: -5 }));
+  check('fraction of a point rejected', rejects({ amount: 12.5 }));
+  check('text bet rejected', rejects({ amount: 'lots' }));
+  // Any whole amount from 0 to everything works (slider, Kris Dec 11).
+  const phone = render(reg.phone, viewAs(s, 'p0', f.ctx), { me: { id: 'p0' } }, 'phone/bet-slider');
+  check('phone bet screen has a 0 to everything slider', /<input type="range" id="qn-amt" name="amount" min="0" max="200"/.test(phone) && /data-act="bet"/.test(phone) && /data-form/.test(phone));
+  check('phone bet screen offers None, Half and All in', /data-v="0">None/.test(phone) && /data-v="100">Half/.test(phone) && /data-v="200">All in/.test(phone));
+  mod.actions.bet(s, actor('p0'), { amount: '137' }, f.ctx);
+  check('any amount up to your score is taken (137 of 200)', s.bets.p0 === 137);
   check('last bet opens the question', s.phase === 'question');
   const st = tvView(s, f.ctx).stakes;
-  check('stakes shown once bets close', st && st.find((x) => x.id === 'p0').pts === 100);
+  check('stakes shown once bets close', st && st.find((x) => x.id === 'p0').pts === 137 && !st.find((x) => x.id === 'p0').allIn);
+  const lockCard = render(reg.phone, viewAs(s, 'p0', f.ctx), { me: { id: 'p0' } }, 'phone/bet-locked');
+  check('phone shows the question after the bet', !/id="qn-amt"/.test(lockCard));
   mod.actions.answer(s, actor('p0'), { choice: (s.q.answer + 1) % 4 }, f.ctx);
   mod.actions.answer(s, actor('p1'), { choice: s.q.answer }, f.ctx);
   mod.actions.answer(s, actor('p2'), { choice: s.q.answer }, f.ctx);
-  check('wrong final answer loses the stake', s.phase === 'reveal' && s.scores.p0 === 100 && s.lastPts.p0 === -100);
+  check('wrong final answer loses the stake', s.phase === 'reveal' && s.scores.p0 === 63 && s.lastPts.p0 === -137);
   check('right with no stake gains nothing', s.scores.p1 === 0 && s.scores.p2 === 0);
   f.fire(s);
   check('final reveal ends the game', s.phase === 'over' && JSON.stringify(s.winners) === '["p0"]');
+})();
+
+(function () {
+  // All in and right doubles your score; an old phone's share still works.
+  const players = makePlayers(2);
+  const f = fakeCtx(players, { rounds: 2 });
+  const s = mod.setup(f.ctx);
+  mod.actions.answer(s, actor('p0'), { choice: s.q.answer }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: s.q.answer }, f.ctx);
+  f.fire(s); // reveal -> final
+  const b0 = s.betBase.p0, b1 = s.betBase.p1;
+  mod.actions.bet(s, actor('p0'), { amount: b0 }, f.ctx);
+  mod.actions.bet(s, actor('p1'), { frac: 0.25 }, f.ctx);
+  check('old phones: a 25% share becomes points', s.bets.p1 === Math.floor(b1 * 0.25));
+  check('all in is flagged for the TV tag', tvView(s, f.ctx).stakes.find((x) => x.id === 'p0').allIn === true);
+  mod.actions.answer(s, actor('p0'), { choice: s.q.answer }, f.ctx);
+  mod.actions.answer(s, actor('p1'), { choice: (s.q.answer + 1) % 4 }, f.ctx);
+  check('all in and right doubles the score', s.scores.p0 === b0 * 2 && s.lastPts.p0 === b0);
+  check('wrong loses exactly the bet', s.scores.p1 === b1 - Math.floor(b1 * 0.25));
+  const tvh = render(reg.tv, tvView(s, f.ctx), { isController: true }, 'tv/final-stakes');
+  check('TV tags show All in and points', /qn-stake allin">All in/.test(tvh) && new RegExp('qn-stake">' + Math.floor(b1 * 0.25) + ' pts').test(tvh), (tvh.match(/qn-stake[^<]*/g) || []).join(' '));
 })();
 
 (function () {

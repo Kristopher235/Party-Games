@@ -2,7 +2,7 @@
 // answers on their phone at the same time. Correct answers score 100-200
 // points: the full 200 for answers within the grace period, then a
 // straight-line decay to 100 at the end of the timer. The last round is a
-// blind bet: stake a share of your score before seeing the question.
+// blind bet: stake any amount of your score before seeing the question.
 const { shuffle, selList, maxBy } = require('./_util');
 const QUESTIONS = require('./data/quiz-questions');
 
@@ -61,6 +61,9 @@ const settings = [
 // the answer and the points, then the next question comes on its own.
 const REVEAL_MS = 7000;
 const BET_MS = 30000;
+// Final bet: any whole number of points from 0 to everything you have (a
+// slider on the phone, Kris Dec 11). state.bets holds points, not shares.
+// Old phones may still send one of these shares; it is turned into points.
 const BET_OPTIONS = [0, 0.25, 0.5, 1];
 
 // Speed scoring: a correct answer is always worth 100-200 points. Answers
@@ -193,7 +196,7 @@ function startRound(state, ctx) {
   state.phase = isFinal(state) ? 'bet' : 'question';
   state.step += 1;
   if (state.phase === 'bet') {
-    // Snapshot scores now: stakes are a share of what you had going in.
+    // Snapshot scores now: stakes come out of what you had going in.
     state.betBase = {};
     ctx.players.forEach((p) => { state.betBase[p.id] = state.scores[p.id] || 0; });
     // A player on 0 (or less) has nothing to stake: their bet is 0 and
@@ -230,7 +233,7 @@ function scoreRound(state) {
     if (!ans.correct) { ans.pts = 0; return; }
     if (isFinal(state)) {
       // Blind bet: win your stake, lose it if wrong (handled below for wrong).
-      ans.pts = Math.floor((state.betBase[pid] || 0) * (state.bets[pid] || 0));
+      ans.pts = state.bets[pid] || 0;
     } else {
       ans.pts = speedPoints(elapsed(pid), state.questionTime);
     }
@@ -240,7 +243,7 @@ function scoreRound(state) {
   if (isFinal(state)) {
     Object.keys(state.answers).forEach((pid) => {
       const ans = state.answers[pid];
-      if (!ans.correct) ans.pts = -Math.floor((state.betBase[pid] || 0) * (state.bets[pid] || 0));
+      if (!ans.correct) ans.pts = -(state.bets[pid] || 0);
     });
     // Players who never answered: no stake movement.
     Object.keys(state.bets).forEach((pid) => {
@@ -339,12 +342,20 @@ const actions = {
     state.answers[actor.id] = { choice: c, at: Date.now(), correct: null, pts: 0 };
     if (allAnswered(state, ctx)) reveal(state, ctx);
   },
-  bet(state, actor, { frac }, ctx) {
+  bet(state, actor, { amount, frac }, ctx) {
     if (state.phase !== 'bet') return;
     if (state.bets[actor.id] !== undefined) return;
-    const f = Number(frac);
-    if (!BET_OPTIONS.includes(f)) { ctx.fail('Pick how much of your score to stake.'); return; }
-    state.bets[actor.id] = f;
+    const base = Math.max(0, state.betBase[actor.id] || 0);
+    let a;
+    if (amount !== undefined && amount !== null && amount !== '') {
+      a = Number(amount);
+      if (!Number.isInteger(a) || a < 0 || a > base) { ctx.fail('Pick a bet from 0 to ' + base + ' points.'); return; }
+    } else {
+      const f = Number(frac);
+      if (!BET_OPTIONS.includes(f)) { ctx.fail('Pick how much of your score to stake.'); return; }
+      a = Math.floor(base * f);
+    }
+    state.bets[actor.id] = a;
     if (connectedIds(ctx).every((pid) => state.bets[pid] !== undefined)) startQuestion(state, ctx);
   },
   // host/TV: throw the current question out and draw a new one (bad question?
@@ -370,11 +381,13 @@ const actions = {
   }
 };
 
-// Test bots: answer usually right, sometimes wrong; bet a random share on the final.
+// Test bots: answer usually right, sometimes wrong; bet a random amount on the final.
 const anyOf = (a) => a[Math.floor(Math.random() * a.length)];
 function bot(state, pid, ctx) {
   if (state.phase === 'bet' && state.bets[pid] === undefined) {
-    return { type: 'bet', frac: anyOf(BET_OPTIONS) };
+    const base = Math.max(0, state.betBase[pid] || 0);
+    const r = Math.random();
+    return { type: 'bet', amount: r < 0.15 ? 0 : r < 0.35 ? base : Math.floor(Math.random() * (base + 1)) };
   }
   if (state.phase === 'question' && state.answers[pid] === undefined) {
     const correct = state.q.answer;
@@ -473,12 +486,13 @@ function view(state, viewer, ctx) {
     fastest,
     totalPlayers: connectedIds(ctx).length,
     betDone: Object.keys(state.bets),
-    // Final round, once the bets are closed: everyone's stake (share of
-    // their score) and what it is worth in points, so the TV can show the
-    // drama. Hidden while bets are still going in.
-    stakes: isFinal(state) && state.phase !== 'bet' ? Object.keys(state.bets).map((pid) => ({
-      id: pid, frac: state.bets[pid], pts: Math.floor((state.betBase[pid] || 0) * (state.bets[pid] || 0))
-    })) : null,
+    // Final round, once the bets are closed: everyone's stake in points and
+    // whether it was all they had, so the TV can show the drama. Hidden while
+    // bets are still going in.
+    stakes: isFinal(state) && state.phase !== 'bet' ? Object.keys(state.bets).map((pid) => {
+      const base = state.betBase[pid] || 0; const pts = state.bets[pid] || 0;
+      return { id: pid, pts, frac: base > 0 ? pts / base : 0, allIn: base > 0 && pts >= base };
+    }) : null,
     scores: board,
     winners: state.winners || null,
     timerEnds: state.timerEnds, now: Date.now()
