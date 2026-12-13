@@ -100,7 +100,7 @@ const THEMES = [
       k12: 'Your pie took first at the Red River Valley Fair. Collect $200!',
       k16: 'Parked on the wrong side during a snow emergency. Go to Jail.'
     },
-    blurb: 'Fargo and Moorhead: Dilworth and Carl Ben on the cheap end, Rose Creek and Oxbow at the top.',
+    blurb: 'Fargo and Moorhead: Dilworth and Carl Ben on the cheap end, Bluemont Lakes and Osgood at the top.',
     stationWord: 'routes',
     cell: '#d6ecd8', center: '#cde6d0',
     names: withNames({
@@ -110,8 +110,8 @@ const THEMES = [
       15: 'Interstate 94', 16: 'MSUM', 18: 'NDSU', 19: 'Hjemkomst Center',
       21: 'Red River Zoo', 23: 'Fargo Air Museum', 24: 'Bonanzaville',
       25: 'Hector Airport', 26: 'Island Park', 27: 'Fargo Theatre', 28: 'Red River Water', 29: 'Downtown Broadway',
-      31: 'Fargodome', 32: 'Village Green', 34: 'Edgewood',
-      35: 'Great Northern Depot', 37: 'Rose Creek', 38: 'Snow Emergency', 39: 'Oxbow'
+      31: 'Fargodome', 32: 'Edgewood Golf Course', 34: 'Hotel Donaldson',
+      35: 'Great Northern Depot', 37: 'Bluemont Lakes', 38: 'Snow Emergency', 39: 'Osgood'
     }),
     palette: {
       brown: '#7a5230', lightblue: '#6cb8db', pink: '#d97ca8', orange: '#ee8a24',
