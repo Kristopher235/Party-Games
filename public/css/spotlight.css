@@ -129,3 +129,13 @@ body.hub-night .sp-view button.on, body.hub-night .sp-tab.on, body.hub-night .sp
 .sp-pc > span { display: inline-grid; place-items: center; height: 1em; font-size: 1.1em; }
 .sp-pc button { display: inline-grid; place-items: center; padding: 0 0 .08em; line-height: 1; }
 .sp-chips > * { display: inline-flex; align-items: center; gap: .35em; line-height: 1.2; }
+
+/* ---- bottom-row tiles (Dec 15) ----
+   Calmer fill: no bright hot spot in the corner, just the game color with a soft
+   rim, so the tiles read as cards and not as glowing bulbs. */
+.sp-ta { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff 12%), color-mix(in srgb, var(--c) 70%, #000 30%)); box-shadow: inset 0 0 0 calc(var(--su) * .12) rgba(255,255,255,.14); }
+.sp-t.on .sp-ta { box-shadow: inset 0 0 0 calc(var(--su) * .12) rgba(255,255,255,.14), 0 0 0 calc(var(--su) * .32) #fff, 0 calc(var(--su) * 1) calc(var(--su) * 2.2) rgba(0,0,0,.5); }
+/* Scene art with no picture frame of its own touched the tile edges and looked
+   cut off. Give it room so it floats inside the tile. */
+.sp-t[data-spot="secret"] .sp-ta > svg, .sp-t[data-spot="justone"] .sp-ta > svg, .sp-t[data-spot="chameleon"] .sp-ta > svg { width: 76%; height: 76%; }
+.sp-t[data-spot="wavelength"] .sp-ta .wl-art { width: 72%; }

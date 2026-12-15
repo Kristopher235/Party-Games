@@ -13,10 +13,13 @@
   const STREET = { preflop: 'Before the flop', flop: 'The flop', turn: 'The turn', river: 'The river', showdown: 'Showdown' };
 
   // Logo: two hole cards (A♠ K♥) on blue felt with a short stack of chips.
+  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
+  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
   function art() {
     const chip = (x, y, c) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="17" ry="6" cy="3" fill="#0b1a2b"/><ellipse rx="17" ry="6" fill="' + c + '"/><ellipse rx="11" ry="3.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></g>';
     return '<svg viewBox="0 0 200 125" role="img" aria-label="Texas Hold\'em">' +
       '<defs><radialGradient id="heArtF" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#2e6a9e"/><stop offset="1" stop-color="#173a5c"/></radialGradient></defs>' +
+      '<clipPath id="heArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#heArtC)">' +
       '<rect width="200" height="125" fill="url(#heArtF)"/>' +
       '<ellipse cx="100" cy="128" rx="120" ry="40" fill="none" stroke="#c9a45c" stroke-width="3" opacity=".7"/>' +
       [0, 1, 2, 3].map((i) => chip(150, 96 - i * 7, i % 2 ? '#F4EFE6' : '#c0392b')).join('') +
@@ -27,7 +30,7 @@
       '<rect x="6" y="6" width="36" height="56" rx="3" fill="#f6e2b8" stroke="#1d1b22" stroke-width="1.4"/>' +
       '<text x="24" y="44" font-family="Georgia,serif" font-weight="900" font-size="28" text-anchor="middle" fill="#c0262d">K</text>' +
       '<text x="12" y="19" font-size="10" text-anchor="middle" fill="#c0262d">♥</text></g>' +
-      '</svg>';
+      FRAME_END + '</svg>';
   }
 
   // Seat spots around the oval, starting bottom middle and going clockwise.

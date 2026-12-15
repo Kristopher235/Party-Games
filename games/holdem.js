@@ -20,7 +20,7 @@ const meta = {
   desc: 'Two cards on your phone, five on the TV. Bluff, raise, go all in. Play chips only.',
   min: 2,
   max: 10,
-  color: '#1F4E79',
+  color: '#d4a84a',
   howTo: [
     'Everyone starts with the same stack of play chips. Nothing here is real money.',
     'You get 2 private cards. 5 shared cards come out on the TV: the flop (3), the turn and the river.',

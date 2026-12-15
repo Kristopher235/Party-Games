@@ -30,18 +30,21 @@
   const titleTag = (t) => (t ? '<span class="pr-title t-' + t.replace(/\s+/g, '-').toLowerCase() + '">' + (TITLE_ICON[t] ? TITLE_ICON[t] + ' ' : '') + esc(t) + '</span>' : '');
 
   // Logo: a crown over a fanned four of a kind of 2s on oxblood.
+  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
+  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
   function art() {
     const c = (x, r, s, red) => '<g transform="translate(' + x + ' 46) rotate(' + r + ' 22 70)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#1d1b22" stroke-width="2"/>' +
       '<text x="7" y="17" font-family="Georgia,serif" font-weight="900" font-size="15" fill="' + (red ? '#c0262d' : '#1d1b22') + '">2</text>' +
       '<text x="22" y="44" font-size="20" text-anchor="middle" fill="' + (red ? '#c0262d' : '#1d1b22') + '">' + s + '</text></g>';
     return '<svg viewBox="0 0 200 125" role="img" aria-label="President">' +
       '<defs><radialGradient id="prArtF" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#7a2530"/><stop offset="1" stop-color="#3A0F14"/></radialGradient></defs>' +
+      '<clipPath id="prArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#prArtC)">' +
       '<rect width="200" height="125" fill="url(#prArtF)"/>' +
       c(50, -24, '♠') + c(66, -8, '♥', true) + c(84, 8, '♣') + c(100, 24, '♦', true) +
       '<g transform="translate(70 6)"><path d="M4 34 L0 6 L16 20 L30 0 L44 20 L60 6 L56 34 Z" fill="#D4A373" stroke="#5d3c22" stroke-width="2.5" stroke-linejoin="round"/>' +
       '<rect x="4" y="32" width="52" height="8" rx="2" fill="#b8865a" stroke="#5d3c22" stroke-width="2"/>' +
       '<circle cx="30" cy="22" r="4" fill="#6E1F28"/><circle cx="14" cy="26" r="3" fill="#F6E9D7"/><circle cx="46" cy="26" r="3" fill="#F6E9D7"/></g>' +
-      '</svg>';
+      FRAME_END + '</svg>';
   }
 
   // ---------------------------------------------------------------- TV bits

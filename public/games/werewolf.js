@@ -212,6 +212,8 @@
   }
 
   // ---------------------------------------------------------------- hub / lobby art
+  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
+  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
   function art(settings) {
     const th = settings && PALETTES[settings.theme] ? settings.theme : 'classic';
     const keep = TH; TH = th;
@@ -222,10 +224,11 @@
       '<g color="' + p.ink + '" transform="translate(' + (x + 8) + ' 31) scale(.44)">' + em(role) + '</g>' +
       '<rect x="' + (x + 12) + '" y="92" width="36" height="5" rx="2.5" fill="' + p.bg + '" opacity=".5"/></g>';
     const out = '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
+      '<clipPath id="wwArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#wwArtC)">' +
       '<rect width="200" height="125" fill="' + p.bg + '"/>' +
       '<circle cx="158" cy="30" r="20" fill="' + p.moon + '"/><circle cx="150" cy="26" r="20" fill="' + p.bg + '" opacity=".25"/>' +
       '<g fill="' + p.mid + '"><path d="M0 104 Q50 92 100 100 T200 96 V125 H0 Z"/>' + pines([[14, 46], [30, 36], [186, 50]], 108) + '</g>' +
-      card(38, -10, 'villager', p.mid) + card(102, 10, 'wolf', p.blood) + '</svg>';
+      card(38, -10, 'villager', p.mid) + card(102, 10, 'wolf', p.blood) + FRAME_END + '</svg>';
     TH = keep;
     return out;
   }

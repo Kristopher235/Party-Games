@@ -29,7 +29,7 @@ const meta = {
   desc: 'The classic pegging card game. Hands on phones, the board and every count on the TV.',
   min: 2,
   max: 4,
-  color: '#7A3B69',
+  color: '#b5763f',
   howTo: [
     'Everyone gets 6 cards (5 with 3 or 4 players). Send 1 or 2 to the dealer\'s crib.',
     'The cut flips the starter. A Jack there gives the dealer 2 (his heels).',

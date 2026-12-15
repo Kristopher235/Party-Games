@@ -13,10 +13,13 @@
   const pts = (n) => n + (n === 1 ? ' point' : ' points');
 
   // Logo: a maple cribbage board with pegs, a fanned pair of cards (5 + J).
+  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
+  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
   function art() {
     return '<svg viewBox="0 0 200 125" role="img" aria-label="Cribbage">' +
       '<defs><linearGradient id="cbArtW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7a774"/><stop offset="1" stop-color="#9c6b40"/></linearGradient>' +
       '<radialGradient id="cbArtF" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2c5047"/><stop offset="1" stop-color="#1E3A34"/></radialGradient></defs>' +
+      '<clipPath id="cbArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#cbArtC)">' +
       '<rect width="200" height="125" fill="url(#cbArtF)"/>' +
       // board
       '<g transform="rotate(-8 100 92)"><rect x="18" y="74" width="168" height="34" rx="11" fill="url(#cbArtW)" stroke="#5d3c22" stroke-width="2.5"/>' +
@@ -31,7 +34,7 @@
       '<text x="22" y="40" font-family="Georgia,serif" font-weight="900" font-size="26" text-anchor="middle" fill="#1d1b22">J</text>' +
       '<text x="11" y="17" font-size="9" text-anchor="middle" fill="#1d1b22">♠</text></g>' +
       '<g font-family="Georgia,serif" font-weight="900" fill="#e7c27d" font-size="15"><text x="152" y="30" text-anchor="middle">15</text><text x="152" y="46" text-anchor="middle" font-size="10" fill="#9AB39F">for 2</text></g>' +
-      '</svg>';
+      FRAME_END + '</svg>';
   }
 
   // ---------------------------------------------------------------- the board

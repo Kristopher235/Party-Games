@@ -21,7 +21,7 @@ const meta = {
   desc: 'A climbing card game. First out is President, last out is Scum, and the Scum hands over their best cards next round.',
   min: 3,
   max: 8,
-  color: '#6E1F28',
+  color: '#9b4dca',
   howTo: [
     'Get rid of all your cards first. 3 is the lowest card and 2 is the highest.',
     'The leader plays 1, 2, 3 or 4 cards of the same rank. Everyone after must play the same number of cards, higher.',
