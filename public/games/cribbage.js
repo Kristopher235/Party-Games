@@ -105,7 +105,7 @@
       const hop = ' cb-hop h' + (Math.floor((sd.moves - 1) / 2) % 2);
       [a, b].forEach((p, k) => {
         const moved = sd.moves > 0 && p === front;
-        pegs += '<g class="cb-peg" style="transform:translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)"><ellipse class="cb-peg-sh" cx="3" cy="4.4" rx="6.4" ry="3.4"/>' +
+        pegs += '<g class="cb-peg"' + (p === front ? ' data-front="' + lane + '"' : '') + ' style="transform:translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)"><ellipse class="cb-peg-sh" cx="3" cy="4.4" rx="6.4" ry="3.4"/>' +
           '<g class="cb-peg-top' + (moved ? hop : '') + '"><circle r="6.8" fill="' + sd.color + '" stroke="rgba(0,0,0,.6)" stroke-width="1.2"/><circle r="6.8" fill="url(#cbPegLit)"/><circle cx="-2.2" cy="-2.4" r="1.8" fill="rgba(255,255,255,.75)"/></g></g>';
       });
     });
@@ -179,13 +179,102 @@
     if (!cur) return '';
     const who = cur.kind === 'crib' ? (cur.pid ? nm(v, cur.pid) + '\'s crib' : 'The crib') : nm(v, cur.pid) + '\'s hand';
     const anim = 'cb-a' + (v.show.idx % 2);
-    return '<div class="cb-show ' + anim + (cur.items.length >= 4 ? ' dense' : '') + '" style="--sc:' + sideColor(v, cur.side) + '">' +
+    const tm = countTiming(v);
+    return '<div class="cb-show cu ' + anim + (cur.items.length >= 4 ? ' dense' : '') + '" style="--sc:' + sideColor(v, cur.side) + ';--st:' + tm.step.toFixed(2) + 's">' +
       '<div class="cb-show-head">' + (cur.pid ? PG.avatar(pl(v, cur.pid)) : '') + '<span>' + who + '</span><span class="cb-show-step">' + (v.show.idx + 1) + ' of ' + v.show.steps.length + '</span></div>' +
       '<div class="cb-show-cards">' + cur.cards.map((c, i) => card(c, 'cb-show-card cd-deal', ' style="animation-delay:' + (i * 0.08) + 's"')).join('') +
       '<span class="cb-plus">+</span>' + card(v.starter, 'cb-show-card cb-show-starter') + '</div>' +
       countList(cur) +
-      '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><b>' + cur.total + '</b></div>' + nextBar(v) + '</div>';
+      '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><i class="cb-say"></i><b data-to="' + cur.total + '">' + cur.total + '</b></div>' + nextBar(v) + '</div>';
   }
+  // ---- Count-up (Dec 15): each score lights its cards with a rising tick, the total
+  // counts up beside them, pops, then flies to the side's peg, which moves when it lands.
+  // To drop the fly, set COUNT_FLY to false.
+  const COUNT_FLY = true;
+  let countMemo = { key: '', step: 0.55 };
+  // Seconds per score line, fitted to the time the server gives this hand (fast and bot games run quicker).
+  function countTiming(v) {
+    const cur = v.show && v.show.current;
+    const n = cur ? cur.items.length : 0;
+    const key = v.show ? v.show.idx + ':' + v.hand + ':' + v.nextAt : '';
+    if (countMemo.key !== key) {
+      const dur = v.nextAt ? Math.max(0.5, (v.nextAt - v.now) / 1000) : 4;
+      countMemo = { key, step: Math.max(0.08, Math.min(0.55, (dur - 1.9) / Math.max(1, n))) };
+    }
+    const step = countMemo.step;
+    return { step, start: 0.5, end: 0.5 + n * step + 0.15 };
+  }
+  let countRun = '';
+  let countNow = { total: null, say: '' };
+  const countTimers = [];
+  function countUp(el, v) {
+    const cur = v.show && v.show.current;
+    const key = cur ? v.hand + ':' + v.show.idx : '';
+    if (cur && key === countRun) {
+      // A redraw mid-count puts the final total back, so show where the count is now.
+      const b = el.querySelector('.cb-show-total b'), say = el.querySelector('.cb-show-total .cb-say');
+      if (b && countNow.total != null) b.textContent = countNow.total;
+      if (say) say.textContent = countNow.say;
+      return;
+    }
+    if (!cur) return;
+    countRun = key;
+    countTimers.splice(0).forEach(clearTimeout);
+    const tm = countTiming(v);
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const play = (name, o) => { try { if (window.SFX) SFX.play(name, Object.assign({ force: true }, o)); } catch (e) { /* sound is optional */ } };
+    const totalEl = () => el.querySelector('.cb-show-total b');
+    const setTotal = (n) => { countNow.total = n; const b = totalEl(); if (b) b.textContent = n; };
+    countNow = { total: 0, say: '' };
+    el.querySelectorAll('.cb-show-total .fx-cb-pop, .cb-show-total .fx-cb-tick, .cb-show-cards .fx-cb-lit').forEach((x) => x.classList.remove('fx-cb-pop', 'fx-cb-tick', 'fx-cb-lit'));
+    setTotal(0);
+    let run = 0;
+    cur.items.forEach((it, i) => {
+      countTimers.push(setTimeout(() => {
+        run += it.pts;
+        setTotal(run);
+        const say = el.querySelector('.cb-show-total .cb-say');
+        countNow.say = (it.kind === 'fifteen' ? '15' : it.label) + ' for ' + run;
+        if (say) { say.textContent = (it.kind === 'fifteen' ? '15' : it.label) + ' for ' + run; say.classList.remove('fx-cb-say'); void say.offsetWidth; say.classList.add('fx-cb-say'); }
+        el.querySelectorAll('.cb-show-cards [data-card]').forEach((c) => {
+          const on = it.cards.includes(c.getAttribute('data-card'));
+          c.classList.toggle('fx-cb-lit', on);
+        });
+        const b = totalEl();
+        if (b) { b.classList.remove('fx-cb-tick'); void b.offsetWidth; b.classList.add('fx-cb-tick'); }
+        play('ding', { rate: Math.min(2, 0.9 + i * 0.09), vol: 0.55 });
+      }, (tm.start + i * tm.step) * 1000));
+    });
+    // The total pops, the cards go dark, then the number flies to the peg.
+    countTimers.push(setTimeout(() => {
+      el.querySelectorAll('.cb-show-cards .fx-cb-lit').forEach((c) => c.classList.remove('fx-cb-lit'));
+      const say = el.querySelector('.cb-show-total .cb-say');
+      countNow.say = cur.items.length ? '' : 'Nothing';
+      if (say) say.textContent = countNow.say;
+      setTotal(cur.total);
+      const b = totalEl();
+      if (b) b.classList.add('fx-cb-pop');
+      if (cur.total) play('cg-peg', { vol: 0.9 }); else play('pop', { vol: 0.6 });
+      if (!COUNT_FLY || reduced || !cur.total || !b) return;
+      const peg = el.querySelector('.cb-peg[data-front="' + cur.side + '"]');
+      if (!peg) return;
+      const a = b.getBoundingClientRect(), z = peg.getBoundingClientRect();
+      const fly = document.createElement('div');
+      fly.className = 'cb-fly';
+      fly.textContent = '+' + cur.total;
+      fly.style.cssText = 'left:' + (a.left + a.width / 2) + 'px;top:' + (a.top + a.height / 2) + 'px;--sc:' + sideColor(v, cur.side);
+      document.body.appendChild(fly);
+      const dx = z.left + z.width / 2 - (a.left + a.width / 2), dy = z.top + z.height / 2 - (a.top + a.height / 2);
+      const anim = fly.animate([
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + dx * 0.5 + 'px), calc(-50% + ' + (dy * 0.5 - 60) + 'px)) scale(.8)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.35)', opacity: 0.2 }
+      ], { duration: 650, easing: 'cubic-bezier(.5,0,.3,1)' });
+      anim.onfinish = () => fly.remove();
+      setTimeout(() => fly.remove(), 1200);
+    }, tm.end * 1000));
+  }
+
   // The countdown bar. Its timing is fixed the first time a deadline is seen, so a
   // later re-render (each new view) does not change the running animation's length,
   // which made the bar jump ahead to the end (Dec 15). A new deadline flips the class
@@ -254,8 +343,8 @@
     }
     if (v.show && (!p.show || v.show.idx !== p.show.idx) && v.show.current) {
       api.sfx('reveal');
-      if (v.show.current.total) setTimeout(() => api.sfx('cg-peg'), 900 + v.show.current.items.length * 250);
-      if (v.show.current.total >= 12) setTimeout(() => api.sfx('cheer'), 1100 + v.show.current.items.length * 250);
+      // The count-up (countUp below) plays a rising tick per score and a pop on the total.
+      if (v.show.current.total >= 12) setTimeout(() => api.sfx('cheer'), (countTiming(v).end + 0.5) * 1000);
     }
     if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
   }
@@ -273,7 +362,8 @@
     const away = awayText(v, null);
     const showSide = v.phase === 'peg' || v.phase === 'show' || v.phase === 'cut';
     const log = v.log.slice(-3).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
-    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+    const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
+    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
@@ -284,6 +374,7 @@
       '<div class="cb-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
       '<div class="cb-board">' + board(v) + '</div>' +
     '</div>');
+    if (v.phase === 'show') countUp(el, v); else { countRun = ''; countTimers.splice(0).forEach(clearTimeout); }
   }
 
   // ---------------------------------------------------------------- phone

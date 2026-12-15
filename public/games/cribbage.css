@@ -283,3 +283,23 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-show.dense .cb-ci b { font-size: calc(var(--u) * 2.2); }
 .cb-show.dense .cb-ci-cards { font-size: calc(var(--u) * 1.6); }
 .cb-show .cb-next { align-self: end; }
+
+/* ---- count-up (Dec 15): cards light as they score, the total counts up and pops,
+   the peg waits until the number lands (--pegw). */
+.cb-show.cu { --st: .55s; }
+.cb-show.cu .cb-ci { animation-delay: calc(.5s + var(--i) * var(--st)); }
+.cb-show.cu .cb-show-total { animation: cbIn .35s .2s both; }
+.cb-show.cu.cb-a1 .cb-show-total { animation-name: cbIn2; }
+.cb-show-total .cb-say { font-style: normal; font-weight: 800; font-size: calc(var(--u) * 1.9); color: var(--cg-ink, #fff); min-height: 1.2em; }
+.cb-show-total .cb-say.fx-cb-say { animation: cbSay .3s ease-out; }
+.cb-show-total b.fx-cb-tick { animation: cbTick .22s ease-out; }
+.cb-show-total b.fx-cb-pop { animation: cbPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.cb-show-cards .fx-cb-lit { transform: translateY(calc(var(--u) * -1.1)); box-shadow: 0 0 0 calc(var(--u) * .35) var(--sc), 0 0 calc(var(--u) * 2.4) var(--sc); transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.cb-show-cards .cd { transition: transform .25s ease, box-shadow .25s ease; }
+@keyframes cbTick { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes cbPop { 0% { transform: scale(1); } 35% { transform: scale(1.45); filter: brightness(1.4); } 100% { transform: scale(1); } }
+@keyframes cbSay { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
+.ph-show .cb-peg { transition-delay: var(--pegw, 0s); }
+.ph-show .cb-peg-top.cb-hop { animation-delay: var(--pegw, 0s); }
+.cb-fly { position: fixed; z-index: 60; pointer-events: none; font: 800 64px/1 'Barlow Condensed', sans-serif; color: var(--sc); text-shadow: 0 2px 0 rgba(0, 0, 0, .4), 0 0 18px var(--sc); transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) { .cb-show-cards .fx-cb-lit { transform: none; } .cb-show-total b, .cb-show-total .cb-say { animation: none !important; } .ph-show .cb-peg { transition-delay: 0s; } }
