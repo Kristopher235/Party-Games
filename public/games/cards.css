@@ -140,3 +140,18 @@ body.skin-clean .cg-lit .cd:not(.cd-glow):not(.cd-sel) { box-shadow: 0 1px 3px r
 /* Game over: the same Play again / Back to lobby pair as every other game. */
 .cg-over-btns { display: flex; gap: calc(var(--u, 8px) * 1.2); justify-content: center; margin-top: calc(var(--u, 8px) * 1); }
 .cg-ph-over { gap: 8px; margin-top: 8px; }
+
+/* Card backs with their own pattern per table (Dec 15), so no Themed table feels basic.
+   Clean and Party keep their plain backs. */
+body:not(.skin-clean):not(.skin-party) .cg-t-sage .cd-back-in { background:
+  repeating-linear-gradient(60deg, transparent 0 calc(var(--cw) * .07), rgba(232, 217, 184, .55) calc(var(--cw) * .07) calc(var(--cw) * .08)),
+  repeating-linear-gradient(-60deg, transparent 0 calc(var(--cw) * .07), rgba(232, 217, 184, .55) calc(var(--cw) * .07) calc(var(--cw) * .08)),
+  #7A3B69; box-shadow: inset 0 0 0 calc(var(--cw) * .03) #7A3B69, inset 0 0 0 calc(var(--cw) * .045) #e8d9b8; }
+body:not(.skin-clean):not(.skin-party) .cg-t-midnight .cd-back-in { background:
+  radial-gradient(circle at 50% 50%, #0E1A2B 0 13%, #C9A45C 13.5% 17%, transparent 17.5%),
+  repeating-linear-gradient(90deg, transparent 0 calc(var(--cw) * .055), rgba(201, 164, 92, .45) calc(var(--cw) * .055) calc(var(--cw) * .065)),
+  #3B5B8C; box-shadow: inset 0 0 0 calc(var(--cw) * .025) #C9A45C; }
+body:not(.skin-clean):not(.skin-party) .cg-t-oxblood .cd-back-in { background:
+  radial-gradient(circle, rgba(212, 163, 115, .7) 0 18%, transparent 20%) 0 0 / calc(var(--cw) * .16) calc(var(--cw) * .16),
+  radial-gradient(circle, rgba(212, 163, 115, .35) 0 10%, transparent 12%) calc(var(--cw) * .08) calc(var(--cw) * .08) / calc(var(--cw) * .16) calc(var(--cw) * .16),
+  #6E1F28; box-shadow: inset 0 0 0 calc(var(--cw) * .025) #D4A373, inset 0 0 0 calc(var(--cw) * .045) #6E1F28, inset 0 0 0 calc(var(--cw) * .055) rgba(212, 163, 115, .6); }
