@@ -172,22 +172,29 @@
       run += it.pts;
       return '<div class="cb-ci" style="--i:' + i + '"><span class="cb-ci-cards">' + it.cards.map(K.chip).join(' ') + '</span><span class="cb-ci-l">' + esc(it.label) + '</span><b>' + run + '</b></div>';
     }).join('');
-    return '<div class="cb-ci-list' + (cur.items.length > 8 ? ' many' : '') + '">' + (rows || '<div class="cb-ci nineteen" style="--i:0"><span class="cb-ci-l">Nothing to count. Nineteen!</span><b>0</b></div>') + '</div>';
+    return '<div class="cb-ci-list' + (cur.items.length > 6 ? ' many' : '') + '">' + (rows || '<div class="cb-ci nineteen" style="--i:0"><span class="cb-ci-l">Nothing to count. Nineteen!</span><b>0</b></div>') + '</div>';
   }
   function showArea(v) {
     const cur = v.show && v.show.current;
     if (!cur) return '';
     const who = cur.kind === 'crib' ? (cur.pid ? nm(v, cur.pid) + '\'s crib' : 'The crib') : nm(v, cur.pid) + '\'s hand';
     const anim = 'cb-a' + (v.show.idx % 2);
-    return '<div class="cb-show ' + anim + '" style="--sc:' + sideColor(v, cur.side) + '">' +
+    return '<div class="cb-show ' + anim + (cur.items.length >= 4 ? ' dense' : '') + '" style="--sc:' + sideColor(v, cur.side) + '">' +
       '<div class="cb-show-head">' + (cur.pid ? PG.avatar(pl(v, cur.pid)) : '') + '<span>' + who + '</span><span class="cb-show-step">' + (v.show.idx + 1) + ' of ' + v.show.steps.length + '</span></div>' +
       '<div class="cb-show-cards">' + cur.cards.map((c, i) => card(c, 'cb-show-card cd-deal', ' style="animation-delay:' + (i * 0.08) + 's"')).join('') +
       '<span class="cb-plus">+</span>' + card(v.starter, 'cb-show-card cb-show-starter') + '</div>' +
       countList(cur) +
       '<div class="cb-show-total" style="--n:' + cur.items.length + '"><span>' + (cur.kind === 'crib' ? 'Crib' : 'Hand') + ' total</span><b>' + cur.total + '</b></div>' + nextBar(v) + '</div>';
   }
+  // The countdown bar. Its timing is fixed the first time a deadline is seen, so a
+  // later re-render (each new view) does not change the running animation's length,
+  // which made the bar jump ahead to the end (Dec 15). A new deadline flips the class
+  // so the animation restarts from empty.
+  let barMemo = { at: 0, dur: 0, n: 0 };
   function nextBar(v) {
-    return v.nextAt && v.phase !== 'over' ? '<div class="cb-next"><span class="cb-next-bar cb-a' + ((v.show ? v.show.idx : 0) % 2) + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '';
+    if (!v.nextAt || v.phase === 'over') return '';
+    if (barMemo.at !== v.nextAt) barMemo = { at: v.nextAt, dur: Math.max(0.2, (v.nextAt - v.now) / 1000), n: barMemo.n + 1 };
+    return '<div class="cb-next"><span class="cb-next-bar cb-a' + (barMemo.n % 2) + '" style="animation-duration:' + barMemo.dur.toFixed(2) + 's"></span></div>';
   }
   function cutDealArea(v) {
     const low = Math.min(...v.cutDeal.map((x) => K.order(x.card)));

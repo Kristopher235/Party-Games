@@ -268,3 +268,18 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-ph-to { flex: none; white-space: nowrap; }
 .cb-ph-count-list .cb-ci-list { grid-template-columns: 1fr; }
 .cb-ph-top:has(.cb-ph-sc:nth-child(3)) .cb-ph-to { display: none; }
+
+/* ---------------------------------------------------------------- fit pass (Dec 15) */
+/* The middle column's grid row sized itself to its content, so a long count list
+   (4+ items) made the show taller than the middle and it spilled over the seats
+   (names) and the countdown bar. Pin the row to the space it has. */
+.cb-center { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+.cb-show { max-height: 100%; min-height: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.cb-ci-list { grid-auto-rows: min-content; overflow: hidden; }
+/* 4 or more count lines: smaller cards and rows so they all fit above the seats. */
+.cb-tv .cb-show.dense .cd.cb-show-card { --cw: calc(var(--u) * 5.2); }
+.cb-show.dense .cb-show-total b { font-size: calc(var(--u) * 6.4); }
+.cb-show.dense .cb-ci { font-size: calc(var(--u) * 1.75); padding: calc(var(--u) * .2) calc(var(--u) * .9); }
+.cb-show.dense .cb-ci b { font-size: calc(var(--u) * 2.2); }
+.cb-show.dense .cb-ci-cards { font-size: calc(var(--u) * 1.6); }
+.cb-show .cb-next { align-self: end; }
