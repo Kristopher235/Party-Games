@@ -112,7 +112,7 @@ window.MO3D = (function () {
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   function angDiff(a, b) { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-  function money(n) { return '$' + (n || 0).toLocaleString('en-US'); }
+  function money(n) { const m = TH && TH.money; const k = (n || 0).toLocaleString('en-US'); return m ? k + (m.short || m.post) : '$' + k; }
   function newCanvas(w, h) {
     const cv = T.canvas ? T.canvas(w, h) : document.createElement('canvas');
     cv.width = w; cv.height = h;

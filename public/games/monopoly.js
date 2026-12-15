@@ -24,7 +24,12 @@
   const jin = () => ((THEME && THEME.jailIn) || 'In') + ' ' + jw().toLowerCase();
   const stationWord = () => (THEME && THEME.stationWord) || 'railroads';
   const groupLabel = (k) => (k === 'station' ? stationWord().charAt(0).toUpperCase() + stationWord().slice(1) : GROUP_LABEL[k] || '');
-  const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(n || 0).toLocaleString('en-US');
+  // Themed money (Dec 15): a board can set money { post: ' credits' }; dollars everywhere else.
+  const cash = (n) => { const m = THEME && THEME.money; const k = Math.abs(n || 0).toLocaleString('en-US'); return m ? k + m.post : '$' + k; };
+  const money = (n) => (n < 0 ? '−' : '') + cash(n);
+  // Server text (log lines, cards) is written in dollars; show it in the board's money.
+  const cur = (t) => (THEME && THEME.money ? String(t == null ? '' : t).replace(/\$(\d[\d,]*)/g, (m0, k) => k + THEME.money.post) : t);
+  const tx = (t) => esc(cur(t));
   const groupKey = (sp) => sp.color || sp.type;
   const lastLogId = (v) => (v.log && v.log.length ? v.log[v.log.length - 1].id : 0);
 
@@ -238,7 +243,7 @@
     const chance = c.deck === 'chance';
     return '<div class="mo-card ' + (chance ? 'chance' : 'chest') + (extra ? ' ' + extra : '') + '">' +
       '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : ICON.chest + ' ' + esc(deckName('chest'))) + '</div>' +
-      '<div class="mo-cardtxt">' + esc(c.text) + '</div></div>';
+      '<div class="mo-cardtxt">' + tx(c.text) + '</div></div>';
   }
   // Title deed card (TV centre, phone buy prompt).
   function deedHtml(sp, extra) {
@@ -467,7 +472,7 @@
   function nameOf(v, pid) { const p = v.players.find((x) => x.id === pid); return p ? p.name : 'Someone'; }
   function flashHtml() {
     if (still()) return '';
-    return flash.list.map((f) => '<div class="mo-flash k-' + f.kind + '" id="mo-fl-' + f.id + '" style="--wd:' + Math.round(f.wait) + 'ms"><span>' + esc(f.text) + '</span></div>').join('');
+    return flash.list.map((f) => '<div class="mo-flash k-' + f.kind + '" id="mo-fl-' + f.id + '" style="--wd:' + Math.round(f.wait) + 'ms"><span>' + tx(f.text) + '</span></div>').join('');
   }
   // SOLD stamps: a deed that just got an owner gets a stamp in the owner's colour, once.
   const sold = {};
@@ -632,12 +637,12 @@
       return '<div class="mo-stagecard mo-buystage' + wait + '" id="mo-b-' + v.pendingBuy + '-' + lastLogId(v) + '"' + waitStyle + '>' + deedHtml(sp, 'tv') +
         '<div class="mo-buyq">' + (v.dice ? '<div class="mo-sk">Rolled ' + (v.dice.a + v.dice.b) + '</div>' : '') +
         '<div class="mo-buypill">Buy for ' + money(sp.price) + '</div><div class="mo-passpill">or pass</div>' +
-        '<div class="mo-setnote ' + note.cls + '">' + esc(note.text) + '</div>' +
+        '<div class="mo-setnote ' + note.cls + '">' + tx(note.text) + '</div>' +
         '<div class="mo-buywho">' + esc(cur ? cur.name : '') + ' picks on their phone</div></div></div>';
     }
     if (v.lastCard) return '<div class="mo-stagecard' + wait + '" id="mo-c-' + v.cardSeq + '"' + waitStyle + '>' + cardHtml(v.lastCard, 'tv flip') + '</div>';
     const ev = (v.log || []).slice(-1)[0];
-    return ev ? '<div class="mo-stagecard mo-evcard k-' + ev.kind + wait + '" id="mo-e-' + ev.id + '"' + waitStyle + '>' + esc(ev.text) + '</div>' : '';
+    return ev ? '<div class="mo-stagecard mo-evcard k-' + ev.kind + wait + '" id="mo-e-' + ev.id + '"' + waitStyle + '>' + tx(ev.text) + '</div>' : '';
   }
 
   // The board: cells round the edge; in the middle the logo on a diagonal like
@@ -796,7 +801,7 @@
       (away ? '<div class="mo-away">' + away + '</div>' : '') +
       '<div class="mo-focus">' + focusHtml(v) + '</div>' +
       '<div class="mo-pcs n' + n + (n > 4 ? ' two' : '') + '">' + v.players.map((p) => playerCard(v, p)).join('') + '</div>' +
-      '<div class="mo-log">' + (v.log || []).slice(-4).reverse().map((e) => '<div class="mo-logline k-' + e.kind + '">' + esc(e.text) + '</div>').join('') + '</div>' +
+      '<div class="mo-log">' + (v.log || []).slice(-4).reverse().map((e) => '<div class="mo-logline k-' + e.kind + '">' + tx(e.text) + '</div>').join('') + '</div>' +
       '</div></aside></div>');
     startWalk(el);
     rollFaces(el);
@@ -968,8 +973,8 @@
       const a = byId[v.trade.from], b = byId[v.trade.to];
       stage = esc(a ? a.name : '') + ' offered ' + esc(b ? b.name : '') + ' a trade';
     } else if (v.pendingBuy !== null && v.pendingBuy !== undefined) stage = esc(cur ? cur.name : '') + ' can buy ' + esc(v.board[v.pendingBuy].name) + ' for ' + money(v.board[v.pendingBuy].price);
-    else if (v.lastCard) stage = (v.lastCard.deck === 'chance' ? 'Chance: ' : 'Chest: ') + esc(v.lastCard.text);
-    else { const ev = (v.log || []).slice(-1)[0]; stage = ev ? esc(ev.text) : ''; }
+    else if (v.lastCard) stage = (v.lastCard.deck === 'chance' ? 'Chance: ' : 'Chest: ') + tx(v.lastCard.text);
+    else { const ev = (v.log || []).slice(-1)[0]; stage = ev ? tx(ev.text) : ''; }
     const centre = '<div class="mb-centre">' + (cur ? '<div class="mb-turn">' + PG.avatar(cur) + '<b>' + esc(cur.name) + '</b></div>' : '') +
       diceHtml(v, 'mb') + '<div class="mb-stage">' + stage + '</div></div>';
     const sp = v.board[ui.cell];
@@ -991,7 +996,7 @@
       '<span class="nm"><span class="mo-pn">' + esc(p.name) + (p.id === v.current ? ' <span class="mo-badge turn">Turn</span>' : '') + (p.piece ? ' <span class="mo-piece">' + esc(p.piece) + '</span>' : '') + (p.inJail ? ' <span class="mo-badge jail">' + esc(jw()) + '</span>' : '') + (p.bankrupt ? ' <span class="mo-badge out">Out</span>' : '') + '</span>' +
       '<span class="mo-port sm">' + p.props.slice().sort((a, b) => a - b).map((x) => miniDeed(v.board[x])).join('') + '</span></span>' +
       '<span class="mo-pm"><b>' + money(p.money) + '</b><small>worth ' + money(p.netWorth) + '</small></span></div>').join('') +
-      '<div class="mo-sec-sm">Latest</div><div class="mo-log ph">' + (v.log || []).slice(-6).reverse().map((e) => '<div class="mo-logline">' + esc(e.text) + '</div>').join('') + '</div></div>';
+      '<div class="mo-sec-sm">Latest</div><div class="mo-log ph">' + (v.log || []).slice(-6).reverse().map((e) => '<div class="mo-logline">' + tx(e.text) + '</div>').join('') + '</div></div>';
   }
   // Short on cash: the player picks what to sell or mortgage (nothing is done for them), then pays.
   function debtPanel(v) {
@@ -1068,7 +1073,7 @@
       out += '<div class="row"><button class="btn btn-primary grow" data-act="buy"' + (me.money >= sp.price ? '' : ' disabled') + '>Buy for ' + money(sp.price) + '</button>' +
         '<button class="btn btn-ghost grow" data-act="pass">Pass</button></div>' +
         (me.money < sp.price ? '<p class="mo-hint">Not enough cash. Mortgage or sell on the Deeds tab, or pass.</p>' : '') +
-        '<div class="mo-buyinfo"><span class="mo-setnote ' + note.cls + '">' + esc(note.text) + '</span>' +
+        '<div class="mo-buyinfo"><span class="mo-setnote ' + note.cls + '">' + tx(note.text) + '</span>' +
         (me.money >= sp.price ? '<span class="mo-after">' + money(me.money - sp.price) + ' left after</span>' : '') + '</div>' +
         deedHtml(sp, 'ph');
     } else {
@@ -1077,7 +1082,7 @@
       if (v.lastCard) out += cardHtml(v.lastCard, 'ph');
       else if (v.dice) out += diceHtml(v, 'ph');
       const ev = (v.log || []).slice(-1)[0];
-      if (ev && !v.lastCard) out += '<p class="mo-evline">' + esc(ev.text) + '</p>';
+      if (ev && !v.lastCard) out += '<p class="mo-evline">' + tx(ev.text) + '</p>';
     }
     return out;
   }

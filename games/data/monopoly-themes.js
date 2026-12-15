@@ -258,7 +258,7 @@ const THEMES = [
     }
   },
   {
-    id: 'lotr', label: 'Lord of the Rings', sub: 'Middle-earth Edition', emoji: '💍', stationOne: 'Route',
+    id: 'lotr', label: 'Lord of the Rings', sub: 'Middle-earth Edition', emoji: '💍', money: { post: ' gold', short: ' g' }, stationOne: 'Route',
     cards: {
       c1: 'Back to the Shire! Advance to GO. Collect $200.',
       c2: 'Captured by orcs on the road. Go straight to the Dungeon.',
@@ -305,7 +305,7 @@ const THEMES = [
     }
   },
   {
-    id: 'starwars', label: 'Star Wars', sub: 'Galaxy Edition', emoji: '🪐', stationOne: 'Lane',
+    id: 'starwars', label: 'Star Wars', sub: 'Galaxy Edition', emoji: '🪐', money: { post: ' credits', short: ' cr' }, stationOne: 'Lane',
     cards: {
       c1: 'Jump to hyperspace. Advance to GO. Collect $200.',
       c2: 'Caught smuggling spice. Go straight to Carbonite.',
@@ -399,7 +399,7 @@ const THEMES = [
     }
   },
   {
-    id: 'potter', label: 'Harry Potter', sub: 'Wizarding Edition', emoji: '🪄', stationOne: 'Ride',
+    id: 'potter', label: 'Harry Potter', sub: 'Wizarding Edition', emoji: '🪄', money: { post: ' Galleons', short: ' G' }, stationOne: 'Ride',
     cards: {
       c1: 'Floo straight home. Advance to GO. Collect $200.',
       c2: 'Caught using magic in front of Muggles. Go straight to Azkaban.',

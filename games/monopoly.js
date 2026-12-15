@@ -1333,7 +1333,7 @@ function themeView(s) {
   const t = getTheme(s.theme);
   return {
     id: t.id, label: t.label, sub: t.sub, emoji: t.emoji, stationWord: t.stationWord, palette: t.palette,
-    decks: t.decks, jailWord: t.jailWord, jailIn: t.jailIn, freeIcon: t.freeIcon, cell: t.cell || null, center: t.center || null
+    decks: t.decks, jailWord: t.jailWord, jailIn: t.jailIn, freeIcon: t.freeIcon, cell: t.cell || null, center: t.center || null, money: t.money || null
   };
 }
 function view(s, viewer, ctx) {
