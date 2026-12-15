@@ -19,7 +19,7 @@ function loadClient() {
   const win = { document: doc };
   win.window = win;
   const ctx = vm.createContext(win);
-  ['pg.js', 'hub.js', 'brand.js', 'spotlight.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', f), 'utf8'), ctx, { filename: f }));
+  ['pg.js', 'icons.js', 'hub.js', 'brand.js', 'spotlight.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', f), 'utf8'), ctx, { filename: f }));
   return win;
 }
 

@@ -3,6 +3,22 @@
 // List view (the sections page in hub.js) is one tap away and shares the same section and player count filters.
 // Needs pg.js, hub.js and brand.js first. app.js calls SPOT.init() once, then SPOT.render() whenever the home list changes.
 window.SPOT = (function () {
+  // Look switches for trying options on the real TV (Dec 15): ?hero=glow|split|spotlight and
+  // ?home=d|classic. The last pick is kept on this screen until changed.
+  (function looks() {
+    const root = document.documentElement;
+    const keep = (key, ok) => {
+      let v = null;
+      try { v = new URLSearchParams(location.search).get(key); } catch (e) { /* old browser */ }
+      try {
+        if (v && ok.includes(v)) localStorage.setItem('pg-look-' + key, v);
+        else v = localStorage.getItem('pg-look-' + key);
+      } catch (e) { /* storage off */ }
+      if (v && ok.includes(v)) root.setAttribute('data-' + key, v);
+    };
+    keep('hero', ['glow', 'split', 'spotlight']);
+    keep('home', ['d', 'classic']);
+  })();
   const esc = (s) => PG.esc(s);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
@@ -26,7 +42,7 @@ window.SPOT = (function () {
     const secs = HUB.liveSections(o.games, o.sections);
     const hasFav = (o.favs || []).some((id) => o.games.some((g) => g.id === id));
     const t = [{ id: 'all', name: 'All games' }];
-    if (hasFav) t.push({ id: 'fav', name: '★ Favorites' });
+    if (hasFav) t.push({ id: 'fav', name: 'Favorites' });
     return t.concat(secs.map((s) => ({ id: s.id, name: s.name })));
   }
 
@@ -34,7 +50,7 @@ window.SPOT = (function () {
     const g = x.g;
     const gap = i > 0 && x.sec.id !== prevSec ? ' sp-gap' : '';
     return '<button type="button" class="sp-t' + gap + '" data-spot="' + g.id + '" data-sec="' + x.sec.id + '" style="--c:' + g.color + '" tabindex="-1" aria-label="' + esc(g.name) + '">' +
-      '<span class="sp-ta">' + x.art + (g.isNew ? '<span class="sp-new">NEW</span>' : '') + (x.isFav ? '<span class="sp-star">★</span>' : '') + '</span>' +
+      '<span class="sp-ta">' + x.art + (g.isNew ? '<span class="sp-new">NEW</span>' : '') + (x.isFav ? '<span class="sp-star">'+PG.icon('star')+'</span>' : '') + '</span>' +
       '<span class="sp-tn">' + esc(g.name) + '</span></button>';
   }
 
@@ -49,13 +65,13 @@ window.SPOT = (function () {
       '<div class="sp-top">' +
         '<div class="logo sp-logo">' + BRAND.logoHtml() + '</div>' +
         '<div class="sp-tools">' +
-          '<div class="sp-pc" title="How many people are playing?"><span aria-hidden="true">👥</span>' +
+          '<div class="sp-pc" title="How many people are playing?"><span aria-hidden="true">' + PG.icon('players') + '</span>' +
             '<button type="button" data-pc="-1" aria-label="Fewer players"' + (o.n ? '' : ' disabled') + '>−</button>' +
             '<b>' + (o.n ? plural(o.n, 'player') : 'Any count') + '</b>' +
             '<button type="button" data-pc="1" aria-label="More players"' + (o.n >= 16 ? ' disabled' : '') + '>+</button></div>' +
-          '<div class="sp-view" role="group" aria-label="View"><button type="button" class="on" aria-pressed="true">▶ Spotlight</button><button type="button" data-view="list" aria-pressed="false">☰ List</button></div>' +
-          '<button type="button" class="sp-btn" data-sp="code">🔑 Have a code?</button>' +
-          '<button type="button" class="sp-btn sp-dots" data-sp="more" aria-label="More options">⋯</button>' +
+          '<div class="sp-view" role="group" aria-label="View"><button type="button" class="on" aria-pressed="true">' + PG.icon('play') + 'Spotlight</button><button type="button" data-view="list" aria-pressed="false">' + PG.icon('list') + 'List</button></div>' +
+          '<button type="button" class="sp-btn" data-sp="code">' + PG.icon('key') + 'Have a code?</button>' +
+          '<button type="button" class="sp-btn sp-dots" data-sp="more" aria-label="More options">' + PG.icon('dots') + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="sp-hero" id="sp-hero" aria-live="polite"></div>' +
@@ -74,11 +90,11 @@ window.SPOT = (function () {
     return '<div class="sp-sec">' + esc(s ? s.name : '') + '</div>' +
       '<h1 class="sp-name' + (long ? ' long' : '') + '">' + esc(g.name) + '</h1>' +
       '<p class="sp-tag">' + esc(g.tagline || '') + '</p>' +
-      '<div class="sp-chips"><span>👥 ' + HUB.range(g) + ' players</span>' +
+      '<div class="sp-chips"><span>' + PG.icon('players') + ' ' + HUB.range(g) + ' players</span>' +
         (o.n ? '<span class="sp-fit">✓ Good for ' + o.n + '</span>' : '') +
         (g.isNew ? '<span class="sp-newc">NEW</span>' : '') +
-        '<button type="button" class="sp-fav' + (fav ? ' on' : '') + '" data-fav="' + g.id + '" aria-pressed="' + fav + '">' + (fav ? '★ Favorite' : '☆ Favorite') + '</button></div>' +
-      '<button type="button" class="sp-play" data-sp="play"><span aria-hidden="true">▶</span> Play ' + esc(g.name) + '</button>' +
+        '<button type="button" class="sp-fav' + (fav ? ' on' : '') + '" data-fav="' + g.id + '" aria-pressed="' + fav + '">' + (fav ? PG.icon('star') + 'Favorite' : PG.icon('staro') + 'Favorite') + '</button></div>' +
+      '<button type="button" class="sp-play" data-sp="play">' + PG.icon('play') + 'Play ' + esc(g.name) + '</button>' +
       '<p class="sp-hint">Phones join with the code on the next screen.</p>';
   }
 

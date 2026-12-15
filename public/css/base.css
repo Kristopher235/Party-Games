@@ -332,3 +332,8 @@ body.skin-clean .sheet-foot { background: #fff; }
 .np-pill .np-note { font-size: 16px; animation: np-bob 1s ease-in-out infinite alternate; }
 @keyframes np-bob { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .np-pill .np-note { animation: none; } }
+
+/* Solid icons from /js/icons.js (Dec 15). They take the text color. */
+.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }
+.mini-art .ic.big { width: 48px; height: 48px; opacity: .85; }
+.sec-emo .ic, .pick-head .ic { vertical-align: -.2em; }

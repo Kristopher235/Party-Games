@@ -24,7 +24,7 @@ window.HUB = (function () {
 
   // ---------------------------------------------------------------- tiles
   function favStar(g, on) {
-    return '<span class="fav-star' + (on ? ' on' : '') + '" data-game="' + g.id + '" role="button" tabindex="0" aria-pressed="' + !!on + '" aria-label="' + (on ? 'Unfavorite ' : 'Favorite ') + esc(g.name) + '" title="' + (on ? 'Remove from favorites' : 'Add to favorites') + '">' + (on ? '★' : '☆') + '</span>';
+    return '<span class="fav-star' + (on ? ' on' : '') + '" data-game="' + g.id + '" role="button" tabindex="0" aria-pressed="' + !!on + '" aria-label="' + (on ? 'Unfavorite ' : 'Favorite ') + esc(g.name) + '" title="' + (on ? 'Remove from favorites' : 'Add to favorites') + '">' + PG.icon(on ? 'star' : 'staro') + '</span>';
   }
   // o: { art, fav, n }
   function tile(g, o) {
@@ -34,7 +34,7 @@ window.HUB = (function () {
       '<div class="art">' + o.art + favStar(g, o.fav) + (g.isNew ? '<span class="new-rib">NEW</span>' : '') + '<span class="play-pill">PLAY</span></div>' +
       '<div class="info"><div class="name">' + esc(g.name) + '</div><div class="tag">' + esc(g.tagline) + '</div>' +
       '<div class="desc">' + esc(g.desc || '') + '</div>' +
-      '<div class="meta"><span class="chip pc-chip fit-' + f + '">👥 <b>' + range(g) + '</b> players</span>' +
+      '<div class="meta"><span class="chip pc-chip fit-' + f + '">' + PG.icon('players') + ' <b>' + range(g) + '</b> players</span>' +
       (off ? '<span class="chip fit-note">' + esc(fitText(g, o.n)) + '</span>' : '') + '</div></div>' +
     '</button>';
   }
@@ -48,7 +48,7 @@ window.HUB = (function () {
     const only = o.only || 'all';
     if (only === 'all' || only === 'fav') {
       const fg = o.games.filter((g) => favs.includes(g.id));
-      if (fg.length) out.push({ id: 'fav', name: 'Your favorites', emoji: '⭐', blurb: 'Starred on this device.', games: fg });
+      if (fg.length) out.push({ id: 'fav', name: 'Your favorites', emoji: '⭐', icon: 'star', blurb: 'Starred on this device.', games: fg });
     }
     o.sections.forEach((s) => {
       if (only !== 'all' && only !== s.id) return;
@@ -74,7 +74,7 @@ window.HUB = (function () {
     if (!gs.length) return '<p class="hub-empty">No games here yet.</p>';
     return gs.map((s) =>
       '<section class="hub-sec" data-sec="' + s.id + '">' +
-        '<div class="sec-head"><span class="sec-emo" aria-hidden="true">' + s.emoji + '</span><div class="sec-txt"><h2>' + esc(s.name) + '</h2><p>' + esc(s.blurb) + '</p></div>' +
+        '<div class="sec-head"><span class="sec-emo" aria-hidden="true">' + (PG.icon(s.icon || s.id) || s.emoji) + '</span><div class="sec-txt"><h2>' + esc(s.name) + '</h2><p>' + esc(s.blurb) + '</p></div>' +
         '<span class="sec-count' + (o.n && !s.games.some((g) => fit(g, o.n) === 'ok') ? ' none' : '') + '">' + secCount(s.games, o.n) + '</span></div>' +
         '<div class="tiles">' + fitFirst(s.games, o.n).map((g) => tile(g, { art: o.artOf(g.id), fav: (o.favs || []).includes(g.id), n: o.n })).join('') + '</div>' +
       '</section>').join('');
@@ -85,14 +85,14 @@ window.HUB = (function () {
     const secs = liveSections(o.games, o.sections);
     const hasFav = (o.favs || []).some((id) => o.games.some((g) => g.id === id));
     const chip = (id, label) => '<button type="button" class="fchip' + ((o.only || 'all') === id ? ' on' : '') + '" data-only="' + id + '">' + label + '</button>';
-    return '<div class="hb-chips" role="toolbar" aria-label="Show games">' + chip('all', 'All games') + (hasFav ? chip('fav', '⭐ Favorites') : '') +
-        secs.map((s) => chip(s.id, s.emoji + ' ' + esc(s.name))).join('') + '</div>' +
+    return '<div class="hb-chips" role="toolbar" aria-label="Show games">' + chip('all', 'All games') + (hasFav ? chip('fav', PG.icon('star') + ' Favorites') : '') +
+        secs.map((s) => chip(s.id, (PG.icon(s.icon || s.id) || s.emoji) + ' ' + esc(s.name))).join('') + '</div>' +
       '<div class="hb-right">' +
-        '<div class="pc-step" title="How many people are playing?"><span>👥</span>' +
+        '<div class="pc-step" title="How many people are playing?"><span>' + PG.icon('players') + '</span>' +
           '<button type="button" data-pc="-1" aria-label="Fewer players"' + (o.n ? '' : ' disabled') + '>−</button>' +
           '<b>' + (o.n ? plural(o.n, 'player') : 'Any count') + '</b>' +
           '<button type="button" data-pc="1" aria-label="More players"' + (o.n >= 16 ? ' disabled' : '') + '>+</button></div>' +
-        '<button type="button" class="fchip view-btn" data-view="spotlight" title="Back to the big TV home">▶ Spotlight</button>' +
+        '<button type="button" class="fchip view-btn" data-view="spotlight" title="Back to the big TV home">' + PG.icon('play') + ' Spotlight</button>' +
         '<button type="button" class="fchip looks-btn" id="hub-looks">🎨 Looks</button>' +
       '</div>';
   }
@@ -102,13 +102,13 @@ window.HUB = (function () {
   function picker(o) {
     return groups({ games: o.games, sections: o.sections, favs: [], only: 'all' }).map((s) => {
       const gs = fitFirst(s.games.slice().sort((a, b) => ((o.favs || []).includes(a.id) ? 0 : 1) - ((o.favs || []).includes(b.id) ? 0 : 1)), o.n);
-      return '<div class="pick-sec"><div class="pick-head"><span aria-hidden="true">' + s.emoji + '</span>' + esc(s.name) + '</div><div class="game-pick">' +
+      return '<div class="pick-sec"><div class="pick-head"><span aria-hidden="true">' + (PG.icon(s.icon || s.id) || s.emoji) + '</span>' + esc(s.name) + '</div><div class="game-pick">' +
         gs.map((g) => {
           const f = fit(g, o.n);
           return '<div class="game-card' + (o.current === g.id ? ' on' : '') + (f === 'low' || f === 'high' ? ' nofit' : '') + '" data-sheet="' + g.id + '">' +
             '<div class="mini-art" style="--g:' + g.color + '">' + o.artOf(g.id) + '</div>' +
             '<div><b>' + esc(g.name) + (g.isNew ? ' <span class="badge new-badge">new</span>' : '') + '</b>' +
-            '<span class="gc-sub gc-players">👥 ' + range(g) + ' players' + (o.n ? ' <span class="gc-fit fit-' + f + '">' + (f === 'ok' ? '✓ ' : '') + esc(fitText(g, o.n)) + '</span>' : '') + '</span>' +
+            '<span class="gc-sub gc-players">' + PG.icon('players') + ' ' + range(g) + ' players' + (o.n ? ' <span class="gc-fit fit-' + f + '">' + (f === 'ok' ? PG.icon('check') + ' ' : '') + esc(fitText(g, o.n)) + '</span>' : '') + '</span>' +
             '<span class="gc-sub gc-desc">' + esc(g.tagline || g.desc || '') + '</span></div>' +
             favStar(g, (o.favs || []).includes(g.id)) + '</div>';
         }).join('') + '</div></div>';
@@ -141,13 +141,13 @@ window.HUB = (function () {
       : '';
     out.game = g
       ? '<div class="game-card pl-gc"><div class="mini-art" style="--g:' + g.color + '">' + c.art + '</div><div><b>' + esc(g.name) + '</b><span class="gc-sub">' + esc(g.tagline) + '</span>' +
-          '<span class="gc-sub gc-players">👥 ' + range(g) + ' players</span></div>' + favStar(g, c.fav) + '</div>' +
+          '<span class="gc-sub gc-players">' + PG.icon('players') + ' ' + range(g) + ' players</span></div>' + favStar(g, c.fav) + '</div>' +
         ((c.chips || (g.howTo && g.howTo.length)) ? '<div class="pl-under">' + (g.howTo && g.howTo.length ? '<button type="button" class="fchip" id="pl-how">📖 How to play</button>' : '') + (c.chips || '') + '</div>' : '')
       : '<div class="game-card pl-gc"><div><b>No game picked</b><span class="gc-sub">The host picks one.</span></div></div>';
     out.host = c.isHost
       ? '<div class="pl-bar"><p class="pl-status' + (c.status.ok ? ' ok' : '') + '">' + esc(c.status.text) + '</p>' +
         '<button class="btn btn-primary btn-big btn-block" id="pl-start"' + (c.status.ok ? '' : ' disabled') + '>' + (g ? 'START ' + esc(g.name.toUpperCase()) : 'PICK A GAME') + '</button>' +
-        '<div class="row"><button class="btn btn-ghost btn-sm grow" id="pl-settings">⚙️ Settings</button><button class="btn btn-ghost btn-sm grow" id="pl-change">' + (g ? '🔁 Change game' : 'Pick a game') + '</button></div>' +
+        '<div class="row"><button class="btn btn-ghost btn-sm grow" id="pl-settings">' + PG.icon('gear') + ' Settings</button><button class="btn btn-ghost btn-sm grow" id="pl-change">' + (g ? PG.icon('swap') + ' Change game' : 'Pick a game') + '</button></div>' +
         (c.mode === 'tv' ? '<button class="btn btn-ghost btn-sm btn-block pl-bigqr' + (c.bigQr ? ' on' : '') + '" id="pl-bigqr">' + (c.bigQr ? '✕ Hide the big QR on the TV' : '🔳 Show a big QR on the TV') + '</button>' : '') + '</div>'
       : '<div class="pl-bar"><div class="wait-note">' + (g ? 'Waiting for ' + esc(c.hostName || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div></div>';
     out.qr = c.mode === 'phones'
@@ -159,7 +159,7 @@ window.HUB = (function () {
       const tap = c.canTap && !mine;
       return '<div class="pl-seat' + (tap ? ' tappable' : '') + (mine ? ' mine' : '') + '" data-player="' + p.id + '">' + PG.avatar(p, { crown: p.isHost }) +
         '<span class="name">' + esc(p.name) + '</span>' +
-        '<span class="sub">' + (mine ? 'you' : !p.connected ? 'away' : p.wins ? '★ ' + p.wins : p.isHost ? 'host' : '') + '</span></div>';
+        '<span class="sub">' + (mine ? 'you' : !p.connected ? 'away' : p.wins ? PG.icon('star') + ' ' + p.wins : p.isHost ? 'host' : '') + '</span></div>';
     };
     out.seats = emptySeats(c.players.length, g, 16);
     return out;
@@ -190,7 +190,7 @@ window.HUB = (function () {
     const line = !d.players ? 'Nobody is in yet. You will be first!'
       : shown.join(names.length > 1 && more <= 0 ? ' and ' : ', ') + (more > 0 ? ' and ' + more + ' more' : '') + (d.players === 1 ? ' is here' : ' are here');
     return '<div class="jr-card' + (d.phase === 'playing' ? ' playing' : '') + '">' +
-      (game ? '<div class="mini-art" style="--g:' + game.color + '">' + art + '</div>' : '<div class="mini-art">🎲</div>') +
+      (game ? '<div class="mini-art" style="--g:' + game.color + '">' + art + '</div>' : '<div class="mini-art">' + PG.icon('dice', 'big') + '</div>') +
       '<div class="jr-txt"><b>' + esc(d.game || 'Picking a game') + '</b><span>' + esc(line) + '</span>' +
       (who.length ? '<div class="jr-who">' + who.slice(0, 6).map((w) => PG.avatar(w)).join('') + '</div>' : '') + '</div></div>';
   }

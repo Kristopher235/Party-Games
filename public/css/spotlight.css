@@ -139,3 +139,23 @@ body.hub-night .sp-view button.on, body.hub-night .sp-tab.on, body.hub-night .sp
    cut off. Give it room so it floats inside the tile. */
 .sp-t[data-spot="secret"] .sp-ta > svg, .sp-t[data-spot="justone"] .sp-ta > svg, .sp-t[data-spot="chameleon"] .sp-ta > svg { width: 76%; height: 76%; }
 .sp-t[data-spot="wavelength"] .sp-ta .wl-art { width: 72%; }
+
+/* ---- Home D (Dec 15): minimal fonts and less clutter. Add ?home=classic to the address to see the old look. ---- */
+:root:not([data-home="classic"]) .spot, :root:not([data-home="classic"]) .hub { --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif; }
+:root:not([data-home="classic"]) .sp-name { letter-spacing: -.035em; text-shadow: none; }
+:root:not([data-home="classic"]) .sp-pc, :root:not([data-home="classic"]) .sp-view, :root:not([data-home="classic"]) .sp-btn { border-color: transparent; background: rgba(255,255,255,.09); font-weight: 700; }
+:root:not([data-home="classic"]) .sp-chips > * { font-weight: 700; background: rgba(255,255,255,.1); }
+:root:not([data-home="classic"]) .sp-keys { color: rgba(255,255,255,.32); }
+:root:not([data-home="classic"]) .sp-tn { font-weight: 700; }
+.sp-view button, .sp-btn, .sp-play { display: inline-flex; align-items: center; gap: .4em; }
+.sp-star .ic { filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+
+/* ---- Hero background switch (Dec 15). The glow stays the default.
+   ?hero=split or ?hero=spotlight in the address tries the others, ?hero=glow goes back.
+   The pick is remembered on that screen. ---- */
+:root[data-hero="split"] .sp-bg { background: linear-gradient(104deg, #0b0a12 0 52%, color-mix(in srgb, var(--g) 72%, #0b0a12) 52%); }
+:root[data-hero="split"] .sp-bg::after { background: linear-gradient(90deg, rgba(7,6,13,.55) 0%, transparent 40%), linear-gradient(0deg, rgba(7,6,13,.92) 0%, transparent 38%); }
+:root[data-hero="spotlight"] .sp-bg { background:
+    radial-gradient(22% 5% at 74% 64%, color-mix(in srgb, var(--g) 70%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--g) 16%, #07060d), #07060d 90%); }
+:root[data-hero="spotlight"] .sp-bg::before { content: ''; position: absolute; left: 56%; width: 36%; top: 0; height: 66%; background: linear-gradient(color-mix(in srgb, var(--g) 46%, transparent), color-mix(in srgb, var(--g) 10%, transparent)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }

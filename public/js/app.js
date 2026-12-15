@@ -151,7 +151,7 @@
     document.querySelectorAll('.fav-star[data-game]').forEach((el) => {
       const on = favs.includes(el.dataset.game);
       el.classList.toggle('on', on);
-      el.textContent = on ? '★' : '☆';
+      el.innerHTML = PG.icon(on ? 'star' : 'staro');
       el.setAttribute('aria-pressed', String(on));
     });
     renderHub();
@@ -231,7 +231,7 @@
   function spotMoreSheet() {
     const test = !$('hub-test-link').classList.contains('hidden');
     openSheet('<h3>More</h3>' +
-      '<button class="btn btn-block" data-sheet="phones">📱 Phones only: no TV, host from a phone</button>' +
+      '<button class="btn btn-block" data-sheet="phones">' + PG.icon('phone') + ' Phones only: no TV, host from a phone</button>' +
       '<button class="btn btn-block" data-sheet="looks">🎨 Looks</button>' +
       (test ? '<button class="btn btn-block" data-sheet="test">🧪 Test mode: try any game solo with bots</button>' : '') +
       '<button class="btn btn-ghost btn-block" data-sheet="no">Close</button>', (v) => {
@@ -788,7 +788,7 @@
     } else {
       PG.renderKeyed($('tvl-players'), players, (p) => p.id, (p) =>
         '<div class="tvl-player" data-player="' + p.id + '">' + PG.avatar(p, { crown: p.isHost }) +
-        '<div class="pname">' + esc(p.name) + '</div><div class="pwins">' + (p.wins ? '★ ' + p.wins : (p.connected ? '' : 'away')) + '</div></div>');
+        '<div class="pname">' + esc(p.name) + '</div><div class="pwins">' + (p.wins ? PG.icon('star') + ' ' + p.wins : (p.connected ? '' : 'away')) + '</div></div>');
     }
     renderTvTonight();
     renderBigQr();
@@ -936,7 +936,7 @@
       '<div class="tn-rows' + (many ? ' two' : '') + '">' + shown.map((r) =>
         '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
         '<span class="tn-name">' + esc(r.p.name) + '</span>' + (many ? '' : '<span class="tn-played">' + PG.plural(r.played, 'game') + '</span>') +
-        '<span class="tn-wins">★ ' + r.wins + '</span></div>').join('') +
+        '<span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') +
         (more ? '<div class="tn-row tn-more">+' + more + ' more</div>' : '') + '</div>' +
       '<div class="tn-last">' + d.lastByGame.slice(0, 2).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div>');
   }
@@ -945,7 +945,7 @@
     if (!d) return '';
     return '<details class="howto tn-fold"' + (S.room.mode === 'phones' ? ' open' : '') + '><summary>🏆 Tonight <span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></summary>' +
       '<div class="tn-prows">' + d.rows.map((r) => '<div class="tn-prow"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
-        '<span class="tn-name">' + esc(r.p.name) + (S.you && r.p.id === S.you.id ? ' <span class="dim">(you)</span>' : '') + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">★ ' + r.wins + '</span></div>').join('') + '</div>' +
+        '<span class="tn-name">' + esc(r.p.name) + (S.you && r.p.id === S.you.id ? ' <span class="dim">(you)</span>' : '') + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') + '</div>' +
       '<div class="tn-last">' + d.lastByGame.slice(0, 4).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div></details>';
   }
   // TV: a few seconds of "Tonight's standings" over the lobby, then the lobby. Tap to skip.
@@ -970,7 +970,7 @@
       '<h2>Tonight\'s standings</h2>' +
       '<div class="tn-stage-grid"><div class="tn-big' + (two ? ' two' : '') + '">' + rows.map((r, i) =>
         '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '" style="--d:' + ((n - 1 - i) * 0.12 + 0.2).toFixed(2) + 's"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p, { crown: r.rank === 1 && r.wins > 0 && !d.tied }) +
-        '<span class="tn-name">' + esc(r.p.name) + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">★ ' + r.wins + '</span></div>').join('') + '</div>' +
+        '<span class="tn-name">' + esc(r.p.name) + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') + '</div>' +
       '<div class="tn-side">' +
         (h ? '<div class="tn-just"><small>Just played</small><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b><span>' + esc(wonText(h, 4)) + '</span></div>' : '') +
         (others.length ? '<div class="tn-just tn-others"><small>Last winners</small>' + others.map((x) => '<div><b>' + esc(x.emoji || '') + ' ' + esc(x.name) + '</b> <span>' + esc(wonText(x)) + '</span></div>').join('') + '</div>' : '') +
