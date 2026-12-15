@@ -153,9 +153,16 @@ body.hub-night .sp-view button.on, body.hub-night .sp-tab.on, body.hub-night .sp
 /* ---- Hero background switch (Dec 15). The glow stays the default.
    ?hero=split or ?hero=spotlight in the address tries the others, ?hero=glow goes back.
    The pick is remembered on that screen. ---- */
-:root[data-hero="split"] .sp-bg { background: linear-gradient(104deg, #0b0a12 0 52%, color-mix(in srgb, var(--g) 72%, #0b0a12) 52%); }
-:root[data-hero="split"] .sp-bg::after { background: linear-gradient(90deg, rgba(7,6,13,.55) 0%, transparent 40%), linear-gradient(0deg, rgba(7,6,13,.92) 0%, transparent 38%); }
+:root[data-hero="split"] .sp-bg { background: linear-gradient(104deg, #0b0a12 0 44%, color-mix(in srgb, var(--g) 72%, #0b0a12) 44%); }
+/* the color starts further left (Dec 15 tweak) so the game art sits in the middle of it; the dark wash keeps long names readable */
+:root[data-hero="split"] .sp-bg::after { background: linear-gradient(90deg, rgba(7,6,13,.6) 0%, rgba(7,6,13,.3) 46%, transparent 60%), linear-gradient(0deg, rgba(7,6,13,.92) 0%, transparent 38%); }
+/* spotlight (Dec 15 tweak): one wide soft beam from the top right corner falling on the art, and a pool of
+   light under it. Quiz Night's art has its own top-down cone, so this comes in from the side instead. */
 :root[data-hero="spotlight"] .sp-bg { background:
-    radial-gradient(22% 5% at 74% 64%, color-mix(in srgb, var(--g) 70%, transparent), transparent 75%),
-    linear-gradient(180deg, color-mix(in srgb, var(--g) 16%, #07060d), #07060d 90%); }
-:root[data-hero="spotlight"] .sp-bg::before { content: ''; position: absolute; left: 56%; width: 36%; top: 0; height: 66%; background: linear-gradient(color-mix(in srgb, var(--g) 46%, transparent), color-mix(in srgb, var(--g) 10%, transparent)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+    radial-gradient(26% 7% at 72% 66%, color-mix(in srgb, var(--g) 60%, transparent), transparent 75%),
+    radial-gradient(40% 50% at 74% 40%, color-mix(in srgb, var(--g) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--g) 12%, #07060d), #07060d 90%); }
+:root[data-hero="spotlight"] .sp-bg::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: conic-gradient(from 212deg at 100% -4%, transparent 0deg, color-mix(in srgb, var(--g) 10%, transparent) 5deg, color-mix(in srgb, var(--g) 34%, transparent) 12deg,
+    color-mix(in srgb, var(--g) 34%, transparent) 20deg, color-mix(in srgb, var(--g) 10%, transparent) 27deg, transparent 32deg);
+  -webkit-mask: linear-gradient(transparent, #000 10%, #000 60%, transparent 78%); mask: linear-gradient(transparent, #000 10%, #000 60%, transparent 78%); }
