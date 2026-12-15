@@ -385,5 +385,7 @@
   }
 
   // mood: its own sneaky jazz (music/casefile). quietPhases: tv() plays the phase sounds itself.
-  PG.register('fibbage', { art, tv, phone, mood: 'casefile', quietPhases: true });
+  const LOOKS = ['case', 'desk'];
+  const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'case');
+  PG.register('fibbage', { art, tv, phone, themeOf, mood: 'casefile', quietPhases: true });
 })();

@@ -74,7 +74,11 @@ const settings = [
   ] },
   { key: 'voteTime', label: 'Time to vote', type: 'select', default: 30, options: [
     { value: 20, label: '20 seconds' }, { value: 30, label: '30 seconds' }, { value: 45, label: '45 seconds' }, { value: 0, label: 'No limit' }
-  ] }
+  ] },
+  { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', live: true, default: 'case', options: [
+    { value: 'case', label: 'Case File' },
+    { value: 'desk', label: 'Detective Desk' }
+  ], help: 'Themed style only. Same game, different desk.' }
 ];
 
 const REVEAL_MS = 10000;
