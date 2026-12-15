@@ -78,7 +78,8 @@
 .sp-tab:hover { color: #fff; background: rgba(255,255,255,.12); }
 .sp-tab.on { background: #fff; color: #111; }
 .sp-tab.here:not(.on) { color: #fff; }
-.sp-tab.here:not(.on)::after { content: ''; position: absolute; left: 50%; bottom: calc(var(--su) * .1); width: calc(var(--su) * .6); height: calc(var(--su) * .6); margin-left: calc(var(--su) * -.3); border-radius: 50%; background: #fff; }
+/* the dot under the section you are in is gone (Dec 15); white text is enough */
+.sp-tab.here:not(.on)::after { display: none; content: ''; position: absolute; left: 50%; bottom: calc(var(--su) * .1); width: calc(var(--su) * .6); height: calc(var(--su) * .6); margin-left: calc(var(--su) * -.3); border-radius: 50%; background: #fff; }
 .sp-keys { margin-left: auto; font-size: calc(var(--su) * 1.35); font-weight: 700; color: rgba(255,255,255,.5); white-space: nowrap; }
 
 /* the row of games */

@@ -60,15 +60,15 @@ const SECTION_OF = {
   cribbage: 'cards', holdem: 'cards', president: 'cards', euchre: 'cards', hearts: 'cards', spoons: 'cards',
   colonists: 'board', monopoly: 'board'
 };
-// Games that get a "New" ribbon on the home page. A game can also set meta.isNew.
-const NEW_IDS = ['werewolf'];
+// "New" ribbons are off (Kris, Dec 15). Kept as a switch: list ids here to bring one back.
+const NEW_IDS = [];
 const sectionOf = (m) => (SECTIONS.some((x) => x.id === m.section) ? m.section : SECTION_OF[m.id] || 'party');
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {
     const ia = GAME_ORDER.indexOf(a), ib = GAME_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   }).filter((id) => GAME_ORDER.includes(id));
-  return ids.map((gid) => { const m = GAMES[gid].meta; return Object.assign({}, m, { section: sectionOf(m), isNew: !!(m.isNew || NEW_IDS.includes(gid)), settings: GAMES[gid].settings || [] }); });
+  return ids.map((gid) => { const m = GAMES[gid].meta; return Object.assign({}, m, { section: sectionOf(m), isNew: NEW_IDS.includes(gid), settings: GAMES[gid].settings || [] }); });
 }
 function defaultSettings(gid) {
   const out = {};

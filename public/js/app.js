@@ -138,7 +138,8 @@
   // Favorited games sort first in the hub and the game picker, keeping
   // GAME_ORDER among favorites and among the rest.
   const FAV_KEY = 'pg:favs';
-  const favIds = () => { const v = store.get(FAV_KEY); return Array.isArray(v) ? v.filter((id) => typeof id === 'string') : []; };
+  // Favorites are off (Kris, Dec 15: not enough games to need them). Saved stars are ignored, so nothing is starred anywhere.
+  const favIds = () => [];
   const isFav = (id) => favIds().includes(id);
   const sortByFav = (list) => { const f = favIds(); return list.slice().sort((a, b) => (f.includes(a.id) ? 0 : 1) - (f.includes(b.id) ? 0 : 1)); };
   const favStarHtml = (g) => HUB.favStar(g, isFav(g.id));

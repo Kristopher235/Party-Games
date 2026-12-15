@@ -24,7 +24,7 @@ window.HUB = (function () {
 
   // ---------------------------------------------------------------- tiles
   function favStar(g, on) {
-    return '<span class="fav-star' + (on ? ' on' : '') + '" data-game="' + g.id + '" role="button" tabindex="0" aria-pressed="' + !!on + '" aria-label="' + (on ? 'Unfavorite ' : 'Favorite ') + esc(g.name) + '" title="' + (on ? 'Remove from favorites' : 'Add to favorites') + '">' + PG.icon(on ? 'star' : 'staro') + '</span>';
+    return ''; // favorites are off (Kris, Dec 15), so no star on any tile
   }
   // o: { art, fav, n }
   function tile(g, o) {

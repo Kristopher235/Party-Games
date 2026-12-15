@@ -93,7 +93,7 @@ window.SPOT = (function () {
       '<div class="sp-chips"><span>' + PG.icon('players') + ' ' + HUB.range(g) + ' players</span>' +
         (o.n ? '<span class="sp-fit">✓ Good for ' + o.n + '</span>' : '') +
         (g.isNew ? '<span class="sp-newc">NEW</span>' : '') +
-        '<button type="button" class="sp-fav' + (fav ? ' on' : '') + '" data-fav="' + g.id + '" aria-pressed="' + fav + '">' + (fav ? PG.icon('star') + 'Favorite' : PG.icon('staro') + 'Favorite') + '</button></div>' +
+        '</div>' +
       '<button type="button" class="sp-play" data-sp="play">' + PG.icon('play') + 'Play ' + esc(g.name) + '</button>' +
       '<p class="sp-hint">Phones join with the code on the next screen.</p>';
   }
