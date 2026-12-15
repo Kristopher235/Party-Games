@@ -162,22 +162,61 @@ const THEMES = [
       k10: 'Overweight bag fee. Pay $100.',
       k16: 'Caught sneaking souvenirs past customs. Go to Jail.'
     },
-    blurb: 'Cities around the globe, from Kathmandu to Tokyo.',
+    blurb: 'Famous landmarks around the globe, from Angkor Wat to the Eiffel Tower.',
     stationWord: 'routes',
     cell: '#f2e9d2', center: '#e8dab7',
+    // Dec 15: landmarks in place of cities (Kris's pick). Cheapest to dearest, roughly by fame.
     names: withNames({
-      1: 'Kathmandu', 3: 'Hanoi', 4: 'Passport Fee',
-      5: 'Atlantic Ferry', 6: 'Lima', 8: 'Nairobi', 9: 'Lisbon',
-      11: 'Prague', 12: 'Solar Grid', 13: 'Istanbul', 14: 'Buenos Aires',
-      15: 'Silk Road Rail', 16: 'Mexico City', 18: 'Cape Town', 19: 'Sydney',
-      21: 'Rio de Janeiro', 23: 'Mumbai', 24: 'Seoul',
-      25: 'Pacific Airways', 26: 'Rome', 27: 'Barcelona', 28: 'Ocean Water', 29: 'Dubai',
-      31: 'Hong Kong', 32: 'Singapore', 34: 'Paris',
-      35: 'Polar Flight', 37: 'London', 38: 'Duty Free', 39: 'Tokyo'
+      1: 'Angkor Wat', 3: 'Petra', 4: 'Passport Fee',
+      5: 'Atlantic Ferry', 6: 'Machu Picchu', 8: 'Kilimanjaro', 9: 'Niagara Falls',
+      11: 'Chichén Itzá', 12: 'Solar Grid', 13: 'Hagia Sophia', 14: 'Table Mountain',
+      15: 'Silk Road Rail', 16: 'Neuschwanstein', 18: 'Acropolis', 19: 'Sagrada Família',
+      21: 'Christ the Redeemer', 23: 'Taj Mahal', 24: 'Sydney Opera House',
+      25: 'Pacific Airways', 26: 'Colosseum', 27: 'Pyramids of Giza', 28: 'Ocean Water', 29: 'Burj Khalifa',
+      31: 'Great Wall', 32: 'Mount Fuji', 34: 'Big Ben',
+      35: 'Polar Flight', 37: 'Statue of Liberty', 38: 'Duty Free', 39: 'Eiffel Tower'
     }),
     palette: {
       brown: '#8d5b36', lightblue: '#5fc0dc', pink: '#e2779f', orange: '#f28a2e',
       red: '#d93a3a', yellow: '#f5cf3a', green: '#2f9e64', darkblue: '#24427e'
+    }
+  },
+  {
+    id: 'companies', label: 'Big Companies', sub: 'Big Companies Edition', emoji: '🏢', stationOne: 'Carrier',
+    // Dec 15: replaces Space Race in the picker. Company names only, no logos. Smaller
+    // companies on the cheap spots, the biggest on the top spots. Normal money.
+    cards: {
+      c1: 'Your startup got funded. Advance to GO. Collect $200.',
+      c2: 'You hit Reply All on the whole company. Go straight to HR.',
+      c3: 'You expensed a fancy lunch by mistake. Pay $50.',
+      c4: 'Your product demo went viral. The bank pays you $100.',
+      c5: 'Quarterly dividend! Collect $50.',
+      c6: 'Advance to the nearest Carrier. If owned, pay double rent.',
+      c8: 'Team lunch is on you! Pay each player $25.',
+      c10: 'Get Out of HR Free! Keep this card for a rough meeting.',
+      c11: 'The meeting ran long. Go back 3 spaces.',
+      c12: 'You won the office fantasy league! Collect $150.',
+      c16: 'You spilled coffee on your laptop. Pay $75 for repairs.',
+      k3: 'Get Out of HR Free! Keep this card for a rough meeting.',
+      k16: 'You microwaved fish in the break room. Go to HR.'
+    },
+    blurb: 'Real big companies, from Crocs and Domino\'s up to Nvidia and Apple.',
+    stationWord: 'carriers',
+    decks: { chance: 'Earnings Call', chest: 'Board Meeting' }, jailWord: 'HR', jailIn: 'In', jailName: 'HR',
+    cell: '#eef0f2', center: '#dfe4e8',
+    names: withNames({
+      1: 'Crocs', 2: 'Board Meeting', 3: "Domino's", 4: 'Corporate Tax',
+      5: 'FedEx', 6: 'Chipotle', 7: 'Earnings Call', 8: 'Spotify', 9: 'Airbnb',
+      10: 'Just Visiting', 11: 'Uber', 12: 'Verizon', 13: 'Starbucks', 14: 'Nike',
+      15: 'UPS', 16: 'Disney', 17: 'Board Meeting', 18: 'Netflix', 19: 'Costco',
+      20: 'Coffee Break', 21: 'Coca-Cola', 22: 'Earnings Call', 23: 'Visa', 24: 'Walmart',
+      25: 'Delta', 26: 'Tesla', 27: 'Anthropic', 28: 'AT&T', 29: 'Meta',
+      30: 'Go To HR', 31: 'Amazon', 32: 'Google', 33: 'Board Meeting', 34: 'Microsoft',
+      35: 'Southwest', 36: 'Earnings Call', 37: 'Nvidia', 38: 'Audit Fee', 39: 'Apple'
+    }),
+    palette: {
+      brown: '#8b5a2b', lightblue: '#7cc4ea', pink: '#d63f8c', orange: '#f28c28',
+      red: '#d7263d', yellow: '#f2c91e', green: '#1f9d55', darkblue: '#1f4fbf'
     }
   },
   {
