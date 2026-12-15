@@ -61,7 +61,7 @@ const SECTION_OF = {
   colonists: 'board', monopoly: 'board'
 };
 // Games that get a "New" ribbon on the home page. A game can also set meta.isNew.
-const NEW_IDS = ['cribbage', 'holdem', 'president', 'werewolf'];
+const NEW_IDS = ['werewolf'];
 const sectionOf = (m) => (SECTIONS.some((x) => x.id === m.section) ? m.section : SECTION_OF[m.id] || 'party');
 function publicGameList() {
   const ids = Object.keys(GAMES).sort((a, b) => {

@@ -123,3 +123,9 @@ body.hub-night .sp-view button.on, body.hub-night .sp-tab.on, body.hub-night .sp
   .spot, .sp-row, .sp-ta { transition: none; }
   .sp-art.in { animation: none; }
 }
+
+/* Centering pass (Dec 15): emoji and the -/+ signs sit on the optical middle of their pills. */
+.sp-pc > span, .sp-btn, .sp-view button { line-height: 1; }
+.sp-pc > span { display: inline-grid; place-items: center; height: 1em; font-size: 1.1em; }
+.sp-pc button { display: inline-grid; place-items: center; padding: 0 0 .08em; line-height: 1; }
+.sp-chips > * { display: inline-flex; align-items: center; gap: .35em; line-height: 1.2; }
