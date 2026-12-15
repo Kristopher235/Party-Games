@@ -290,8 +290,8 @@ check('15 rounds, narrow pool: reaches over', hard.state.phase === 'over' && har
 // player phone through the real client; themeOf names the look (or the default when unknown).
 (function () {
   const look = mod.settings.find((x) => x.key === 'look');
-  check('look setting: Game Show default plus two looks', !!look && look.type === 'select' && look.default === 'show' &&
-    look.options.map((o) => o.value).join(',') === 'show,chalk,studio', look && look.options.map((o) => o.value + '=' + o.label).join(', '));
+  check('look setting: Game Show default plus three looks', !!look && look.type === 'select' && look.default === 'show' &&
+    look.options.map((o) => o.value).join(',') === 'show,chalk,studio,arcade', look && look.options.map((o) => o.value + '=' + o.label).join(', '));
   check('client themeOf falls back to Game Show', typeof reg.themeOf === 'function' && reg.themeOf({}) === 'show' && reg.themeOf({ look: 'nope' }) === 'show' && reg.themeOf(null) === 'show');
   look.options.forEach((o) => {
     const before = htmlProblems.length;
