@@ -118,7 +118,7 @@
       const paid = win ? chips.reduce((t, c) => t + c.amount * (1 + s.odds), 0) : 0;
       const val = s.tooHigh ? 'All guesses too high' : fmtNum(s.value);
       return '<div class="wb-spot' + (s.tooHigh ? ' th' : '') + (win ? ' win' : revealed ? ' lose' : '') + (o.mine === i ? ' mine' : '') + '" style="--i:' + i + '">' +
-        '<span class="wb-odds">' + s.odds + '<small>:1</small></span>' +
+        '<span class="wb-odds">' + (1 + s.odds) + '<small>x</small></span>' +
         '<span class="wb-spot-t"><span class="wb-val' + (val.length > 9 ? ' long' : '') + '">' + val + '</span><span class="wb-who">' + names + '</span></span>' +
         (o.compact ? '' : '<span class="wb-pile">' + chips.map((c, k) => chipHtml(c, k, revealed ? (win ? 'won' : 'lost') : '', landAt(c))).join('') + '</span>') +
         (paid ? '<span class="wb-jackpot">Pays <b data-slot="' + v.round + ':jp" data-to="' + paid + '">' + paid + '</b></span>' : '') +
@@ -131,7 +131,7 @@
     if (v.winnerSlot === null || v.winnerSlot === undefined || !v.board || !v.board.length) return '';
     const win = v.board[v.winnerSlot];
     const ans = v.answer;
-    if (win.tooHigh) return 'Every guess was over, so <b>All guesses too high</b> wins at 6:1.';
+    if (win.tooHigh) return 'Every guess was over, so <b>All guesses too high</b> wins at 7x.';
     const who = (win.players || []).map((p) => esc(p.name)).join(' & ') || 'Someone';
     if (win.value === ans) return '<b>' + who + '</b> nailed it exactly! +' + (v.exactBonus || 25) + ' chips.';
     let over = null;
@@ -299,7 +299,7 @@
     } else if (v.phase === 'bet') {
       head = '<div class="wb-k">' + label + '</div><div class="wb-q small">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
       main = matHtml(v) +
-        '<div class="wb-sub small">Bet on the guess closest without going over. 3:1 pays your chips back plus 3 times them.' +
+        '<div class="wb-sub small">Bet on the guess closest without going over. 3x pays back 3 times your bet.' +
         (v.hideBets ? ' Bets stay hidden until everyone has bet.' : '') + '</div>' +
         timerBar(v, api) +
         '<div class="wb-prog"><b>' + (v.betDone || []).length + '</b> of ' + v.totalPlayers + ' bets in ' + timer(v) + '</div>' +
@@ -370,11 +370,11 @@
   const pctOf = (a) => selCap > 1 ? ((a - 1) / (selCap - 1)) * 100 : 100;
   // Borrowed chips: whatever the bet goes past what you actually have.
   const creditOf = (amount, own) => Math.max(0, amount - Math.max(0, own));
-  // "10 on 3,776 at 3:1. Win 40, lose 10." plus credit when borrowed.
+  // "10 on 3,776 at 4x. Win 40, lose 10." plus credit when borrowed.
   function betLine(v, slot, amount, credit) {
     const s = (v.board || [])[slot];
     if (!s) return '';
-    return '<b>' + amount + '</b> on <b>' + esc(slotLabel(s)) + '</b> at ' + s.odds + ':1. Win <b class="pos">' + amount * (1 + s.odds) + '</b>, lose <b class="neg">' + amount + '</b>.' +
+    return '<b>' + amount + '</b> on <b>' + esc(slotLabel(s)) + '</b> at ' + (1 + s.odds) + 'x. Win <b class="pos">' + amount * (1 + s.odds) + '</b>, lose <b class="neg">' + amount + '</b>.' +
       (credit > 0 ? ' ' + credit + ' on credit.' : '');
   }
   function syncBetUI() {
@@ -480,7 +480,7 @@
       const n = v.board.length;
       h += '<div class="wb-tiles' + (n > 8 ? ' many' : '') + '">' + v.board.map((s, i) =>
         '<button type="button" class="wb-tile' + (s.tooHigh ? ' th' : '') + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '">' +
-        '<span class="wb-val' + valSize(slotLabel(s)) + '">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + s.odds + ':1</span>' +
+        '<span class="wb-val' + valSize(slotLabel(s)) + '">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + (1 + s.odds) + 'x</span>' +
         '<span class="wb-who">' + (s.tooHigh ? 'Wins if every guess is over' : s.players.map((p) => esc(p.name)).join(', ')) + '</span></button>').join('') + '</div>' +
         slider() +
         '<div class="wb-betsum" id="wb-betsum">' + sumLine(v) + '</div>' +
@@ -561,7 +561,7 @@
       body += '<div class="wb-pcard wb-res-' + (d > 0 ? 'yes' : d < 0 ? 'no' : 'none') + '"><div class="big">' + title + '</div>' +
         lines.map((l) => '<p>' + l + '</p>').join('') + '</div>' +
         '<div class="wb-ans-ph">Answer <b>' + fmtNum(v.answer) + '</b>' + fmtUnit(v.q) + '</div>' +
-        (winSlot ? '<p class="wb-hint">Winner: <b>' + esc(slotLabel(winSlot)) + '</b> at ' + winSlot.odds + ':1' + (winSlot.players && winSlot.players.length ? ' (' + winSlot.players.map((p) => esc(p.name)).join(', ') + ')' : '') + '</p>' : '') +
+        (winSlot ? '<p class="wb-hint">Winner: <b>' + esc(slotLabel(winSlot)) + '</b> at ' + (1 + winSlot.odds) + 'x' + (winSlot.players && winSlot.players.length ? ' (' + winSlot.players.map((p) => esc(p.name)).join(', ') + ')' : '') + '</p>' : '') +
         phoneBoard(v, pl ? pl.slot : null) +
         (api.isController ? '<button class="btn btn-primary btn-block wb-next" data-act="next">' + (v.finalRound ? 'Final scores' : 'Next question') + '</button>' : '');
     }

@@ -84,9 +84,9 @@ const meta = {
     'The TV asks a question with a number for an answer.',
     'Type your guess on your phone. You can change it until the board goes up. Closest without going over wins. A guess over the true answer can never win, even if it is nearer.',
     'Guesses go up on the TV smallest to largest. Two players with the same number share one spot, and both get the bonus if it wins.',
-    'Each guess pays odds by where it sits: the middle guess pays 2-to-1, the ones beside it pay more, up to 6-to-1 at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 2-to-1: the two middle guesses pay 3-to-1.',
-    'Bet on any guess, yours or someone else\u2019s, or on "All guesses too high" if you think every guess is over the answer. That spot pays 6-to-1 and has no writer bonus.',
-    'You bet your own chips on one guess. Slide to pick any amount, from 1 chip up to your whole stack. Win and you get your stake back plus the odds as profit, so a 10-chip bet on a 3-to-1 guess pays 40 back. Lose and your stake is gone.',
+    'Each guess has a multiplier by where it sits: the middle guess pays 3x, the ones beside it pay more, up to 7x at the edges. The middle pays least because it is the most likely to win. With an even number of different guesses there is no 3x: the two middle guesses pay 4x.',
+    'Bet on any guess, yours or someone else\u2019s, or on "All guesses too high" if you think every guess is over the answer. That spot pays 7x and has no writer bonus.',
+    'You bet your own chips on one guess. Slide to pick any amount, from 1 chip up to your whole stack. Win and you get your bet times the multiplier, so a 10-chip bet on a 4x guess pays 40 back. Lose and your stake is gone.',
     'You can change your bet any time before the reveal. Your old stake comes back first, then the new bet goes on.',
     'Whoever wrote the winning guess gets +10 chips from the bank, each writer if the guess was shared. Guess the answer exactly and you get +25 instead.',
     'Broke? You can always bet up to 10 chips on credit. A loss puts you below zero, a win puts you back in the game.',
@@ -458,7 +458,7 @@ function gameOverStats(state) {
     }
   });
   if (biggest) stats.push({ label: 'Biggest payout', value: name(biggest.pid) + ' · +' + biggest.delta + ' chips' });
-  if (longshot) stats.push({ label: 'Biggest longshot', value: longshot.pids.map((pid) => name(pid)).join(' & ') + ' · won on a ' + longshot.odds + ':1 shot' });
+  if (longshot) stats.push({ label: 'Biggest longshot', value: longshot.pids.map((pid) => name(pid)).join(' & ') + ' · won on a ' + (1 + longshot.odds) + 'x shot' });
   const exactTop = maxBy(Object.keys(exactCount), (pid) => exactCount[pid]);
   if (exactTop) {
     stats.push({ label: 'Exact guesses', value: name(exactTop) + ' · ' + exactCount[exactTop] });
