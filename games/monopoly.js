@@ -41,7 +41,7 @@ const meta = {
 
 const settings = [
   { key: 'theme', label: 'Board', tv: true, live: true, type: 'select', default: 'classic',
-    options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label })),
+    options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label, hidden: t.id === 'space' || undefined })),
     help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },

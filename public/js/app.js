@@ -1079,7 +1079,7 @@
     const id = 'set-' + s.key;
     if (s.type === 'toggle') return '<label class="switch"><span><b>' + esc(s.label) + '</b>' + (s.help ? '<div class="help" style="margin:2px 0 0">' + esc(s.help) + '</div>' : '') + '</span><input type="checkbox" id="' + id + '" data-set="' + s.key + '"' + (v ? ' checked' : '') + '></label>';
     if (s.type === 'select') return '<label class="field"><span>' + esc(s.label) + '</span><select class="input" id="' + id + '" data-set="' + s.key + '">' +
-      s.options.map((o) => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(v) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
+      shownOpts(s, v).map((o) => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(v) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' + (s.help ? '<div class="help">' + esc(s.help) + '</div>' : '') + '</label>';
     if (s.type === 'multi') {
       const sel = Array.isArray(v) ? v.map(String) : (v == null || v === '' ? [] : [String(v)]);
       return '<div class="field"><span>' + esc(s.label) + '</span><div class="multi" id="' + id + '">' +
@@ -1315,9 +1315,11 @@
   const setLabel = (d) => (d.label === 'Look' ? 'Theme' : d.label);
   function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + setLabel(d).toLowerCase(); }
   function gameSetTitle() { const d = liveDefs(); return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style'; }
+  // Options marked hidden (themes kept on file but taken out of the pickers, Dec 15) only show while picked.
+  function shownOpts(d, cur) { return d.options.filter((o) => !o.hidden || String(o.value) === String(cur)); }
   // A setting's options as tiles. attr: 'live' (mid-game, room:live) or 'tile' (lobby, room:settings).
   function tilesHtml(d, cur, attr) {
-    return '<div class="live-pick">' + d.options.map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-' + attr + '="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>';
+    return '<div class="live-pick">' + shownOpts(d, cur).map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-' + attr + '="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>';
   }
   // In a game: the host's settings sheet (from the 🎭 button or the ⋯ menu). Every setting that can change
   // mid-game, then the screen style. Each tap changes every screen right away.

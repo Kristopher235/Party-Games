@@ -38,7 +38,7 @@ const settings = [
   ] },
   { key: 'look', label: 'Look', type: 'select', live: true, default: 'club2', options: [
     { value: 'club2', label: 'Comedy Club: Brick' }, { value: 'club', label: 'Comedy Club: Velvet' },
-    { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book' }, { value: 'late', label: 'Late Night TV' },
+    { value: 'cartoon', label: 'Cartoon Stage' }, { value: 'comic', label: 'Comic Book', hidden: true }, { value: 'late', label: 'Late Night TV' },
     { value: 'sticker', label: 'Sticker Bomb' }, { value: 'dive', label: 'Dive Bar' }
   ], help: 'Colors and style of the TV and the phones. Same game.' }
 ];

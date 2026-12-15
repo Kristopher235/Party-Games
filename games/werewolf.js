@@ -192,7 +192,7 @@ const settings = [
     { value: 'classic', label: 'Werewolf (Villagers vs Werewolves)' },
     { value: 'lodge', label: 'Yeti Lodge (Skiers vs Yetis)' },
     { value: 'camp', label: 'Camp Slasher (Campers vs Slashers)' },
-    { value: 'masque', label: 'Masquerade (Guests vs Phantoms)' },
+    { value: 'masque', label: 'Masquerade (Guests vs Phantoms)', hidden: true },
     { value: 'farm', label: 'Wolf in Wool (Sheep vs Wolves)' }
   ], help: 'Same rules. Each one has its own names, look and sounds.' },
   { key: 'wolves', label: 'Number of Werewolves', short: 'Wolves', tv: true, type: 'select', default: 'auto', options: [

@@ -54,13 +54,13 @@ const settings = [
     { value: 8, label: '8 (quick)' }, { value: 10, label: '10 (standard)' }, { value: 12, label: '12' }, { value: 15, label: '15 (long)' }
   ] },
   { key: 'theme', label: 'Theme', tv: true, live: true, type: 'select', default: 'classic',
-    options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].emoji + ' ' + THEMES[id].label })),
+    options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].emoji + ' ' + THEMES[id].label, hidden: ['lakes', 'frozen'].includes(id) || undefined })),
     help: 'Renames and redraws the resources and the land. Costs, numbers and rules stay the same.' },
   { key: 'map', label: 'Map', type: 'select', default: 'random', options: [
     { value: 'random', label: 'Random balanced' },
-    { value: 'beginner', label: 'Beginner (fixed starter island)' },
+    { value: 'beginner', label: 'Beginner (fixed starter island)', hidden: true },
     { value: 'chaos', label: 'Chaos (any number anywhere)' },
-    { value: 'lake', label: 'Crater Lake (ring island)' },
+    { value: 'lake', label: 'Crater Lake (ring island)', hidden: true },
     { value: 'small', label: 'Small island (quick, best for 3)' },
     { value: 'large', label: 'Large (5-6 players)' }
   ], help: 'Up to 4 players on every map except Large. With 5 or 6 players the game uses Large on its own.' },
