@@ -100,18 +100,20 @@ const THEMES = [
       k12: 'Your pie took first at the Red River Valley Fair. Collect $200!',
       k16: 'Parked on the wrong side during a snow emergency. Go to Jail.'
     },
-    blurb: 'Fargo and Moorhead: Dilworth and Carl Ben on the cheap end, Bluemont Lakes and Osgood at the top.',
+    blurb: 'Fargo and Moorhead landmarks: the Moorhead Center Mall on the cheap end, Block 9 Tower and the Fargo Country Club at the top.',
     stationWord: 'routes',
     cell: '#d6ecd8', center: '#cde6d0',
     names: withNames({
-      1: 'Dilworth', 3: 'Carl Ben', 4: 'Sandbag Duty',
-      5: 'Highway 10', 6: 'Jefferson', 8: 'Roosevelt', 9: 'Hawthorne',
-      11: 'Moorhead Center Mall', 12: 'Moorhead Public Service', 13: 'West Acres Mall', 14: 'Concordia College',
-      15: 'Interstate 94', 16: 'MSUM', 18: 'NDSU', 19: 'Hjemkomst Center',
-      21: 'Red River Zoo', 23: 'Fargo Air Museum', 24: 'Bonanzaville',
-      25: 'Hector Airport', 26: 'Island Park', 27: 'Fargo Theatre', 28: 'Red River Water', 29: 'Downtown Broadway',
-      31: 'Fargodome', 32: 'Edgewood Golf Course', 34: 'Hotel Donaldson',
-      35: 'Great Northern Depot', 37: 'Bluemont Lakes', 38: 'Snow Emergency', 39: 'Osgood'
+      // Dec 15 redo: real buildings and places, not areas or roads, priced by how fancy or cool the spot is
+      // (cheapest browns up to the dark blues). More than one golf course is fine.
+      1: 'Moorhead Center Mall', 3: 'Northport Shopping Center', 4: 'Sandbag Duty',
+      5: 'Highway 10', 6: 'Bonanzaville', 8: 'Trollwood Park', 9: 'Fargo Civic Center',
+      11: 'MSUM', 12: 'Moorhead Public Service', 13: 'Concordia College', 14: 'Red River Zoo',
+      15: 'Interstate 94', 16: 'Fargo Air Museum', 18: 'Edgewood Golf Course', 19: 'West Acres Mall',
+      21: 'Hjemkomst Center', 23: 'Plains Art Museum', 24: 'NDSU',
+      25: 'Hector Airport', 26: 'Scheels Arena', 27: 'Fargo Theatre', 28: 'Red River Water', 29: 'Hotel Donaldson',
+      31: 'Fargodome', 32: 'Broadway Square', 34: 'Radisson Fargo',
+      35: 'Great Northern Depot', 37: 'Block 9 Tower', 38: 'Snow Emergency', 39: 'Fargo Country Club'
     }),
     palette: {
       brown: '#7a5230', lightblue: '#6cb8db', pink: '#d97ca8', orange: '#ee8a24',
@@ -131,11 +133,15 @@ const THEMES = [
       k8: 'You owe everyone a candy cane. Pay each player $10.',
       k10: 'Sleigh speeding ticket. Pay $100.',
       k12: 'You won the ugly sweater contest. Collect $200!',
-      k16: 'You made the naughty list. Go to Jail.'
+      k16: 'You made the naughty list. Go to Jail.',
+      c1: 'Hitch a ride on Santa’s sleigh. Advance to GO and collect $200.',
+      c5: 'Caroling pays off! Collect $50 in tips.',
+      k3: 'Santa signed your pardon. Get Out of Jail Free! Keep it until you need it.',
+      k6: 'Grandma mailed you a Christmas card with cash inside. Collect $75.'
     },
-    blurb: 'Candy Cane Lane, the Ice Rink and Santa’s Workshop.',
+    blurb: 'Candy Cane Lane, the Reindeer Stables and Santa’s Workshop. Jail is the Naughty List.',
     stationWord: 'lines',
-    decks: { chance: 'Chance', chest: 'Gift Box' }, cell: '#e4f1f8', center: '#d3e7f1',
+    decks: { chance: 'Chance', chest: 'Gift Box' }, cell: '#fbf4ea', center: '#e2efe0', // cream paper, pine green middle
     names: withNames({
       1: 'Snowball Alley', 2: 'Gift Box', 17: 'Gift Box', 33: 'Gift Box', 3: 'Icicle Lane', 4: 'Gift Budget',
       5: 'North Pole Express', 6: 'Candy Cane Lane', 8: 'Gingerbread Row', 9: 'Peppermint Place',

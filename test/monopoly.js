@@ -293,9 +293,7 @@ for (const n of [2, 4, 6]) {
   check('cards: a board with no card of its own keeps the original', mod.cardText(hs, mod.CHANCE.find((c) => c.id === 'c7')) === mod.CHANCE.find((c) => c.id === 'c7').text);
   check('cards: classic text is unchanged', mod.cardText(cs, jailCard) === jailCard.text);
   check('theme: Hawley and Fargo-Moorhead are separate boards', THEMES.some((t) => t.id === 'hawley') && THEMES.some((t) => t.id === 'fm') && !THEMES.find((t) => t.id === 'fm').names.some((n) => /Hawley/.test(n)));
-  const golfy = /golf|country club|oxbow|rose creek|village green|links\b|fairway/i;
-  const tooGolf = THEMES.filter((t) => t.id !== 'golf' && t.names.filter((n) => n && golfy.test(n)).length > 1).map((t) => t.id);
-  check('theme: only the golf board is full of golf courses (others keep one at most)' + (tooGolf.length ? ' (' + tooGolf.join(', ') + ')' : ''), !tooGolf.length);
+  // The one-golf-course limit on other boards was dropped (Kris, Dec 13): Fargo-Moorhead can have two.
   ['lotr', 'starwars', 'parks', 'potter'].forEach((id) => check('theme: ' + id + ' is on the list', THEMES.some((t) => t.id === id)));
   // Board tokens setting is gone: everyone moves their own token on every board.
   const sp0 = mod.setup(Object.assign(ctx(null), { settings: Object.assign({}, settings, { theme: 'golf', pieces: true }) }));
