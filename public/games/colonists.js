@@ -34,6 +34,19 @@
     DEV.knight.text = 'Move the ' + ROB + ' and steal 1 card.';
     SPOT.robber.label = 'Move the ' + ROB;
   }
+  // Classic HUD and controller use the same solid resource vocabulary at every size.
+  // Keep themed map decorations and their native theme-specific symbols intact.
+  const RESOURCE_PATH = {
+    wood: 'M12 2l6 7h-3l5 6h-4l5 5h-7v3h-4v-3H3l5-5H4l5-6H6z',
+    brick: 'M2 5h9v5H2zM13 5h9v5h-9zM2 12h4v6H2zM8 12h8v6H8zM18 12h4v6h-4z',
+    sheep: 'M7 8c0-3 3-4 5-3 2-2 7 0 7 3l3 2v5h-4v5h-3v-4H9v4H6v-5c-4-1-4-6 1-7z',
+    wheat: 'M11 23v-8C5 15 3 12 3 8c4 0 6 2 8 5V9C7 6 9 3 12 1c3 3 5 5 1 8v4c2-3 4-5 8-5 0 4-2 7-8 7v8z',
+    ore: 'M2 19l4-9 5-1 4-5 5 4 3 11-6 3H7z'
+  };
+  function resourceGlyph(r) {
+    if (THEME !== 'classic' || !RESOURCE_PATH[r]) return esc(ICON[r] || '');
+    return '<svg class="co-resource-glyph" viewBox="0 0 24 24" role="img" aria-label="' + esc(LABEL[r]) + '"><path d="' + RESOURCE_PATH[r] + '"/></svg>';
+  }
   const Rob = () => ROB.charAt(0).toUpperCase() + ROB.slice(1);
   const DEV = {
     knight: { name: 'Knight', icon: '⚔️', text: 'Move the robber and steal 1 card.' },
@@ -322,7 +335,7 @@
   function chip(p, cls) { return '<span class="co-av ' + (cls || '') + '" style="--pc:' + p.color + '">' + esc(initials(p.name)) + '</span>'; }
   function nameTag(p) { return '<b class="co-name" style="--pc:' + p.color + '">' + esc(p.name) + '</b>'; }
   function cardsText(c) {
-    return Object.keys(c || {}).filter((r) => c[r] > 0).map((r) => '<span class="co-rc r-' + r + '">' + c[r] + ' ' + ICON[r] + '</span>').join('');
+    return Object.keys(c || {}).filter((r) => c[r] > 0).map((r) => '<span class="co-rc r-' + r + '">' + c[r] + ' ' + resourceGlyph(r) + '</span>').join('');
   }
   function dieFace(d) {
     const on = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[d] || [];
@@ -331,7 +344,7 @@
     return '<div class="co-die">' + cells + '</div>';
   }
   function diceBox(v, fresh, cls) {
-    if (!v.dice) return '<div class="co-dice none ' + (cls || '') + '"><div class="co-die blank">🎲</div><div class="co-dice-note">No roll yet</div></div>';
+    if (!v.dice) return '<div class="co-dice none ' + (cls || '') + '"><div class="co-die blank" aria-hidden="true"><svg class="co-resource-glyph" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></div><div class="co-dice-note">No roll yet</div></div>';
     const rolling = fresh.has('d' + v.dice.seq);
     const who = P(v, v.dice.pid);
     const old = v.turn && v.turn.step === 'roll';
@@ -433,7 +446,7 @@
     if (p.left) cls.push('gone');
     else if (!p.connected) cls.push('away');
     // Keyed by the roll, so the chips pop again on every roll (the DOM patcher would otherwise reuse them).
-    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains' + (flying ? ' fly' : '') + '" id="co-gn-' + esc(p.id) + '-' + (v.dice ? v.dice.seq : 0) + '">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + ICON[r] + '</span>').join('') + '</div>' : '';
+    const gains = p.gains && Object.keys(p.gains).length ? '<div class="co-pl-gains' + (flying ? ' fly' : '') + '" id="co-gn-' + esc(p.id) + '-' + (v.dice ? v.dice.seq : 0) + '">' + Object.keys(p.gains).map((r) => '<span class="co-gain r-' + r + '">+' + p.gains[r] + ' ' + resourceGlyph(r) + '</span>').join('') + '</div>' : '';
     const near = v.phase === 'play' && !p.left && p.vp >= v.target - 1;
     if (near) cls.push('near'); // one point from winning
     const status = p.left ? 'left the game' : !p.connected ? 'away' : turn ? 'their turn' : near ? '1 point to win' : p.colorName;
@@ -480,7 +493,7 @@
     const key = themed();
     return '<div class="co-bank' + (key ? ' key' : '') + '"><div class="co-bank-title">' + (key ? 'Tiles and bank' : 'Bank') + '</div><div class="co-bank-row">' +
       RES.map((r) => '<span class="co-bank-c r-' + r + (v.bank[r] < 4 ? ' low' : '') + '">' +
-        (key ? '<i class="co-swatch" style="--tc:' + tileColor(r) + '">' + ICON[r] + '</i><span class="co-key-name"><em>' + esc(LABEL[r]) + '</em><small>' + BASE_LABEL[r] + '</small></span>' : ICON[r]) +
+        (key ? '<i class="co-swatch" style="--tc:' + tileColor(r) + '">' + resourceGlyph(r) + '</i><span class="co-key-name"><em>' + esc(LABEL[r]) + '</em><small>' + BASE_LABEL[r] + '</small></span>' : resourceGlyph(r)) +
         '<b>' + v.bank[r] + '</b></span>').join('') +
       (v.devOn ? '<span class="co-bank-c dev">' + (key ? '<i class="co-swatch">📜</i><span class="co-key-name"><em>Dev cards</em></span>' : '📜') + '<b>' + v.deckLeft + '</b></span>' : '') + '</div></div>';
   }
@@ -577,7 +590,7 @@
     let sub = '';
     if (seven) sub = Rob() + '!';
     else if (v.produced && v.produced.seq === v.dice.seq) {
-      const paid = RES.filter((r) => v.players.some((p) => p.gains && p.gains[r] > 0)).map((r) => ICON[r]);
+      const paid = RES.filter((r) => v.players.some((p) => p.gains && p.gains[r] > 0)).map((r) => resourceGlyph(r));
       const blocked = v.produced.hexes.includes(v.robber);
       sub = paid.length ? paid.join(' ') : blocked ? 'Blocked by the ' + ROB : 'Nobody collects';
     }
@@ -657,7 +670,7 @@
   function flyIcon(r, sx, sy, tx, ty, delay) {
     const s = document.createElement('div');
     s.className = 'co-fly r-' + r;
-    s.textContent = ICON[r];
+    s.innerHTML = resourceGlyph(r);
     s.style.left = sx + 'px'; s.style.top = sy + 'px';
     document.body.appendChild(s);
     const dx = tx - sx, dy = ty - sy, lift = -Math.max(40, Math.abs(dx) * 0.18);
@@ -854,7 +867,7 @@
   }
   function phHand(v, small) {
     const me = v.me;
-    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + ICON[r] + '</span><b>' + me.hand[r] + '</b><small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small>' + (themed() && !small ? '<small class="co-card-base">' + BASE_LABEL[r] + '</small>' : '') + handDelta(r) + '</div>').join('') + '</div>';
+    return '<div class="co-hand' + (small ? ' sm' : '') + '">' + RES.map((r) => '<div class="co-card r-' + r + (me.hand[r] ? '' : ' zero') + '"><span class="co-card-ic">' + resourceGlyph(r) + '</span><b>' + me.hand[r] + '</b><small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small>' + (themed() && !small ? '<small class="co-card-base">' + BASE_LABEL[r] + '</small>' : '') + handDelta(r) + '</div>').join('') + '</div>';
   }
   // TV mode: the phone has no log, so a private line shows under the banner for a few seconds.
   function phNews(v, fresh) {
@@ -960,13 +973,13 @@
       (picked ? '' : '<p class="center"><button class="link-btn" data-co="discAuto">Pick for me (from my biggest piles)</button></p>') + '</div>';
   }
   function stepper(side, r, val, off, max) {
-    return '<div class="co-stepper r-' + r + (off ? ' off' : '') + '"><span class="co-stepper-ic">' + ICON[r] + (max !== undefined ? '<small>' + max + '</small>' : '') + '</span>' +
+    return '<div class="co-stepper r-' + r + (off ? ' off' : '') + '"><span class="co-stepper-ic">' + resourceGlyph(r) + (max !== undefined ? '<small>' + max + '</small>' : '') + '</span>' +
       '<button data-co="step" data-side="' + side + '" data-res="' + r + '" data-d="-1"' + (val ? '' : ' disabled') + '>−</button>' +
       '<b>' + val + '</b><button data-co="step" data-side="' + side + '" data-res="' + r + '" data-d="1"' + (off ? ' disabled' : '') + '>+</button></div>';
   }
   // Cost icons; with a hand, the ones you are missing are faded so you can see what you still need.
   function costIcons(cost, hand) {
-    return Object.keys(cost).map((r) => Array.from({ length: cost[r] }, (_, i) => hand && (hand[r] || 0) <= i ? '<i class="miss">' + ICON[r] + '</i>' : ICON[r]).join('')).join('');
+    return Object.keys(cost).map((r) => Array.from({ length: cost[r] }, (_, i) => hand && (hand[r] || 0) <= i ? '<i class="miss">' + resourceGlyph(r) + '</i>' : resourceGlyph(r)).join('')).join('');
   }
   function phBuild(v) {
     const me = v.me;
@@ -994,10 +1007,10 @@
     if (sub === 'bank') {
       const g = ui.bank.give, gt = ui.bank.get;
       h += '<div class="co-panel"><div class="co-sub">You give</div><div class="co-chips">' +
-        RES.map((r) => '<button class="co-chip r-' + r + (g === r ? ' on' : '') + '" data-co="bgive" data-res="' + r + '"' + (me.hand[r] >= me.rates[r] ? '' : ' disabled') + '>' + ICON[r] + '<small>' + me.rates[r] + ':1</small></button>').join('') + '</div>' +
+        RES.map((r) => '<button class="co-chip r-' + r + (g === r ? ' on' : '') + '" data-co="bgive" data-res="' + r + '"' + (me.hand[r] >= me.rates[r] ? '' : ' disabled') + '>' + resourceGlyph(r) + '<small>' + me.rates[r] + ':1</small></button>').join('') + '</div>' +
         '<div class="co-sub">You get</div><div class="co-chips">' +
-        RES.map((r) => '<button class="co-chip r-' + r + (gt === r ? ' on' : '') + '" data-co="bget" data-res="' + r + '"' + (r !== g && v.bank[r] > 0 ? '' : ' disabled') + '>' + ICON[r] + '<small>' + v.bank[r] + '</small></button>').join('') + '</div>' +
-        '<button class="btn btn-primary btn-big btn-block" data-co="bgo"' + (g && gt ? '' : ' disabled') + '>' + (g && gt ? 'Trade ' + me.rates[g] + ' ' + ICON[g] + ' for 1 ' + ICON[gt] : 'Pick both sides') + '</button></div>';
+        RES.map((r) => '<button class="co-chip r-' + r + (gt === r ? ' on' : '') + '" data-co="bget" data-res="' + r + '"' + (r !== g && v.bank[r] > 0 ? '' : ' disabled') + '>' + resourceGlyph(r) + '<small>' + v.bank[r] + '</small></button>').join('') + '</div>' +
+        '<button class="btn btn-primary btn-big btn-block" data-co="bgo"' + (g && gt ? '' : ' disabled') + '>' + (g && gt ? 'Trade ' + me.rates[g] + ' ' + resourceGlyph(g) + ' for 1 ' + resourceGlyph(gt) : 'Pick both sides') + '</button></div>';
       return h;
     }
     const give = ui.offer.give, want = ui.offer.want;
@@ -1027,7 +1040,7 @@
     return '<div class="co-tb"><div class="co-tb-row head"><span></span><small>You give</small><small>You get</small></div>' +
       RES.map((r) => {
         const g = draft.give[r] || 0, w = draft.want[r] || 0;
-        return '<div class="co-tb-row r-' + r + '"><span class="co-tb-ic">' + ICON[r] + '<small>' + me.hand[r] + '</small></span>' +
+        return '<div class="co-tb-row r-' + r + '"><span class="co-tb-ic">' + resourceGlyph(r) + '<small>' + me.hand[r] + '</small></span>' +
           step('give', r, g, g >= me.hand[r]) + step('want', r, w, w >= 19) + '</div>';
       }).join('') + '</div>';
   }
@@ -1035,7 +1048,7 @@
     const me = v.me;
     const special = RES.filter((r) => me.rates[r] < 4);
     if (!special.length) return '';
-    return '<p class="co-note">Your harbors: ' + special.map((r) => ICON[r] + ' ' + me.rates[r] + ':1').join(' · ') + '</p>';
+    return '<p class="co-note">Your harbors: ' + special.map((r) => resourceGlyph(r) + ' ' + me.rates[r] + ':1').join(' · ') + '</p>';
   }
   function phCards(v) {
     const me = v.me;
@@ -1044,8 +1057,8 @@
       const isMono = ui.pick === 'monopoly';
       const need = isMono ? 1 : 2;
       return '<div class="co-panel"><div class="co-panel-title">' + DEV[ui.pick].icon + ' ' + DEV[ui.pick].name + '</div><p class="co-note">' + (isMono ? 'Pick the resource to take from everyone.' : 'Pick 2 cards from the bank (can be the same).') + '</p>' +
-        '<div class="co-chips">' + RES.map((r) => '<button class="co-chip r-' + r + (ui.picked.includes(r) ? ' on' : '') + '" data-co="pickres" data-res="' + r + '"' + (!isMono && v.bank[r] < 1 ? ' disabled' : '') + '>' + ICON[r] + '<small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small></button>').join('') + '</div>' +
-        (isMono ? '' : '<div class="co-picked">' + [0, 1].map((i) => ui.picked[i] ? '<button class="co-pick-slot r-' + ui.picked[i] + '" data-co="unpick" data-i="' + i + '">' + ICON[ui.picked[i]] + '</button>' : '<span class="co-pick-slot empty">?</span>').join('') + '</div>') +
+        '<div class="co-chips">' + RES.map((r) => '<button class="co-chip r-' + r + (ui.picked.includes(r) ? ' on' : '') + '" data-co="pickres" data-res="' + r + '"' + (!isMono && v.bank[r] < 1 ? ' disabled' : '') + '>' + resourceGlyph(r) + '<small' + (LABEL[r].split(' ').some((w) => w.length > 9) ? ' class="long"' : '') + '>' + esc(LABEL[r]) + '</small></button>').join('') + '</div>' +
+        (isMono ? '' : '<div class="co-picked">' + [0, 1].map((i) => ui.picked[i] ? '<button class="co-pick-slot r-' + ui.picked[i] + '" data-co="unpick" data-i="' + i + '">' + resourceGlyph(ui.picked[i]) + '</button>' : '<span class="co-pick-slot empty">?</span>').join('') + '</div>') +
         '<div class="row"><button class="btn btn-ghost grow" data-co="pickcancel">Back</button><button class="btn btn-primary grow" data-co="pickgo"' + (ui.picked.length === need ? '' : ' disabled') + '>Play</button></div></div>';
     }
     if (!me.dev.length) return '<p class="co-note">No development cards yet. Buy one from Build for ' + costIcons(v.costs.dev) + '.</p>';

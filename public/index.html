@@ -70,15 +70,15 @@
     <div class="logo" data-brand="logo"><span class="l1">PARTY</span><span class="l2">GAMES</span></div>
     <div class="stack">
       <label class="field"><span>Room code</span>
-        <input id="join-code" class="input code" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input id="join-code" class="input code" type="text" aria-describedby="join-error" enterkeyhint="next" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </label>
       <label class="field"><span>Your name</span>
-        <input id="join-name" class="input" type="text" maxlength="16" placeholder="Name" autocomplete="nickname" enterkeyhint="go">
+        <input id="join-name" class="input" type="text" aria-describedby="join-error" maxlength="16" placeholder="Name" autocomplete="nickname" enterkeyhint="go">
       </label>
       <div id="join-room"></div>
+      <p id="join-error" class="error join-feedback" role="alert"></p>
       <button id="btn-join" class="btn btn-primary btn-big btn-block">PLAY</button>
       <details class="look-fold" id="join-look-fold"><summary><span id="join-look-now"></span>Pick your look</summary><div id="join-look" class="look-picker"></div></details>
-      <p id="join-error" class="error"></p>
       <p id="join-warn" class="error hidden"></p>
       <p class="center"><a class="link-btn" href="/">Start a new game instead</a></p>
     </div>

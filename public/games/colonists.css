@@ -1007,3 +1007,9 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 .co-over:not(.ph) .co-over-btns { margin-top: calc(var(--u) * 1); }
 /* Phone trade table: answer rows carry the name in the answer line, so the narrow name column shows only the chip. */
 .co-tt:not(.tv) .co-tt-row:not(.offer):not(.counter):not(.head) .co-tt-who > span { display: none; }
+
+/* Stable, single-color symbols on classic hands, trade chips and TV gains. */
+.co-resource-glyph { display: inline-block; width: 1em; height: 1em; fill: currentColor; vertical-align: -.12em; flex: none; }
+.co-die.blank { grid-template: minmax(0, 1fr) / minmax(0, 1fr); line-height: 1; }
+.co-die.blank > .co-resource-glyph { width: 56%; height: 56%; }
+.co-dice.tv.none { justify-content: center; }

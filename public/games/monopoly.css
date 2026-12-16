@@ -665,3 +665,108 @@ body.skin-themed.g-monopoly {
 .mo-aumoney { font-weight: 600; font-size: 13px; color: var(--muted); text-align: center; }
 .mo-hint.stock { color: var(--ink); }
 .mo-cell.s-b.has-tok .mo-ic.chance, .mo-cell.s-t.has-tok .mo-ic.chance { font-size: calc(var(--u) * 2.7); }
+
+/* North Pole: printed corner treatments and a workshop marquee. */
+.mo-board.th-northpole .mo-corner {
+  background: #edf5ef;
+  color: #184233;
+}
+.mo-board.th-northpole .mo-corner.t-go {
+  background: repeating-linear-gradient(135deg, #fff9ee 0 .65em, #f6dfdb .65em 1.3em);
+}
+.mo-board.th-northpole .mo-corner.t-free {
+  background: radial-gradient(ellipse at bottom, #fff9e7, #d4e9df 78%);
+}
+.mo-board.th-northpole .mo-corner.t-gotojail {
+  background: #f4e0dc;
+  color: #782c34;
+}
+.mo-board.th-northpole .mo-jail {
+  background: #8b303c;
+  color: #fff9ee;
+}
+.mo-board.th-northpole .mo-bars {
+  background-color: #ffe9df;
+}
+.mo-board.th-northpole .mo-deck.chest {
+  background: repeating-linear-gradient(90deg, #633523 0 .65em, #75422b .65em 1.3em);
+  border-color: #ccaa5e;
+  color: #fff7df;
+}
+.mo-board.th-northpole .mo-deck.chest .mo-svg { color: #edcb79; }
+.mo-board.th-northpole .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb {
+  background: #184233;
+  color: #fff7df;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .12)) #d6af61;
+}
+.mo-board.th-northpole .mo-cell[title^="Santa"][title$="Workshop"] .mo-pr {
+  color: #f8d992;
+}
+
+/* Edition corner paper: preserve the printed Classic board unchanged. */
+.mo-board:is(.th-hawley,.th-fm) { --edition-corner:#e4edef; --edition-away:#d9e4eb; }
+.mo-board.th-world { --edition-corner:#ede6d4; --edition-away:#e0ebed; }
+.mo-board.th-companies { --edition-corner:#e9eef2; --edition-away:#e0e5e9; }
+.mo-board.th-space { --edition-corner:#d6e2ed; --edition-away:#dce3f1; }
+.mo-board.th-lotr { --edition-corner:#efe1bb; --edition-away:#dcc99c; }
+.mo-board.th-starwars { --edition-corner:#cfd7e3; --edition-away:#b8c5d7; }
+.mo-board.th-parks { --edition-corner:#e6e9d7; --edition-away:#d2e2c1; }
+.mo-board.th-potter { --edition-corner:#eedfc5; --edition-away:#ded1de; }
+.mo-board.th-golf { --edition-corner:#e1ebdc; --edition-away:#d4e5d5; }
+.mo-board:not(.th-classic,.th-northpole) .mo-corner { background:var(--edition-corner,#d6ecd8); }
+.mo-board:not(.th-classic,.th-northpole) .mo-corner.t-free { background:var(--edition-away,#d6ecd8); }
+.mo-board:not(.th-classic,.th-northpole) .mo-deck.chest {
+  background:repeating-linear-gradient(90deg,#633c27 0 .65em,#744830 .65em 1.3em);
+  border-color:#c29b4a; color:#fff2ce;
+}
+.mo-board:not(.th-classic,.th-northpole) .mo-deck.chest .mo-svg { color:#e3b965; }
+.mo-cic { display:grid; place-items:center; flex:none; }
+.mo-cic > .mo-svg { display:block; width:100%; height:100%; }
+.mo-go-txt { max-width:100%; white-space:normal; text-wrap:balance; }
+
+
+.mo-board.th-starwars .mo-center{background:#10182b url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cpath%20d%3D%22M323%20318h.1M917%20264h.1M55%20490h.1M89%20612h.1M787%20270h.1M221%20408h.1M775%20314h.1M409%20388h.1M243%20694h.1M637%20760h.1M239%20890h.1M9%20356h.1M899%20462h.1M261%20248h.1M991%20250h.1M193%20772h.1M355%20590h.1M21%20288h.1M535%20522h.1M873%20340h.1M907%20718h.1M69%20192h.1M23%20866h.1M505%20420h.1M715%20814h.1M725%2080h.1M255%20818h.1M945%20884h.1M947%20550h.1M781%20776h.1M799%20898h.1M73%2068h.1M339%2046h.1M725%20760h.1M679%20402h.1M377%20524h.1M251%20214h.1M997%20328h.1M111%2090h.1M193%2012h.1M363%20470h.1M605%20624h.1M511%20130h.1M89%20516h.1M603%20934h.1M293%20840h.1M735%20234h.1M241%20500h.1%22%20stroke%3D%22%23849dd3%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.64%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23849dd3%22%20color%3D%22%23849dd3%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22760%22%20cy%3D%22315%22%20r%3D%22203%22%2F%3E%3Cellipse%20cx%3D%22760%22%20cy%3D%22315%22%20rx%3D%22303%22%20ry%3D%2252%22%20transform%3D%22rotate(-22%20760%20315)%22%2F%3E%3Cpath%20d%3D%22M72%20792l244-128%20117%2039-114%2021-58%2051-112%2030z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-lotr .mo-center{background:#d7c6a1 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23576b4d%22%20color%3D%22%23576b4d%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M0%20224Q122%20134%20250%20265T529%20394q148%2056%20216%20229t255%2085M25%20242q167-62%20214%2056t278%20101q150%2059%20216%20232t267%2095M592%20264l65-104%2047%2072%2043-39%2075%20109m-610%20475%2070-121%2054%2066m107%2020%2075-104%2048%2046%2057-53%2053%2098%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-potter .mo-center{background:#282439 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cpath%20d%3D%22M323%20318h.1M917%20264h.1M55%20490h.1M89%20612h.1M787%20270h.1M221%20408h.1M775%20314h.1M409%20388h.1M243%20694h.1M637%20760h.1M239%20890h.1M9%20356h.1M899%20462h.1M261%20248h.1M991%20250h.1M193%20772h.1M355%20590h.1M21%20288h.1M535%20522h.1M873%20340h.1M907%20718h.1M69%20192h.1M23%20866h.1M505%20420h.1M715%20814h.1M725%2080h.1M255%20818h.1M945%20884h.1M947%20550h.1M781%20776h.1M799%20898h.1M73%2068h.1M339%2046h.1M725%20760h.1M679%20402h.1M377%20524h.1M251%20214h.1M997%20328h.1M111%2090h.1M193%2012h.1M363%20470h.1M605%20624h.1M511%20130h.1M89%20516h.1M603%20934h.1M293%20840h.1M735%20234h.1M241%20500h.1%22%20stroke%3D%22%23c9a96e%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.64%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23c9a96e%22%20color%3D%22%23c9a96e%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M60%20870h90V699h52V559l42-98%2041%2098v128h95v-89l43-118%2043%20118v92h118v180zM720%2087c82%20114%2074%20216-8%20311%20134-48%20169-228%208-311zM655%20821h241v-88l-48-53-28%2042v-156l-48-70-49%2070v150l-28-36-40%2048z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board:is(.th-starwars,.th-space,.th-potter) .mo-cdice {filter:drop-shadow(0 0 2px #f5eee0)}
+
+
+.mo-board.th-northpole .mo-center{background:#dcebe1 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cpath%20d%3D%22M323%20318h.1M917%20264h.1M55%20490h.1M89%20612h.1M787%20270h.1M221%20408h.1M775%20314h.1M409%20388h.1M243%20694h.1M637%20760h.1M239%20890h.1M9%20356h.1M899%20462h.1M261%20248h.1M991%20250h.1M193%20772h.1M355%20590h.1M21%20288h.1M535%20522h.1M873%20340h.1M907%20718h.1M69%20192h.1M23%20866h.1M505%20420h.1M715%20814h.1M725%2080h.1M255%20818h.1M945%20884h.1M947%20550h.1M781%20776h.1M799%20898h.1M73%2068h.1M339%2046h.1M725%20760h.1M679%20402h.1M377%20524h.1M251%20214h.1M997%20328h.1M111%2090h.1M193%2012h.1M363%20470h.1M605%20624h.1M511%20130h.1M89%20516h.1M603%20934h.1M293%20840h.1M735%20234h.1M241%20500h.1%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.64%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23536f64%22%20color%3D%22%23536f64%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M0%20827l215-101%20130%2041%20293-114%20362%20131M86%20754l143-111%20146%20111m-275%200v126h257V754m-202%207h51v40h-51z%20m97%200h51v40h-51zM777%20700l67-124%2065%20124h-30l47%2060H762l48-60z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-world .mo-center{background:#e8ddc7 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23385e68%22%20color%3D%22%23385e68%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cellipse%20cx%3D%22495%22%20cy%3D%22488%22%20rx%3D%22453%22%20ry%3D%22387%22%2F%3E%3Cellipse%20cx%3D%22495%22%20cy%3D%22488%22%20rx%3D%22302%22%20ry%3D%22387%22%2F%3E%3Cellipse%20cx%3D%22495%22%20cy%3D%22488%22%20rx%3D%22131%22%20ry%3D%22387%22%2F%3E%3Cpath%20d%3D%22M43%20488H951M106%20290h778M105%20681h779M135%20792l46-146%2046%20146m-74-60h56m549-534h138l-67-39zM760%20205v64m36-64v64m37-64v64m37-64v64m-122%207h153%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-parks .mo-center{background:#cbdcbf url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23355b45%22%20color%3D%22%23355b45%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M0%20823l208-174%2066%2050%20124-164%20113%20121%20146-110%20101%2097%20242-128M540%20100q180%20110%20230%20194t201%20103M683%20842l71-132%2070%20132h-37l47%2073H661l47-73z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+
+
+.mo-board.th-golf .mo-center{background:#d8e7c9 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23406845%22%20color%3D%22%23406845%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M-40%20915%20Q234%20976%20403%20763%20T622%20425%20Q795%20206%20962%20252L951%20181Q744%2076%20571%20275T371%20610Q203%20831-15%20767z%22%20fill%3D%22currentColor%22%20opacity%3D%22.19%22%2F%3E%3Cpath%20d%3D%22M861%20287v-169l107%2031-107%2030m-25%20107q24-19%2057%200-32%2020-57%200z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-companies .mo-center{background:#e2e7ea url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%233f5667%22%20color%3D%22%233f5667%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M-40%20780H1040M-40%20720H1040M-40%20660H1040M60%20620V388h90v232m20%200V284h118v336m20%200V454h122v166m24%200V372h99v248m20%200V323h71v297m26%200V419h142v201m30%200V230h87v390%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-space .mo-center{background:#162a39 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cpath%20d%3D%22M323%20318h.1M917%20264h.1M55%20490h.1M89%20612h.1M787%20270h.1M221%20408h.1M775%20314h.1M409%20388h.1M243%20694h.1M637%20760h.1M239%20890h.1M9%20356h.1M899%20462h.1M261%20248h.1M991%20250h.1M193%20772h.1M355%20590h.1M21%20288h.1M535%20522h.1M873%20340h.1M907%20718h.1M69%20192h.1M23%20866h.1M505%20420h.1M715%20814h.1M725%2080h.1M255%20818h.1M945%20884h.1M947%20550h.1M781%20776h.1M799%20898h.1M73%2068h.1M339%2046h.1M725%20760h.1M679%20402h.1M377%20524h.1M251%20214h.1M997%20328h.1M111%2090h.1M193%2012h.1M363%20470h.1M605%20624h.1M511%20130h.1M89%20516h.1M603%20934h.1M293%20840h.1M735%20234h.1M241%20500h.1%22%20stroke%3D%22%239ec4c1%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.64%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239ec4c1%22%20color%3D%22%239ec4c1%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%22290%22%20r%3D%22142%22%2F%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%22290%22%20r%3D%22109%22%2F%3E%3Cellipse%20cx%3D%22462%22%20cy%3D%22546%22%20rx%3D%22563%22%20ry%3D%22175%22%20transform%3D%22rotate(-24%20462%20546)%22%2F%3E%3Cpath%20d%3D%22M765%20777l-36-186%2054%2038%2021-119%2031%2030-3%20151z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+
+
+.mo-board.th-hawley .mo-center{background:#eadbbc url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%235f6d54%22%20color%3D%22%235f6d54%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M0%20714Q231%20567%20478%20713T1000%20681M0%20760Q231%20613%20478%20759T1000%20727M0%20806Q231%20659%20478%20805T1000%20773M720%20408h116v112H720z%20m-30%200%2086-69%2091%2069m-66-49v-53h44v87%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+.mo-board.th-fm .mo-center{background:#dce6e4 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201000%201000%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23426b76%22%20color%3D%22%23426b76%22%20opacity%3D%22.54%22%20stroke-width%3D%225%22%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%22948%22%20height%3D%22948%22%20rx%3D%2219%22%20opacity%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M668%200q-17%20150-185%20268t-42%20242-75%20215-30%20275M708%200q-17%20158-189%20292t-42%20239-78%20217-21%20252M156%20801v-89h45v89m11%200V666h59v135m13%200V748h61v53M650%20272v-122h47v122m16%200v-161h77v161m16%200V194h61v78M98%20820h297m208-533h305%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/cover no-repeat}
+
+.mo-board.th-starwars .mo-deck.chest {background:#18243b;border-color:#8da8dd;color:#e3edff}.mo-board.th-potter .mo-deck.chest {background:#382e54;border-color:#c6a470;color:#faebca}.mo-board:is(.th-starwars,.th-potter,.th-northpole,.th-parks,.th-lotr,.th-world,.th-golf) .mo-deck.chest .mo-svg path {stroke:currentColor}.mo-board.th-starwars .mo-deck.chest .mo-svg {color:#a6c0ff}
+
+/* A common board print supplies the identical art and wordmark in the 2D/3D views. */
+.mo-center.mo-parity-print{background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+.mo-parity-print .mo-logowrap{opacity:0;pointer-events:none}
+.mo-center .mo-deck.chest{left:26.6%;top:26.6%}
+.mo-center .mo-deck.chance{left:73.4%;top:73.4%}
+.mo-board.th-starwars > .mo-cell{background:linear-gradient(135deg,#b9cadb,#eef3f6 50%,#c1d0df)}
+.mo-board.th-northpole > .mo-cell{background:linear-gradient(135deg,#dce9e0,#faf6e8 50%,#e3e1d4)}
+.mo-board.th-starwars > .mo-corner{background:linear-gradient(135deg,#8094b1,#d6e1eb 50%,#a4b4ca)}
+.mo-board.th-northpole > .mo-corner{background:linear-gradient(135deg,#c2d7c8,#f2eee0 50%,#c8d8cf)}
+.mo-board.th-starwars .mo-jail{background:#a3b1c5}
+.mo-board.th-starwars .mo-deck.chest{background:#18243b;color:#e3edff;border-color:#8da8dd}
+.mo-board.th-starwars .mo-deck.chest .mo-svg path{stroke:none}
+.mo-board.th-northpole > .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb{background:#dce9dd;color:#1b1b1b;box-shadow:none}
+.mo-board.th-northpole > .mo-cell[title^="Santa"][title$="Workshop"] .mo-pr{color:#1b1b1b}
+.mo-parity-property{display:block;flex:none;width:calc(var(--u)*1.85);height:calc(var(--u)*1.45);pointer-events:none}
+.mo-cell.has-tok .mo-parity-property{display:none}
+
+
+/* Flat-board spot art stays centered, while the two named decks keep a clear
+   gap between their label and emblem when tile widths get narrow. */
+.mo-cic{display:grid;place-items:center}
+.mo-deck .mo-svg{display:block;margin-inline:auto}
+.mo-cell.t-chance .mo-nm,.mo-cell.t-chest .mo-nm{line-height:1.07;letter-spacing:.015em}
+.mo-deck.chance,.mo-deck.chest{gap:calc(var(--u)*.32)}

@@ -554,3 +554,11 @@ body.g-quiznight[data-gtheme="arcade"]:not(.skin-clean) .qn-res-yes { border-top
 body.g-quiznight[data-gtheme="arcade"]:not(.skin-clean) .qn-res-no { border-top-color: #ff4d6d; background: rgba(255, 77, 109, .12); }
 body.g-quiznight[data-gtheme="arcade"]:not(.skin-clean) .qn-res-yes .qn-pts { color: #3ddc97; }
 @media (prefers-reduced-motion: reduce) { body.g-quiznight[data-gtheme="arcade"]:not(.skin-clean) .qn-opt.right { animation: none; } }
+
+/* Keep A–D attached to answers even at 720p or with unusually long answer text. */
+.qn-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.qn-opt > :not(.qn-letter):not(.qn-text) { grid-column: 1 / -1; }
+.qn-opt .qn-text { min-width: 0; overflow-wrap: anywhere; }
+.qn-answer { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; }
+.qn-answer:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+@media (max-width: 375px) { .qn-answer { padding-inline: 9px; gap: 7px; } }

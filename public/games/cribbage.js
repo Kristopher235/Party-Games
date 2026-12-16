@@ -208,7 +208,7 @@
     return { step, start: 0.5, end: 0.5 + n * step + 0.15 };
   }
   let countRun = '';
-  let countNow = { total: null, say: '' };
+  let countNow = { total: null, say: '', cards: [] };
   const countTimers = [];
   function countUp(el, v) {
     const cur = v.show && v.show.current;
@@ -218,6 +218,9 @@
       const b = el.querySelector('.cb-show-total b'), say = el.querySelector('.cb-show-total .cb-say');
       if (b && countNow.total != null) b.textContent = countNow.total;
       if (say) say.textContent = countNow.say;
+      el.querySelectorAll('.cb-show-cards [data-card]').forEach((c) => {
+        c.classList.toggle('fx-cb-lit', countNow.cards.includes(c.getAttribute('data-card')));
+      });
       return;
     }
     if (!cur) return;
@@ -228,13 +231,14 @@
     const play = (name, o) => { try { if (window.SFX) SFX.play(name, Object.assign({ force: true }, o)); } catch (e) { /* sound is optional */ } };
     const totalEl = () => el.querySelector('.cb-show-total b');
     const setTotal = (n) => { countNow.total = n; const b = totalEl(); if (b) b.textContent = n; };
-    countNow = { total: 0, say: '' };
+    countNow = { total: 0, say: '', cards: [] };
     el.querySelectorAll('.cb-show-total .fx-cb-pop, .cb-show-total .fx-cb-tick, .cb-show-cards .fx-cb-lit').forEach((x) => x.classList.remove('fx-cb-pop', 'fx-cb-tick', 'fx-cb-lit'));
     setTotal(0);
     let run = 0;
     cur.items.forEach((it, i) => {
       countTimers.push(setTimeout(() => {
         run += it.pts;
+        countNow.cards = it.cards;
         setTotal(run);
         const say = el.querySelector('.cb-show-total .cb-say');
         countNow.say = (it.kind === 'fifteen' ? '15' : it.label) + ' for ' + run;
@@ -252,6 +256,7 @@
     countTimers.push(setTimeout(() => {
       el.querySelectorAll('.cb-show-cards .fx-cb-lit').forEach((c) => c.classList.remove('fx-cb-lit'));
       const say = el.querySelector('.cb-show-total .cb-say');
+      countNow.cards = [];
       countNow.say = cur.items.length ? '' : 'Nothing';
       if (say) say.textContent = countNow.say;
       setTotal(cur.total);
@@ -286,7 +291,8 @@
   function nextBar(v) {
     if (!v.nextAt || v.phase === 'over') return '';
     if (barMemo.at !== v.nextAt) barMemo = { at: v.nextAt, dur: Math.max(0.2, (v.nextAt - v.now) / 1000), n: barMemo.n + 1 };
-    return '<div class="cb-next"><span class="cb-next-bar cb-a' + (barMemo.n % 2) + '" style="animation-duration:' + barMemo.dur.toFixed(2) + 's"></span></div>';
+    const elapsed = Math.min(barMemo.dur, Math.max(0, barMemo.dur - (v.nextAt - v.now) / 1000));
+    return '<div class="cb-next"><span class="cb-next-bar cb-a' + (barMemo.n % 2) + '" style="animation-duration:' + barMemo.dur.toFixed(2) + 's;animation-delay:' + (-elapsed).toFixed(2) + 's"></span></div>';
   }
   function cutDealArea(v) {
     const low = Math.min(...v.cutDeal.map((x) => K.order(x.card)));

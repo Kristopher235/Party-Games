@@ -632,3 +632,11 @@ body.g-taboo[data-gtheme="zine"] { --tbx-hot: #FF4FD8; --tbx-buzz: #e2475a; --tb
 body.g-taboo .tb-tv .tb-clock .tb-timer.urgent { font-size: calc(var(--u) * 5.6); }
 body.g-taboo[data-gtheme="arcade"] .tb-tv .tb-clock .tb-timer.urgent { font-size: calc(var(--u) * 3.4); } /* the pixel font is wide */
 @media (prefers-reduced-motion: reduce) { .tb-flash, .tb-flash-in, .tb-final b, .tb-ready, .tb-ready .avatar { animation: none; } .tb-flash { display: none; } }
+
+/* Match Party Zine's TV palette without recoloring the light evidence cards. */
+body.skin-party.g-taboo[data-gtheme="zine"] .tb-ph {
+  --muted: #cfc8ba;
+  --line: rgba(241, 237, 228, .24);
+}
+body.g-taboo .tb-ph .tb-strip { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; }
+body.g-taboo .tb-ph .tb-actions .btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }

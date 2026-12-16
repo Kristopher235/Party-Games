@@ -929,3 +929,7 @@ body.g-codenames .cn-card.revealed.flip .cn-word { animation: cnStampIn .35s .45
 /* Layout pass (Dec 11): the game-over stats already name the best clue, so the extra star line
    and the last-clue bar drop off the TV and nothing runs past the bottom edge. */
 .cn-tv.phase-over .go-best, .cn-tv.phase-over .cn-lastclue { display: none; }
+
+/* On a phone, fit the entire clue word rather than silently clipping it. */
+body.g-codenames .cn-ph .cn-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.g-codenames .cn-ph .cn-card:not(.revealed) .cn-word { white-space: normal; overflow-wrap: anywhere; }

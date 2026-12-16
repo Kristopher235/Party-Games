@@ -121,6 +121,15 @@
   $('mode-tv').onclick = () => setTvMode(true);
   $('mode-phones').onclick = () => { setTvMode(false); setTimeout(() => $('hub-name').focus(), 0); };
   // "Have a code?" on the home page goes straight to the join screen with the code filled in.
+  // Sanitize formatted room codes before maxlength truncates a paste.
+  for (const id of ['hub-code', 'join-code']) $(id).addEventListener('paste', (e) => {
+    const pasted = e.clipboardData && e.clipboardData.getData('text');
+    const clean = pasted && pasted.toUpperCase().replace(/[\s-]/g, '');
+    if (!clean || !/^[A-Z]{4}$/.test(clean)) return;
+    e.preventDefault();
+    e.target.value = clean;
+    e.target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   $('hub-code').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
   $('hub-join').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -406,7 +415,7 @@
     const code = $('join-code').value.trim().toUpperCase();
     const name = $('join-name').value.trim();
     $('join-error').textContent = '';
-    if (code.length !== 4) { $('join-error').textContent = 'Enter the 4-letter room code.'; return; }
+    if (code.length !== 4) { $('join-error').textContent = 'Enter the 4-letter room code.'; $('join-code').focus(); return; }
     if (!name) { $('join-error').textContent = 'Type your name.'; $('join-name').focus(); return; }
     store.set('pg:name', name);
     const saved = store.get('pg:player');

@@ -407,3 +407,45 @@ body.skin-clean .ww-ph .ww-target.on { color: #111; }
 .ww-rc-who b { font-size: calc(var(--u) * 1.7); }
 .ww-rc-who small { font-weight: 800; font-size: calc(var(--u) * 1.2); color: var(--ww-soft); padding: calc(var(--u) * .15) calc(var(--u) * .7); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ww-line); }
 .ww-rc-none { font-weight: 700; font-size: calc(var(--u) * 1.5); color: var(--ww-soft); }
+
+/* Type-led Clean: override the theme values set inline on the game root. */
+body.skin-clean.g-werewolf {--bg:#e0e2e5;--ink:#161b22;--muted:#515864;--panel:#e5e8eb;--line:#b4bbc2;}
+body.skin-clean .ww-tv,body.skin-clean .ww-ph {--ww-bg:#d3d7da !important;--ww-deep:#dce0e3;--ww-mid:#bfc6cd !important;--ww-ink:#171d24 !important;--ww-moon:#394653 !important;--ww-blood:#a82946 !important;--ww-font:var(--font-body,'Inter',sans-serif) !important;}
+body.skin-clean .ww-tv :is(.ww-sky,.ww-scene,.ww-orb,.ww-fx,.ww-stars,.ww-dusk) {display:none;}
+body.skin-clean .ww-tv .ww-stage * {text-shadow:none;filter:none;}
+body.skin-clean .ww-tv .ww-top {padding:0 4.5%;border-bottom:1px solid #aab2ba;}
+body.skin-clean .ww-tv .ww-logo span {font-size:calc(var(--u)*2.55);letter-spacing:.05em;color:#171d24;text-shadow:none;}
+body.skin-clean .ww-tv :is(.ww-phase,.ww-left) {font-size:calc(var(--u)*1.85);background:transparent;box-shadow:none;border-radius:0;}
+body.skin-clean .ww-tv .ww-stage {width:91%;justify-self:center;align-items:flex-start;text-align:left;background:transparent;box-shadow:none;border:0;border-radius:0;padding:3.3% 0;}
+body.skin-clean .ww-tv .ww-stage > .ww-ico {display:none;}
+body.skin-clean .ww-tv .ww-stage .ww-head {font-size:calc(var(--u)*5.45);max-width:98%;letter-spacing:-.045em;overflow-wrap:anywhere;}
+body.skin-clean .ww-tv .ww-kicker {font-size:calc(var(--u)*1.48);letter-spacing:.11em;}
+body.skin-clean .ww-tv .ww-sub {font-size:calc(var(--u)*1.72);max-width:98%;}
+body.skin-clean .ww-tv .ww-sub.big {font-size:calc(var(--u)*2.25);}
+body.skin-clean .ww-tv .ww-seat {background:transparent;box-shadow:none;}
+body.skin-clean .ww-tv .ww-seat-n {font-size:calc(var(--u)*1.82);}
+body.skin-clean .ww-tv :is(.n13,.n14,.n15,.n16) .ww-seat-n {font-size:calc(var(--u)*1.46);}
+body.skin-clean .ww-tv .ww-seat-tag {font-size:calc(var(--u)*1.25);}
+body.skin-clean .ww-tv .ww-stage .btn {font-size:calc(var(--u)*1.45);min-height:calc(var(--u)*3.45);}
+body.skin-clean .ww-tv .btn-primary {background:#283947;color:#fff;box-shadow:none;}
+body.skin-clean .ww-ph .ww-ph-head {text-align:left;padding:4px 0 8px;}
+body.skin-clean .ww-ph .ww-ph-head h2 {font-size:clamp(28px,8vw,34px);overflow-wrap:anywhere;}
+body.skin-clean .ww-ph .ww-ph-head small {font-size:14px;}
+body.skin-clean .ww-ph .ww-night-ph {background:transparent;box-shadow:none;}
+body.skin-clean .ww-ph .ww-target {border-radius:6px;background:#c9cfd4;box-shadow:none;}
+body.skin-clean .ww-ph .ww-nnote {border-radius:6px;background:none;border:1px solid #b4bbc2;box-shadow:none;}
+body.skin-clean .ww-ph :is(.ww-nfoot,.ww-target.on) {background:#283947;color:#fff;}
+body.skin-clean .ww-ph :is(.ww-ph-head p,.ww-nnote,.ww-log,.ww-table span) {font-size:16px;overflow-wrap:anywhere;}
+body.skin-clean .ww-ph :is(.ww-target,.ww-nfoot,.ww-ready,.btn-big) {font-size:18px;min-height:48px;}
+body.skin-clean .ww-ph :is(.ww-target small,.ww-table small,.ww-nchip) {font-size:14px;}
+body.skin-clean .ww-ph :is(.ww-rc-back,.ww-rc-front,.ww-ghost,.ww-ph-over) p {font-size:16px;overflow-wrap:anywhere;}
+body.skin-clean .ww-ph :is(.ww-rc-back,.ww-rc-front,.ww-ghost,.ww-ph-over) small {font-size:14px;}
+body.skin-clean .ww-ph .ww-rolecard * {box-shadow:none;filter:none;}
+body.skin-clean .ww-tv :is(.ww-over-t,.ww-over.win-wolves .ww-over-t) {font-size:calc(var(--u)*6.2);text-shadow:none;overflow-wrap:anywhere;}
+body.skin-clean .ww-tv :is(.ww-count,.ww-roles-sum,.ww-rc-none) {font-size:calc(var(--u)*1.65);}
+body.skin-clean .ww-ph :is(.ww-ghost,.ww-ph-over) h2 {font-size:clamp(36px,9.5vw,40px);overflow-wrap:anywhere;}
+body.skin-clean .ww-ph .ww-ready small {font-size:14px;}
+body.skin-clean .ww-tv .ww-recap-row > small {font-size:calc(var(--u)*1.18);}
+body.skin-clean .ww-tv .ww-end-card b {font-size:calc(var(--u)*1.28);}
+body.skin-clean .ww-tv .ww-end-card span {font-size:calc(var(--u)*1.2);}
+body.skin-clean .ww-tv :is(.ww-end-card small,.ww-stat small) {font-size:calc(var(--u)*1.02);}

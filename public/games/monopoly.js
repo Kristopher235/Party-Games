@@ -366,11 +366,21 @@
   // ---------------------------------------------------------------- TV board
   // Board names: railroads print as "RR" like the real board, Community Chest as "Chest".
   const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.type === 'chest' && sp.name === 'Community Chest' ? 'Chest' : sp.name);
+  // Optional edition spot artwork; mechanics and names are unchanged.
+  const editionSymbols = {"starwars":["#6375a3",["M2 13l25-5 8 7-8 7-25-5 7-2z","M8 25h20M13 24V7l5-4 5 4v17m-8-8h6","M10 9l8-5 8 5v12l-8 5-8-5zm0 0 8 5 8-5m-8 5v12","M9 3h18v24H9zM18 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4m-3 12 3-6 3 6"]],"northpole":["#9e4e53",["M5 9h19v11H9l-4-8zm18 11h6l5-4M7 21q-4 6 2 6h18","M9 8h16v15H9zM25 12h4v7h-4M13 6l1-3m6 3 1-3","M7 10h22v16H7zM5 6h26v5H5zM18 6v20m-1-20-7-4m9 4 7-4","M18 3v24M7 8l22 14M7 22 29 8"]],"parks":["#557753",["M16 4v23m-9-18h20l5 4-5 4H7zm3 10h11l-4 4h-7","M4 24h28M13 22l3-5 3 5m-9-7q3-8 8 0 5-9 8 0M17 10l1-6","M6 16l12-10 12 10v11H6zm10 11v-8h5v8","M4 25V15l14-11 14 11v10H4m9 0v-9l5-4 5 4v9"]],"lotr":["#6a7956",["M3 24Q8 8 17 13t16-7M9 25l-3 2m12-12 3 4m4-11 2 4","M3 26l10-17 7 11 5-9 8 15z","M6 13h24v13H6zm0 0q12-14 24 0M15 14h6v4h-6z","M5 26V9h6v5h5V7h5v7h5V9h5v17z"]],"potter":["#8d72ac",["M3 19l29-12 1 2-27 14m2-4-6-6m9 5-3-7","M20 3 8 17h9l-2 10 13-15h-9z","M6 12h24l-4 13H10zm7 0 5-6 5 6","M6 25V9h24v16zM13 9v16m10-16v16M6 15h24"]],"world":["#648990",["M4 23h27M6 18h24l-2 5M10 8l5 9h10L19 8","M11 25l7-22 7 22M14 17h8m-6-6h4","M6 10h24l-12-6zm0 15h24M9 11v13m6-13v13m6-13v13m6-13v13","M8 25V6h20v19zm6-10h8m-8 4h8"]],"golf":["#639062",["M4 19h24l4 5H4zm4-1 3-10h12l4 11M9 25v2m18-2v2","M13 25V4l15 5-15 6m-3 12h17","M7 25h22L25 8H11zm6-17 5-4 5 4","M7 23q2-9 11-7t11 7-11 4-11-4z"]]};
+  function editionIcon(key, original, square) {
+    const shared=window.MO3D?.flatEmblem?.(THEME?.id, square ?? key);
+    if(shared) return shared;
+    const edition = editionSymbols[THEME && THEME.id];
+    const p = edition && edition[1][['station','utility','chest','jail'].indexOf(key)];
+    return p ? '<svg aria-hidden="true" class="mo-svg" viewBox="0 0 36 30"><path d="' + p + '" fill="none" stroke="' + edition[0] + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : original;
+  }
+
   function cellIcon(sp) {
     if (sp.type === 'chance') return '<span class="mo-ic chance">?</span>';
-    if (sp.type === 'chest') return '<span class="mo-ic">' + ICON.chest + '</span>';
-    if (sp.type === 'station') return '<span class="mo-ic">' + ICON.train + '</span>';
-    if (sp.type === 'utility') return '<span class="mo-ic">' + (sp.i === 12 ? ICON.bulb : ICON.tap) + '</span>';
+    if (sp.type === 'chest') return '<span class="mo-ic">' + editionIcon('chest', ICON.chest) + '</span>';
+    if (sp.type === 'station') return '<span class="mo-ic">' + editionIcon('station', ICON.train, sp.i) + '</span>';
+    if (sp.type === 'utility') return '<span class="mo-ic">' + editionIcon('utility', sp.i === 12 ? ICON.bulb : ICON.tap, sp.i) + '</span>';
     if (sp.type === 'tax') return '<span class="mo-ic">' + (sp.i === 38 ? ICON.ring : '<span class="mo-tax">$</span>') + '</span>';
     return '';
   }
@@ -404,14 +414,16 @@
     const toksHtml = toks.length ? '<span class="mo-toks">' + toks.map((t) => tokenHtml(t, v)).join('') + '</span>' : '';
     const own = owner ? '<span class="mo-own" style="--oc:' + owner.color + '"></span>' : '';
     const nm = '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + lay.lines.map(esc).join('<br>') + '</span>';
-    const content = (across ? nm + icon : icon + nm) +
+    const mark = isProp && window.MO3D?.flatEmblem?.(THEME?.id, sp.i, true);
+    const propertyArt = mark ? '<span class="mo-parity-property">' + mark + '</span>' : '';
+    const content = (across ? nm + icon : icon + nm) + propertyArt +
       '<span class="mo-mid">' + toksHtml + '</span>' + (price ? '<span class="mo-pr">' + price + '</span>' : '');
     return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + soldHtml(sp.i) + '</div>';
   }
   // A corner name as two lines: first word over the rest.
   function cornerWords(name, a, b) {
     const parts = String(name || '').split(' ');
-    return parts.length > 1 ? [parts[0], parts.slice(1).join(' ')] : [a, name || b];
+    return parts.length > 1 ? [parts[0], parts.slice(1).join(' ')] : (name ? ['', name] : [a, b]);
   }
   // Corners: the picture sits low in the square and tokens get the top strip,
   // so nothing is ever cut off at the edge.
@@ -420,7 +432,7 @@
     const tk = (list) => (list.length ? '<span class="mo-toks">' + list.map((t) => tokenHtml(t, v)).join('') + '</span>' : '');
     let inner = '';
     if (sp.type === 'go') {
-      inner = tk(toks) + '<span class="mo-go-big">GO</span><span class="mo-go-txt">Collect $200</span><span class="mo-go-arrow">' + ICON.arrow + '</span>';
+      inner = tk(toks) + '<span class="mo-go-big">GO</span><span class="mo-go-txt">Collect ' + esc(cash(200)) + '</span><span class="mo-go-arrow">' + ICON.arrow + '</span>';
     } else if (sp.type === 'jail') {
       const inJail = toks.filter((t) => t.inJail);
       const visiting = toks.filter((t) => !t.inJail);
@@ -429,10 +441,10 @@
         '<span class="mo-visit">Just visiting</span>' + (visiting.length ? '<span class="mo-visitors">' + tk(visiting) + '</span>' : '');
     } else if (sp.type === 'free') {
       const w = cornerWords(sp.name, 'Free', 'Parking');
-      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + ((THEME && ICON[THEME.freeIcon]) || ICON.car) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
+      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + editionIcon('park', (THEME && ICON[THEME.freeIcon]) || ICON.car) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     } else {
       const w = sp.name && /^go to /i.test(sp.name) ? ['Go to', sp.name.slice(6)] : ['Go to', 'Jail'];
-      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + ICON.cop + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
+      inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + editionIcon('jail', ICON.cop) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     }
     return '<div class="mo-cell mo-corner t-' + sp.type + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '') + '" style="' + style + '">' + inner + '</div>';
   }
@@ -655,12 +667,14 @@
     const hot = v.lastCard ? v.lastCard.deck : '';
     const deck = (k, inner) => '<div class="mo-deck ' + k + (hot === k ? ' hot' : '') + '"' + (hot === k ? ' id="mo-dk-' + v.cardSeq + '"' : '') + '>' + inner + '</div>';
     const pot = v.jackpot ? '<div class="mo-cpot"><small>Free Parking</small><b>' + money(v.pot) + '</b></div>' : '';
+    const print = window.MO3D?.flatPrint?.(THEME);
+    const center = print ? '<div class="mo-center mo-parity-print" style="background-image:url(' + print + ')">' : '<div class="mo-center">';
     const paper = (THEME && THEME.cell ? '--mo-cell:' + THEME.cell + ';' : '') + (THEME && THEME.center ? '--mo-mid:' + THEME.center + ';' : '');
     return '<div class="mo-board' + (THEME ? ' th-' + THEME.id : '') + '"' + (paper ? ' style="' + paper + '"' : '') + '>' + cells +
-      '<div class="mo-center">' + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
-      '<div class="mo-cdice">' + diceHtml(v) + '</div>' +
+      center + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
+      (v.dice ? '<div class="mo-cdice">' + diceHtml(v) + '</div>' : '') +
       '<div class="mo-logowrap"><div class="mo-logo"><span>MONOPOLY</span></div>' + (THEME && THEME.sub ? '<div class="mo-edition">' + esc(THEME.sub) + '</div>' : '') + '</div>' + pot +
-      deck('chest', ICON.chest + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + flashHtml() + '</div>';
+      deck('chest', editionIcon('chest', ICON.chest) + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + flashHtml() + '</div>';
   }
 
   // Side sheet: one row per player. Money changes float a +/- tag once.
