@@ -480,7 +480,8 @@
     const mates = (me.wolves || []).map((id) => '<span>' + av(seatOf(v, id)) + nm(v, id) + '</span>').join('');
     const turned = me.turned ? '<p class="ww-turned">You were bitten on ' + esc(t.w.night) + ' ' + me.turned + '. Now you hunt with them.</p>' : '';
     const extra = turned + (r === 'wolf' ? (mates ? '<div class="ww-mates"><small>Your pack</small>' + mates + '</div>' : '<div class="ww-mates"><small>You hunt alone</small></div>') : '') + secretBits(v);
-    return '<div class="ww-rolecard r-' + r + ' t-' + team + (o.open ? ' open' : '') + (o.small ? ' small' : '') + '" data-ww-peek>' +
+    // PG.render preserves fx-ww-open on reused nodes. Replace the card on a new deal.
+    return '<div id="ww-role-' + esc((me.dealId || 'preview') + '-' + me.id) + '" class="ww-rolecard r-' + r + ' t-' + team + (o.open ? ' open' : '') + (o.small ? ' small' : '') + '" data-ww-peek>' +
       '<div class="ww-rc-in"><div class="ww-rc-back"><div class="ww-rc-pattern">' + svg('moon') + '</div><b>Tap to see your role</b><small>Keep it hidden from your neighbors</small></div>' +
       '<div class="ww-rc-front"><div class="ww-rc-art">' + svg(r) + '</div><div class="ww-rc-team">' + esc(up(teamName(t, team))) + '</div>' +
       '<div class="ww-rc-name">' + esc(roleName(t, r)) + '</div><p>' + esc(t.roles[r].blurb) + '</p>' + extra + '<small class="ww-rc-hide">Tap to hide</small></div></div></div>';

@@ -1,6 +1,7 @@
 // Secret Dictator: a hidden-role game of elections, policies and betrayal (Secret Hitler style).
 // Liberals try to pass 5 Liberal policies or execute the Dictator. Fascists try to pass 6 Fascist
 // policies or get the Dictator elected Chancellor once 3 Fascist policies are down.
+const { randomUUID } = require('node:crypto');
 const { shuffle, maxBy } = require('./_util');
 
 // Every player-facing name lives here. The "Name and words" setting picks one; the client reads view.theme.
@@ -372,6 +373,7 @@ function setup(ctx) {
   const state = {
     theme: THEMES[s.theme] ? s.theme : 'hitler',
     phase: 'roles',            // roles -> nominate -> (discuss) -> vote -> pause -> legPres -> legChan -> (veto) -> pause -> (power) -> nominate ... -> over
+    dealId: randomUUID(), // A restart can deal new cards while still in the roles phase.
     step: 1,                   // bumps on every phase change (the client uses it to replay animations once)
     n,
     seats: players.map((p) => p.id),
@@ -1147,6 +1149,7 @@ function view(state, viewer, ctx) {
 
   if (seated) {
     const me = {
+      dealId: state.dealId,
       id: viewer.id,
       role: myRole,
       party: partyOf(myRole),

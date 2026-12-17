@@ -2,6 +2,7 @@
 // acts in secret on its phone. By day the table talks, then votes someone out. The village wins when every
 // wolf is gone. The wolves win when they match the rest in number. An original take on the old parlor game:
 // our own role set, names, art and wording.
+const { randomUUID } = require('node:crypto');
 const { shuffle } = require('./_util');
 
 // ---------------------------------------------------------------- themes
@@ -275,6 +276,7 @@ function setup(ctx) {
   const state = {
     theme: t.id,
     phase: 'roles',          // roles -> night -> dawn -> (hunter -> shot) -> day -> vote -> verdict -> (hunter -> shot) -> night ... -> over
+    dealId: randomUUID(), // A restart can deal new cards while still in the roles phase.
     step: 1,
     n,
     seats: players.map((p) => p.id),
@@ -958,6 +960,7 @@ function view(state, viewer, ctx) {
   }
   if (seated && !viewer.isScreen) {
     const me = {
+      dealId: state.dealId,
       id: viewer.id, role: myRole, team: teamOf(myRole), alive: !!state.alive[viewer.id],
       turned: state.turned[viewer.id] || undefined,
       ready: !!state.ready[viewer.id],

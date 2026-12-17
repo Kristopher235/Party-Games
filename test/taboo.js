@@ -44,6 +44,14 @@ check('bank covers 7 categories, none thin', Object.keys(cats).length === 7 && O
 check('no duplicate card ids', new Set(CARDS.map((c) => c.id)).size === CARDS.length);
 check('no duplicate words', new Set(CARDS.map((c) => c.word.toLowerCase())).size === CARDS.length);
 check('every card has exactly 5 banned words', CARDS.every((c) => c.banned.length === 5));
+check('each ban is distinct and nonempty', CARDS.every((c) => {
+  const words = c.banned.map((b) => b.trim().toLowerCase());
+  return words.every(Boolean) && new Set(words).size === 5;
+}));
+check('an -ing target does not ban its own verb', CARDS.every((c) => {
+  const target = c.word.toLowerCase();
+  return !target.endsWith('ing') || !c.banned.some((b) => b.toLowerCase().replace(/e$/, '') + 'ing' === target);
+}));
 check('no banned word is the target itself', CARDS.every((c) => !c.banned.some((b) => b.toLowerCase() === c.word.toLowerCase())));
 check('no banned word is part of the target word', CARDS.every((c) => {
   const t = c.word.toLowerCase().replace(/\s+/g, '');
@@ -387,8 +395,9 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
     check('looks: themeOf names ' + id, def.themeOf({ look: id }) === id);
   });
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !/g-taboo\[data-gtheme="(arcade|zine)"\]/.test(sel)));
-  check('looks: CSS for arcade and zine exists and is scoped to Taboo', /g-taboo\[data-gtheme="arcade"\]/.test(css) && /g-taboo\[data-gtheme="zine"\]/.test(css) && !leaks.length, leaks.slice(0, 2).join(' | '));
+  const scoped = /g-taboo\[data-gtheme="(arcade|zine)"\]|\.skin-themed\.g-taboo\[data-gtheme="classic"\]/;
+  const leaks = css.split(/\}/).filter((rule) => /data-gtheme/.test(rule) && rule.split(',').some((sel) => /data-gtheme/.test(sel) && !scoped.test(sel)));
+  check('looks: Taboo CSS is scoped and Classic only targets Themed', /g-taboo\[data-gtheme="arcade"\]/.test(css) && /g-taboo\[data-gtheme="zine"\]/.test(css) && /\.skin-themed\.g-taboo\[data-gtheme="classic"\]/.test(css) && !leaks.length, leaks.slice(0, 2).join(' | '));
 })();
 
 console.log(failed ? failed + ' FAILED, ' + passed + ' passed' : 'ALL ' + passed + ' PASSED');

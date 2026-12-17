@@ -102,6 +102,30 @@ const NUMS = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', 
 const loose = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
   .map((w) => NUMS[w] || w).filter((w, i) => !(i === 0 && (w === 'the' || w === 'a' || w === 'an')))
   .map((w) => (w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)).join('');
+// Number aliases must preserve the sign, decimal point and unit. The old
+// loose match read "3.2" as "32" and "thirty two" as "302".
+const numericAlias = (text) => {
+  const match = /^([+−-]?(?:\d+(?:\.\d+)?|\.\d+))(.*)$/u.exec(text.normalize('NFKC').trim().toLowerCase());
+  return match && Number(match[1].replace('−', '-')) + ':' + match[2].replace(/[\s\p{P}]+/gu, '');
+};
+const truthAlias = (text) => numericAlias(text) ?? norm(text.replace(/^the\s+/i, ''));
+function isTruth(state, text) {
+  if (state.mode === 'aboutyou') return false;
+  const trivia = state.mode === 'trivia';
+  const answer = trivia ? state.q.answer : state.word.definition;
+  if (trivia && /^\d+$/.test(answer)) {
+    if (numericAlias(text) === numericAlias(answer) || NUMS[norm(text)] === answer) return true;
+  } else if (norm(text) === norm(answer) || loose(text) === loose(answer)) return true;
+  if (!trivia || !state.q.aliases) return false;
+  const key = truthAlias(text);
+  return state.q.aliases.some((alias) => truthAlias(alias) === key);
+}
+// Keep emoji and non-Latin scripts when comparing players' answers. Keep
+// numeric signs and decimal points too, so 3.2 and 32 aren't the same lie.
+const lieKey = (text) => {
+  const value = numericAlias(text);
+  return value === null ? 'text:' + (text.normalize('NFC').toLowerCase().replace(/[\s\p{P}]+/gu, '') || text) : 'number:' + value;
+};
 // A pile entry can have several authors when players typed the same lie.
 const authorsOf = (a) => (a && a.pids ? a.pids : (a && a.pid ? [a.pid] : []));
 const isAuthor = (a, pid) => authorsOf(a).includes(pid);
@@ -277,7 +301,7 @@ function finishWrite(state, ctx) {
   state.timerEnds = null;
   if (state.mode === 'aboutyou') {
     // No truth here: just the room's answers about the star, shuffled.
-    const entries = mergeLies(state, ctx, null);
+    const entries = mergeLies(state, ctx);
     state.shown = shuffle(entries).map((e, i) => ({ key: 'k' + i, pid: e.pids[0], pids: e.pids, text: e.text, truth: false }));
     state.votes = {};
     state.starPick = null;
@@ -292,7 +316,7 @@ function finishWrite(state, ctx) {
   // still matches it is dropped here as a safety net. Identical lies are
   // merged into one entry that all of their authors share.
   const truthText = state.mode === 'trivia' ? state.q.answer : state.word.definition;
-  const entries = mergeLies(state, ctx, truthText);
+  const entries = mergeLies(state, ctx);
   const pile = shuffle(entries.map((e) => ({ pid: e.pids[0], pids: e.pids, text: e.text, truth: false }))
     .concat([{ pid: null, pids: [], text: truthText, truth: true }]));
   state.shown = pile.map((e, i) => ({ key: 'k' + i, pid: e.pid, pids: e.pids, text: e.text, truth: e.truth }));
@@ -310,16 +334,15 @@ function finishWrite(state, ctx) {
 // Every answer written by someone still in the room (a phone that locked
 // after sending keeps its lie), in join order. Answers that match each
 // other are merged into one entry with several authors.
-function mergeLies(state, ctx, truthText) {
-  const truthNorm = truthText ? norm(truthText) : null;
-  const truthLoose = truthText ? loose(truthText) : null;
+function mergeLies(state, ctx) {
   const out = [];
   ctx.players.forEach((p) => {
     if (state.mode === 'aboutyou' && p.id === state.star) return;
     const text = (state.lies[p.id] || '').trim();
     if (!text) return;
-    if (truthText && (norm(text) === truthNorm || loose(text) === truthLoose)) return;
-    const same = out.find((e) => norm(e.text) === norm(text));
+    if (isTruth(state, text)) return;
+    const key = lieKey(text);
+    const same = out.find((e) => lieKey(e.text) === key);
     if (same) same.pids.push(p.id);
     else out.push({ pids: [p.id], text });
   });
@@ -502,10 +525,10 @@ const actions = {
     const t = clean(text);
     if (!t) { ctx.fail('Type something, or tap Random.'); return; }
     if (state.mode === 'definitions') {
-      if (norm(t) === norm(state.word.definition) || loose(t) === loose(state.word.definition)) { ctx.fail('That is the real definition. Nice try!'); return; }
+      if (isTruth(state, t)) { ctx.fail('That is the real definition. Nice try!'); return; }
       if (norm(t).includes(norm(state.word.word))) { ctx.fail('Your fake should not contain the word itself.'); return; }
     }
-    if (state.mode === 'trivia' && (norm(t) === norm(state.q.answer) || loose(t) === loose(state.q.answer))) {
+    if (state.mode === 'trivia' && isTruth(state, t)) {
       ctx.fail('You typed the real answer! Write a lie instead.'); return;
     }
     state.lies[actor.id] = t;
@@ -623,7 +646,7 @@ function bot(state, pid, ctx) {
     }
     // Trivia: never hand the bot a lie that matches the truth (it would be dropped).
     let text = anyOf(BOT_LIES);
-    for (let i = 0; i < 10 && loose(text) === loose(state.q.answer); i++) text = anyOf(BOT_LIES);
+    for (let i = 0; i < 10 && isTruth(state, text); i++) text = anyOf(BOT_LIES);
     return { type: 'lie', text };
   }
   if (state.phase === 'vote') {

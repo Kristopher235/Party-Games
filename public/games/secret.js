@@ -522,7 +522,7 @@
   const deco = () => (DECO[TH] ? '<div class="sd-deco" aria-hidden="true">' + DECO[TH]() + '</div>' : '');
 
   // ---------------------------------------------------------------- local phone state
-  let roleOpen = false, roleTimer = null;
+  let roleOpen = false, roleTimer = null, lastDeal;
   let picked = { key: null, val: null };
   function setRoleOpen(open) {
     roleOpen = open;
@@ -1033,6 +1033,13 @@
   function phone(el, v, api) {
     TH = v.themeId || 'hitler';
     const t = v.theme, me = v.me;
+    // A peek belongs to its deal. Close it even when the new card has the same role.
+    const deal = me ? me.dealId + ':' + me.id : null;
+    if (deal !== lastDeal) {
+      lastDeal = deal;
+      if (roleOpen) setRoleOpen(false);
+      if (teamOpen) setTeamOpen(false);
+    }
     const alive = me && me.alive;
     if (v.phase === 'over') { api.render(el, '<div class="sd-ph th-' + TH + '">' + phoneOver(v, api) + '</div>'); return; }
     const phonesOnly = api.mode === 'phones';

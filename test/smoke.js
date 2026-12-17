@@ -155,7 +155,14 @@ async function codenames({ tv, ps }) {
   const idsBefore = tv.last['room:state'].players.map((p) => p.id).join(',');
   ps[2].emit('room:rematch'); await wait(250);
   check('non-host can not rematch', view(tv).phase === 'over');
-  ps[1].emit('room:rematch'); await wait(300);
+  let rematchViews = 0;
+  const countRematch = (d) => { if (d.gameId === 'codenames' && d.view.phase === 'clue') rematchViews++; };
+  tv.on('game:view', countRematch);
+  ps[1].emit('room:rematch'); // legacy request: no payload
+  ps[1].emit('room:rematch'); // a fast second click must not start over again
+  await wait(300);
+  tv.off('game:view', countRematch);
+  check('a double tap starts exactly one legacy rematch', rematchViews === 1, String(rematchViews));
   const st2 = tv.last['room:state'];
   check('rematch keeps the same room code', st2.code === codeBefore, st2.code);
   check('rematch keeps the same players', st2.players.map((p) => p.id).join(',') === idsBefore);
@@ -185,6 +192,16 @@ async function codenames({ tv, ps }) {
   check('take back: back to the clue, history entry removed', view(tv).phase === 'clue' && view(tv).clue === null && view(tv).history.length === histLen - 1);
   act(spk, 'clue', { word: 'nothing', number: 0 }); await wait(150);
   check('clue 0 shows 0 and gives unlimited guesses', view(tv).phase === 'guess' && view(tv).clue.number === 0 && view(tv).guessesLeft === null);
+  const nextGuesser = ps.find((p) => view(p).me?.canGuess);
+  act(nextGuesser, 'reveal', { index: view(spk).board.findIndex((c) => c.color === 'assassin') }); await wait(200);
+  check('the second Codenames game finishes normally', view(tv).phase === 'over');
+  tv.emit('room:rematch', { fresh: true }); await wait(250);
+  check('fresh-team rematch still offers team selection', view(tv).phase === 'teams');
+  tv.emit('game:action', { type: 'shuffleTeams' }); await wait(120);
+  tv.emit('game:action', { type: 'begin' }); await wait(180);
+  check('fresh teams start the next game', view(tv).phase === 'clue');
+  tv.emit('room:restart'); await wait(250);
+  check('intentional restart still works in a live game', view(tv).phase === 'teams');
   tv.emit('room:lobby'); await wait(200);
 }
 

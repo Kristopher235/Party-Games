@@ -270,6 +270,40 @@ check('single-category game only draws that category',
   });
   const st = mod.setup(ctx(null));
   const actor = (id) => ({ id, name: id, isScreen: false, isHost: id === 'a', isController: id === 'a' });
+  // A different spelling of the truth must not earn fool points. A rejected
+  // edit leaves the original lie in place, and near misses are still legal.
+  for (const [id, alias, lie] of [
+    ['f9', 'Eight minutes', '8 hours'], ['f26', 'thirty two', '302'],
+    ['f29', '32°F', '32°C'], ['f29', '32.0 ℉', '3.2°F'],
+    ['f29', '32!', '−32'], ['f26', '32.0', '3 2'], ['f50', 'The Nile River!', 'Blue Nile'],
+    ['f51', 'the ATLANTIC ocean', 'Pacific Ocean'], ['f55', 'Mt Everest', 'Mount Everest Base Camp'],
+    ['f90', 'three hundred', '3100']
+  ]) {
+    const s = mod.setup(ctx(null));
+    s.q = QUESTIONS.find((q) => q.id === id);
+    mod.actions.lie(s, actor('a'), { text: lie }, ctx(actor('a')));
+    let rejected = false;
+    try { mod.actions.lie(s, actor('a'), { text: alias }, ctx(actor('a'))); } catch (e) { rejected = e.isGameError; }
+    check(id + ': alternate truth refused without losing previous lie', rejected && s.lies.a === lie);
+    s.lies.b = alias; // The vote pile has a second guard, even for a stale answer.
+    mod.actions.next(s, actor('a'), {}, ctx(actor('a')));
+    const v = mod.view(s, actor('c'), ctx(actor('c')));
+    check(id + ': only the real answer and the distinct lie reach the anonymous vote',
+      v.phase === 'vote' && v.choices.length === 2 && v.choices.some((a) => a.text === lie) &&
+      v.choices.some((a) => a.text === s.q.answer) && !('aliases' in v.q) && v.choices.every((a) => a.truth === null));
+  }
+  const numerical = mod.setup(ctx(null));
+  numerical.q = QUESTIONS.find((q) => q.id === 'f9');
+  ['32', '3.2', '-32'].forEach((text, i) => mod.actions.lie(numerical, actor(players[i].id), { text }, ctx(actor(players[i].id))));
+  check('numeric-looking lies preserve signs and decimal points in the vote pile', numerical.shown.length === 4);
+  const about = mod.setup({ ...ctx(null), settings: { ...settings, modes: ['aboutyou'] } });
+  const writers = players.filter((p) => p.id !== about.star);
+  writers.forEach((p, i) => mod.actions.lie(about, actor(p.id), { text: ['🎂', '🦒'][i] }, ctx(actor(p.id))));
+  check('About You keeps distinct emoji answers separate', about.shown.length === 2);
+  const favorite = about.shown.find((a) => a.pid === writers[0].id);
+  mod.actions.starPick(about, actor(about.star), { pick: favorite.key }, ctx(actor(about.star)));
+  mod.actions.next(about, actor('a'), {}, ctx(actor('a')));
+  check('only the chosen writer earns the star bonus', about.scores[writers[0].id] === 200 && about.scores[writers[1].id] === 0);
   const truth = st.q.answer;
   // a tries the actual truth as a "lie": refused, so a can write a real lie.
   let refused = false;

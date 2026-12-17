@@ -165,7 +165,9 @@
 <div id="toast-root" class="toast-root"></div>
 <div id="offline" class="disconnected-bar hidden">Reconnecting...</div>
 <div id="tv-gone" class="disconnected-bar hidden">📺 TV disconnected. The game is still going. Re-open the TV to see the shared screen.</div>
-<button id="sound-btn" class="sound-btn hidden" title="Sound on/off">🔊</button>
+<button type="button" id="sound-btn" class="sound-btn hidden" title="Open music and sound settings" aria-haspopup="dialog" aria-controls="sheet-root" aria-expanded="false">
+  <span id="sound-icon" aria-hidden="true">♪</span><span>Music</span><span id="sound-track" class="hidden"></span>
+</button>
 <a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
 
 <script src="/socket.io/socket.io.js"></script>

@@ -44,13 +44,22 @@
     setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; }, 2600);
     setTimeout(() => t.remove(), 3000);
   }
-  let sheetHandler = null;
+  let sheetHandler = null, soundSheetOpen = false;
   function openSheet(html, onPick) {
-    closeSheet();
+    closeSheet(false);
     sheetHandler = onPick || null;
     $('sheet-root').innerHTML = '<div class="backdrop" id="backdrop"><div class="sheet" role="dialog">' + html + '</div></div>';
   }
-  function closeSheet() { $('sheet-root').innerHTML = ''; sheetHandler = null; }
+  function closeSheet(restoreFocus = true) {
+    $('sheet-root').innerHTML = '';
+    sheetHandler = null;
+    if (soundSheetOpen) {
+      soundSheetOpen = false;
+      const b = $('sound-btn');
+      b.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && S.role === 'screen') b.focus({ preventScroll: true });
+    }
+  }
   $('sheet-root').addEventListener('click', (e) => {
     const fav = e.target.closest('.fav-star');
     if (fav) { toggleFav(fav.dataset.game); return; }
@@ -514,6 +523,7 @@
     S.role = d.role; S.code = d.code; S.you = d.you; S.mode = d.mode; S.wasInRoom = true;
     S.lastEvent = Date.now();
     document.body.classList.toggle('is-tv', d.role === 'screen');
+    SFX.setRole(d.role);
     syncSoundBtn();
     if (d.role === 'screen') store.set('pg:screen', { code: d.code, token: d.you.token, t: Date.now() });
     else store.set('pg:player', { code: d.code, token: d.you.token, name: d.you.name, t: Date.now() });
@@ -532,7 +542,7 @@
       if (r.phase === 'playing' && prevPhase !== 'playing') S.doneAtStart = done;
       if (prevPhase === 'playing' && r.phase === 'lobby' && S.doneAtStart !== undefined && done > S.doneAtStart) S.showStandings = true;
       if (r.phase !== 'lobby') hideStandings();
-    }
+    } else if (S.role === 'player') SFX.preload(r.gameId);
     S.room = r; S.mode = r.mode; S.lastEvent = Date.now();
     // TV gone: in a TV-mode room, phones get a banner while no screen is connected mid-game.
     $('tv-gone').classList.toggle('hidden', !(S.role === 'player' && r.mode === 'tv' && r.phase === 'playing' && r.screens === 0));
@@ -646,25 +656,55 @@
     if (S.code) { toast('That room has closed.', true); leftRoom(); }
     renderRejoinCards();
   });
-  // Sound button (TV only): mute/unmute. First tap also unlocks audio in the browser.
+  // TV-only Music button stays reachable even before audio unlock or while muted.
+  let soundTrackTimer;
+  function showSoundTrack(np) {
+    const title = $('sound-track');
+    title.textContent = np ? np.title : '';
+    title.classList.toggle('hidden', !np);
+    $('sound-btn').classList.toggle('has-track', !!np);
+    clearTimeout(soundTrackTimer);
+    if (np) soundTrackTimer = setTimeout(() => showSoundTrack(null), 4500);
+  }
   function syncSoundBtn() {
-    const b = $('sound-btn');
+    const b = $('sound-btn'), muted = SFX.isMuted();
     b.classList.toggle('hidden', S.role !== 'screen');
-    b.textContent = SFX.isMuted() ? '🔇' : '🔊';
+    $('sound-icon').textContent = muted ? '🔇' : '♪';
+    if (muted || S.role !== 'screen' || !SFX.nowPlaying()) showSoundTrack(null);
   }
   // Sound sheet (TV): on/off, volumes, music on/off for this game, now playing with Skip and
   // Remove, removed songs with Bring back, and the full song list.
   $('sound-btn').onclick = () => {
+    if (S.role !== 'screen') return;
+    if (soundSheetOpen) { closeSheet(); return; }
     SFX.unlock();
     const pct = (v) => Math.round(v * 100);
     const g = S.room && S.room.phase === 'playing' ? meta() : null;
-    openSheet('<h3>Sound</h3>' +
-      '<label class="switch"><span><b>Sound on</b><div class="help" style="margin:2px 0 0">Music and effects play from this screen only. Phones stay quiet.</div></span><input type="checkbox" id="snd-on"' + (SFX.isMuted() ? '' : ' checked') + '></label>' +
+    openSheet('<h3 id="snd-title">Sound</h3>' +
+      '<label class="switch"><span><b>Sound on</b><div class="help" style="margin:2px 0 0">These settings apply to this TV, where the music plays.</div></span><input type="checkbox" id="snd-on"' + (SFX.isMuted() ? '' : ' checked') + '></label>' +
       '<label class="field" style="margin-top:12px"><span>Music</span><input type="range" class="range" id="snd-music" min="0" max="100" value="' + pct(SFX.musicVolume()) + '"></label>' +
       '<label class="field" style="margin-top:16px"><span>Sound effects</span><input type="range" class="range" id="snd-sfx" min="0" max="100" value="' + pct(SFX.sfxVolume()) + '"></label>' +
       (g ? '<label class="switch" style="margin-top:6px"><span><b>Music in ' + esc(g.name) + '</b><div class="help" style="margin:2px 0 0">Saved on this TV. The lobby keeps its music.</div></span><input type="checkbox" id="snd-game"' + (SFX.gameMusicOn(g.id) ? ' checked' : '') + '></label>' : '') +
       '<div id="snd-now"></div><div id="snd-removed"></div>' + songListHtml() +
       '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
+    soundSheetOpen = true;
+    $('sound-btn').setAttribute('aria-expanded', 'true');
+    const dialog = $('snd-title').closest('[role="dialog"]');
+    dialog.setAttribute('aria-labelledby', 'snd-title');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.tabIndex = -1;
+    dialog.focus({ preventScroll: true });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(); return; }
+      if (e.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll('button, input, summary')].filter((el) => !el.disabled && el.getClientRects().length);
+      const target = e.shiftKey ? controls[controls.length - 1] : controls[0];
+      const edge = e.shiftKey ? controls[0] : controls[controls.length - 1];
+      if (target && (document.activeElement === dialog || document.activeElement === edge)) {
+        e.preventDefault();
+        target.focus();
+      }
+    });
     renderNowPlaying();
     renderRemoved();
     const later = () => { setTimeout(renderNowPlaying, 1600); };
@@ -685,7 +725,7 @@
       syncSongBox(b.dataset.unban);
       renderRemoved();
     });
-    if ($('snd-game')) $('snd-game').onchange = (e) => { SFX.setGameMusic(g.id, e.target.checked); later(); };
+    if ($('snd-game')) $('snd-game').onchange = (e) => { SFX.setGameMusic(g.id, e.target.checked); syncSoundBtn(); later(); };
     $('snd-on').onchange = (e) => { SFX.setMuted(!e.target.checked); syncSoundBtn(); if (e.target.checked) SFX.play('ding'); later(); };
     $('snd-music').oninput = (e) => SFX.setMusicVolume(e.target.value / 100);
     $('snd-sfx').oninput = (e) => SFX.setSfxVolume(e.target.value / 100);
@@ -713,14 +753,9 @@
   function syncSongBox(url) {
     document.querySelectorAll('[data-song="' + CSS.escape(url) + '"]').forEach((box) => { box.checked = !SFX.isBanned(url); });
   }
-  // TV: a small "now playing" note when a new song starts, so a song you don't like is easy to find and remove.
+  // Briefly add the new track to the existing Music button. The button stays in place afterward.
   SFX.onTrack((np) => {
-    if (!np || S.role !== 'screen') return;
-    let el = $('np-pill');
-    if (!el) { el = document.createElement('div'); el.id = 'np-pill'; el.className = 'np-pill'; document.body.appendChild(el); el.onclick = () => $('sound-btn').click(); }
-    el.innerHTML = '<span class="np-note">♪</span><b>' + esc(np.title) + '</b><small>🔊 to skip or remove</small>';
-    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 4500);
+    if (S.role === 'screen' && !SFX.isMuted()) showSoundTrack(np);
   });
   function renderNowPlaying() {
     const el = $('snd-now');
@@ -762,6 +797,7 @@
     document.body.classList.remove('is-tv');
     applySkin();
     SFX.mood(null);
+    SFX.setRole(null);
     syncSoundBtn();
     closeSheet();
     $('tv-gone').classList.add('hidden');

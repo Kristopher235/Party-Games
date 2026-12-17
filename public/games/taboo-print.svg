@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 156" fill="none" stroke="#e1d6ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Two-colour card stock pattern, repeated on the table and on the backs. -->
+  <g opacity=".44">
+    <g transform="translate(104 108) rotate(-14)">
+      <rect x="-20" y="-28" width="40" height="56" rx="6"/>
+      <path d="M-9-12H9M-9-2H9M-9 8H3"/>
+    </g>
+    <g transform="translate(44 42) rotate(12)">
+      <path d="M-13-17H13Q27-17 27-3V1Q27 16 13 16H-2L-18 28-15 16Q-27 16-27 1V-3Q-27-17-13-17Z"/>
+      <path d="M-11 0H-10M0 0H1M11 0H12"/>
+    </g>
+    <path d="M116 15 96 40H111L105 57 128 31H112Z M39 90 19 115H34L28 132 51 106H35Z"/>
+  </g>
+  <g stroke="#ff8d99" stroke-width="7">
+    <circle cx="158" cy="63" r="16"/><path d="M147 52 169 74"/>
+    <circle cx="66" cy="136" r="8" stroke-width="4"/><path d="M60 130 72 142" stroke-width="4"/>
+  </g>
+  <path d="M7 69H8M147 125H148M76 84H77M167 14H168" stroke-width="9" opacity=".7"/>
+</svg>

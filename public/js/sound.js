@@ -1,4 +1,4 @@
-// Sound for the TV screen: sound effects + background music that follows the game and phase.
+// TV music and sound effects, plus a few local feedback cues on phones.
 // Real files: public/audio/sfx/<name>.mp3 and public/audio/music/<mood>/*.mp3 (listed by /api/audio).
 // Anything missing falls back to a small sound generated in the browser.
 // Each game can have its own voice: sfx/<gameId>/<name>.mp3 is played instead of sfx/<name>.mp3 while
@@ -13,7 +13,7 @@ window.SFX = (function () {
   const SFX_TRIM = 0.75; // effects sit under the music, not on top of it
   let files = { sfx: {}, moods: {} };
   const buffers = {};
-  let filesReady = false;
+  let filesReady = false, audioRole = null;
 
   function unlock() {
     if (!ctx) {
@@ -108,9 +108,9 @@ window.SFX = (function () {
     correct: [0.55, 900], wrong: [0.5, 900], drumroll: [0.35, 1800], riser: [0.45, 1300], applause: [0.4, 1800], start: [0.5, 900], jail: [0.5, 900], gavel: [0.5, 900], stamp: [0.5, 1000] };
 
   // ---------------------------------------------------------------- real files
-  // Only the sounds in use get fetched: the shared ones when sound starts, then a game's own sounds
-  // (sfx/<gameId>/..., Secret Hitler's theme sounds sd-*, the card games' cg-*) once that game is picked.
-  // Fetching all 170+ files on the first tap made phones slow.
+  // The TV preloads shared and selected-game effects as before. Phones prewarm only the original clips
+  // used by their own controller UI (dial detents and Cribbage's score animation); no TV bank on QR join.
+  const PHONE_SOUNDS = { wavelength: ['wavelength/tick'], cribbage: ['ding', 'cg-peg', 'pop'] };
   const OWN_SOUNDS = { secret: 'sd-', cribbage: 'cg-', holdem: 'cg-', president: 'cg-' };
   const isGameSound = (name) => name.includes('/') || /^(sd|cg)-/.test(name);
   function wanted(name, gid) {
@@ -126,7 +126,31 @@ window.SFX = (function () {
   let preloadId = null; // the game picked in the lobby, so its sounds are ready when it starts
   function loadBuffers() {
     if (!ctx || !filesReady) return;
-    Object.keys(files.sfx).forEach((name) => { if (wanted(name, gameId) || wanted(name, preloadId)) fetchSound(name); });
+    if (audioRole === 'player') {
+      if (!muted) (PHONE_SOUNDS[preloadId] || []).forEach(fetchSound);
+    } else if (audioRole === 'screen') {
+      Object.keys(files.sfx).forEach((name) => { if (wanted(name, gameId) || wanted(name, preloadId)) fetchSound(name); });
+    }
+  }
+  function setRole(role) {
+    if (audioRole === role) return;
+    audioRole = role;
+    if (role !== 'screen') gameId = null;
+    preloadId = null;
+    loadBuffers();
+  }
+  // If a tap beats the tiny clip's decode, play its local click/chime now, never replay it later.
+  // Wavelength's recorded detent is built from the same 2400/1200 Hz partials.
+  function phoneCue(name, opts) {
+    const parts = name === 'wavelength/tick' ? [[2400, 0.012, 0.054], [1200, 0.025, 0.027]]
+      : name === 'cg-peg' ? [[N(91), 0.10, 0.09], [N(95), 0.14, 0.036]]
+      : name === 'ding' ? [[N(88), 0.10, 0.1]]
+      : name === 'pop' ? [[N(84), 0.04, 0.07]]
+      : null;
+    if (!parts) return false;
+    const rate = opts.rate || 1, vol = opts.vol ?? 1, t = ctx.currentTime + 0.01;
+    if (vol > 0) parts.forEach(([n, dur, level]) => tone(n * rate, t, dur / rate, { type: 'sine', vol: level * vol, attack: 0.002 }));
+    return true;
   }
   const lastPlayed = {};
   let gameId = null;
@@ -153,6 +177,7 @@ window.SFX = (function () {
       return;
     }
     if (filesReady) { if (gameId) fetchSound(gameId + '/' + name); fetchSound(name); }
+    if (audioRole === 'player' && phoneCue(name, opts)) return;
     const fn = SYNTH[name] || SYNTH[ALIAS[name]];
     if (fn) fn(ctx.currentTime + 0.01);
   }
@@ -420,7 +445,7 @@ window.SFX = (function () {
     localStorage.setItem('pg:mute', m ? '1' : '0');
     if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
     if (current) { if (m) current.pause(); else current.play().catch(() => {}); }
-    if (!m) playMood(true);
+    if (!m) { if (audioRole === 'player') loadBuffers(); playMood(true); }
   }
   function setMusicVol(v) {
     musicVol = Math.max(0, Math.min(1, v)); persist();
@@ -431,7 +456,7 @@ window.SFX = (function () {
   function setSfxVol(v) { sfxVol = Math.max(0, Math.min(1, v)); persist(); if (sfxGain) sfxGain.gain.value = sfxVol * SFX_TRIM; }
 
   return {
-    play, mood: setMood, duck, bed: setBed,
+    play, mood: setMood, duck, bed: setBed, setRole,
     game: (id) => { gameId = id || null; setGame(gameId); loadBuffers(); },
     preload: (id) => { if ((id || null) === preloadId) return; preloadId = id || null; loadBuffers(); }, // the game picked in the lobby // per-game sound voice (sfx/<gameId>/...) and music switch
     onTrack: (fn) => { onTrack = fn; },     // called with nowPlaying() when a new song starts

@@ -641,3 +641,115 @@ body.skin-party.g-taboo[data-gtheme="zine"] .tb-ph {
 }
 body.g-taboo .tb-ph .tb-strip { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; }
 body.g-taboo .tb-ph .tb-actions .btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
+/* Classic. Printed cards with a purple and coral palette. */
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-tv, body.skin-themed.g-taboo[data-gtheme="classic"] #view-phone-game {
+  background: radial-gradient(ellipse at 37% 36%, #695ab2, #392879 49%, #150d40 92%);
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-tv::before, body.skin-themed.g-taboo[data-gtheme="classic"] #view-phone-game::before {
+  background: url("taboo-print.svg") left top / calc(var(--u, 16px) * 17) auto repeat; opacity: .085;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] #view-phone-game::before { content: ''; position: fixed; inset: 0; pointer-events: none; }
+body.skin-themed.g-taboo[data-gtheme="classic"] #view-phone-game .phone { position: relative; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-tv .tb-main .tb-k {
+  background: #ff8790; color: #1b1043; padding: .42em 1.1em; border-radius: 1em;
+  font-size: calc(var(--u) * 1.24); letter-spacing: .14em; box-shadow: 0 .2em 0 #301b66;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-said { font-size: calc(var(--u) * 2.6); text-shadow: 0 .1em #2a1854; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-stage { padding-bottom: calc(var(--u) * 1.4); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ready { width: 100%; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ready h1 { text-shadow: 0 .075em #27155d; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ready p, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ready-t { opacity: 1; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ready p b { color: #ffadb4; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-tv .tb-wait { color: #efeaff; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-bar { background: #21134c; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-tv .tb-turnscore { color: #faf6ff; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-turnscore > span { white-space: nowrap; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pile { width: calc(var(--u) * 16.5); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back.d1 { opacity: 1; transform: translateX(-15%) rotate(-11deg); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back.d2 { opacity: 1; transform: translateX(15%) rotate(11deg); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back-in {
+  background: #42267c url("taboo-print.svg") center / 55% auto;
+  box-shadow: inset 0 0 0 calc(var(--u) * .32) #7965bf;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back-band { inset: 0; height: auto; background: linear-gradient(transparent, #301868cc 40% 60%, transparent); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back-logo {
+  padding: .06em .25em .11em; font: 900 calc(var(--u) * 3.55)/1 var(--font-display);
+  letter-spacing: -.07em; color: white; background: #301862; transform: rotate(-10deg);
+  text-shadow: 0 .07em 0 #150d40; border-block: .11em solid #f26873;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-back-lines { display: none; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-cardno { top: -5%; background: #ff8790; color: #150d40; font-size: calc(var(--u) * 1.23); }
+
+/* A separate score slip sized to the roster. Keep the turn clock clear of the TV menu. */
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-side {
+  align-self: center; max-height: 100%; padding: calc(var(--u) * 1.45);
+  background: #fffcf6; border-radius: calc(var(--u) * 1.25);
+  box-shadow: 0 0 0 calc(var(--u) * .25) #170e40, 0 calc(var(--u) * .65) #b4a0eb, 0 calc(var(--u) * 1.15) #291754;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-side-h { justify-content: center; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-side .tb-k { color: #4e358c; font-size: calc(var(--u) * 1.35); letter-spacing: .15em; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-side .tb-clock .tb-timer { width: 100%; font-size: calc(var(--u) * 4.6); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-side .tb-clock .tb-timer.urgent { background: #bc234b; font-size: calc(var(--u) * 5.6); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-row.live { background: #392578; box-shadow: none; color: white; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-row .tb-dot { box-shadow: 0 0 0 .1em #fff; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-team-mems { border-top: calc(var(--u) * .18) dashed #cdbfea; padding-top: calc(var(--u) * 1); overflow-y: auto; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-mem { max-width: 100%; overflow-wrap: anywhere; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-mem .avatar { flex: none; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ctl .btn { font-size: calc(var(--u) * 1.36); min-height: calc(var(--u) * 3.6); }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ctl .btn-primary, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-start { color: #1b1043; background: #ff8790; }
+
+/* The card face is only sent to the clue-giver and opponents. */
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph { --muted: #ece6ff; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-strip { font-size: 14px; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-strip b { color: #ffb7bc; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-strip .tb-timer:not(.urgent) { background: #180f42; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-bar { background: #180f42; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-role span { background: #27175d; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card {
+  border: 5px solid #fffaf0; border-radius: 19px; background: #fffaf0;
+  box-shadow: 0 0 0 2px #170d42, 0 5px 0 #b7a2e3, 0 8px 0 #251653;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-band {
+  padding: 10px 8px 12px; border-radius: 14px 14px 0 0;
+  background: linear-gradient(90deg, #3b2586a8, #39247b 32% 68%, #3b2586a8), #523598 url("taboo-print.svg") center / 116px;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-band small { opacity: 1; color: #e8dbff; letter-spacing: .21em; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-band b { font-size: clamp(24px, 8.5vw, 36px); text-shadow: 0 2px 0 #211445; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card .tb-ban-label { background: #ff8790; color: #1e1149 !important; font-size: 12px; letter-spacing: .21em; padding: 6px 0; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ban-static { color: #a71d43; font-size: 19px; width: 90%; border-radius: 0; line-height: 1.24; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ban-static + .tb-ban-static { border-top: 1px solid #edd9da; padding-top: 4px; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card button.tb-ban {
+  background: #fff; border-color: #ef8994; color: #a71d43;
+  border-radius: 12px; box-shadow: 0 2px 0 #e0a5aa;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card button.tb-ban:active { background: #a71d43; color: white; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-actions { margin-top: 4px; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-got { color: #142b36; --b: #55edb5; --bd: #149572; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pass, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-undo, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-host-end { background: #302064; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-buzz {
+  display: grid; place-items: center; padding: 0; line-height: 1; text-align: center;
+  color: #300e39; font-weight: 900; margin-bottom: 18px;
+  background: radial-gradient(ellipse 20% 7% at 44% 12%, #ffe2d8, transparent), linear-gradient(#ffb4a9, #ff7885 72%);
+  box-shadow: inset 0 4px 0 #ffd3c9, inset 0 -8px 0 #bf2e54, 0 0 0 5px #170e40, 0 0 0 10px #bba7ff, 0 7px 0 11px #170e40;
+}
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-buzz:active { box-shadow: inset 0 -2px #bf2e54, 0 0 0 5px #170e40, 0 0 0 10px #bba7ff, 0 3px 0 11px #170e40; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pcard { background-color: #231451; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pcard.shout { background: #291858 url("taboo-classic.svg") center 2px / min(86%, 310px) auto no-repeat; padding-top: 22px; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pcard.shout .avatar { box-shadow: 0 0 0 4px #fff9ed; }
+body.skin-themed.g-taboo[data-gtheme="classic"] .tb-pcard.shout .big { margin-top: 18px; }
+@media (max-height: 640px) {
+  body.skin-themed.g-taboo[data-gtheme="classic"] #view-phone-game .phone { padding-top: 8px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .phone-game-top, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-strip, body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-bar { margin-bottom: 5px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-band { padding-block: 6px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-role span { padding: 3px 9px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-buzz { width: 86px; height: 86px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card { padding-bottom: 9px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ban-static { font-size: 17px; }
+}
+@media (max-height: 580px) {
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-role { margin-bottom: 4px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-band { padding-block: 4px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-card .tb-ban-label { padding-block: 3px; }
+  body.skin-themed.g-taboo[data-gtheme="classic"] .tb-ph .tb-host-end { margin-top: 4px; }
+}

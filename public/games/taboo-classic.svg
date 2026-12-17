@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 370">
+  <!-- Keep the guess and buzz marks outboard, leaving the center clear for the live deck. -->
+  <defs>
+    <path id="glint" d="M0-21Q3-3 17 0Q3 3 0 21Q-3 3-17 0Q-3-3 0-21" fill="#ffe491"/>
+    <linearGradient id="rubber" x2="0" y2="1">
+      <stop stop-color="#ffaca2"/><stop offset=".7" stop-color="#f26873"/><stop offset="1" stop-color="#ea445f"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#170e40" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <!-- A second reply peeks out from the first speech balloon. -->
+    <g transform="translate(103 110) scale(.85) rotate(-11 102 75)">
+      <path d="M90 57H204Q237 57 237 91V142Q237 174 204 174H191L203 214 149 174H90Q59 174 59 142V91Q59 57 90 57Z" fill="#f26873"/>
+      <path d="M53 14H152Q203 14 203 70V87Q203 133 152 133H98L34 177 43 133Q-3 126-3 79V68Q-3 14 53 14Z" fill="#b7a8f2"/>
+      <path d="M53 0H152Q203 0 203 56V73Q203 119 152 119H94L34 163 45 119Q-3 112-3 65V54Q-3 0 53 0Z" fill="#fff9ed"/>
+      <g fill="#352475" stroke="none">
+        <circle cx="54" cy="62" r="13"/><circle cx="100" cy="62" r="13"/><circle cx="146" cy="62" r="13"/>
+      </g>
+      <path d="M223 38 261 30M210 10 233-13M183-10 193-41" stroke="#ffdd89" stroke-width="10"/>
+    </g>
+    <!-- A sprung, coral tabletop buzzer. -->
+    <g transform="translate(808 96) scale(.85) rotate(10 110 112)">
+      <path d="M-1 142V171A111 44 0 0 0 221 171V142" fill="#1a124a"/>
+      <path d="M11 179Q47 202 116 202M146 201 162 199" fill="none" stroke="#7463bd" stroke-width="6"/>
+      <ellipse cx="110" cy="141" rx="111" ry="44" fill="#c9baff"/>
+      <ellipse cx="110" cy="142" rx="91" ry="32" fill="#4e3e93"/>
+      <path d="M25 123V139A85 28 0 0 0 195 139V123" fill="#29145f"/>
+      <path d="M23 85V121A87 31 0 0 0 197 121V85" fill="#bf2e54"/>
+      <path d="M23 87C23-11 197-11 197 87A87 32 0 0 1 23 87Z" fill="url(#rubber)"/>
+      <path d="M53 60Q64 42 92 38" stroke="#ffece2" stroke-width="12" fill="none"/>
+      <circle cx="112" cy="37" r="6" fill="#ffece2" stroke="none"/>
+      <path d="M5 77-26 69M14 49-16 23M38 23 24-7" stroke="#ffdd89" stroke-width="10"/>
+    </g>
+    <path d="M121 41 57 109 94 102 80 149 146 78 107 86Z M1039 47 978 114 1017 106 999 154 1064 83 1026 92Z" fill="#ffe490" stroke-width="5"/>
+  </g>
+  <use xlink:href="#glint" x="106" y="240"/><use xlink:href="#glint" x="949" y="65"/>
+</svg>

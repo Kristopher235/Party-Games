@@ -1,6 +1,6 @@
 // Fibbage-style trivia question bank. One question per entry:
-// { id, category, question, answer, hint }. To remove a bad question,
-// delete its one line.
+// { id, category, question, answer, hint, aliases? }. Optional aliases
+// are alternate forms of the truth that players cannot submit as lies.
 // The answer is the VERIFIED true answer (a short phrase or number) —
 // players invent plausible lies, then pick the truth from the pile.
 // The hint is the category-style hint Fibbage shows (e.g. "a food").
@@ -19,7 +19,7 @@ module.exports = [
   { id: 'f6', category: 'general', question: "What animal has fingerprints almost identical to a human's?", answer: "Koala", hint: "an animal" },
   { id: 'f7', category: 'general', question: "What is the only planet that rotates on its side?", answer: "Uranus", hint: "a planet" },
   { id: 'f8', category: 'general', question: "What is the only fruit with its seeds on the outside?", answer: "Strawberry", hint: "a fruit" },
-  { id: 'f9', category: 'general', question: "How many minutes does it take sunlight to reach Earth?", answer: "8", hint: "a number" },
+  { id: 'f9', category: 'general', question: "Rounded to the nearest minute, how long does sunlight take to reach Earth?", answer: "8", hint: "a number", aliases: ["8 minutes","eight minutes","8 min","8 mins"] },
   { id: 'f10', category: 'general', question: "What is the only bird that can fly backwards?", answer: "Hummingbird", hint: "a bird" },
   { id: 'f11', category: 'general', question: "What is the largest desert in the world?", answer: "Antarctica", hint: "a place" },
   { id: 'f12', category: 'general', question: "What is the only mammal that can truly fly?", answer: "Bat", hint: "an animal" },
@@ -36,10 +36,10 @@ module.exports = [
   { id: 'f23', category: 'science', question: "What is the only metal that is liquid at room temperature?", answer: "Mercury", hint: "a metal" },
   { id: 'f24', category: 'science', question: "What is the main job of white blood cells?", answer: "Fight infection", hint: "a job" },
   { id: 'f25', category: 'science', question: "What is the largest muscle in the human body?", answer: "Gluteus maximus", hint: "a muscle" },
-  { id: 'f26', category: 'science', question: "How many teeth does an adult human normally have?", answer: "32", hint: "a number" },
+  { id: 'f26', category: 'science', question: "How many teeth are in a full adult human set, including wisdom teeth?", answer: "32", hint: "a number", aliases: ["thirty-two","32 teeth","thirty-two teeth"] },
   { id: 'f27', category: 'science', question: "What is the chemical formula for water?", answer: "H2O", hint: "a formula" },
   { id: 'f28', category: 'science', question: "What is the hottest planet in our solar system?", answer: "Venus", hint: "a planet" },
-  { id: 'f29', category: 'science', question: "What is the freezing point of water in Fahrenheit?", answer: "32", hint: "a number" },
+  { id: 'f29', category: 'science', question: "In degrees Fahrenheit, what is the normal freezing point of pure water?", answer: "32", hint: "a number", aliases: ["thirty-two","32°F","32F","32 degrees","32 degrees F","32 degrees Fahrenheit","thirty-two degrees"] },
   { id: 'f30', category: 'science', question: "What is the chemical formula for table salt?", answer: "NaCl", hint: "a formula" },
   { id: 'f31', category: 'science', question: "What is the closest star to Earth?", answer: "The Sun", hint: "a star" },
   { id: 'f32', category: 'science', question: "How many wings does a bee have?", answer: "4", hint: "a number" },
@@ -60,19 +60,19 @@ module.exports = [
   { id: 'f47', category: 'history', question: "Who invented the telephone?", answer: "Alexander Graham Bell", hint: "a person" },
   { id: 'f48', category: 'history', question: "In what year did World War I begin?", answer: "1914", hint: "a year" },
   { id: 'f49', category: 'geography', question: "What is the capital of Norway?", answer: "Oslo", hint: "a city" },
-  { id: 'f50', category: 'geography', question: "What is the longest river in the world?", answer: "Nile", hint: "a river" },
-  { id: 'f51', category: 'geography', question: "What is the second-largest ocean on Earth?", answer: "Atlantic", hint: "an ocean" },
+  { id: 'f50', category: 'geography', question: "Which river forms a vast delta on Egypt's Mediterranean coast?", answer: "Nile", hint: "a river", aliases: ["Nile River","River Nile"] },
+  { id: 'f51', category: 'geography', question: "What is the second-largest ocean on Earth?", answer: "Atlantic", hint: "an ocean", aliases: ["Atlantic Ocean"] },
   { id: 'f52', category: 'geography', question: "What is the capital of Mexico?", answer: "Mexico City", hint: "a city" },
   { id: 'f53', category: 'geography', question: "What is the smallest country in the world?", answer: "Vatican City", hint: "a country" },
   { id: 'f54', category: 'geography', question: "What is the capital of Turkey?", answer: "Ankara", hint: "a city" },
-  { id: 'f55', category: 'geography', question: "What is the tallest mountain on Earth?", answer: "Mount Everest", hint: "a mountain" },
+  { id: 'f55', category: 'geography', question: "Which mountain has the highest summit above sea level?", answer: "Mount Everest", hint: "a mountain", aliases: ["Everest","Mt. Everest"] },
   { id: 'f56', category: 'geography', question: "What is the capital of Finland?", answer: "Helsinki", hint: "a city" },
   { id: 'f57', category: 'geography', question: "Which country has the most natural lakes?", answer: "Canada", hint: "a country" },
   { id: 'f58', category: 'geography', question: "What is the capital of Argentina?", answer: "Buenos Aires", hint: "a city" },
   { id: 'f59', category: 'geography', question: "What is the second-largest island in the world?", answer: "New Guinea", hint: "an island" },
   { id: 'f60', category: 'geography', question: "What is the only country that is also a continent?", answer: "Australia", hint: "a country" },
   { id: 'f61', category: 'geography', question: "Which country has the longest coastline in the world?", answer: "Canada", hint: "a country" },
-  { id: 'f62', category: 'geography', question: "What is the only US state that grows coffee commercially?", answer: "Hawaii", hint: "a state" },
+  { id: 'f62', category: 'geography', question: "In which US state is Kona coffee grown?", answer: "Hawaii", hint: "a state" },
   { id: 'f63', category: 'geography', question: "What is the southernmost capital city in the world?", answer: "Wellington", hint: "a city" },
   { id: 'f64', category: 'geography', question: "Which country was formerly known as Siam?", answer: "Thailand", hint: "a country" },
   { id: 'f65', category: 'entertainment', question: "Who played Jack in the movie Titanic?", answer: "Leonardo DiCaprio", hint: "an actor" },
@@ -100,7 +100,7 @@ module.exports = [
   { id: 'f87', category: 'sports', question: "How many minutes are in a standard soccer match, not counting extra time?", answer: "90", hint: "a number" },
   { id: 'f88', category: 'sports', question: "In what sport do players hit a puck with a stick?", answer: "Ice hockey", hint: "a sport" },
   { id: 'f89', category: 'sports', question: "In baseball, how many balls make a walk?", answer: "4", hint: "a number" },
-  { id: 'f90', category: 'sports', question: "What is the maximum possible score in a game of ten-pin bowling?", answer: "300", hint: "a number" },
+  { id: 'f90', category: 'sports', question: "What is the maximum possible score in a game of ten-pin bowling?", answer: "300", hint: "a number", aliases: ["three hundred","300 points","three hundred points"] },
   { id: 'f91', category: 'sports', question: "Which team won the first Super Bowl?", answer: "Green Bay Packers", hint: "a team" },
   { id: 'f92', category: 'sports', question: "In golf, what is two strokes under par on one hole called?", answer: "Eagle", hint: "a word" },
   { id: 'f93', category: 'sports', question: "How many players are on a rugby union team on the field?", answer: "15", hint: "a number" },

@@ -19,9 +19,9 @@ const HOLD_MS = process.env.HOLD_MS !== undefined ? parseInt(process.env.HOLD_MS
 const HOST_PASS_MS = process.env.HOST_PASS_MS !== undefined ? parseInt(process.env.HOST_PASS_MS, 10) : 60000;
 const MAX_PLAYERS = 16;
 const io = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] },
-  // Short network blips reconnect with the same socket (no rejoin needed).
-  connectionStateRecovery: { maxDisconnectionDuration: 120000, skipMiddlewares: true }
+  // Reconnects resume through room:resume with a seat token and receive a fresh
+  // authorized snapshot. Do not replay transport subscriptions or private game views.
+  cors: { origin: '*', methods: ['GET', 'POST'] }
 });
 
 // ---------------------------------------------------------------- game modules
@@ -294,7 +294,13 @@ function whoIs(socket) {
       return { room, player: p, actor: { id: p.id, name: p.name, color: p.color, isScreen: false, isHost, isController: isHost } };
     }
   }
-  return { room };
+  return { room: null };
+}
+function clearBinding(socket) {
+  if (socket.data.code) socket.leave(socket.data.code);
+  socket.data.code = null;
+  socket.data.pid = null;
+  socket.data.screenId = null;
 }
 
 function roomState(room) {
@@ -326,9 +332,16 @@ function roomState(room) {
 const SKINS = ['clean', 'themed', 'party'];
 // An opt-in Party crossover is kept per game, separately from its Themed Look setting.
 const PARTY_LOOK_GAMES = new Set(['chameleon', 'codenames', 'quiplash']);
-function broadcastRoom(room) {
+function broadcastRoom(room, { afterMove = false } = {}) {
   room.lastActive = Date.now();
-  io.to(room.code).emit('room:state', roomState(room));
+  const state = roomState(room);
+  // Game views already redraw every screen. Skip an identical second redraw after a move.
+  // Compare the public JSON because settings can change in place. Joins and recovery always
+  // need a full snapshot, and a pending seat claim may need another chance to open its prompt.
+  const json = room.phase === 'playing' ? JSON.stringify(state) : null;
+  if (afterMove && json && json === room.lastRoomJson && !state.claims.length) return;
+  room.lastRoomJson = json;
+  io.to(room.code).emit('room:state', state);
 }
 
 // ---------------------------------------------------------------- game engine
@@ -365,7 +378,7 @@ function makeCtx(room, actor) {
         if (room.phase !== 'playing' || !room.state) return;
         try { fn(room.state, makeCtx(room, null)); } catch (e) { if (!e.isGameError) console.error(e); }
         syncGame(room);
-        broadcastRoom(room);
+        broadcastRoom(room, { afterMove: true });
       }, Math.max(0, ms));
     },
     clearTimer(key) { clearTimeout(room.timers[key]); delete room.timers[key]; }
@@ -382,8 +395,12 @@ function viewerFor(room, who, isScreen) {
 }
 function sendView(room, who) {
   if (room.phase !== 'playing' || !room.state || !who.connected || !who.socketId) return;
+  const sock = io.sockets.sockets.get(who.socketId);
+  if (!sock || !sock.connected || !sock.rooms.has(room.code)) return;
+  const bound = whoIs(sock);
+  if (bound.room !== room || (bound.player !== who && bound.screen !== who)) return;
   const mod = GAMES[room.gameId];
-  const isScreen = room.screens.includes(who);
+  const isScreen = bound.screen === who;
   let view;
   try {
     view = mod.view(room.state, viewerFor(room, who, isScreen), makeCtx(room, null));
@@ -395,7 +412,7 @@ function sendView(room, who) {
   if (room.gameId === 'witsbets' && !isScreen && room.state.phase === 'guess') {
     event.guessScope = witsGuessScope(room);
   }
-  io.to(who.socketId).emit('game:view', event);
+  sock.emit('game:view', event);
 }
 // Game night history: the first time a game reaches phase 'over', note it once (game, winners, time).
 const HISTORY_MAX = 30;
@@ -477,10 +494,10 @@ function removePlayer(room, pid, reason) {
   if (room.hostId === pid) passHost(room);
   if (p.socketId) {
     const sock = io.sockets.sockets.get(p.socketId);
-    if (sock && sock.data.pid === pid) {
+    // The player has already been removed from the roster, so match its former binding.
+    if (sock && sock.data.code === room.code && sock.data.pid === pid && !sock.data.screenId) {
       if (reason === 'kick') sock.emit('room:kicked', { message: 'The host removed you from the room.' });
-      sock.leave(room.code);
-      sock.data.code = null; sock.data.pid = null;
+      clearBinding(sock);
     }
   }
   if (!roomAlive(room)) { deleteRoom(room); return; }
@@ -504,6 +521,20 @@ function roomAlive(room) {
 function deleteRoom(room) {
   clearTimers(room);
   room.players.forEach((p) => { clearTimeout(p.holdTimer); clearTimeout(p.hostTimer); });
+  for (const c of room.claims || []) {
+    clearTimeout(c.timer);
+    const sock = io.sockets.sockets.get(c.socketId);
+    if (sock && ownsClaim(sock, room, c)) {
+      sock.data.claim = null;
+      sock.emit('room:claimDenied', { message: 'That room closed. Join another room.' });
+    }
+  }
+  room.claims = [];
+  for (const id of io.sockets.adapter.rooms.get(room.code) || []) {
+    const sock = io.sockets.sockets.get(id);
+    if (sock && sock.data.code === room.code) clearBinding(sock);
+  }
+  io.in(room.code).socketsLeave(room.code);
   rooms.delete(room.code);
 }
 // ---------------------------------------------------------------- seat claims
@@ -512,14 +543,27 @@ function deleteRoom(room) {
 // and the host (TV or host phone) says whether it really is that person. In the lobby there is nothing
 // secret yet, so a same-name join still takes the away seat straight away.
 const CLAIM_MS = 120000;
+function ownsClaim(socket, room, claim) {
+  return claim.socketId === socket.id && socket.data.claim?.code === room.code && socket.data.claim.id === claim.id;
+}
+function clearPendingClaim(socket) {
+  const cl = socket.data.claim;
+  if (!cl) return;
+  const room = rooms.get(cl.code);
+  const claim = room && (room.claims || []).find((c) => c.id === cl.id);
+  if (claim && ownsClaim(socket, room, claim)) dropClaim(room, claim.id, null);
+  socket.data.claim = null;
+}
 function dropClaim(room, claimId, message) {
   const c = (room.claims || []).find((x) => x.id === claimId);
   if (!c) return null;
   clearTimeout(c.timer);
   room.claims = room.claims.filter((x) => x !== c);
   const sock = io.sockets.sockets.get(c.socketId);
-  if (sock && sock.data.claim && sock.data.claim.id === c.id) sock.data.claim = null;
-  if (sock && message) sock.emit('room:claimDenied', { message });
+  if (sock && ownsClaim(sock, room, c)) {
+    sock.data.claim = null;
+    if (message) sock.emit('room:claimDenied', { message });
+  }
   broadcastRoom(room);
   return c;
 }
@@ -527,6 +571,7 @@ function dropClaimsFor(room, pid, message) {
   (room.claims || []).filter((x) => x.pid === pid).forEach((x) => dropClaim(room, x.id, message));
 }
 function startClaim(socket, room, seat) {
+  releaseForAttachment(socket);
   dropClaimsFor(room, seat.id, 'Someone else asked for that seat. Try again, or join with another name.');
   const c = { id: makeId(8), socketId: socket.id, pid: seat.id, name: seat.name, at: Date.now() };
   c.timer = setTimeout(() => dropClaim(room, c.id, 'The host did not answer. Try again, or join with another name.'), CLAIM_MS);
@@ -535,11 +580,52 @@ function startClaim(socket, room, seat) {
   socket.emit('room:claimWait', { code: room.code, name: seat.name });
   broadcastRoom(room);
 }
+// A token-based resume may start on a socket already attached to another
+// seat. Release that binding without removing the previous player's game state.
+function releaseForAttachment(socket, room, target) {
+  clearPendingClaim(socket);
+  const previous = whoIs(socket);
+  if (previous.room === room && (previous.player === target || previous.screen === target)) return;
+  clearBinding(socket);
+  markAway(previous);
+}
+function markAway({ room, player, screen }) {
+  if (!room) return;
+  if (screen) {
+    screen.socketId = null;
+    screen.connected = false;
+    broadcastRoom(room);
+    return;
+  }
+  if (!player) return;
+  player.socketId = null;
+  if (player.botMade && player.bot) {
+    player.connected = true;
+    broadcastRoom(room);
+    return;
+  }
+  player.connected = false;
+  player.awaySince = Date.now();
+  if (room.phase === 'lobby') scheduleHold(room, player);
+  if (rooms.get(room.code) !== room || !getPlayer(room, player.id)) return;
+  if (room.hostId === player.id) {
+    clearTimeout(player.hostTimer);
+    player.hostTimer = setTimeout(() => {
+      if (!player.connected && room.hostId === player.id && room.players.some((p) => p.connected)) { passHost(room); broadcastRoom(room); syncGame(room); }
+    }, HOST_PASS_MS);
+  }
+  broadcastRoom(room);
+  syncGame(room);
+}
 function attachPlayer(socket, room, p) {
+  releaseForAttachment(socket, room, p);
   if (room.claims && room.claims.length) dropClaimsFor(room, p.id, p.name + ' is back on their own phone. Join with another name.');
   if (p.socketId && p.socketId !== socket.id) {
     const old = io.sockets.sockets.get(p.socketId);
-    if (old && old.data.pid === p.id) { old.emit('room:kicked', { message: 'You joined from another tab or device.' }); old.leave(room.code); old.data.code = null; old.data.pid = null; }
+    if (old && whoIs(old).player === p) {
+      old.emit('room:kicked', { message: 'You joined from another tab or device.' });
+      clearBinding(old);
+    }
   }
   clearTimeout(p.holdTimer); p.holdTimer = null;
   clearTimeout(p.hostTimer); p.hostTimer = null;
@@ -554,9 +640,13 @@ function attachPlayer(socket, room, p) {
   sendView(room, p);
 }
 function attachScreen(socket, room, scr) {
+  releaseForAttachment(socket, room, scr);
   if (scr.socketId && scr.socketId !== socket.id) {
     const old = io.sockets.sockets.get(scr.socketId);
-    if (old && old.data.screenId === scr.id) { old.emit('room:kicked', { message: 'This room was opened on another screen.' }); old.leave(room.code); old.data.code = null; old.data.screenId = null; }
+    if (old && whoIs(old).screen === scr) {
+      old.emit('room:kicked', { message: 'This room was opened on another screen.' });
+      clearBinding(old);
+    }
   }
   scr.socketId = socket.id;
   scr.connected = true;
@@ -582,13 +672,6 @@ function newPlayer(room, name, look) {
 
 // ---------------------------------------------------------------- sockets
 io.on('connection', (socket) => {
-  // Back after a short blip with the same socket: mark them here again.
-  if (socket.recovered && socket.data.code) {
-    const { room, player, screen } = whoIs(socket);
-    if (player) { player.connected = true; clearTimeout(player.holdTimer); clearTimeout(player.hostTimer); broadcastRoom(room); sendView(room, player); }
-    if (screen) { screen.connected = true; broadcastRoom(room); sendView(room, screen); }
-  }
-
   function guard(fn) {
     return (payload) => {
       try { fn(payload || {}); }
@@ -600,14 +683,14 @@ io.on('connection', (socket) => {
   }
   function leaveCurrent() {
     const { room, player, screen } = whoIs(socket);
+    clearPendingClaim(socket);
+    clearBinding(socket);
     if (!room) return;
     if (player) removePlayer(room, player.id, 'left');
     else if (screen) {
       room.screens = room.screens.filter((s) => s !== screen);
-      socket.leave(room.code);
       if (!roomAlive(room)) deleteRoom(room); else broadcastRoom(room);
     }
-    socket.data.code = null; socket.data.pid = null; socket.data.screenId = null;
   }
 
   // role 'screen' = TV/laptop showing the shared view. role 'player' = phones-only room, creator is host.
@@ -656,6 +739,7 @@ io.on('connection', (socket) => {
     if (same) throw new GameError('Someone in this room already has that name. Try another.');
     if (room.players.length >= MAX_PLAYERS) throw new GameError('That room is full.');
     leaveCurrent();
+    if (rooms.get(room.code) !== room) throw new GameError('That room has closed. Start a new room.');
     attachPlayer(socket, room, newPlayer(room, n, look));
   }));
 
@@ -708,7 +792,7 @@ io.on('connection', (socket) => {
     if (!c) return;
     const seat = getPlayer(room, c.pid);
     const sock = io.sockets.sockets.get(c.socketId);
-    if (!ok || !seat || seat.connected || !sock) {
+    if (!ok || !seat || seat.connected || !sock || !ownsClaim(sock, room, c)) {
       dropClaim(room, c.id, !seat ? 'That seat is gone. Join with another name.' : seat.connected ? seat.name + ' is back on their own phone. Join with another name.' : 'The host said no. You can join with another name.');
       return;
     }
@@ -716,11 +800,7 @@ io.on('connection', (socket) => {
     attachPlayer(sock, room, seat);
     sock.emit('room:notice', { message: 'The host let you back into your seat.' });
   }));
-  socket.on('room:claimCancel', guard(() => {
-    const cl = socket.data.claim;
-    const room = cl && rooms.get(cl.code);
-    if (room) dropClaim(room, cl.id, null);
-  }));
+  socket.on('room:claimCancel', guard(() => { clearPendingClaim(socket); }));
 
   // Host's ⋯ menu: skip one player's turn when the game is stuck waiting on them (a locked phone).
   // Uses the game's own autoSkip, so it only acts when the game really is waiting on that player.
@@ -855,7 +935,8 @@ io.on('connection', (socket) => {
   // new game. Team games keep their teams (setup gets the finished game).
   socket.on('room:rematch', guard((opts) => {
     const { room, actor } = whoIs(socket);
-    if (!room || !actor || !actor.isController || room.phase !== 'playing') return;
+    // The first tap consumes the completed game; later taps cannot restart the new run.
+    if (!room || !actor || !actor.isController || room.phase !== 'playing' || room.state?.phase !== 'over') return;
     // { fresh: true } = new teams (Codenames shows both choices); otherwise team games keep their teams.
     startGame(room, actor, opts && opts.fresh ? null : room.state);
   }));
@@ -932,31 +1013,14 @@ io.on('connection', (socket) => {
       else { console.error('action failed', room.gameId, type, e); socket.emit('game:error', { message: 'Something went wrong with that move.' }); }
     }
     syncGame(room);
-    broadcastRoom(room);
+    broadcastRoom(room, { afterMove: true });
   });
 
   socket.on('disconnect', () => {
-    if (socket.data.claim) { const cr = rooms.get(socket.data.claim.code); if (cr) dropClaim(cr, socket.data.claim.id, null); }
-    const { room, player, screen } = whoIs(socket);
-    if (!room) return;
-    if (screen) {
-      screen.connected = false;
-      broadcastRoom(room);
-      return;
-    }
-    if (!player) return;
-    if (player.botMade) { player.socketId = null; player.connected = !!player.bot; if (player.bot) { broadcastRoom(room); return; } }
-    player.connected = false;
-    player.awaySince = Date.now();
-    if (room.phase === 'lobby') scheduleHold(room, player);
-    if (!rooms.has(room.code)) return;
-    if (room.hostId === player.id) {
-      clearTimeout(player.hostTimer);
-      player.hostTimer = setTimeout(() => {
-        if (!player.connected && room.hostId === player.id && room.players.some((p) => p.connected)) { passHost(room); broadcastRoom(room); syncGame(room); }
-      }, HOST_PASS_MS);
-    }
-    if (getPlayer(room, player.id)) { broadcastRoom(room); syncGame(room); }
+    clearPendingClaim(socket);
+    const previous = whoIs(socket);
+    clearBinding(socket);
+    markAway(previous);
   });
 });
 
@@ -1001,7 +1065,7 @@ function botTick(room, force) {
     try { mod.actions[msg.type](room.state, actor, msg, makeCtx(room, actor)); }
     catch (e) { if (!e.isGameError) console.error('bot move failed', room.gameId, msg.type, e); continue; }
     syncGame(room);
-    broadcastRoom(room);
+    broadcastRoom(room, { afterMove: true });
     return;
   }
 }

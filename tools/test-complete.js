@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const testDir = path.join(root, 'test');
 const suites = [
   'smoke', 'rematch', 'witsbets', 'wits-receipt', 'taboo', 'secret', 'colonists', 'fibbage', 'quiplash',
-  'kick', 'seats', 'spotlight', 'chameleon', 'codenames', 'holdem', 'cribbage',
+  'kick', 'seats', 'membership', 'spotlight', 'chameleon', 'codenames', 'holdem', 'cribbage',
   'justone', 'live', 'monopoly', 'president', 'quiznight', 'secret-themes', 'wavelength',
   'werewolf', 'bots',
 ];
