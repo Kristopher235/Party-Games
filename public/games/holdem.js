@@ -12,26 +12,8 @@
   const nm = (v, id) => esc(pl(v, id).name);
   const STREET = { preflop: 'Before the flop', flop: 'The flop', turn: 'The turn', river: 'The river', showdown: 'Showdown' };
 
-  // Logo: two hole cards (A♠ K♥) on blue felt with a short stack of chips.
-  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
-  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
-  function art() {
-    const chip = (x, y, c) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse rx="17" ry="6" cy="3" fill="#0b1a2b"/><ellipse rx="17" ry="6" fill="' + c + '"/><ellipse rx="11" ry="3.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></g>';
-    return '<svg viewBox="0 0 200 125" role="img" aria-label="Texas Hold\'em">' +
-      '<defs><radialGradient id="heArtF" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#2e6a9e"/><stop offset="1" stop-color="#173a5c"/></radialGradient></defs>' +
-      '<clipPath id="heArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#heArtC)">' +
-      '<rect width="200" height="125" fill="url(#heArtF)"/>' +
-      '<ellipse cx="100" cy="128" rx="120" ry="40" fill="none" stroke="#c9a45c" stroke-width="3" opacity=".7"/>' +
-      [0, 1, 2, 3].map((i) => chip(150, 96 - i * 7, i % 2 ? '#F4EFE6' : '#c0392b')).join('') +
-      [0, 1, 2].map((i) => chip(176, 102 - i * 7, '#1F4E79')).join('') +
-      '<g transform="translate(46 22) rotate(-10)"><rect width="48" height="68" rx="5" fill="#fffdf8" stroke="#1d1b22" stroke-width="2"/>' +
-      '<text x="7" y="19" font-family="Georgia,serif" font-weight="900" font-size="17" fill="#1d1b22">A</text><text x="24" y="50" font-size="26" text-anchor="middle" fill="#1d1b22">♠</text></g>' +
-      '<g transform="translate(80 16) rotate(8)"><rect width="48" height="68" rx="5" fill="#fffdf8" stroke="#1d1b22" stroke-width="2"/>' +
-      '<rect x="6" y="6" width="36" height="56" rx="3" fill="#f6e2b8" stroke="#1d1b22" stroke-width="1.4"/>' +
-      '<text x="24" y="44" font-family="Georgia,serif" font-weight="900" font-size="28" text-anchor="middle" fill="#c0262d">K</text>' +
-      '<text x="12" y="19" font-size="10" text-anchor="middle" fill="#c0262d">♥</text></g>' +
-      FRAME_END + '</svg>';
-  }
+  // Shared transparent game mark for the hub, lobby and QR join.
+  function art() { return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 125\" data-logo-fit=\"round\" role=\"img\" aria-label=\"Poker\"><circle cx=\"100\" cy=\"64\" r=\"48\" fill=\"#233c54\"/><circle cx=\"100\" cy=\"61\" r=\"47\" fill=\"#395f79\" stroke=\"#eee0bd\" stroke-width=\"2.3\"/><circle cx=\"100\" cy=\"61\" r=\"40\" fill=\"none\" stroke=\"#eee0bd\" stroke-width=\"10\" stroke-dasharray=\"17 24.89\" transform=\"rotate(-90 100 61)\"/><circle cx=\"100\" cy=\"61\" r=\"30\" fill=\"#eee0bd\"/><path d=\"M0-10C-4-5-9-2-9 2c0 4 5 6 8 2-1 4-2 6-4 7H5c-2-1-3-3-4-7 3 4 8 2 8-2 0-4-5-7-9-12Z\" transform=\"translate(100 60) scale(2.35)\" fill=\"#233c54\"/></svg>"; }
 
   // Seat spots around the oval, starting bottom middle and going clockwise.
   function spots(n) {

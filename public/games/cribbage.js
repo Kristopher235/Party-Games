@@ -12,30 +12,8 @@
   const cribOwner = (v) => (v.sides[v.cribSide] && v.sides[v.cribSide].pids.length > 1 ? nm(v, v.dealer) : (v.sides[v.cribSide] ? esc(v.sides[v.cribSide].name) : ''));
   const pts = (n) => n + (n === 1 ? ' point' : ' points');
 
-  // Logo: a maple cribbage board with pegs, a fanned pair of cards (5 + J).
-  // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
-  const FRAME_END = '</g><rect width="200" height="125" rx="16" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/></g>';
-  function art() {
-    return '<svg viewBox="0 0 200 125" role="img" aria-label="Cribbage">' +
-      '<defs><linearGradient id="cbArtW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7a774"/><stop offset="1" stop-color="#9c6b40"/></linearGradient>' +
-      '<radialGradient id="cbArtF" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2c5047"/><stop offset="1" stop-color="#1E3A34"/></radialGradient></defs>' +
-      '<clipPath id="cbArtC"><rect width="200" height="125" rx="16"/></clipPath><g transform="translate(100 62.5) scale(.9) translate(-100 -62.5)"><g clip-path="url(#cbArtC)">' +
-      '<rect width="200" height="125" fill="url(#cbArtF)"/>' +
-      // board
-      '<g transform="rotate(-8 100 92)"><rect x="18" y="74" width="168" height="34" rx="11" fill="url(#cbArtW)" stroke="#5d3c22" stroke-width="2.5"/>' +
-      [0, 1, 2].map((r) => Array.from({ length: 15 }, (_, i) => '<circle cx="' + (32 + i * 10 + Math.floor(i / 5) * 4) + '" cy="' + (82 + r * 9) + '" r="1.9" fill="#4a2e18"/>').join('')).join('') +
-      '<rect x="99.6" y="66" width="5" height="16" rx="2.5" fill="#D9534F" stroke="#5d2020" stroke-width="1.2"/><rect x="128" y="75" width="5" height="16" rx="2.5" fill="#3C7DD9" stroke="#1d3a66" stroke-width="1.2"/>' +
-      '<rect x="61" y="84" width="5" height="16" rx="2.5" fill="#F3EDE2" stroke="#7a6a55" stroke-width="1.2"/></g>' +
-      // cards
-      '<g transform="translate(70 10) rotate(-12)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#2a2730" stroke-width="2"/>' +
-      '<text x="6" y="17" font-family="Georgia,serif" font-weight="900" font-size="15" fill="#c0262d">5</text><text x="22" y="44" font-size="22" text-anchor="middle" fill="#c0262d">♥</text></g>' +
-      '<g transform="translate(98 6) rotate(9)"><rect width="44" height="62" rx="5" fill="#fffdf8" stroke="#2a2730" stroke-width="2"/>' +
-      '<rect x="6" y="6" width="32" height="50" rx="3" fill="#f6e2b8" stroke="#1d1b22" stroke-width="1.6"/>' +
-      '<text x="22" y="40" font-family="Georgia,serif" font-weight="900" font-size="26" text-anchor="middle" fill="#1d1b22">J</text>' +
-      '<text x="11" y="17" font-size="9" text-anchor="middle" fill="#1d1b22">♠</text></g>' +
-      '<g font-family="Georgia,serif" font-weight="900" fill="#e7c27d" font-size="15"><text x="152" y="30" text-anchor="middle">15</text><text x="152" y="46" text-anchor="middle" font-size="10" fill="#9AB39F">for 2</text></g>' +
-      FRAME_END + '</svg>';
-  }
+  // Shared transparent game mark for the hub, lobby and QR join.
+  function art() { return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 125\" data-logo-fit=\"wide\" role=\"img\" aria-label=\"Cribbage\"><g transform=\"translate(77 40) rotate(-15)\"><rect x=\"-19\" y=\"-25\" width=\"38\" height=\"50\" rx=\"4.5\" fill=\"#fff7e8\" stroke=\"#382b26\" stroke-width=\"1.7\"/><text x=\"-12\" y=\"-10\" font-size=\"12\" font-family=\"Georgia,serif\" font-weight=\"700\" fill=\"#a33b39\">5</text><path d=\"M0 9C-4 5-9 1-9-3c0-5 5-6 9-2 4-4 9-3 9 2 0 4-5 8-9 12Z\" transform=\"translate(1 6) scale(1.15)\" fill=\"#a33b39\"/></g><g transform=\"translate(119 39) rotate(12)\"><rect x=\"-19\" y=\"-25\" width=\"38\" height=\"50\" rx=\"4.5\" fill=\"#fff7e8\" stroke=\"#382b26\" stroke-width=\"1.7\"/><text x=\"-12\" y=\"-10\" font-size=\"12\" font-family=\"Georgia,serif\" font-weight=\"700\" fill=\"#252526\">J</text><path d=\"M0-10C-4-5-9-2-9 2c0 4 5 6 8 2-1 4-2 6-4 7H5c-2-1-3-3-4-7 3 4 8 2 8-2 0-4-5-7-9-12Z\" transform=\"translate(1 6) scale(1.15)\" fill=\"#252526\"/></g><g transform=\"rotate(-9 100 85)\"><rect x=\"32\" y=\"73\" width=\"138\" height=\"30\" rx=\"13\" fill=\"#74472c\"/><rect x=\"31\" y=\"69\" width=\"138\" height=\"28\" rx=\"13\" fill=\"#e5b16e\"/><circle cx=\"47\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"47\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"55\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"55\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"63\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"63\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"71\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"71\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"79\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"79\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"89\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"89\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"97\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"97\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"105\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"105\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"113\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"113\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"121\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"121\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"131\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"131\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"139\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"139\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"147\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"147\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"155\" cy=\"78\" r=\"2.2\" fill=\"#6a472e\"/><circle cx=\"155\" cy=\"88\" r=\"2.2\" fill=\"#6a472e\"/><rect x=\"75.2\" y=\"57\" width=\"7.6\" height=\"22\" rx=\"3.8\" fill=\"#b73a3a\"/><rect x=\"109.2\" y=\"67\" width=\"7.6\" height=\"22\" rx=\"3.8\" fill=\"#377089\"/></g></svg>"; }
 
   // ---------------------------------------------------------------- the board
   // Two legs: holes 1..L left to right on top, L+1..2L right to left below,

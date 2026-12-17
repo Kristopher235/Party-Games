@@ -15,7 +15,7 @@
       const c = cover[i];
       cells += c
         ? '<rect x="' + x + '" y="' + y + '" width="23" height="22" rx="3" fill="' + fill[c] + '"/>' +
-          (c === 'k' ? '<g transform="translate(' + (x + 5.5) + ' ' + (y + 5) + ') scale(.5)" color="#fff">' + PG.icon('skull').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>'
+          (c === 'k' ? '<g transform="translate(' + (x + 5.5) + ' ' + (y + 5) + ') scale(.5)" color="#fffdf6" fill="#fffdf6">' + PG.icon('skull').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>'
                      : '<circle cx="' + (x + 11.5) + '" cy="' + (y + 9) + '" r="4" fill="rgba(0,0,0,.35)"/><rect x="' + (x + 5) + '" y="' + (y + 14) + '" width="13" height="5" rx="2.5" fill="rgba(0,0,0,.35)"/>')
         : '<rect x="' + x + '" y="' + y + '" width="23" height="22" rx="3" fill="#eedfc0"/><rect x="' + (x + 3) + '" y="' + (y + 13) + '" width="17" height="6" rx="1.5" fill="#fbf7ef"/>';
     }
@@ -25,12 +25,11 @@
       const c = kc[i];
       key += '<rect x="' + (149 + (i % 4) * 9) + '" y="' + (58 + Math.floor(i / 4) * 9) + '" width="7.5" height="7.5" rx="1" fill="' + (c === 'n' ? '#d9c9a3' : fill[c]) + '"/>';
     }
-    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<defs><linearGradient id="cnWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a33"/><stop offset="1" stop-color="#5b3a1f"/></linearGradient></defs>' +
-      '<rect x="12" y="10" width="176" height="104" rx="12" fill="url(#cnWood)"/>' +
+    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Codenames" data-cn-mark="wood">' +
+      '<rect class="cn-logo-wood" x="12" y="10" width="176" height="104" rx="12" fill="#8e5630" stroke="#b37648" stroke-width="2"/><path d="M18 92c58-6 111 4 164-3v11q0 8-8 8H26q-8 0-8-8Z" fill="#794525"/>' +
       '<g stroke="rgba(0,0,0,.12)" stroke-width="1.5" fill="none"><path d="M12 38c60-6 110 6 176-2"/><path d="M12 76c50 5 120-6 176 3"/></g>' +
       cells +
-      '<g transform="rotate(10 166 80)"><rect x="142" y="50" width="48" height="48" rx="5" fill="#141414" stroke="#e8443a" stroke-width="3"/>' + key + '</g>' +
+      '<g transform="rotate(10 166 80)"><rect x="142" y="50" width="48" height="48" rx="5" fill="#fffdf6" stroke="#eadfcb" stroke-width="2"/>' + key + '</g>' +
       '</svg>';
   }
 

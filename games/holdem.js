@@ -13,10 +13,10 @@ const FOLDWIN_MS = 3200;  // everyone folded: shorter pause
 
 const meta = {
   id: 'holdem',
-  name: "Texas Hold'em",
+  name: "Poker",
   emoji: '🂡',
   category: 'cards',
-  tagline: 'No-limit poker night with play chips. Last stack standing wins.',
+  tagline: 'No-limit Texas Hold’em with play chips. Last stack standing wins.',
   desc: 'Two cards on your phone, five on the TV. Bluff, raise, go all in. Play chips only.',
   min: 2,
   max: 10,

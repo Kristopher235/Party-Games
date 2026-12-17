@@ -93,7 +93,7 @@
       '<span class="l"><i>←</i><b>' + esc(l) + '</b></span><span class="r"><b>' + esc(r) + '</b><i>→</i></span></div>';
   }
   function art() {
-    return '<div class="wl-art">' + dial({ target: 62, bands: [{ within: 3 }, { within: 9 }, { within: 15 }], needle: 57, cls: 'art' }) + '</div>';
+    return '<div class="wl-art">' + dial({ target: 62, bands: [{ within: 3 }, { within: 9 }, { within: 15 }], needle: 57 }) + '</div>';
   }
   const timer = (v) => (v.timerEnds ? '<span class="wl-timer" data-ends="' + v.timerEnds + '"></span>' : '');
   const pname = (v) => esc((v.psychic && v.psychic.name) || 'The psychic');
