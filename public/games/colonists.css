@@ -977,8 +977,6 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 }
 
 /* themed islands draw emoji on the 2D land */
-.co-emo { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; pointer-events: none; }
-.co-decor .co-emo { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
 
 /* The win: a banner over the board first, then the results card (TV only; phones show the card right away). */
 .co-over:not(.ph) { animation: fadeIn .6s 3.4s both; }
@@ -1013,3 +1011,25 @@ body.skin-clean .co-rollpop small { background: #171a2e; }
 .co-die.blank { grid-template: minmax(0, 1fr) / minmax(0, 1fr); line-height: 1; }
 .co-die.blank > .co-resource-glyph { width: 56%; height: 56%; }
 .co-dice.tv.none { justify-content: center; }
+
+/* Artwork born on the same 24-unit grid, not platform emoji. */
+.co-action-glyph { width: 1em; height: 1em; fill: currentColor; vertical-align: -.15em; flex: none; }
+.co-deink { filter: grayscale(1); }
+.co-map-vector { pointer-events: none; }
+body.skin-themed .co-card-ic .co-resource-glyph { filter: drop-shadow(0 1px 0 #fff8) drop-shadow(0 0 1px #30261d); }
+body.skin-themed .co-card.zero { filter: none; opacity: .66; }
+.co-tabs .co-action-glyph { width: .9em; height: .9em; }
+@media (max-width: 360px) { .co-tabs .co-action-glyph { display: none; } }
+
+/* Optional phone reference. It follows the actions instead of covering them. */
+.co-guide { border: 1px solid var(--co-edge, var(--line)); border-radius: 12px; background: var(--co-surf, var(--panel)); color: var(--co-ink, var(--ink)); }
+.co-guide summary { padding: 11px 12px; min-height: 44px; font: inherit; font-size: 14px; line-height: 20px; font-weight: 800; cursor: pointer; }
+.co-guide summary::marker { color: var(--co-muted, var(--muted)); }
+.co-guide summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 10px; }
+.co-guide dl { margin: 0; padding: 0 11px 5px; display: grid; }
+.co-guide-row { display: grid; grid-template-columns: minmax(72px, .83fr) minmax(0, 1.3fr); gap: 6px; padding: 7px 0; border-top: 1px solid var(--co-edge, var(--line)); line-height: 1.18; }
+.co-guide dt { display: flex; align-items: baseline; gap: 5px; font-size: 13px; font-weight: 800; }
+.co-guide dd { margin: 0; min-width: 0; }
+.co-guide ul { display: flex; flex-wrap: wrap; gap: 3px 8px; list-style: none; padding: 0; margin: 0; }
+.co-guide li { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; }
+.co-guide :is(.co-resource-glyph, .co-action-glyph) { width: 1.05em; height: 1.05em; }

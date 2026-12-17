@@ -73,7 +73,7 @@
       const lead = top > 0 && s.score === top;
       const fresh = lead && showMove && s.prevRank !== null && s.prevRank !== undefined && s.prevRank !== 1;
       return '<div class="qn-row' + (showMove ? ' mv' : '') + (lead ? ' lead' : '') + '"><span class="rk">' + s.rank + '</span>' +
-        '<span class="qn-av">' + PG.avatar(s) + (lead ? '<span class="qn-crown' + (fresh ? ' new' : '') + '">👑</span>' : '') + '</span>' +
+        '<span class="qn-av">' + PG.avatar(s) + (lead ? '<span class="qn-crown' + (fresh ? ' new' : '') + '" role="img" aria-label="Current leader">' + PG.icon('crown') + '</span>' : '') + '</span>' +
         '<span class="nm">' + esc(s.name) + '</span>' + (showMove ? gainedHtml(s) + moveChip(s) : '') + '<b>' + s.score + '</b></div>';
     }).join('');
   }
@@ -99,7 +99,7 @@
       const cls = 'qn-opt' + (right ? ' right' : '') + (revealed && !right ? ' dim' : '');
       const pickers = revealed ? (v.answered || []).filter((a) => a.choice === i) : [];
       const pk = pickers.length ? '<span class="qn-pk">' + pickers.map((a, k) =>
-        '<span class="qn-pk-a' + (a.id === fastId ? ' fast' : '') + (a.id === meId ? ' me' : '') + '" style="--k:' + k + '">' + PG.avatar(a) + '</span>').join('') + '</span>' : '';
+        '<span class="qn-pk-a' + (a.id === fastId ? ' fast' : '') + (a.id === meId ? ' me' : '') + '" style="--k:' + k + '">' + PG.avatar(a) + (a.id === fastId ? PG.icon('bolt', 'qn-fast-mark') : '') + '</span>').join('') + '</span>' : '';
       return '<div class="' + cls + '"><span class="qn-letter">' + (right ? '✓' : LETTERS[i]) + '</span><span class="qn-text">' + esc(o) + '</span>' + pk + '</div>';
     }).join('') + '</div>';
   }
@@ -110,7 +110,7 @@
     if (!n) return '<div class="qn-rline">Nobody answered in time.</div>';
     const right = v.answered.filter((a) => a.correct).length;
     let txt = right === 0 ? 'Nobody got it.' : right === n && n > 1 ? 'Everyone got it!' : right + ' of ' + n + ' got it.';
-    if (v.fastest) txt += ' <span class="qn-fast">⚡ Fastest: <b>' + esc(v.fastest.name) + '</b> ' + v.fastest.secs + 's</span>';
+    if (v.fastest) txt += ' <span class="qn-fast">' + PG.icon('bolt') + ' Fastest: <b>' + esc(v.fastest.name) + '</b> ' + v.fastest.secs + 's</span>';
     return '<div class="qn-rline">' + txt + '</div>';
   }
 
@@ -118,7 +118,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
 
   // ---------------------------------------------------------------- sound (TV only)
@@ -344,13 +344,13 @@
       const tied = won && v.winners.length > 1;
       // The top 3 and you fit one screen; the full list is on the TV.
       const rows = v.scores.filter((s, i) => i < 3 || s.id === meId);
-      body += '<div class="qn-pcard"><div class="big">' + (tied ? '🏆 Tied for 1st!' : won ? '🏆 You won!' : 'Game over') + '</div>' +
+      body += '<div class="qn-pcard"><div class="big">' + (tied ? 'Tied for 1st!' : won ? 'You won!' : 'Game over') + '</div>' +
         (mine ? '<p>You finished #' + mine.rank + ' with ' + (me.score || 0) + ' points</p>' : '') + '</div>' +
         (api.isHost ? '<div class="row qn-over-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
         rows.map((s) => '<div class="player-row' + (s.id === meId ? ' qn-me' : '') + '"><span class="qn-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + '<b>' + s.score + '</b></div>').join('') +
         statsHtml(v);
     } else if (v.phase === 'bet') {
-      body += '<div class="qn-role"><span>🎰 Final question</span></div>' +
+      body += '<div class="qn-role"><span>Final question</span></div>' +
         (v.finalCategory ? '<p class="qn-hint qn-fcat">Category: <b>' + esc(CAT[v.finalCategory] || v.finalCategory) + '</b></p>' : '') + betButtons(v) +
         '<div class="qn-prog">' + (v.betDone || []).length + ' of ' + v.totalPlayers + ' bets in</div>' +
         (api.isController ? '<div class="qn-host"><button class="btn btn-ghost btn-sm" data-act="next">Show the question</button></div>' : '');
@@ -368,7 +368,7 @@
       const tone = !answered ? 'none' : me.correct ? 'yes' : 'no';
       body += '<div class="qn-pcard qn-res-' + tone + '"><div class="big">' + (!answered ? 'Too slow!' : me.correct ? '✓ Right!' : '✗ Wrong') +
         (answered ? ' <span class="qn-pts">' + (pts > 0 ? '+' + pts : pts < 0 ? '−' + (-pts) : '+0') + '</span>' : '') + '</div>' +
-        (isFastest ? '<p>⚡ Fastest right answer: ' + v.fastest.secs + 's</p>' : '') + '</div>' +
+        (isFastest ? '<p>' + PG.icon('bolt') + ' Fastest right answer: ' + v.fastest.secs + 's</p>' : '') + '</div>' +
         optionGrid(v, true, meId) +
         (api.isController ? '<button class="btn btn-primary btn-block qn-next" data-act="next">' + (v.isFinal ? 'Final scores' : 'Next question') + '</button>' : '');
     }

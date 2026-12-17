@@ -52,17 +52,7 @@ window.CO3D = (function () {
     tx.needsUpdate = true;
     return tx;
   }
-  const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif';
   const NUM_FONT = '"Bricolage Grotesque", Georgia, "Times New Roman", serif';
-  // Some TV browsers have no colour emoji font: then the icon draws as nothing or a grey box.
-  function emojiDrew(x, cx, cy, r) {
-    try {
-      const d = x.getImageData(cx - r, cy - r, r * 2, r * 2).data;
-      let coloured = 0;
-      for (let k = 0; k < d.length; k += 16) { const a = d[k], b = d[k + 1], c = d[k + 2]; if (Math.max(a, b, c) - Math.min(a, b, c) > 40) coloured++; }
-      return coloured > 10;
-    } catch (e) { return true; }
-  }
   function shade(hex, f) { // lighten (f > 0) or darken (f < 0) a #rrggbb colour
     const c = new THREE.Color(hex);
     const hsl = {}; c.getHSL(hsl);
@@ -432,8 +422,8 @@ window.CO3D = (function () {
     for (let i = 0; i < pips; i++) { g.beginPath(); g.arc(128 + (i - (pips - 1) / 2) * 26, 202, 9.5, 0, Math.PI * 2); g.fill(); }
     return (texCache[key] = texture(c));
   }
-  function badgeTexture(type, L, icon) {
-    const key = 'badge' + type + L.id + L.skin + icon;
+  function badgeTexture(type, L) {
+    const key = 'badge' + type + L.id + L.skin;
     if (texCache[key]) return texCache[key];
     const c = newCanvas(256, 256), g = c.getContext('2d');
     g.beginPath(); g.arc(128, 128, 110, 0, Math.PI * 2);
@@ -445,22 +435,20 @@ window.CO3D = (function () {
       g.font = '900 92px Inter, Arial, sans-serif'; g.fillText('3:1', 128, 120);
       g.font = '800 40px Inter, Arial, sans-serif'; g.fillText('ANY', 128, 178);
     } else {
-      g.font = '84px ' + EMOJI_FONT; g.fillText(icon || '?', 128, 98);
-      if (!emojiDrew(g, 128, 98, 36)) { g.font = '900 70px Inter, Arial, sans-serif'; g.fillText(String(type).slice(0, 1).toUpperCase(), 128, 100); }
+      window.CatanArt.paintResource(g, type, L.id, L.skin, 128, 94, 98, L.badge.ink);
       g.fillStyle = L.badge.ink; g.font = '900 58px Inter, Arial, sans-serif'; g.fillText('2:1', 128, 184);
     }
     return (texCache[key] = texture(c));
   }
-  function cardTexture(res, L, icon, name) {
-    const key = 'card' + res + L.id + icon;
+  function cardTexture(res, L) {
+    const key = 'card' + res + L.id + L.skin;
     if (texCache[key]) return texCache[key];
     const c = newCanvas(128, 176), g = c.getContext('2d');
     g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 128, 176);
     g.fillStyle = (L.card && L.card[res]) || '#888888'; g.fillRect(8, 8, 112, 160);
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(64, 82, 40, 0, Math.PI * 2); g.fill();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '52px ' + EMOJI_FONT; g.fillText(icon || '', 64, 84);
-    if (!emojiDrew(g, 64, 84, 26)) { g.fillStyle = '#222222'; g.font = '900 46px Inter, Arial, sans-serif'; g.fillText(String(name || res).slice(0, 1).toUpperCase(), 64, 86); }
+    window.CatanArt.paintResource(g, res, L.id, L.skin, 64, 82, 60, L.badge.ink);
     return (texCache[key] = texture(c));
   }
   function tableTexture(L) {
@@ -1151,10 +1139,8 @@ window.CO3D = (function () {
 
     // harbor badges (always face the camera)
     const pg = new THREE.Group(); pg.name = 'ports'; root.add(pg);
-    const ICONS = { wood: '🌲', brick: '🧱', sheep: '🐑', wheat: '🌾', ore: '⛰️' };
     v.board.ports.forEach((p) => {
-      const icon = p.type !== 'generic' && v.theme && v.theme.icons ? v.theme.icons[p.type] : ICONS[p.type];
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTexture(p.type, L, icon), depthTest: true }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTexture(p.type, L), depthTest: true }));
       sp.position.set(p.x, 0.45, p.y);
       sp.scale.set(0.6, 0.6, 0.6);
       pg.add(sp);
@@ -1468,10 +1454,8 @@ window.CO3D = (function () {
     return (glows[hi] = me);
   }
   function cardMats(res, v) {
-    const icon = v.theme && v.theme.icons ? v.theme.icons[res] : '';
-    const name = v.theme && v.theme.names ? v.theme.names[res] : res;
     const edge = m('cardEdge', () => new THREE.MeshBasicMaterial({ color: '#fbf6ea' }));
-    const face = m('card' + res + look.id, () => new THREE.MeshBasicMaterial({ map: cardTexture(res, look, icon, name) }));
+    const face = m('card' + res + look.id + look.skin, () => new THREE.MeshBasicMaterial({ map: cardTexture(res, look) }));
     const back = m('cardBack', () => new THREE.MeshBasicMaterial({ color: '#7a4a2a' }));
     return [edge, edge, face, back, edge, edge];
   }

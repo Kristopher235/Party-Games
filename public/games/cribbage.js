@@ -126,6 +126,16 @@
   }
 
   // ---------------------------------------------------------------- pieces
+  function pegReceipt(v) {
+    const e = v.phase === 'peg' && v.peg && v.peg.scoring;
+    const s = e && v.sides[e.side];
+    if (!s || s.moves !== e.move || s.score !== e.to) return '';
+    const label = e.why === 'the go' ? 'Go' : e.why.replace(/^./, (c) => c.toUpperCase());
+    return '<div class="cb-receipt" style="--sc:' + sideColor(v, e.side) + '"><span class="cb-receipt-label">Last peg</span><span class="cb-receipt-side"><i aria-hidden="true"></i>' + esc(s.name) + '</span>' +
+      '<span class="cb-receipt-rule">' + esc(label) + (e.count ? ' · count ' + e.count : '') + '</span>' +
+      '<strong>+' + e.pts + ' ' + (e.pts === 1 ? 'point' : 'points') + '</strong>' +
+      '<span class="cb-receipt-score" aria-label="Score ' + e.from + ' to ' + e.to + '">' + e.from + ' → <b>' + e.to + '</b></span></div>';
+  }
   function scoreChips(v) {
     return '<div class="cb-scores">' + v.sides.map((sd, i) =>
       '<div class="cb-sc' + (v.result && v.result.side === i ? ' win' : '') + '" style="--sc:' + sd.color + '"><span class="cb-sc-dot"></span><span class="cb-sc-n">' + esc(sd.name) + '</span><b>' + sd.score + '</b></div>').join('') + '</div>';
@@ -374,6 +384,7 @@
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
     api.render(el, '<div class="cb-tv cg-lit cg-railed ' + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
+      '<div class="cb-board"><div class="cb-board-caption">' + (pegReceipt(v) || '<span>PEG TRACK</span>') + '</div>' + board(v) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
         '<div class="cb-center">' + center + callout(v) + '</div>' +
@@ -381,7 +392,6 @@
         (v.phase !== 'show' ? nextBar(v) : '') + '</div>' +
       '</div>' +
       '<div class="cb-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
-      '<div class="cb-board">' + board(v) + '</div>' +
     '</div>');
     if (v.phase === 'show') countUp(el, v); else { countRun = ''; countTimers.splice(0).forEach(clearTimeout); }
   }
@@ -455,7 +465,7 @@
   }
   function pegPhone(v, me) {
     const pg = v.peg;
-    const head = '<div class="cb-ph-count"><span>Count</span><b>' + pg.count + '</b><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>';
+    const head = '<div class="cb-ph-count"><span>Count</span><b>' + pg.count + '</b><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>' + pegReceipt(v);
     if (me.myTurn) {
       // Tap a card to lift it, then tap Play. One stray tap never lays a card.
       const key = 'peg:' + v.hand + ':' + me.hand.join('') + ':' + pg.count;

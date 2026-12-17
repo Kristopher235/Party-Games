@@ -110,7 +110,7 @@
     if (settings && hasThemedLook(gid) && !isThemedSkin(S.room.skin)) {
       settings = Object.assign({}, settings, { look: fixedLook(gid, S.room.skin) || undefined });
     }
-    return g && g.art ? g.art(settings) : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>';
+    return g && g.art ? g.art(settings) : '<span style="font-size:48px">' + PG.icon((S.byId[gid] || {}).section || 'dice') + '</span>';
   }
 
   // ---------------------------------------------------------------- hub
@@ -174,6 +174,8 @@
     const code = $('hub-code').value.trim();
     if (code.length !== 4) { $('hub-code').focus(); return; }
     $('join-code').value = code;
+    clearJoinPreview();
+    $('join-error').textContent = '';
     history.replaceState(null, '', '/join?room=' + code);
     show('view-join');
     checkJoinRoom();
@@ -280,8 +282,8 @@
     const test = !$('hub-test-link').classList.contains('hidden');
     openSheet('<h3>More</h3>' +
       '<button class="btn btn-block" data-sheet="phones">' + PG.icon('phone') + ' Phones only: no TV, host from a phone</button>' +
-      '<button class="btn btn-block" data-sheet="looks">🎨 Looks</button>' +
-      (test ? '<button class="btn btn-block" data-sheet="test">🧪 Test mode: try any game solo with bots</button>' : '') +
+      '<button class="btn btn-block" data-sheet="looks">' + PG.icon('looks') + ' Looks</button>' +
+      (test ? '<button class="btn btn-block" data-sheet="test">' + PG.icon('flask') + ' Test mode: try any game solo with bots</button>' : '') +
       '<button class="btn btn-ghost btn-block" data-sheet="no">Close</button>', (v) => {
       if (v === 'looks') openHubLooks();
       else if (v === 'test') location.href = $('hub-test-link').getAttribute('href');
@@ -421,8 +423,8 @@
   function renderRejoinCards() {
     const p = store.get('pg:player'), s = store.get('pg:screen');
     let html = '';
-    if (fresh(s, 6)) html += '<div class="rejoin-card"><span style="font-size:30px">📺</span><div class="grow"><b>Room ' + esc(s.code) + ' is still open</b><span>Put it back on this screen.</span></div><button class="btn btn-primary btn-sm" id="rj-screen">Return</button></div>';
-    if (fresh(p, 6)) html += '<div class="rejoin-card"><span style="font-size:30px">🎮</span><div class="grow"><b>Rejoin room ' + esc(p.code) + '</b><span>as ' + esc(p.name) + '</span></div><button class="btn btn-primary btn-sm" id="rj-player">Rejoin</button></div>';
+    if (fresh(s, 6)) html += '<div class="rejoin-card"><span class="rejoin-ic">' + PG.icon('tv') + '</span><div class="grow"><b>Room ' + esc(s.code) + ' is still open</b><span>Put it back on this screen.</span></div><button class="btn btn-primary btn-sm" id="rj-screen">Return</button></div>';
+    if (fresh(p, 6)) html += '<div class="rejoin-card"><span class="rejoin-ic">' + PG.icon('phone') + '</span><div class="grow"><b>Rejoin room ' + esc(p.code) + '</b><span>as ' + esc(p.name) + '</span></div><button class="btn btn-primary btn-sm" id="rj-player">Rejoin</button></div>';
     $('hub-rejoin').innerHTML = html;
     if ($('rj-screen')) $('rj-screen').onclick = () => socket.emit('room:resume', { code: s.code, token: s.token, role: 'screen' });
     if ($('rj-player')) $('rj-player').onclick = () => socket.emit('room:resume', { code: p.code, token: p.token, role: 'player' });
@@ -479,27 +481,45 @@
   }
 
   // Join screen: warn when the room is already playing, before they commit to joining.
-  let joinCheckTimer = null;
-  function checkJoinRoom() {
+  let joinCheckTimer = null, joinCheckSeq = 0;
+  function clearJoinPreview() {
+    clearTimeout(joinCheckTimer);
+    joinCheckSeq++;
+    $('join-warn').classList.add('hidden');
+    $('join-room').innerHTML = '';
+  }
+  function checkJoinRoom(returning = false) {
     const code = $('join-code').value.trim().toUpperCase();
     const warn = $('join-warn');
-    if (code.length !== 4) { warn.classList.add('hidden'); $('join-room').innerHTML = ''; return; }
+    const seq = ++joinCheckSeq;
+    const current = () => seq === joinCheckSeq && $('view-join').classList.contains('active') && $('join-code').value.trim().toUpperCase() === code;
+    if (code.length !== 4) { clearJoinPreview(); return; }
     fetch('/api/room/' + code).then((r) => r.json()).then((d) => {
-      if ($('join-code').value.trim().toUpperCase() !== code) return; // they typed something else meanwhile
+      if (!current()) return;
+      if (returning && !d.found) {
+        $('join-error').textContent = 'That room is no longer open. Ask the host for the current 4-letter code.';
+        $('join-code').focus();
+        $('join-code').select();
+        return;
+      }
       const jg = d.gameId && S.byId[d.gameId];
       const draw = () => { $('join-room').innerHTML = HUB.joinRoomCard(d, jg ? artOf(jg.id) : '', jg); };
       draw();
       if (jg && PG.deferredGames) {
         prepareGameAssets(jg.id).then((ok) => {
-          if (ok && $('view-join').classList.contains('active') && $('join-code').value.trim().toUpperCase() === code) draw();
+          if (ok && current()) draw();
         });
       }
       if (!d.found || d.phase !== 'playing') { warn.classList.add('hidden'); return; }
-      warn.textContent = '⚠️ ' + (d.game || 'A game') + ' is already in progress' + (d.players ? ' (' + d.players + ' playing)' : '') + '. You\'ll join now and play from the next round.';
+      warn.textContent = (d.game || 'A game') + ' is already in progress' + (d.players ? ' (' + d.players + ' playing)' : '') + '. You\'ll join now and play from the next round.';
       warn.classList.remove('hidden');
     }).catch(() => {});
   }
-  $('join-code').addEventListener('input', () => { clearTimeout(joinCheckTimer); joinCheckTimer = setTimeout(checkJoinRoom, 300); });
+  $('join-code').addEventListener('input', () => {
+    clearJoinPreview();
+    $('join-error').textContent = '';
+    joinCheckTimer = setTimeout(checkJoinRoom, 300);
+  });
 
   // ---------------------------------------------------------------- socket: room
   socket.on('connect', () => {
@@ -526,7 +546,11 @@
     SFX.setRole(d.role);
     syncSoundBtn();
     if (d.role === 'screen') store.set('pg:screen', { code: d.code, token: d.you.token, t: Date.now() });
-    else store.set('pg:player', { code: d.code, token: d.you.token, name: d.you.name, t: Date.now() });
+    else {
+      store.set('pg:player', { code: d.code, token: d.you.token, name: d.you.name, t: Date.now() });
+      // A corrected code must also survive a refresh. Don't change host or test URLs.
+      if (!IN_FRAME && (location.pathname === '/join' || params.has('room'))) history.replaceState(null, '', '/join?room=' + d.code);
+    }
     $('tvl-qr').src = '/qr/' + d.code + '.svg';
   });
   socket.on('room:state', (r) => {
@@ -651,9 +675,17 @@
   socket.on('room:kicked', ({ message }) => { leftRoom(message); toast(message, true); });
   socket.on('room:notice', ({ message }) => { if (message) toast(message); });
   socket.on('room:left', () => leftRoom());
-  socket.on('room:resumeFailed', ({ role }) => {
-    store.del(role === 'screen' ? 'pg:screen' : 'pg:player');
+  socket.on('room:resumeFailed', ({ code, role }) => {
+    if (S.code && code && S.code !== code) return;
+    const key = role === 'screen' ? 'pg:screen' : 'pg:player';
+    const saved = store.get(key);
+    if (!saved || saved.code === code) store.del(key);
     if (S.code) { toast('That room has closed.', true); leftRoom(); }
+    else if (role === 'player' && $('view-join').classList.contains('active') && $('join-code').value === code) {
+      clearJoinPreview();
+      $('join-error').textContent = 'Could not restore your seat. Check the code and tap Play to join again.';
+      checkJoinRoom(true);
+    }
     renderRejoinCards();
   });
   // TV-only Music button stays reachable even before audio unlock or while muted.
@@ -669,7 +701,7 @@
   function syncSoundBtn() {
     const b = $('sound-btn'), muted = SFX.isMuted();
     b.classList.toggle('hidden', S.role !== 'screen');
-    $('sound-icon').textContent = muted ? '🔇' : '♪';
+    $('sound-icon').innerHTML = PG.icon(muted ? 'muted' : 'music');
     if (muted || S.role !== 'screen' || !SFX.nowPlaying()) showSoundTrack(null);
   }
   // Sound sheet (TV): on/off, volumes, music on/off for this game, now playing with Skip and
@@ -763,7 +795,7 @@
     const np = SFX.nowPlaying();
     el.innerHTML = np
       ? '<div class="snd-now"><span class="snd-eq" aria-hidden="true"><i></i><i></i><i></i></span><div class="grow"><small>NOW PLAYING' + (np.mood ? ' · ' + esc((MOOD_NAMES[np.mood] || np.mood).toUpperCase()) : '') + '</small><b>' + esc(np.title) + '</b></div>' +
-        '<button class="btn btn-ghost btn-sm" data-snd="skip" title="Play another song">Skip ⏭</button></div>' +
+        '<button class="btn btn-ghost btn-sm" data-snd="skip" title="Play another song">Skip ' + PG.icon('skip') + '</button></div>' +
         '<button class="btn btn-ghost btn-sm btn-block snd-ban" data-snd="ban">Remove this song from the rotation</button>'
       : '<p class="help" style="margin-top:14px">' + (SFX.isMuted() ? 'Sound is off.' : 'No song playing right now.') + '</p>';
   }
@@ -802,7 +834,7 @@
     closeSheet();
     $('tv-gone').classList.add('hidden');
     if (wasScreen) { renderHub(); show('view-hub'); }
-    else { $('join-code').value = ''; $('join-error').textContent = msg || ''; show('view-join'); }
+    else { clearJoinPreview(); $('join-code').value = ''; $('join-error').textContent = msg || ''; show('view-join'); }
   }
   function closeSheetIfStale() { if ($('sheet-root').innerHTML) closeSheet(); }
 
@@ -1059,21 +1091,21 @@
     const shown = d.rows.length > cap ? d.rows.slice(0, cap - 1) : d.rows;
     const more = d.rows.length - shown.length;
     PG.render(box,
-      '<div class="tn-head"><b>🏆 Tonight</b><span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></div>' +
+      '<div class="tn-head"><b>' + PG.icon('trophy') + ' Tonight</b><span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></div>' +
       '<div class="tn-rows' + (many ? ' two' : '') + '">' + shown.map((r) =>
         '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
         '<span class="tn-name">' + esc(r.p.name) + '</span>' + (many ? '' : '<span class="tn-played">' + PG.plural(r.played, 'game') + '</span>') +
         '<span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') +
         (more ? '<div class="tn-row tn-more">+' + more + ' more</div>' : '') + '</div>' +
-      '<div class="tn-last">' + d.lastByGame.slice(0, 2).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div>');
+      '<div class="tn-last">' + d.lastByGame.slice(0, 2).map((h) => '<div><b>' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div>');
   }
   function phoneTonightHtml() {
     const d = tonightData();
     if (!d) return '';
-    return '<details class="howto tn-fold"' + (S.room.mode === 'phones' ? ' open' : '') + '><summary>🏆 Tonight <span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></summary>' +
+    return '<details class="howto tn-fold"' + (S.room.mode === 'phones' ? ' open' : '') + '><summary>' + PG.icon('trophy') + ' Tonight <span>' + PG.plural(d.games, 'game') + ' · ' + esc(leadText(d)) + '</span></summary>' +
       '<div class="tn-prows">' + d.rows.map((r) => '<div class="tn-prow"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p) +
         '<span class="tn-name">' + esc(r.p.name) + (S.you && r.p.id === S.you.id ? ' <span class="dim">(you)</span>' : '') + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') + '</div>' +
-      '<div class="tn-last">' + d.lastByGame.slice(0, 4).map((h) => '<div><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div></details>';
+      '<div class="tn-last">' + d.lastByGame.slice(0, 4).map((h) => '<div><b>' + esc(h.name) + '</b> <span>' + esc(wonText(h)) + '</span></div>').join('') + '</div></details>';
   }
   // TV: a few seconds of "Tonight's standings" over the lobby, then the lobby. Tap to skip.
   let standingsTimer = null;
@@ -1099,8 +1131,8 @@
         '<div class="tn-row' + (r.rank === 1 && r.wins > 0 ? ' lead' : '') + '" style="--d:' + ((n - 1 - i) * 0.12 + 0.2).toFixed(2) + 's"><span class="' + rankCls(r) + '">' + r.rank + '</span>' + PG.avatar(r.p, { crown: r.rank === 1 && r.wins > 0 && !d.tied }) +
         '<span class="tn-name">' + esc(r.p.name) + '</span><span class="tn-played">' + PG.plural(r.played, 'game') + '</span><span class="tn-wins">' + PG.icon('star') + ' ' + r.wins + '</span></div>').join('') + '</div>' +
       '<div class="tn-side">' +
-        (h ? '<div class="tn-just"><small>Just played</small><b>' + esc(h.emoji || '') + ' ' + esc(h.name) + '</b><span>' + esc(wonText(h, 4)) + '</span></div>' : '') +
-        (others.length ? '<div class="tn-just tn-others"><small>Last winners</small>' + others.map((x) => '<div><b>' + esc(x.emoji || '') + ' ' + esc(x.name) + '</b> <span>' + esc(wonText(x)) + '</span></div>').join('') + '</div>' : '') +
+        (h ? '<div class="tn-just"><small>Just played</small><b>' + esc(h.name) + '</b><span>' + esc(wonText(h, 4)) + '</span></div>' : '') +
+        (others.length ? '<div class="tn-just tn-others"><small>Last winners</small>' + others.map((x) => '<div><b>' + esc(x.name) + '</b> <span>' + esc(wonText(x)) + '</span></div>').join('') + '</div>' : '') +
       '</div></div>' +
       '<div class="tn-bar"><i></i></div></div>';
     el.classList.remove('hidden', 'out');
@@ -1160,7 +1192,7 @@
     const p = S.room.players.find((x) => x.id === pid);
     if (!p || (S.you && p.id === S.you.id)) return;
     openSheet('<div class="row" style="margin-bottom:16px">' + PG.avatar(p) + '<h3 style="margin:0">' + esc(p.name) + '</h3></div>' +
-      (p.isHost ? '' : '<button class="btn btn-primary btn-block" data-sheet="host">👑 Make host</button>') +
+      (p.isHost || (S.room.test && p.botMade) ? '' : '<button class="btn btn-primary btn-block" data-sheet="host">' + PG.icon('crown') + ' Make host</button>') +
       '<button class="btn btn-red btn-block" data-sheet="kick">Remove from room</button>' +
       '<button class="btn btn-ghost btn-block" data-sheet="no">Cancel</button>', (v) => {
       if (v === 'host') socket.emit('room:setHost', { playerId: pid });
@@ -1396,20 +1428,20 @@
     const items = [];
     // In a game, the theme (and the screen style) comes first, so the host finds it.
     const inGameHost = kind === 'tv-game' || (kind === 'phone-game' && isHost());
-    if (inGameHost && liveDefs().length) items.push('<button class="btn btn-primary btn-block" data-sheet="gameset">\u{1f3ad} ' + esc(gameSetTitle()) + '</button>');
+    if (inGameHost && liveDefs().length) items.push('<button class="btn btn-primary btn-block" data-sheet="gameset">' + PG.icon('looks') + ' ' + esc(gameSetTitle()) + '</button>');
     if ((kind === 'tv-game' || (kind === 'phone-game' && isHost())) && S.room) {
       (S.room.claims || []).forEach((cl) => items.push('<button class="btn btn-primary btn-block" data-sheet="claim:' + cl.id + '">Let ' + esc(cl.name) + ' back in?</button>'));
       const sk = S.room.skip || {};
-      if (sk.player) items.push('<button class="btn btn-ghost btn-block" data-sheet="skip">\u23ed Skip a stuck player\u2026</button>');
-      else if (sk.step) items.push('<button class="btn btn-ghost btn-block" data-sheet="skipstep">\u23ed Skip this step</button>');
+      if (sk.player) items.push('<button class="btn btn-ghost btn-block" data-sheet="skip">' + PG.icon('skip') + ' Skip a stuck player\u2026</button>');
+      else if (sk.step) items.push('<button class="btn btn-ghost btn-block" data-sheet="skipstep">' + PG.icon('skip') + ' Skip this step</button>');
     }
     if (kind === 'tv-game' || (kind === 'phone-game' && isHost())) {
       items.push('<button class="btn btn-ghost btn-block" data-sheet="lobby">Back to lobby</button>');
       items.push('<button class="btn btn-ghost btn-block" data-sheet="restart">Restart this game</button>');
-      items.push('<button class="btn btn-ghost btn-block" data-sheet="players">\u{1f465} Remove a player\u2026</button>');
+      items.push('<button class="btn btn-ghost btn-block" data-sheet="players">' + PG.icon('players') + ' Remove a player\u2026</button>');
     }
     // The screen style alone (in a game with a theme, it is in the settings sheet above).
-    if (kind === 'tv' || (kind === 'phone' && isHost()) || (inGameHost && !liveDefs().length)) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">🎨 Change look</button>');
+    if (kind === 'tv' || (kind === 'phone' && isHost()) || (inGameHost && !liveDefs().length)) items.push('<button class="btn btn-ghost btn-block" data-sheet="look">' + PG.icon('looks') + ' Change look</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-ghost btn-block" data-sheet="full">Full screen</button>');
     if (kind === 'phone' || kind === 'phone-game') items.push('<button class="btn btn-red btn-block" data-sheet="leave">Leave room</button>');
     if (kind === 'tv' || kind === 'tv-game') items.push('<button class="btn btn-red btn-block" data-sheet="close">Close room on this screen</button>');
@@ -1458,7 +1490,8 @@
     });
   }
   function lookSettingHtml(d, cur, attr) {
-    const field = '<div class="field" style="margin-top:16px"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur, attr);
+    const field = '<div class="field" style="margin-top:16px"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur, attr) +
+      (attr === 'tile' && d.help && d.options.some((o) => o.startOnly) ? '<p class="help" style="margin-top:8px">' + esc(d.help) + '</p>' : '');
     if (!isThemedLook(d)) return field;
     const shown = isThemedSkin(S.room.skin);
     return '<div data-themed-look' + (shown ? '' : ' hidden') + '>' + field + '</div>' +
@@ -1468,9 +1501,9 @@
   function shownOpts(d, cur) { return d.options.filter((o) => !o.hidden || String(o.value) === String(cur)); }
   // A setting's options as tiles. attr: 'live' (mid-game, room:live) or 'tile' (lobby, room:settings).
   function tilesHtml(d, cur, attr) {
-    return '<div class="live-pick">' + shownOpts(d, cur).map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-' + attr + '="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>';
+    return '<div class="live-pick">' + shownOpts(d, cur).filter((o) => attr !== 'live' || !o.startOnly).map((o) => '<button type="button" class="live-opt' + (String(o.value) === String(cur) ? ' on' : '') + '" data-' + attr + '="' + esc(d.key) + '" data-val="' + esc(String(o.value)) + '">' + esc(o.label) + '</button>').join('') + '</div>';
   }
-  // In a game: the host's settings sheet (from the 🎭 button or the ⋯ menu). Every setting that can change
+  // In a game: the host's settings sheet (from the Theme and style button or the ⋯ menu). Every setting that can change
   // mid-game, then the screen style. Each tap changes every screen right away.
   function openGameSettings() {
     const defs = liveDefs(), g = meta();
@@ -1480,7 +1513,12 @@
       defs.map((d) => lookSettingHtml(d, liveCurrent(d), 'live')).join('') +
       '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
   }
-  function liveCurrent(d) { const v = (S.room && S.room.settings || {})[d.key]; return v === undefined ? d.default : v; }
+  function liveCurrent(d) {
+    const v = (S.room && S.room.settings || {})[d.key];
+    // Start-only modes stay in the lobby preference. Highlight the board actually in play.
+    if (d.options.some((o) => o.startOnly && o.value === v) && S.viewGame === S.room?.gameId) return S.view?.[d.key]?.id ?? d.default;
+    return v === undefined ? d.default : v;
+  }
   function openLiveSheet(key) {
     const d = liveDefs().find((x) => x.key === key);
     if (!d) return;
@@ -1658,7 +1696,7 @@
   // ---------------------------------------------------------------- boot
   fetch('/api/join-info').then((r) => r.json()).then((d) => { S.joinHost = d.host; if (S.room) route(); }).catch(() => {});
   fetch('/api/games').then((r) => r.json()).then((d) => {
-    S.games = d.games; S.sections = d.sections || [{ id: 'party', name: 'Games', emoji: '🎮', blurb: '' }]; S.comingSoon = d.comingSoon; S.emojis = d.emojis || []; S.colors = d.colors || [];
+    S.games = d.games; S.sections = d.sections || [{ id: 'party', name: 'Games', blurb: '' }]; S.comingSoon = d.comingSoon; S.emojis = d.emojis || []; S.colors = d.colors || [];
     if (!S.look || !S.look.emoji) S.look = { emoji: S.emojis[Math.floor(Math.random() * S.emojis.length)], color: S.colors[Math.floor(Math.random() * 10)] };
     renderLookPickers();
     S.games.forEach((g) => { S.byId[g.id] = g; });

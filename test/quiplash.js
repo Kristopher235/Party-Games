@@ -68,6 +68,7 @@ const { ctx, timers } = fakeCtx({ rounds: 2, lastLash: true, answerTime: 0, vote
 // Client module, loaded once with a stubbed PG (used by the render
 // checks in the flow below and the score-screen checks at the end).
 global.PG = {
+  icon: require('../public/js/icons').icon,
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   avatar: (p) => '<span class="avatar">' + (p.name || '?')[0] + '</span>',
   register: (id, handlers) => { global.__qp = handlers; }

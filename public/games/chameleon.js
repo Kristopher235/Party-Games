@@ -6,6 +6,11 @@
   const HEADS = ['#ff5a6e', '#3d8bff', '#ffb627', '#a66bff', '#17c3b2', '#ff8a3d', '#ff6bc6', '#2fd27a'];
   const headColor = (name) => HEADS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % HEADS.length];
 
+  // A compact chameleon stamp: bulb eye, elbow and curled tail instead of an emoji glyph.
+  const CHAMELEON = '<path d="M9.2 15.2c-4.2 0-6.8-2.4-6.8-5.1a3.4 3.4 0 0 1 3.4-3.4 2.4 2.4 0 0 1 2.4 2.4 1.45 1.45 0 0 1-1.45 1.45 1.15 1.15 0 0 1-1.15-1.15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
+    '<path fill="currentColor" fill-rule="evenodd" d="M8.4 15.4c.5-3.9 2.7-6.9 5.9-6.9 1 0 1.8.1 2.7.5.3-1.6 1.4-2.6 3-2.6 1.8 0 3.2 1.4 3.2 3.2v2.5c0 1.6-1.4 2.8-3 2.8h-2.4l-1.2 1.4 1.7 2.4H15.9l-1.5-2H11l-.5 2H8.1l.9-3.1zm12-6.8a.95.95 0 1 0 0 1.9.95.95 0 0 0 0-1.9z"/>';
+  const lizard = () => '<svg class="ic ch-stamp" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + CHAMELEON + '</svg>';
+
   function art() {
     let cells = '';
     for (let i = 0; i < 16; i++) {
@@ -13,7 +18,7 @@
       cells += '<rect x="' + x + '" y="' + y + '" width="25" height="20" rx="4" fill="' + (i === 6 ? '#ffcf3f' : '#fff') + '" opacity="' + (i === 6 ? 1 : 0.9) + '"/>';
     }
     return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><rect x="38" y="8" width="128" height="106" rx="12" fill="#0e6b45" opacity=".55"/>' + cells +
-      '<text x="150" y="112" font-size="54" text-anchor="middle">🦎</text></svg>';
+      '<g transform="translate(127 65) scale(2.2)" style="color:#f5d265"><circle cx="12" cy="12" r="11" fill="#114a34"/><g transform="translate(1.25 1.25) scale(.9)">' + CHAMELEON + '</g></g></svg>';
   }
 
   // "tap to peek" card state lives on this phone only
@@ -53,6 +58,10 @@
       b.style.fontSize = Math.max(fs * 0.62, fs * (b.clientWidth / b.scrollWidth) * 0.97).toFixed(1) + 'px';
     });
   }
+  // Native details fires after the cells become measurable (also for keyboard toggles).
+  document.addEventListener('toggle', (e) => {
+    if (e.target.open && e.target.classList?.contains('ch-field-index')) fitCells(e.target);
+  }, true);
   let fitT = 0;
   window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitCells(document), 120); });
   function grid(v, opts = {}) {
@@ -74,7 +83,7 @@
         html += '<span class="' + cls.join(' ') + '"' + attrs + '><span>' + esc(words[i]) + '</span></span>';
       }
     }
-    return html + '</div><div class="ch-card-foot"><span>🦎</span> The Chameleon</div></div>';
+    return html + '</div><div class="ch-card-foot"><span>' + lizard() + '</span> The Chameleon</div></div>';
   }
   // The accuse reveal has its own sound, and the result countdown should not tick.
   const timer = (v) => (v.timerEnds ? '<span class="ch-timer" data-ends="' + v.timerEnds + '"' + (v.phase === 'accuse' || v.phase === 'result' ? ' data-quiet' : '') + '></span>' : '');
@@ -127,7 +136,7 @@
     if (!prev || prev.round !== v.round || !(v.phase === 'clues' || v.phase === 'discuss')) return '';
     const fresh = v.players.find((p) => p.clue && !((prev.players.find((x) => x.id === p.id) || {}).clue));
     if (!fresh || fresh.clue.skipped) return '';
-    const word = fresh.clue.spoken ? '🗣️ said it out loud' : esc(fresh.clue.text);
+    const word = fresh.clue.spoken ? 'Said it out loud' : esc(fresh.clue.text);
     return '<div class="ch-spot" id="ch-spot-' + v.round + '-' + esc(fresh.id) + '"><div class="ch-spot-card">' + PG.avatar(fresh) + '<div class="who">' + esc(fresh.name) + ' says</div><div class="w' + (fresh.clue.spoken ? ' spoken' : '') + '" style="--len:' + Math.max(8, fresh.clue.spoken ? 8 : fresh.clue.text.length) + '">' + word + '</div></div></div>';
   }
 
@@ -196,7 +205,7 @@
     }
     let clue = '';
     const fresh = pp && !pp.clue ? ' fresh' : '';
-    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken' + fresh + '">🗣️ <i>said </i>out loud</span>'
+    if (p.clue) clue = p.clue.spoken ? '<span class="ch-bubble spoken' + fresh + '">' + PG.icon('speak') + ' <i>said </i>out loud</span>'
       : p.clue.skipped ? '<span class="ch-bubble skip' + fresh + '">no clue</span>'
       : '<span class="ch-bubble' + fresh + '">' + esc(p.clue.text) + '</span>';
     else if (v.current === p.id) clue = '<span class="ch-bubble typing"><i></i><i></i><i></i></span>';
@@ -206,7 +215,7 @@
     const boardRow = done ? (v.scoreboard || []).find((x) => x.id === p.id) : null;
     const move = done ? moveChip(boardRow, true) : '';
     return '<div class="' + cls.join(' ') + '">' + PG.avatar(p) + '<div class="ch-pl-mid"><div class="ch-pl-name"><span class="nm">' + esc(p.name) + '</span>' +
-      (isCh ? '<span class="ch-lizard">🦎</span>' : '') + pts + '</div>' +
+      (isCh ? '<span class="ch-lizard" role="img" aria-label="Chameleon">' + lizard() + '</span>' : '') + pts + '</div>' +
       (clue || arrow ? '<div class="ch-pl-sub">' + clue + arrow + '</div>' : '') + '</div><span class="ch-score" title="Points">' + p.score + '<i> pts</i></span>' + move + right + '</div>';
   }
   function sideHead(v) {
@@ -233,7 +242,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
   // ---------------------------------------------------------------- the accuse reveal
   // One 8 s beat, timed off the server's accuseAt so a re-render mid-way never restarts it:
@@ -257,13 +266,13 @@
     return '<div class="ch-rv ' + (vd.isCh ? 'caught' : 'innocent') + '" id="ch-rv-' + v.round + '-' + v.accuseAt + '" style="--el:-' + Math.round(el) + 'ms">' +
       '<div class="ch-rv-k">THE GROUP ACCUSES</div>' +
       '<div class="ch-rv-stage"><div class="ch-rv-spot"></div><div class="ch-rv-av">' + PG.avatar(acc, { cls: 'ch-big-av' }) +
-        '<span class="ch-rv-badge">' + (vd.isCh ? '🦎' : '✕') + '</span></div></div>' +
+        '<span class="ch-rv-badge">' + (vd.isCh ? lizard() : '✕') + '</span></div></div>' +
       '<div class="ch-rv-name">' + esc(acc.name || 'Someone') + '</div>' +
       '<div class="ch-rv-votes">' + votes + ' vote' + (votes === 1 ? '' : 's') + '</div>' +
       '<div class="ch-rv-q">Are they the Chameleon<span>.</span><span>.</span><span>.</span></div>' +
       '<div class="ch-rv-verdict">' + (vd.isCh ? 'CHAMELEON!' : 'NOT THE CHAMELEON') + '</div>' +
       (vd.isCh ? '<div class="ch-rv-sub">Caught! One last chance: they guess the secret word.</div>'
-        : '<div class="ch-rv-real">The real Chameleon was ' + (real ? PG.avatar(real) + '<b>' + esc(real.name) + '</b>' : '<b>someone else</b>') + '</div>') +
+        : '<div class="ch-rv-real">The real Chameleon was ' + (real ? PG.avatar(real) + '<b>' + esc(real.name) + ' ' + lizard() + '</b>' : '<b>someone else</b>') + '</div>') +
       '</div>';
   }
   // TV sound for the accuse reveal, once per accusation, on the same clock as the CSS:
@@ -295,7 +304,7 @@
     }
     if (v.phase === 'over') {
       const winScore = v.winners.length ? ((v.scoreboard.find((s) => s.id === v.winners[0]) || {}).score || 0) : 0;
-      return '<div class="ch-overlay"><div class="ch-drum"><div class="k">GAME OVER</div><div class="t">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><div class="ch-winner">win' + (v.winners.length > 1 ? '' : 's') + ' with ' + winScore + ' points</div></div></div>';
+      return '<div class="ch-overlay"><div class="ch-drum"><div class="k">GAME OVER</div><div class="t">' + PG.icon('trophy') + ' ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><div class="ch-winner">win' + (v.winners.length > 1 ? '' : 's') + ' with ' + winScore + ' points</div></div></div>';
     }
     return '';
   }
@@ -335,7 +344,7 @@
       : '<div class="ch-mycard-in"><div class="k">THE SECRET WORD IS</div><div class="w">' + esc(v.secretWord) + '</div><div class="s">' + esc(v.topic.name) + ' · ' + esc(v.secretCoord) + '</div></div>';
     return '<button class="ch-peek' + (peek ? ' open' : '') + (compact ? ' compact' : '') + '"><div class="ch-cover"><span>' + (compact ? 'Tap to peek at your card' : 'Tap to see your secret card') + '</span><small>Keep it hidden from others</small></div>' + inner + '</button>';
   }
-  function clueText(c) { return c.spoken ? '🗣️ said out loud' : c.skipped ? 'no clue' : esc(c.text); }
+  function clueText(c) { return c.spoken ? 'Said out loud' : c.skipped ? 'no clue' : esc(c.text); }
   function clueList(v) {
     return '<div class="ch-clues">' + v.order.map((id) => {
       const p = v.players.find((x) => x.id === id);
@@ -359,7 +368,7 @@
       '<form class="ch-type" data-act="clue"><input class="input" id="ch-clue" name="text" data-keep maxlength="24" placeholder="Type your clue" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send">' +
       '<button class="btn btn-primary" type="submit">Send</button></form>' +
       '<div class="ch-or"><span>or</span></div>' +
-      '<button class="btn btn-ghost btn-block ch-said" data-act="clue" data-spoken="1">🗣️ I said it out loud instead</button></div>';
+      '<button class="btn btn-ghost btn-block ch-said" data-act="clue" data-spoken="1">' + PG.icon('speak') + ' I said it out loud instead</button></div>';
   }
   // Phone buzz: your clue turn, you are next, the vote opens, or you got caught and must guess.
   let hapSeen = null;
@@ -385,6 +394,11 @@
     // TV mode: the TV shows the topic card and clues, so the phone stays short. Phones only: show it all.
     const remote = api.mode === 'phones';
     const showGrid = remote;
+    // The TV already shows the topic grid, but a joined phone can look it up
+    // without leaving the clue screen. Nothing private is passed to this copy.
+    const phoneIndex = !remote && !!me && !!v.topic && (v.phase === 'clues' || v.phase === 'discuss');
+    const prevIndex = phoneIndex && el.querySelector?.('.ch-field-index[open]');
+    const keepIndex = prevIndex && prevIndex.dataset.round === String(v.round) && prevIndex.dataset.topic === v.topic.name;
     const myId = api.me ? api.me.id : null;
     const turnsUntil = me && v.current ? v.order.indexOf(myId) - v.order.indexOf(v.current) : -1;
     switch (v.phase) {
@@ -401,7 +415,7 @@
         if (me && me.myTurn) body += clueTurn(v, api);
         else {
           body += '<div class="ch-now">' + PG.avatar(v.players.find((p) => p.id === v.current) || {}) + '<span><b>' + esc(pname(v, v.current)) + '</b> is giving a clue</span></div>';
-          if (turnsUntil > 0) body += '<div class="ch-upnext' + (turnsUntil === 1 ? ' soon' : '') + '">' + (turnsUntil === 1 ? '⏭ You are next. Think of your word!' : 'Your turn in <b>' + turnsUntil + '</b> players') + '</div>';
+          if (turnsUntil > 0) body += '<div class="ch-upnext' + (turnsUntil === 1 ? ' soon' : '') + '">' + (turnsUntil === 1 ? 'You are next. Think of your word!' : 'Your turn in <b>' + turnsUntil + '</b> players') + '</div>';
           else if (me && me.clue) body += '<div class="ch-upnext done">Your clue: <b>' + clueText(me.clue) + '</b></div>';
         }
         if (api.isHost && !(me && me.myTurn)) body += '<p class="center"><button class="link-btn" data-act="advance" data-confirm="' + esc(pname(v, v.current)) + ' forgot to tap? Move on to the next player.">' + (remote ? 'Skip this player' : 'Next player') + '</button></p>';
@@ -453,7 +467,7 @@
           : v.outcome === 'left' ? 'The Chameleon ran off!'
           : 'You slipped away!';
         body += '<div class="ch-res ' + (caughtOutcome(v) ? 'caught' : 'esc') + '"><div class="big">' + o.big + '</div><p>' + o.small + '</p>' + (mine ? '<div class="pts">+' + mine + (ptsWhy ? ' · ' + ptsWhy : '') + '</div>' : '') + '</div>';
-        if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">🏆 ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>' + statsHtml(v);
+        if (v.phase === 'over') body += '<div class="ch-res win"><div class="big">' + PG.icon('trophy') + ' ' + v.winners.map((id) => esc((v.scoreboard.find((s) => s.id === id) || {}).name)).join(' & ') + '</div><p>wins the game!</p></div>' + statsHtml(v);
         const myRow = v.scoreboard.find((s) => s.id === myId);
         if (myRow) body += '<div class="ch-myrank"><b>#' + myRow.rank + '</b><span>of ' + v.scoreboard.length + '</span><span class="sep"></span><b>' + myRow.score + '</b><span>pts · first to ' + v.target + '</span>' + moveChip(myRow, false) + '</div>';
         if (v.phase === 'result') {
@@ -469,6 +483,8 @@
         break;
       }
     }
+    if (phoneIndex) body += '<details class="ch-field-index ch-gap-s" data-round="' + v.round + '" data-topic="' + esc(v.topic.name) + '"' +
+      (keepIndex ? ' open' : '') + '><summary class="link-btn">Topic grid</summary>' + grid(v, { cls: 'ph' }) + '</details>';
     api.render(el, '<div class="ch-ph phase-' + v.phase + '">' + body + '</div>');
     fitCells(el);
   }

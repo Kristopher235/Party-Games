@@ -449,3 +449,14 @@ body.skin-clean .ww-tv .ww-recap-row > small {font-size:calc(var(--u)*1.18);}
 body.skin-clean .ww-tv .ww-end-card b {font-size:calc(var(--u)*1.28);}
 body.skin-clean .ww-tv .ww-end-card span {font-size:calc(var(--u)*1.2);}
 body.skin-clean .ww-tv :is(.ww-end-card small,.ww-stat small) {font-size:calc(var(--u)*1.02);}
+
+/* Same phase/clock line through Night, Discussion, and Vote; no role cues added. */
+.ww-top .ww-phase { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.ww-top .ww-left { margin-left: auto; }
+.ww-phase-clock { text-align: center; min-width: 3.3em; padding: .1em .45em; border: 1px solid currentColor; border-radius: .3em; white-space: nowrap; }
+.ww-top .ww-phase-clock { font-size: 1.1em; }
+.ww-ph-phase { display: flex; gap: 8px; justify-content: space-between; align-items: center; min-height: 1.65em; text-align: left; }
+.ww-ph-phase small { min-width: 0; line-height: 1.25; letter-spacing: .10em; }
+.ww-ph-phase .ww-phase-clock { margin-left: auto; font-size: 14px; }
+body.skin-clean .ww-ph-phase { padding-bottom: 4px; border-bottom: 1px solid #b4bbc2; }
+body.skin-clean .ww-ph-phase .ww-phase-clock { color: #283947; }

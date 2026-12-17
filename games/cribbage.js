@@ -148,6 +148,11 @@ function peg(s, ctx, pid, pts, why, statKey, sideIdx) {
   side.prev = side.score;
   side.score = Math.min(s.target, side.score + pts);
   side.moves = (side.moves || 0) + 1;
+  if (s.phase === 'peg' && statKey === 'peg') {
+    // A public score receipt belongs to the exact side/peg movement that earned it.
+    // Snapshot the running count before a 31 or Go resets the sequence.
+    s.peg.scoring = { side: si, move: side.moves, count: s.peg.count, pts, why, from: side.prev, to: side.score };
+  }
   if (pid && s.stats[pid] && statKey) s.stats[pid][statKey] += pts;
   if (side.score >= s.target) { finish(s, ctx, si, why); return true; }
   return false;
@@ -612,7 +617,7 @@ function view(s, viewer, ctx) {
     sides: s.sides.map((x) => ({ name: x.name, color: x.color, pids: x.pids, score: x.score, prev: x.prev, moves: x.moves || 0 })),
     players, dealer: s.dealer, cutter: s.cutter, cribSide: s.cribSide,
     cribCount: s.crib.length, need: needDiscard(s), starter: s.starter,
-    peg: pg ? { count: pg.count, seq: pg.seq.map((c, i) => ({ c, by: pg.seqBy[i] })), seqs: pg.seqs.slice(-3).map((q) => ({ count: q.count, cards: q.cards.map((c, i) => ({ c, by: q.by[i] })) })), turn: pg.turn, last: pg.last, passed: pg.passed, done: !!pg.done } : null,
+    peg: pg ? { count: pg.count, seq: pg.seq.map((c, i) => ({ c, by: pg.seqBy[i] })), seqs: pg.seqs.slice(-3).map((q) => ({ count: q.count, cards: q.cards.map((c, i) => ({ c, by: q.by[i] })) })), turn: pg.turn, last: pg.last, passed: pg.passed, done: !!pg.done, scoring: pg.scoring || null } : null,
     show: sh && sh.idx >= 0 ? {
       idx: sh.idx, steps: sh.steps.map((x) => ({ kind: x.kind, pid: x.pid })),
       current: sh.results[sh.idx] || null,

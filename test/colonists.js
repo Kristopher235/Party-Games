@@ -816,11 +816,18 @@ function themeSwitch() {
   const fs = require('fs');
   const c2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'colonists.js'), 'utf8');
   const c3 = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'colonists3d.js'), 'utf8');
-  const tiles = c2.slice(c2.indexOf('const THEME_TILES'), c2.indexOf('const DESERT_ICON')), icons = c2.slice(c2.indexOf('const DESERT_ICON')).split('\n')[0];
+  const tiles = c2.slice(c2.indexOf('const THEME_TILES'), c2.indexOf('function applyTheme'));
+  const artwork = c2.slice(c2.indexOf('const ART ='), c2.indexOf('const EDITION_ART'));
+  const editions = c2.slice(c2.indexOf('const EDITION_ART'), c2.indexOf('const ACTION_ART'));
   const looks = c3.slice(c3.indexOf('const LOOKS'), c3.indexOf('const SKIN_TABLE'));
-  Object.keys(THEMES).filter((id) => id !== 'classic').forEach((id) => {
-    check('theme ' + id + ': 2D tile colours, desert icon and 3D look', new RegExp('\\b' + id + ': \\{ wood:').test(tiles) && new RegExp('\\b' + id + ": '").test(icons) && new RegExp('\\n    ' + id + ': \\{').test(looks));
+  Object.keys(THEMES).forEach((id) => {
+    const row = editions.split('\n').find((line) => line.trimStart().startsWith(id + ': ['));
+    const marks = row ? [...row.matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : [];
+    const full = marks.length === 7 && marks.every((key) => key === 'robber' || artwork.includes('    ' + key + ': [['));
+    const map = id === 'classic' || (tiles.includes(id + ': { wood:') && looks.includes('    ' + id + ': {'));
+    check('theme ' + id + ': five native resources, desert, robber and retained map colours', full && map);
   });
+  check('3D ports and payout cards use native Catan resource art', (c3.match(/window\.CatanArt\.paintResource/g) || []).length === 2);
   // Middle-earth plays its own songs; the other themes keep the island songs.
   check('Middle-earth has its own music', /THEME_MUSIC = \{ middle: 'catan-middle' \}/.test(c2) && fs.readdirSync(path.join(__dirname, '..', 'public', 'audio', 'music', 'catan-middle')).filter((f) => /\.mp3$/.test(f)).length >= 2);
   // every 3D scenery and robber the looks name exists

@@ -30,17 +30,17 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
   function buzzNote(v) {
     // Only a fresh buzz shows (and it fades itself). An old one never re-flashes on later updates.
     if (!v.lastBuzz || !v.lastBuzz.at || (v.now || Date.now()) - v.lastBuzz.at > 3000) return '';
-    if (v.lastBuzz.undone) return '<div class="tb-buzz-note undone" id="tb-bz-' + v.lastBuzz.at + '">↩ ' + esc(v.lastBuzz.byName) + ' took the buzz back · +1</div>';
+    if (v.lastBuzz.undone) return '<div class="tb-buzz-note undone" id="tb-bz-' + v.lastBuzz.at + '">' + PG.icon('back') + ' ' + esc(v.lastBuzz.byName) + ' took the buzz back · +1</div>';
     const w = v.lastBuzz.word ? ': they said “' + esc(v.lastBuzz.word) + '”' : '';
-    return '<div class="tb-buzz-note" id="tb-bz-' + v.lastBuzz.at + '">🚨 ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
+    return '<div class="tb-buzz-note" id="tb-bz-' + v.lastBuzz.at + '">' + PG.icon('bell') + ' ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
   }
   function tally(v) {
-    return '<div class="tb-turnscore"><span class="g">✓ <b>' + v.turnGot + '</b> got</span><span class="p">Pass <b>' + v.turnPassed + '</b></span><span class="z">🚨 <b>' + v.turnBuzzed + '</b> buzzed</span></div>';
+    return '<div class="tb-turnscore"><span class="g">✓ <b>' + v.turnGot + '</b> got</span><span class="p">Pass <b>' + v.turnPassed + '</b></span><span class="z">' + PG.icon('bell') + ' <b>' + v.turnBuzzed + '</b> buzzed</span></div>';
   }
   // The turn clock as a bar that drains. One CSS animation per turn, its
   // start fixed the first time this turn is drawn, so later redraws never
@@ -66,7 +66,7 @@
     return (any ? '' : '<div class="tb-recap-none">No cards this turn.</div>') +
       words('✓ Got', cards.got, 'got', (w) => esc(w)) +
       words('Passed', cards.passed, 'passed', (w) => esc(w)) +
-      words('🚨 Buzzed', cards.buzzed, 'buzzed', (w) => esc(w.word) + (w.banned ? ' <i>said “' + esc(w.banned) + '”</i>' : ''));
+      words(PG.icon('bell') + ' Buzzed', cards.buzzed, 'buzzed', (w) => esc(w.word) + (w.banned ? ' <i>said “' + esc(w.banned) + '”</i>' : ''));
   }
   function recapHead(r) {
     return '<div class="tb-k">Turn ' + r.turn + ' recap · ' + esc(r.teamName) + '</div>' +
@@ -171,7 +171,7 @@
   // Undo for a mistaken buzz (the clue-giver and the host), while the window is open.
   function undoBtn(v, api, cls) {
     if (!v.undoUntil || api.now() > v.undoUntil) return '';
-    return '<button class="btn ' + (cls || 'btn-ghost') + ' tb-undo" data-act="undoBuzz">↩ Undo buzz <span class="tb-timer" data-ends="' + v.undoUntil + '" data-quiet></span></button>';
+    return '<button class="btn ' + (cls || 'btn-ghost') + ' tb-undo" data-act="undoBuzz">' + PG.icon('back') + ' Undo buzz <span class="tb-timer" data-ends="' + v.undoUntil + '" data-quiet></span></button>';
   }
 
   function tv(el, v, api) {
@@ -254,7 +254,7 @@
         ? v.teams.filter((t) => (v.winners || []).some((w) => t.members.some((m) => m.id === w)))
         : [];
       const iWon = winTeams.length === 1 && me.team === winTeams[0].id;
-      body += '<div class="tb-pcard' + (iWon ? ' won' : '') + '"><div class="big">' + (winTeams.length > 1 ? '🤝 Tie game!' : iWon ? '🏆 Your team won!' : winTeams.length ? esc(winTeams[0].name) + ' wins' : 'Game over') + '</div>' +
+      body += '<div class="tb-pcard' + (iWon ? ' won' : '') + '"><div class="big">' + (winTeams.length > 1 ? 'Tie game!' : iWon ? 'Your team won!' : winTeams.length ? esc(winTeams[0].name) + ' wins' : 'Game over') + '</div>' +
         '<p>' + (v.teams || []).map((t) => esc(t.name) + ' <b>' + t.score + '</b>').join(' · ') + '</p></div>' +
         // Host buttons right under the result, so they never fall below the fold.
         (api.isHost ? '<div class="row" style="margin:12px 0"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
@@ -300,7 +300,7 @@
     } else if (me.isBuzzer) {
       cls = ' buzzer';
       body += timeBar(v, api, 'ph') +
-        '<div class="tb-role"><span>🚨 Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
+        '<div class="tb-role"><span>' + PG.icon('bell') + ' Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
         cardHtml(v, true) +
         '<button class="btn btn-red tb-buzz" data-act="buzz" data-card="' + (v.cardNo || 0) + '">BUZZ!</button>' +
         buzzNote(v) + (api.isController ? undoBtn(v, api) : '') + hostEnd;

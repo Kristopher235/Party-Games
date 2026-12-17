@@ -15,7 +15,7 @@ function check(name, ok, extra) {
 function loadClient() {
   let def = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', plural: (n, a, b) => n + ' ' + (n === 1 ? a : b), register: (id, d) => { def = d; } };
+  const PG = { icon: require('../public/js/icons').icon, esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', plural: (n, a, b) => n + ' ' + (n === 1 ? a : b), register: (id, d) => { def = d; } };
   const document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'codenames.js'), 'utf8'),
     { PG, document, window: { addEventListener() {} }, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });

@@ -117,7 +117,15 @@ async function midGameKick(gameId) {
   await connected(tv);
   tv.emit('room:create', { role: 'screen', gameId, test: true, skin: 'themed' });
   await wait(200);
-  tv.emit('room:addBots', { count: PLAYERS[gameId] });
+  // Quiplash also tests removing the real host. All other seats play as bots;
+  // the TV remains the controller once the only human leaves.
+  const host = gameId === 'quiplash' ? client('Room host') : null;
+  if (host) {
+    await connected(host);
+    host.emit('room:join', { code: tv.last['room:joined'].code, name: host.name });
+    await wait(150);
+  }
+  tv.emit('room:addBots', { count: PLAYERS[gameId] - (host ? 1 : 0) });
   await wait(200);
   const before = tv.last['room:state'].players.length;
   if (SHORT[gameId]) { tv.emit('room:settings', { values: SHORT[gameId] }); await wait(150); }
@@ -126,17 +134,16 @@ async function midGameKick(gameId) {
   await wait(1500);
   const st = tv.last['room:state'];
   check(gameId + ': game is playing before the removal', st.phase === 'playing' && before === PLAYERS[gameId]);
-  // Quiplash kicks the host bot, so host passing is exercised mid-game too.
-  const victim = gameId === 'quiplash'
-    ? st.players.find((p) => p.id === st.hostId)
-    : st.players.find((p) => p.id !== st.hostId);
+  const victim = host ? st.players.find((p) => p.id === st.hostId && !p.botMade)
+    : st.players.find((p) => p.botMade);
   tv.emit('room:kick', { playerId: victim.id });
   await wait(300);
   const after = tv.last['room:state'];
   check(gameId + ': host removes a player mid-game',
     after.players.length === before - 1 && !after.players.some((p) => p.id === victim.id));
-  if (gameId === 'quiplash') {
-    check(gameId + ': host passes to another player', after.hostId && after.hostId !== victim.id, 'host=' + after.hostId);
+  if (host) {
+    check(gameId + ': removing the last human does not promote a bot', after.hostId === null && after.players.every((p) => !p.isHost));
+    host.close();
   }
   // Play on to game over, pressing the host skip now and then like bots.js does.
   const t0 = Date.now();

@@ -477,7 +477,7 @@
     if (!hit) return;
     const wait = walkLeft() + 150;
     const text = hit.kind === 'jail' ? (/three times/.test(hit.text) ? 'Three doubles! Off to ' + jw() + '!' : nameOf(v, v.lastMove && v.lastMove.pid) + ' goes to ' + jw() + '!')
-      : hit.kind === 'bankrupt' ? hit.text.replace(/^\S+\s/, '').replace(/ \(.*\)!$/, '!')
+      : hit.kind === 'bankrupt' ? hit.text.replace(/( is bankrupt) \(.*\)!$/, '$1!')
       : hit.kind === 'jackpot' ? 'JACKPOT!' : hit.kind === 'sold' ? 'SOLD!' : 'DEAL!';
     flash.list.push({ id: hit.id, kind: hit.kind, text, wait, until: now + wait + 2600 });
   }
@@ -769,7 +769,7 @@
       '<div class="mo-row' + (i === 0 ? ' first' : '') + (p.bankrupt ? ' out' : '') + '" style="--d:' + (1.5 + (n - 1 - i) * 0.32).toFixed(2) + 's"><span class="rk">' + (i + 1) + '</span>' + PG.avatar(p) +
       '<span class="nm">' + esc(p.name) + '</span>' + portfolio(v, p) + '<b>' + money(p.netWorth) + '</b></div>').join('');
     const after = (1.5 + n * 0.32 + 0.3).toFixed(2) + 's';
-    const token = win ? '<div class="mo-champ" style="--c:' + win.color + '"><span class="mo-crown">👑</span><span class="mo-champtk">' + esc(win.piece || win.emoji || '●') + '</span></div>' : '';
+    const token = win ? '<div class="mo-champ" style="--c:' + win.color + '"><span class="mo-crown">' + PG.icon('crown') + '</span><span class="mo-champtk">' + esc(win.piece || win.emoji || '●') + '</span></div>' : '';
     return '<div class="mo-endcard">' + confetti() +
       '<div class="mo-endtop">' + token + '<div class="mo-endhead"><div class="mo-logo small"><span>MONOPOLY</span></div>' +
       '<h1>' + (win ? esc(win.name) + ' wins!' : 'Game over') + '</h1>' +

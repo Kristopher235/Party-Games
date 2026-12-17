@@ -146,7 +146,7 @@
       .sort((a, b) => b.d - a.d);
     if (!rows.length) return '';
     return '<div class="wb-pay">' + rows.map((r, k) => {
-      const bonus = (v.exactPids || []).includes(r.s.id) ? '<small>✍️ +' + (v.exactBonus || 25) + '</small>' : (v.bonusPids || []).includes(r.s.id) ? '<small>✍️ +' + (v.authorBonus || 10) + '</small>' : '';
+      const bonus = (v.exactPids || []).includes(r.s.id) ? '<small>' + PG.icon('pencil') + ' +' + (v.exactBonus || 25) + '</small>' : (v.bonusPids || []).includes(r.s.id) ? '<small>' + PG.icon('pencil') + ' +' + (v.authorBonus || 10) + '</small>' : '';
       return '<div class="wb-pay-p ' + (r.d > 0 ? 'up' : r.d < 0 ? 'down' : 'zero') + '" style="--k:' + k + '">' + PG.avatar(r.s) + '<span class="nm">' + esc(r.s.name) + '</span>' +
         (r.d ? '<b data-cu="' + v.round + ':' + r.s.id + '" data-to="' + r.d + '">' + signed(r.d) + '</b>' : '<b>' + (r.bet ? 'Even' : 'Passed') + '</b>') + bonus + '</div>';
     }).join('') + '</div>';
@@ -202,7 +202,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
 
   // ---------------------------------------------------------------- sound (TV only)
@@ -515,7 +515,7 @@
       const tied = won && v.winners.length > 1;
       // The top 3 and you fit one screen; the full list is on the TV.
       const rows = v.scores.filter((s, i) => i < 3 || s.id === meId);
-      body += '<div class="wb-pcard"><div class="big">' + (tied ? '🏆 Tied for 1st!' : won ? '🏆 You won!' : 'Game over') + '</div>' +
+      body += '<div class="wb-pcard"><div class="big">' + (tied ? 'Tied for 1st!' : won ? 'You won!' : 'Game over') + '</div>' +
         (mine ? '<p>You finished #' + mine.rank + ' with ' + chipTotal(me.chips) + ' chips</p>' : '') + '</div>' +
         (api.isHost ? '<div class="row wb-over-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
         rows.map((s) => '<div class="player-row' + (s.id === meId ? ' wb-me' : '') + '"><span class="wb-rk">' + s.rank + '</span>' + PG.avatar(s) + '<span class="name">' + esc(s.name) + '</span>' + gainedHtml(s) + moveChip(s) + chipTotal(s.chips) + '</div>').join('') +
@@ -564,8 +564,8 @@
         const s = v.board[pl.slot] || {};
         lines.push(won ? 'Your ' + pl.amount + ' on ' + esc(slotLabel(s)) + ' paid ' + pl.amount * (1 + s.odds) + '.' : 'Your ' + pl.amount + ' on ' + esc(slotLabel(s)) + ' is gone.');
       }
-      if (exact) lines.push('✍️ You guessed it exactly: +' + (v.exactBonus || 25) + '.');
-      else if (wrote) lines.push('✍️ You wrote the winner: +' + (v.authorBonus || 10) + '.');
+      if (exact) lines.push('You guessed it exactly: +' + (v.exactBonus || 25) + '.');
+      else if (wrote) lines.push('You wrote the winner: +' + (v.authorBonus || 10) + '.');
       const winSlot = v.board && v.board[v.winnerSlot];
       body += '<div class="wb-pcard wb-res-' + (d > 0 ? 'yes' : d < 0 ? 'no' : 'none') + '"><div class="big">' + title + '</div>' +
         lines.map((l) => '<p>' + l + '</p>').join('') + '</div>' +

@@ -48,7 +48,7 @@ window.HUB = (function () {
     const only = o.only || 'all';
     if (only === 'all' || only === 'fav') {
       const fg = o.games.filter((g) => favs.includes(g.id));
-      if (fg.length) out.push({ id: 'fav', name: 'Your favorites', emoji: '⭐', icon: 'star', blurb: 'Starred on this device.', games: fg });
+      if (fg.length) out.push({ id: 'fav', name: 'Your favorites', icon: 'star', blurb: 'Starred on this device.', games: fg });
     }
     o.sections.forEach((s) => {
       if (only !== 'all' && only !== s.id) return;
@@ -74,7 +74,7 @@ window.HUB = (function () {
     if (!gs.length) return '<p class="hub-empty">No games here yet.</p>';
     return gs.map((s) =>
       '<section class="hub-sec" data-sec="' + s.id + '">' +
-        '<div class="sec-head"><span class="sec-emo" aria-hidden="true">' + (PG.icon(s.icon || s.id) || s.emoji) + '</span><div class="sec-txt"><h2>' + esc(s.name) + '</h2><p>' + esc(s.blurb) + '</p></div>' +
+        '<div class="sec-head"><span class="sec-emo" aria-hidden="true">' + PG.icon(s.icon || s.id) + '</span><div class="sec-txt"><h2>' + esc(s.name) + '</h2><p>' + esc(s.blurb) + '</p></div>' +
         '<span class="sec-count' + (o.n && !s.games.some((g) => fit(g, o.n) === 'ok') ? ' none' : '') + '">' + secCount(s.games, o.n) + '</span></div>' +
         '<div class="tiles">' + fitFirst(s.games, o.n).map((g) => tile(g, { art: o.artOf(g.id), fav: (o.favs || []).includes(g.id), n: o.n })).join('') + '</div>' +
       '</section>').join('');
@@ -86,14 +86,14 @@ window.HUB = (function () {
     const hasFav = (o.favs || []).some((id) => o.games.some((g) => g.id === id));
     const chip = (id, label) => '<button type="button" class="fchip' + ((o.only || 'all') === id ? ' on' : '') + '" data-only="' + id + '">' + label + '</button>';
     return '<div class="hb-chips" role="toolbar" aria-label="Show games">' + chip('all', 'All games') + (hasFav ? chip('fav', PG.icon('star') + ' Favorites') : '') +
-        secs.map((s) => chip(s.id, (PG.icon(s.icon || s.id) || s.emoji) + ' ' + esc(s.name))).join('') + '</div>' +
+        secs.map((s) => chip(s.id, PG.icon(s.icon || s.id) + ' ' + esc(s.name))).join('') + '</div>' +
       '<div class="hb-right">' +
         '<div class="pc-step" title="How many people are playing?"><span>' + PG.icon('players') + '</span>' +
           '<button type="button" data-pc="-1" aria-label="Fewer players"' + (o.n ? '' : ' disabled') + '>−</button>' +
           '<b>' + (o.n ? plural(o.n, 'player') : 'Any count') + '</b>' +
           '<button type="button" data-pc="1" aria-label="More players"' + (o.n >= 16 ? ' disabled' : '') + '>+</button></div>' +
         '<button type="button" class="fchip view-btn" data-view="spotlight" title="Back to the big TV home">' + PG.icon('play') + ' Spotlight</button>' +
-        '<button type="button" class="fchip looks-btn" id="hub-looks">🎨 Looks</button>' +
+        '<button type="button" class="fchip looks-btn" id="hub-looks">' + PG.icon('looks') + ' Looks</button>' +
       '</div>';
   }
 
@@ -102,7 +102,7 @@ window.HUB = (function () {
   function picker(o) {
     return groups({ games: o.games, sections: o.sections, favs: [], only: 'all' }).map((s) => {
       const gs = fitFirst(s.games.slice().sort((a, b) => ((o.favs || []).includes(a.id) ? 0 : 1) - ((o.favs || []).includes(b.id) ? 0 : 1)), o.n);
-      return '<div class="pick-sec"><div class="pick-head"><span aria-hidden="true">' + (PG.icon(s.icon || s.id) || s.emoji) + '</span>' + esc(s.name) + '</div><div class="game-pick">' +
+      return '<div class="pick-sec"><div class="pick-head"><span aria-hidden="true">' + PG.icon(s.icon || s.id) + '</span>' + esc(s.name) + '</div><div class="game-pick">' +
         gs.map((g) => {
           const f = fit(g, o.n);
           return '<div class="game-card' + (o.current === g.id ? ' on' : '') + (f === 'low' || f === 'high' ? ' nofit' : '') + '" data-sheet="' + g.id + '">' +
@@ -136,19 +136,19 @@ window.HUB = (function () {
     const g = c.game;
     const out = {};
     out.hero = c.me
-      ? '<div class="pl-me-row"><button class="pl-me" id="pl-me" title="Change your look">' + PG.avatar(c.me, { crown: c.me.isHost }) + '<span class="pl-edit">✏️</span></button>' +
+      ? '<div class="pl-me-row"><button class="pl-me" id="pl-me" title="Change your look">' + PG.avatar(c.me, { crown: c.me.isHost }) + '<span class="pl-edit">' + PG.icon('pencil') + '</span></button>' +
         '<div class="pl-me-txt"><b>' + esc(c.me.name) + '</b><span>' + (c.isHost ? 'You are the host' : 'You are in!') + '</span></div></div>'
       : '';
     out.game = g
       ? '<div class="game-card pl-gc"><div class="mini-art" style="--g:' + g.color + '">' + c.art + '</div><div><b>' + esc(g.name) + '</b><span class="gc-sub">' + esc(g.tagline) + '</span>' +
           '<span class="gc-sub gc-players">' + PG.icon('players') + ' ' + range(g) + ' players</span></div>' + favStar(g, c.fav) + '</div>' +
-        ((c.chips || (g.howTo && g.howTo.length)) ? '<div class="pl-under">' + (g.howTo && g.howTo.length ? '<button type="button" class="fchip" id="pl-how">📖 How to play</button>' : '') + (c.chips || '') + '</div>' : '')
+        ((c.chips || (g.howTo && g.howTo.length)) ? '<div class="pl-under">' + (g.howTo && g.howTo.length ? '<button type="button" class="fchip" id="pl-how">' + PG.icon('book') + ' How to play</button>' : '') + (c.chips || '') + '</div>' : '')
       : '<div class="game-card pl-gc"><div><b>No game picked</b><span class="gc-sub">The host picks one.</span></div></div>';
     out.host = c.isHost
       ? '<div class="pl-bar"><p class="pl-status' + (c.status.ok ? ' ok' : '') + '">' + esc(c.status.text) + '</p>' +
         '<button class="btn btn-primary btn-big btn-block" id="pl-start"' + (c.status.ok ? '' : ' disabled') + '>' + (g ? 'START ' + esc(g.name.toUpperCase()) : 'PICK A GAME') + '</button>' +
         '<div class="row"><button class="btn btn-ghost btn-sm grow" id="pl-settings">' + PG.icon('gear') + ' Settings</button><button class="btn btn-ghost btn-sm grow" id="pl-change">' + (g ? PG.icon('swap') + ' Change game' : 'Pick a game') + '</button></div>' +
-        (c.mode === 'tv' ? '<button class="btn btn-ghost btn-sm btn-block pl-bigqr' + (c.bigQr ? ' on' : '') + '" id="pl-bigqr">' + (c.bigQr ? '✕ Hide the big QR on the TV' : '🔳 Show a big QR on the TV') + '</button>' : '') + '</div>'
+        (c.mode === 'tv' ? '<button class="btn btn-ghost btn-sm btn-block pl-bigqr' + (c.bigQr ? ' on' : '') + '" id="pl-bigqr">' + (c.bigQr ? '✕ Hide the big QR on the TV' : PG.icon('qr') + ' Show a big QR on the TV') + '</button>' : '') + '</div>'
       : '<div class="pl-bar"><div class="wait-note">' + (g ? 'Waiting for ' + esc(c.hostName || 'the host') + ' to start ' + esc(g.name) : 'Waiting for the host to pick a game') + '<span class="dots"></span></div></div>';
     out.qr = c.mode === 'phones'
       ? '<div class="pl-invite"><div class="qr-box"><img src="/qr/' + c.code + '.svg" alt="QR code to join"></div><div class="pl-inv-txt"><b>Invite friends</b><span>Scan this, or go to <b>' + esc(c.joinHost) + '/join</b></span><span class="pl-inv-code">' + c.code + '</span></div></div>'

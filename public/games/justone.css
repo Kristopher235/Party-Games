@@ -484,3 +484,17 @@ body.skin-party.g-justone[data-gtheme="garden"] .jo-role span { background: #a8c
 .tv-root .jo-tv.over .go-stat { padding: calc(var(--u) * .45) calc(var(--u) * 1.1); }
 .tv-root .jo-tv.over .go-stat .k { font-size: calc(var(--u) * 1.05); }
 .tv-root .jo-tv.over .go-stat .v { font-size: calc(var(--u) * 1.9); }
+
+/* Keep the original floating clues and their arrangement; only lift surviving
+   clue type one step during guessing. Dense rounds keep the original scale. */
+body.skin-themed:is(.g-justone[data-gtheme="warm"], .g-justone[data-gtheme="night"]) .jo-tv[data-phase="guess"] .jo-chip.big:not(.jo-gone) {
+  font-size: calc(var(--u) * 3.36);
+  max-width: 100%;
+}
+body.skin-themed:is(.g-justone[data-gtheme="warm"], .g-justone[data-gtheme="night"]) .jo-tv[data-phase="guess"] .jo-chips:has(> :nth-child(4)) .jo-chip.big:not(.jo-gone) {
+  font-size: calc(var(--u) * 3.12);
+}
+body.skin-themed:is(.g-justone[data-gtheme="warm"], .g-justone[data-gtheme="night"]) .jo-ph[data-phase="guess"] .jo-chip {
+  font-size: clamp(18.5px, 4.9vw, 19.2px);
+  max-width: 100%;
+}

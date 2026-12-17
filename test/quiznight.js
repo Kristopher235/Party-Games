@@ -71,6 +71,7 @@ const tvView = (state, ctx) => mod.view(state, { id: 'screen', isScreen: true },
 // ---------------------------------------------------------------- client in a vm
 let reg = null;
 const PG = {
+  icon: require('../public/js/icons').icon,
   esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   avatar: (p) => (p ? '<span class="avatar">' + (p.emoji || '') + '</span>' : ''),
   register: (id, d) => { if (id === 'quiznight') reg = d; }

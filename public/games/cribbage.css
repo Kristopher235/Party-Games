@@ -303,3 +303,25 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .ph-show .cb-peg-top.cb-hop { animation-delay: var(--pegw, 0s); }
 .cb-fly { position: fixed; z-index: 60; pointer-events: none; font: 800 64px/1 'Barlow Condensed', sans-serif; color: var(--sc); text-shadow: 0 2px 0 rgba(0, 0, 0, .4), 0 0 18px var(--sc); transform: translate(-50%, -50%); }
 @media (prefers-reduced-motion: reduce) { .cb-show-cards .fx-cb-lit { transform: none; } .cb-show-total b, .cb-show-total .cb-say { animation: none !important; } .ph-show .cb-peg { transition-delay: 0s; } }
+
+/* The peg board is the centerpiece, not a footer to a card table. */
+.cb-tv { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.cb-tv.cg-railed { padding-bottom: max(calc(var(--u) * 1.8), calc(max(14px, env(safe-area-inset-bottom)) + 52px)); }
+.cb-board { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: calc(var(--u) * 93); max-width: 100%; margin-inline: auto; }
+.cb-board-svg { max-height: calc(var(--u) * 17); }
+.cb-board-caption { display: grid; place-items: center; width: 100%; min-height: calc(var(--u) * 3); margin-bottom: calc(var(--u) * .2); }
+.cb-board-caption > span { font-size: calc(var(--u) * 1.4); letter-spacing: .15em; color: var(--cg-muted); font-weight: 900; }
+.cb-receipt { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .3em .65em; max-width: 100%; padding: .28em .7em;
+  border-radius: .7em; border: 1px solid var(--cg-line); background: var(--cg-panel); color: var(--cg-ink); font-size: calc(var(--u) * 1.5); line-height: 1.22; }
+.cb-receipt-side { display: inline-flex; align-items: baseline; gap: .36em; font-weight: 900; min-width: 0; overflow-wrap: anywhere; }
+.cb-receipt-side i { align-self: center; width: .61em; height: .61em; flex: none; border-radius: 50%; background: var(--sc); border: 1px solid currentColor; }
+.cb-receipt-label { font-size: .78em; font-weight: 900; letter-spacing: .075em; text-transform: uppercase; color: var(--cg-muted); }
+.cb-receipt-rule { font-weight: 650; }
+.cb-receipt-score { border-left: 1px solid var(--cg-line); padding-left: .65em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cb-ph .cb-receipt { justify-content: start; font-size: 13px; }
+/* At the show, keep counted-card details closest to the title; the existing
+   countdown and peg-animation delays keep the middle row's exact deadline. */
+.cb-tv.ph-show { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.cb-tv.ph-show .cb-main { grid-row: 2; }
+.cb-tv.ph-show .cb-board { grid-row: 3; }
+.cb-tv.ph-show .cb-seats { grid-row: 4; }

@@ -493,7 +493,6 @@ body.skin-clean .ch-pl > .ch-score { background: #f0f1f5; border-radius: 999px; 
 .ch-rv-real { animation: rvUp .6s calc(5400ms + var(--el)) cubic-bezier(.3, 1.4, .5, 1) both; }
 .ch-rv-real .avatar { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); font-size: calc(var(--u) * 1.9); box-shadow: 0 0 0 calc(var(--u) * .3) #2fd27a; }
 .ch-rv-real b { font-family: var(--font-display); font-size: 1.3em; color: #ffcf3f; }
-.ch-rv-real b::after { content: ' 🦎'; }
 .ch-overlay.rv::after { content: ''; position: absolute; inset: 0; pointer-events: none; animation: rvFlash .8s calc(4200ms + var(--el)) ease-out both; }
 .ch-overlay.rv:has(.innocent)::after { --flash: rgba(229, 72, 77, .45); }
 .ch-overlay.rv:has(.caught)::after { --flash: rgba(47, 210, 122, .45); }

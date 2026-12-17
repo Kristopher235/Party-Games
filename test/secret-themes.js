@@ -6,6 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const mod = require(path.join(ROOT, 'games/secret.js'));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 global.PG = {
+  icon: require('../public/js/icons').icon,
   esc, avatar: (p, cls) => '<span class="avatar ' + (cls || '') + '" style="background:' + ((p && p.color) || '#888') + '">' + esc(((p && p.name) || '?')[0]) + '</span>',
   register: (id, h) => { global.__sd = h; }
 };

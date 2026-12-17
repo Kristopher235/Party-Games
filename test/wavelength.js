@@ -42,6 +42,7 @@ function makeRoom(n, settings) {
 // ---- client, loaded with a stub PG and a tiny fake DOM (no browser here)
 let reg = null;
 const PG = {
+  icon: require('../public/js/icons').icon,
   esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
   avatar: (p) => (p ? '<span class="avatar">' + PG.esc((p.name || '?')[0]) + '</span>' : ''),
   register: (id, d) => { reg = d; }

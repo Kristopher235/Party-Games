@@ -782,6 +782,7 @@ check('reveal auto-advances in 5-8 s', (() => {
 const fs = require('fs'), path = require('path'), vm = require('vm');
 let reg = null;
 const PGstub = {
+  icon: require('../public/js/icons').icon,
   esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   avatar: (p) => (p ? '<span class="avatar">' + (p.emoji || '') + '</span>' : ''),
   register: (id, d) => { if (id === 'witsbets') reg = d; }

@@ -46,9 +46,9 @@
     </header>
     <div id="hub-rejoin"></div>
     <div class="hub-start">
-      <button type="button" class="mode-card" id="mode-tv"><span class="mc-ico" aria-hidden="true">📺</span><span class="mc-txt"><b>TV mode</b><small>This screen is the TV. Everyone plays on their phone.</small></span></button>
-      <button type="button" class="mode-card" id="mode-phones"><span class="mc-ico" aria-hidden="true">📱</span><span class="mc-txt"><b>Phones only</b><small>No TV needed. You host from this phone.</small></span></button>
-      <form class="mode-card join-card" id="hub-join" autocomplete="off"><span class="mc-ico" aria-hidden="true">🔑</span><span class="mc-txt"><b>Have a code?</b>
+      <button type="button" class="mode-card" id="mode-tv"><span class="mc-ico" data-pg-icon="tv" aria-hidden="true"></span><span class="mc-txt"><b>TV mode</b><small>This screen is the TV. Everyone plays on their phone.</small></span></button>
+      <button type="button" class="mode-card" id="mode-phones"><span class="mc-ico" data-pg-icon="phone" aria-hidden="true"></span><span class="mc-txt"><b>Phones only</b><small>No TV needed. You host from this phone.</small></span></button>
+      <form class="mode-card join-card" id="hub-join" autocomplete="off"><span class="mc-ico" data-pg-icon="key" aria-hidden="true"></span><span class="mc-txt"><b>Have a code?</b>
         <span class="jc-row"><input id="hub-code" class="input code" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code" autocapitalize="characters" spellcheck="false"><button class="btn btn-primary btn-sm" type="submit">Join</button></span></span></form>
     </div>
     <div id="hub-name-wrap" class="hub-name hidden">
@@ -59,7 +59,7 @@
     <div class="hub-bar" id="hub-bar"></div>
     <div id="hub-sections" class="hub-sections"></div>
     <div class="hub-foot">
-      <a id="hub-test-link" class="link-btn" href="/test.html">🧪 Test mode: try any game solo with bots</a>
+      <a id="hub-test-link" class="link-btn" href="/test.html"><span data-pg-icon="flask" aria-hidden="true"></span> Test mode: try any game solo with bots</a>
     </div>
   </div>
 </section>
@@ -154,7 +154,7 @@
     <div class="phone-game-top">
       <span id="pg-avatar"></span>
       <div class="title"><small id="pg-sub">ROOM</small><b id="pg-title">Game</b></div>
-      <button class="icon-btn hidden" id="pg-theme" aria-label="Theme and style">🎭</button>
+      <button class="icon-btn hidden" id="pg-theme" data-pg-icon="looks" aria-label="Theme and style"></button>
       <button class="icon-btn" data-menu="phone-game">⋯</button>
     </div>
     <div id="phone-game"></div>
@@ -164,11 +164,11 @@
 <div id="sheet-root"></div>
 <div id="toast-root" class="toast-root"></div>
 <div id="offline" class="disconnected-bar hidden">Reconnecting...</div>
-<div id="tv-gone" class="disconnected-bar hidden">📺 TV disconnected. The game is still going. Re-open the TV to see the shared screen.</div>
+<div id="tv-gone" class="disconnected-bar hidden"><span data-pg-icon="tv" aria-hidden="true"></span> TV disconnected. The game is still going. Re-open the TV to see the shared screen.</div>
 <button type="button" id="sound-btn" class="sound-btn hidden" title="Open music and sound settings" aria-haspopup="dialog" aria-controls="sheet-root" aria-expanded="false">
-  <span id="sound-icon" aria-hidden="true">♪</span><span>Music</span><span id="sound-track" class="hidden"></span>
+  <span id="sound-icon" data-pg-icon="music" aria-hidden="true"></span><span>Music</span><span id="sound-track" class="hidden"></span>
 </button>
-<a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener">🧪 Test</a>
+<a id="test-fab" class="test-fab hidden" href="/test.html" target="_blank" rel="noopener"><span data-pg-icon="flask" aria-hidden="true"></span> Test</a>
 
 <script src="/socket.io/socket.io.js"></script>
 <!-- PHONE_GAME_ASSETS -->

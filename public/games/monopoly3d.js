@@ -1927,8 +1927,8 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     const who = v.players.find((p) => p.id === (v.lastMove && v.lastMove.pid)) || v.players.find((p) => p.id === pv.current);
     const jw = (TH && TH.jailWord) || 'Jail';
     const text = pick.kind === 'jail' ? (/three times/.test(pick.text) ? 'Three doubles! Off to ' + jw + '!' : (who ? who.name + ' goes to ' + jw + '!' : 'Go to ' + jw + '!'))
-      : pick.kind === 'bankrupt' ? pick.text.replace(/^\S+\s/, '').replace(/ \(.*\)!$/, '!')
-      : pick.kind === 'jackpot' ? 'Jackpot!' : pick.kind === 'buy' ? pick.text.replace(/^\S+\s/, '').replace(/ for \$[\d,]+\.$/, '!') : 'Sold at auction!';
+      : pick.kind === 'bankrupt' ? pick.text.replace(/( is bankrupt) \(.*\)!$/, '$1!')
+      : pick.kind === 'jackpot' ? 'Jackpot!' : pick.kind === 'buy' ? pick.text.replace(/ for \$[\d,]+\.$/, '!') : 'Sold at auction!';
     later(() => { hud.flash = { text, kind: pick.kind, k: pick.id }; refreshHud(); }, at + (pick.kind === 'jail' ? 0.2 : 0));
     later(() => { if (hud.flash && hud.flash.k === pick.id) { hud.flash = null; refreshHud(); } }, at + (pick.kind === 'buy' || pick.kind === 'sold' ? 1.6 : 2.6));
   }
@@ -2259,7 +2259,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       h += '<div class="mo3d-turn" style="--pc:' + esc(cur.color || '#8b5cff') + '">' + av(cur) + '<span><b>' + esc(cur.name) + '</b>’s turn<small>' + money(cur.money) + (cur.inJail ? ' · in ' + esc(((TH && TH.jailWord) || 'Jail')) : '') + '</small></span></div>';
     }
     const extras = [];
-    if (hud.dice) extras.push('<span class="mo3d-chip dice">🎲 ' + hud.dice.a + ' + ' + hud.dice.b + ' = <b>' + (hud.dice.a + hud.dice.b) + '</b>' + (hud.dice.a === hud.dice.b ? ' <em>Doubles!</em>' : '') + '</span>');
+    if (hud.dice) extras.push('<span class="mo3d-chip dice">' + PG.icon('dice') + ' ' + hud.dice.a + ' + ' + hud.dice.b + ' = <b>' + (hud.dice.a + hud.dice.b) + '</b>' + (hud.dice.a === hud.dice.b ? ' <em>Doubles!</em>' : '') + '</span>');
     if ((v.jackpot || (v.jackpot === undefined && v.pot > 0)) && v.pot > 0) extras.push('<span class="mo3d-chip pot">Free Parking pot <b>' + money(v.pot) + '</b></span>');
     if (extras.length && v.phase !== 'over') h += '<div class="mo3d-chips">' + extras.join('') + '</div>';
     if (hud.card) {

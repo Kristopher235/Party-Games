@@ -107,10 +107,18 @@ check('peg: run of 4 after a run of 3', pegScore(['2H', '3C', '4D'], 'AS').pts =
   act(s, f, 'play', p, { card: '5S' });
   act(s, f, 'play', d, { card: 'TS' }); // 15 for 2
   check('dealer pegs 2 for fifteen', s.sides[s.sideOf[d]].score === scoreBefore + 4 && s.peg.count === 15);
+  const fifteen = mod.view(s, TV, f.ctx).peg.scoring;
+  check('public fifteen receipt records real count, points and peg move', fifteen.count === 15 && fifteen.pts === 2 &&
+    fifteen.side === s.sideOf[d] && fifteen.move === s.sides[fifteen.side].moves &&
+    fifteen.from === scoreBefore + 2 && fifteen.to === scoreBefore + 4);
+  check('phone sees the same public receipt', JSON.stringify(view(s, p).peg.scoring) === JSON.stringify(fifteen));
   act(s, f, 'play', p, { card: '9C' }); // 24
   act(s, f, 'play', d, { card: '5H' }); // 29
   // pone: 6D,7H can't play (35, 36) -> Go; dealer 5C (34) no, KD (39) no -> sequence ends, dealer 1 for go
   check('nobody can play: dealer gets 1 for the go, count resets', s.peg.count === 0 && s.sides[s.sideOf[d]].score === scoreBefore + 5);
+  const goReceipt = mod.view(s, TV, f.ctx).peg.scoring;
+  check('Go receipt keeps the previous sequence count after reset', goReceipt.count === 29 && goReceipt.pts === 1 &&
+    goReceipt.why === 'the go' && goReceipt.from + 1 === goReceipt.to);
   check('after the go the next player (pone) leads', s.peg.turn === p);
   act(s, f, 'play', p, { card: '6D' });
   act(s, f, 'play', d, { card: '5C' });

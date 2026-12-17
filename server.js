@@ -474,7 +474,16 @@ function scheduleHold(room, p) {
   if (HOLD_MS <= 0) { removePlayer(room, p.id, 'timeout'); return; }
   p.holdTimer = setTimeout(() => removePlayer(room, p.id, 'timeout'), HOLD_MS);
 }
+const testHuman = (p) => p && !p.bot && !p.botMade;
 function passHost(room) {
+  if (room.test) {
+    // Give another real phone a turn at hosting if one is connected. If the
+    // only human is briefly away, keep their seat as host until they return.
+    const next = room.players.find((p) => p.connected && p.id !== room.hostId && testHuman(p)) ||
+      room.players.find((p) => p.id === room.hostId && testHuman(p)) || room.players.find(testHuman);
+    room.hostId = next ? next.id : null;
+    return;
+  }
   const next = room.players.find((p) => p.connected && !p.bot && p.id !== room.hostId) || room.players.find((p) => p.connected && p.id !== room.hostId) || room.players.find((p) => p.id !== room.hostId);
   room.hostId = next ? next.id : null;
 }
@@ -631,6 +640,8 @@ function attachPlayer(socket, room, p) {
   clearTimeout(p.hostTimer); p.hostTimer = null;
   p.socketId = socket.id;
   p.connected = true;
+  // A real test phone can arrive after bots or fill a room whose host left.
+  if (room.test && testHuman(p) && !testHuman(getPlayer(room, room.hostId))) room.hostId = p.id;
   socket.data.code = room.code;
   socket.data.pid = p.id;
   socket.data.screenId = null;
@@ -658,11 +669,13 @@ function attachScreen(socket, room, scr) {
   broadcastRoom(room);
   sendView(room, scr);
 }
-function newPlayer(room, name, look) {
+function newPlayer(room, name, look, bot = false) {
   const p = { id: 'p' + makeId(8), token: makeId(20), name, color: nextColor(room), emoji: null, socketId: null, connected: false, holdTimer: null, hostTimer: null };
+  if (bot) { p.bot = true; p.botMade = true; p.connected = true; }
   applyLook(room, p, look);
   room.players.push(p);
-  if (!room.hostId || !getPlayer(room, room.hostId)) room.hostId = p.id;
+  // Test rooms elect on real attachment, never while pre-populating bot seats.
+  if (!room.test && (!room.hostId || !getPlayer(room, room.hostId))) room.hostId = p.id;
   if (room.phase === 'playing' && room.state) {
     const mod = GAMES[room.gameId];
     try { if (mod.playerJoined) mod.playerJoined(room.state, { id: p.id, name: p.name, color: p.color }, makeCtx(room, null)); } catch (e) { if (!e.isGameError) console.error(e); }
@@ -772,7 +785,7 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
     const target = getPlayer(room, playerId);
-    if (!target) return;
+    if (!target || (room.test && !testHuman(target))) return;
     room.hostId = target.id;
     broadcastRoom(room);
     syncGame(room);
@@ -862,8 +875,7 @@ io.on('connection', (socket) => {
       let name, n = room.players.length + 1;
       do { name = 'Bot ' + n++; } while (used.has(name.toLowerCase()));
       used.add(name.toLowerCase());
-      const p = newPlayer(room, name, null);
-      p.bot = true; p.botMade = true; p.connected = true;
+      newPlayer(room, name, null, true);
     }
     broadcastRoom(room);
     syncGame(room);
@@ -906,7 +918,8 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController || room.phase !== 'playing' || !room.gameId || !payload) return;
     const mod = GAMES[room.gameId];
-    if (!(mod.settings || []).some((s) => s.key === payload.key && s.live)) return;
+    const def = (mod.settings || []).find((s) => s.key === payload.key && s.live);
+    if (!def || (def.type === 'select' && def.options.some((o) => o.startOnly && String(o.value) === String(payload.value)))) return;
     const cur = room.settings[room.gameId] || defaultSettings(room.gameId);
     const next = cleanSettings(room.gameId, { [payload.key]: payload.value }, cur);
     if (next[payload.key] === cur[payload.key]) return;
@@ -1055,10 +1068,13 @@ function botTick(room, force) {
   const mod = GAMES[room.gameId];
   if (!mod || !mod.bot) return;
   const bots = room.players.filter((p) => p.bot);
+  // Unattended runs can still auto-advance steps that need a controller.
+  // This is only the internal bot action, not a host seat or phone permission.
+  const automatic = room.players.some((p) => p.connected && testHuman(p)) ? null : bots[0];
   for (let i = bots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bots[i], bots[j]] = [bots[j], bots[i]]; }
   for (const p of bots) {
     const isHost = room.hostId === p.id;
-    const actor = { id: p.id, name: p.name, color: p.color, isScreen: false, isHost, isController: isHost, isBot: true };
+    const actor = { id: p.id, name: p.name, color: p.color, isScreen: false, isHost, isController: isHost || p === automatic, isBot: true };
     let msg = null;
     try { msg = mod.bot(room.state, p.id, makeCtx(room, actor)); } catch (e) { if (!e.isGameError) console.error('bot failed', room.gameId, e); }
     if (!msg || !msg.type || !mod.actions[msg.type]) continue;

@@ -346,7 +346,6 @@
           '<div class="ww-kicker">' + esc(up(w.day + ' ' + v.day)) + ' · ' + plural(v.aliveCount, 'player', 'players') + ' left</div>' +
           '<h1 class="ww-head">' + esc(w.talk) + '</h1>' +
           (recapCard(v) || (last ? '<p class="ww-sub">' + last + '</p>' : '')) +
-          (v.timerEnds ? '<div class="ww-bigtimer">' + timer(v) + '</div>' : '') +
           '<div class="ww-count"><b>' + v.readyCount + '</b> of ' + v.aliveCount + ' ready to vote · more than half starts it</div>' +
           (api.isController ? '<button class="btn btn-primary ww-skip" data-act="startVote">Start the vote</button>' : '') + '</div>';
       }
@@ -356,7 +355,7 @@
           '<h1 class="ww-head">' + (v.revote ? 'Tie! Vote again' : esc(w.voteQ)) + '</h1>' +
           (v.revote ? '<div class="ww-tied">' + v.revote.map((id) => '<span>' + av(seatOf(v, id)) + nm(v, id) + '</span>').join('<em>or</em>') + '</div>' : '<p class="ww-sub">Vote on your phone. Votes stay hidden until everyone is in.</p>') +
           '<div class="ww-ballots">' + Array.from({ length: v.aliveCount }, (_, i) => '<i class="' + (i < v.votedCount ? 'on' : '') + '">' + svg('vote') + '</i>').join('') + '</div>' +
-          '<div class="ww-count"><b>' + v.votedCount + '</b> of ' + v.aliveCount + ' voted ' + (v.timerEnds ? '· ' + timer(v) : '') + '</div>' +
+          '<div class="ww-count"><b>' + v.votedCount + '</b> of ' + v.aliveCount + ' voted</div>' +
           (api.isController ? '<button class="btn btn-ghost ww-skip" data-act="forceSkip" data-confirm="Count the votes now? Missing votes count as no vote.">Count votes now</button>' : '') + '</div>';
       case 'hunter':
         return '<div class="ww-stage hunter">' + '<div class="ww-scope">' + svg('hunter') + '</div>' +
@@ -448,7 +447,8 @@
     else {
       const mark = v.phase === 'pause' && v.pause ? v.pause.died : v.phase === 'hunter' ? [v.hunter.id] : [];
       body = '<header class="ww-top"><div class="ww-logo"><span>' + esc(up(v.theme.name)) + '</span></div>' +
-        '<div class="ww-phase">' + svg(v.phase === 'night' ? 'moon' : 'sun') + '<b>' + esc(v.phase === 'roles' ? 'Roles' : v.phase === 'night' ? v.theme.w.night + ' ' + v.night : v.theme.w.day + ' ' + Math.max(1, v.day + (v.phase === 'pause' && v.pause && v.pause.kind === 'dawn' ? 1 : 0))) + '</b></div>' +
+        '<div class="ww-phase">' + svg(v.phase === 'night' ? 'moon' : v.phase === 'vote' ? 'vote' : 'sun') + '<b>' + esc(phaseMark(v)) + '</b>' +
+        (v.phase === 'night' || v.phase === 'day' || v.phase === 'vote' ? timer(v, 'ww-phase-clock') : '') + '</div>' +
         '<div class="ww-left">' + svg('wolf') + '<b>' + v.setup.wolf + '</b><span>' + esc(v.theme.wolves.team) + ' in play</span></div></header>' +
         stageTv(v, api) +
         seatsTv(v, { ready: v.phase === 'roles', voted: v.phase === 'vote', readyVote: v.phase === 'day', mark });
@@ -506,6 +506,17 @@
   // Night: every phone looks the same from across the room. Same title, same name grid, same note box, same Done
   // button, same colours and motion. Only the small note and the row you tapped say what your role is doing.
   // Players with no move pick a "suspect", which does nothing.
+  function phaseMark(v) {
+    const w = v.theme.w;
+    if (v.phase === 'roles') return 'Roles';
+    if (v.phase === 'night') return w.night + ' ' + v.night;
+    if (v.phase === 'vote') return w.vote + ' · ' + w.day + ' ' + v.day;
+    if (v.phase === 'hunter') return roleName(v.theme, 'hunter');
+    return w.day + ' ' + Math.max(1, v.day + (v.phase === 'pause' && v.pause && v.pause.kind === 'dawn' ? 1 : 0));
+  }
+  function phaseLine(v) {
+    return '<div class="ww-ph-phase"><small>' + esc(up(phaseMark(v))) + '</small>' + timer(v, 'ww-phase-clock') + '</div>';
+  }
   function nightPhone(v, api) {
     const t = v.theme, w = t.w, me = v.me, task = me.task || { kind: 'sleep' };
     const all = v.seats.filter((s) => s.alive).map((s) => s.id);
@@ -566,7 +577,7 @@
     }
     void api;
     return '<div class="ww-night-ph">' +
-      '<div class="ww-ph-head"><small>' + esc(up(w.night + ' ' + v.night)) + ' · ' + timer(v) + '</small><h2>Pick a name</h2></div>' +
+      '<div class="ww-ph-head">' + phaseLine(v) + '<h2>Pick a name</h2></div>' +
       '<div class="ww-nnote">' + note + '</div>' +
       targetList(v, all, act, opt) +
       '<button class="ww-nfoot' + (foot.done ? ' done' : '') + '" data-act="' + foot.act + '"' + (foot.done || foot.off ? ' disabled' : '') + '>' + (foot.done ? 'Done ✓ Close your eyes' : 'Done') + '</button>' +
@@ -637,15 +648,15 @@
         return '<div class="ww-ph-head"><h2>' + (p.died.includes(me.id) ? 'You were taken down' : 'Look at the TV') + '</h2></div>';
       }
       case 'day':
-        return '<div class="ww-ph-head"><small>' + esc(up(w.day + ' ' + v.day)) + (v.timerEnds ? ' · ' + timer(v) : '') + '</small><h2>' + esc(w.talk) + '</h2><p>' + (lastNight(v) || 'Who do you trust?') + '</p></div>' +
+        return '<div class="ww-ph-head">' + phaseLine(v) + '<h2>' + esc(w.talk) + '</h2><p>' + (lastNight(v) || 'Who do you trust?') + '</p></div>' +
           (me.alive ? '<button class="ww-ready' + (me.readyVote ? ' on' : '') + '" data-act="readyVote"><b>' + (me.readyVote ? 'Ready to vote ✓' : 'Ready to vote') + '</b><small>' + v.readyCount + ' of ' + v.aliveCount + ' ready</small></button>' : '');
       case 'vote': {
-        if (!me.alive) return '<div class="ww-ph-head"><h2>' + esc(w.voteQ) + '</h2><p>The living are voting.</p></div>';
+        if (!me.alive) return '<div class="ww-ph-head">' + phaseLine(v) + '<h2>' + esc(w.voteQ) + '</h2><p>The living are voting.</p></div>';
         if (me.vote) {
-          return '<div class="ww-ph-head"><small>' + esc(up(w.vote)) + ' · ' + v.votedCount + ' of ' + v.aliveCount + '</small><h2>' + (me.vote === 'skip' ? 'You voted for nobody' : 'You voted for ' + nm(v, me.vote)) + '</h2><p>Waiting for the others…</p></div>' +
+          return '<div class="ww-ph-head">' + phaseLine(v) + '<h2>Vote recorded</h2><p>Waiting for the others · ' + v.votedCount + ' of ' + v.aliveCount + ' voting seats are in.</p></div>' +
             '<button class="btn btn-ghost btn-block" data-act="unvote">Change my vote</button>';
         }
-        return '<div class="ww-ph-head"><small>' + esc(up(w.vote)) + (v.timerEnds ? ' · ' + timer(v) : '') + '</small><h2>' + (v.revote ? 'Tie! Vote again' : esc(w.voteQ)) + '</h2></div>' +
+        return '<div class="ww-ph-head">' + phaseLine(v) + '<h2>' + (v.revote ? 'Tie! Vote again' : esc(w.voteQ)) + '</h2></div>' +
           targetList(v, me.voteTargets, 'vote', { confirm: esc(w.banish) + ' {name}?' }) +
           '<button class="ww-target skip" data-act="vote" data-target="skip"><span class="ww-tn">No one</span></button>';
       }

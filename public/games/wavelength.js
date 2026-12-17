@@ -198,13 +198,13 @@
   }
   function statusHtml(v) {
     if (v.teamsMode) {
-      if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only Team ' + v.psychicTeam + ' can see the target</span>' + timer(v);
+      if (v.phase === 'clue') return '<span class="wl-st dim">' + PG.icon('lock') + ' Only Team ' + v.psychicTeam + ' can see the target</span>' + timer(v);
       if (v.phase === 'guess') return '<span class="wl-st">Team ' + v.guessingTeam + ' is guessing · Captain <b>' + esc((v.captain && v.captain.name) || '…') + '</b> holds the dial</span>' + timer(v);
       const gp = (v.guesses && v.guesses[0]) ? v.guesses[0].pts : null;
       return '<span class="wl-st rev">' + (gp === null ? 'Team ' + v.guessingTeam + ' made no guess' : 'Team ' + v.guessingTeam + ' <b>+' + gp + '</b>') +
         ' · Team ' + v.psychicTeam + ' (psychic) <b>+' + (v.psychicPts || 0) + '</b></span>';
     }
-    if (v.phase === 'clue') return '<span class="wl-st dim">🔒 Only the psychic can see the target</span>' + timer(v);
+    if (v.phase === 'clue') return '<span class="wl-st dim">' + PG.icon('lock') + ' Only the psychic can see the target</span>' + timer(v);
     if (v.phase === 'guess') return '<span class="wl-st">Turn the dial on your phone · <b>' + locked(v) + '</b> of ' + v.guessers.length + ' locked in</span>' + timer(v);
     // Reveal: plain facts only. Bullseyes already show on the dial (+4 badges)
     // and in the scoreboard (+gained), so no verdict line here.
@@ -231,7 +231,7 @@
       const g = v.guessers.find((x) => x.id === s.id);
       const psy = v.psychic && s.id === v.psychic.id;
       let mark = '';
-      if (psy) mark = '<i class="psy">🔮</i>';
+      if (psy) mark = '<i class="psy" role="img" aria-label="Psychic">' + PG.icon('target') + '</i>';
       else if (v.phase === 'guess' && g) mark = g.locked ? '<i class="ok">✓</i>' : '<i class="wait">…</i>';
       const fill = s.teamColor || s.color || '#ffb347';
       return '<div class="wl-row' + (psy ? ' psy' : '') + '" data-id="' + esc(s.id) + '" style="order:' + ranked.findIndex((x) => x.id === s.id) + '">' + teamDot(s) + PG.avatar(s) + '<span class="nm">' + esc(s.name) + '</span>' + mark +
@@ -279,7 +279,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
   function overHtml(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
@@ -298,7 +298,7 @@
     }
     return '<div class="wl-tv over"><div class="wl-over">' +
       '<div class="wl-k">Game over</div>' +
-      '<div class="wl-champ">' + w.map((x) => '<span class="wl-champ-av">' + PG.avatar(x) + '<i>👑</i></span>').join('') + '</div>' +
+      '<div class="wl-champ">' + w.map((x) => '<span class="wl-champ-av">' + PG.avatar(x) + '<i>' + PG.icon('crown') + '</i></span>').join('') + '</div>' +
       '<h1>' + title + '</h1>' +
       (w[0] ? '<div class="wl-over-sub">' + w[0].score + ' points · ' + (v.teamsMode ? 'best minds in the room' : 'best mind reader in the room') + '</div>' : '') +
       '<div class="wl-board' + (two ? ' two' : '') + (v.scores.length > 8 ? ' three' : '') + '"' + (two ? ' style="grid-template-rows:repeat(' + Math.ceil(v.scores.length / (v.scores.length > 8 ? 3 : 2)) + ',auto)"' : '') + '>' + rows + '</div>' +
@@ -437,7 +437,7 @@
   let buzzed = null;
   function clueBox(v) {
     return v.clue ? '<div class="wl-cluebox"><small>' + pname(v) + '’s clue</small>“' + esc(v.clue) + '”</div>'
-      : '<div class="wl-cluebox said">🗣 ' + pname(v) + ' said it out loud</div>';
+      : '<div class="wl-cluebox said">' + PG.icon('speak') + ' ' + pname(v) + ' said it out loud</div>';
   }
   function phone(el, v, api) {
     const me = v.me || {};
@@ -460,19 +460,19 @@
       const rank = mine ? mine.rank : v.scores.length;
       const won = api.me && (v.winners || []).includes(api.me.id);
       // Host buttons sit right under the result card, so they never fall below the fold with a big group.
-      body += '<div class="wl-pcard"><div class="big">' + (won ? '🏆 You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' +
+      body += '<div class="wl-pcard"><div class="big">' + (won ? 'You win!' : 'You finished #' + rank) + '</div><p>' + (me.score || 0) + ' points</p></div>' +
         (api.isHost ? '<div class="row" style="margin:10px 0 14px"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '') +
         statsHtml(v) +
         scoreRows(v, api);
     } else if (me.psychic) {
-      body += '<div class="wl-role"><span>🔮 You are the psychic</span></div>';
+      body += '<div class="wl-role"><span>You are the psychic</span></div>';
       if (v.phase === 'clue') {
         body += dialBox({ target: v.target, bands: v.bands }) + spec(v);
         // Both ways, any mode: type it (shows big on the TV) or say it and tap.
         body += '<form data-act="clue" class="wl-form"><input class="input" id="wl-clue" name="text" data-keep maxlength="40" placeholder="Your clue (no numbers)" autocomplete="off" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Send</button></form>' +
           '<div class="wl-or"><span>or</span></div>' +
-          '<button class="btn btn-ghost btn-block" data-act="clue" data-spoken="1">🗣 I said it out loud instead</button>';
+          '<button class="btn btn-ghost btn-block" data-act="clue" data-spoken="1">' + PG.icon('speak') + ' I said it out loud instead</button>';
         if (me.canReroll) body += '<p class="center wl-reroll"><button class="btn btn-ghost wl-link" data-act="reroll">New spectrum (' + me.rerollsLeft + ' left)</button></p>';
       } else if (v.phase === 'guess') {
         body += clueBox(v) + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
@@ -488,7 +488,7 @@
     } else if (v.phase === 'clue') {
       if (v.teamsMode && me.isPsychicTeam) {
         // Your team is psychic: you know the target, X gives the clue.
-        body += '<div class="wl-role"><span>🔮 Your team is psychic</span></div>' + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
+        body += '<div class="wl-role"><span>Your team is psychic</span></div>' + dialBox({ target: v.target, bands: v.bands }) + spec(v) +
           '<div class="wl-wait">' + pname(v) + ' is giving the clue for Team ' + v.psychicTeam + '<i class="wl-dots"></i></div>' +
           (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Clue given ›</button>' : '');
       } else {

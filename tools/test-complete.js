@@ -10,7 +10,7 @@ const suites = [
   'smoke', 'rematch', 'witsbets', 'wits-receipt', 'taboo', 'secret', 'colonists', 'fibbage', 'quiplash',
   'kick', 'seats', 'membership', 'spotlight', 'chameleon', 'codenames', 'holdem', 'cribbage',
   'justone', 'live', 'monopoly', 'president', 'quiznight', 'secret-themes', 'wavelength',
-  'werewolf', 'bots',
+  'werewolf', 'random-board', 'bots',
 ];
 
 // A newly added top-level test must be added here deliberately, not silently omitted.

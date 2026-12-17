@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { io: client } = require('socket.io-client');
 process.env.HOLD_MS = '75';
+process.env.HOST_PASS_MS = '45';
 const { server, io, rooms, GAMES } = require('../server');
 const peers = new Set();
 let url;
@@ -142,6 +143,65 @@ async function checkClaimTransition() {
   console.log('PASS joining another room cancels the previous pending claim');
 }
 
+async function checkTestHost() {
+  const tv = await connect(), phone = await connect();
+  const room = await request(tv, 'room:create', { role: 'screen', gameId: 'holdem', test: true }, 'room:joined');
+  const r = rooms.get(room.code);
+  const bots = await request(tv, 'room:addBots', { count: 2 }, 'room:state', (x) => x.players.length === 2);
+  assert.equal(bots.hostId, null, 'a TV with only test bots has no player host');
+  assert.ok(bots.players.every((p) => p.botMade && p.bot && !p.isHost));
+  const bot = bots.players[0];
+  const hello = await join(phone, room.code, 'Taylor');
+  assert.equal(r.hostId, hello.you.id, 'the first real phone hosts even when bots joined earlier');
+  const observed = new Promise((resolve) => tv.emit('room:testSeat', { playerId: bot.id }, resolve));
+  const botSeat = await observed;
+  await request(tv, 'room:testBot', { playerId: bot.id, bot: false }, 'room:state', (x) => x.players.some((p) => p.id === bot.id && !p.bot));
+  const observer = await connect();
+  await resume(observer, { ...botSeat, role: 'player', you: { token: botSeat.token } });
+  tv.emit('room:setHost', { playerId: bot.id });
+  const transfer = await request(tv, 'room:testSpeed', { ms: 0 }, 'room:state', (x) => x.test.speed === 0);
+  assert.equal(transfer.hostId, hello.you.id, 'an opened manual bot seat cannot steal or receive host');
+  await request(tv, 'room:testBot', { playerId: bot.id, bot: true }, 'room:state', (x) => x.players.some((p) => p.id === bot.id && p.bot));
+  await request(phone, 'room:start', {}, 'game:view');
+  assert.equal(r.hostId, hello.you.id);
+  await request(phone, 'room:restart', {}, 'game:view');
+  assert.equal(r.hostId, hello.you.id);
+  // Finish a local fixture hand early; exercise the real Play again/rematch event
+  // as a human phone, using the same settings, players and host.
+  r.state.phase = 'over';
+  await request(phone, 'room:rematch', {}, 'game:view', (x) => x.view.phase !== 'over');
+  assert.equal(r.hostId, hello.you.id);
+  const away = event(tv, 'room:state', (x) => x.players.some((p) => p.id === hello.you.id && !p.connected));
+  close(phone);
+  await away;
+  await new Promise((resolve) => setTimeout(resolve, 105));
+  assert.equal(r.hostId, hello.you.id, 'the host timeout does not hand the test room to bots');
+  const back = await connect();
+  await resume(back, hello);
+  const friend = await connect();
+  const seat = await join(friend, room.code, 'Drew');
+  await request(tv, 'room:setHost', { playerId: seat.you.id }, 'room:state', (x) => x.hostId === seat.you.id);
+  await request(friend, 'room:leave', {}, 'room:left');
+  assert.equal(r.hostId, hello.you.id, 'explicit transfer and actual departure can still hand off to real phones');
+  await request(back, 'room:leave', {}, 'room:left');
+  assert.equal(r.hostId, null, 'leaving the screen with only bots never promotes one');
+  close(back); close(friend); close(observer); close(tv);
+  console.log('PASS test host: bots first; watched/manual bot; start, restart and Play again; timeout/rejoin; human handoff/leave');
+}
+
+async function checkNormalHost() {
+  const tv = await connect(), first = await connect(), second = await connect();
+  const room = await makeRoom(tv, 'holdem');
+  const a = await join(first, room.code, 'Alex'), b = await join(second, room.code, 'Blair');
+  assert.equal(rooms.get(room.code).hostId, a.you.id);
+  await request(tv, 'room:setHost', { playerId: b.you.id }, 'room:state', (x) => x.hostId === b.you.id);
+  await request(tv, 'room:start', {}, 'game:view');
+  const passed = event(tv, 'room:state', (x) => x.hostId === a.you.id);
+  close(second); await passed;
+  close(first); close(tv);
+  console.log('PASS ordinary rooms still assign, explicitly transfer and time out their host normally');
+}
+
 async function main() {
   await new Promise((resolve) => server.listen(0, '::1', resolve));
   url = 'http://[::1]:' + server.address().port;
@@ -149,6 +209,8 @@ async function main() {
   for (const gameId of Object.keys(GAMES)) await checkGame(gameId);
   await checkMembership();
   await checkClaimTransition();
+  await checkTestHost();
+  await checkNormalHost();
   console.log('ALL PASSED');
 }
 main().catch((error) => {

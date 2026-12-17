@@ -85,7 +85,7 @@ window.PG = (function () {
     const style = '--c:' + (p.color || '#8b5cff') + (opts.size ? ';width:' + opts.size + ';height:' + opts.size + ';font-size:calc(' + opts.size + ' * 0.4)' : '');
     if (emoji) cls.push('emoji');
     return '<span class="' + cls.join(' ') + '" style="' + style + '" title="' + esc(p.name) + '">' +
-      (emoji ? '<span class="em">' + esc(emoji) + '</span>' : esc(initials(p.name))) + (opts.crown ? '<span class="crown">👑</span>' : '') + '</span>';
+      (emoji ? '<span class="em">' + esc(emoji) + '</span>' : esc(initials(p.name))) + (opts.crown ? '<span class="crown">' + PG.icon('crown') + '</span>' : '') + '</span>';
   }
 
   // Update el to match `html` by patching the DOM (not replacing it): nodes that did not change stay the

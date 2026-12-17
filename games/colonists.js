@@ -32,7 +32,7 @@ const pickOne = (arr) => arr[rnd(arr.length)];
 const meta = {
   id: 'colonists',
   name: 'Catan',
-  emoji: '🏝️',
+  emoji: '◇',
   tagline: 'Settle Catan. Trade, build and race to 10 points.',
   desc: 'The classic Catan trading game. Build roads, settlements and cities, trade with friends, and be first to the target score.',
   min: 2,
@@ -49,21 +49,26 @@ const meta = {
   ]
 };
 
+const RANDOM_BOARD = 'surprise';
+const mapOptions = [
+  { value: 'random', label: 'Standard (randomized)' },
+  { value: 'beginner', label: 'Beginner (fixed starter island)', hidden: true },
+  { value: 'chaos', label: 'Chaos (any number anywhere)' },
+  { value: 'lake', label: 'Crater Lake (ring island)', hidden: true },
+  { value: 'small', label: 'Small island (quick, best for 3)' },
+  { value: 'large', label: 'Large (5-6 players)' },
+  { value: RANDOM_BOARD, label: '🎲 Random Board' }
+];
+
 const settings = [
   { key: 'vp', label: 'Points to win', type: 'select', default: 10, options: [
     { value: 8, label: '8 (quick)' }, { value: 10, label: '10 (standard)' }, { value: 12, label: '12' }, { value: 15, label: '15 (long)' }
   ] },
   { key: 'theme', label: 'Theme', tv: true, live: true, type: 'select', default: 'classic',
-    options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].emoji + ' ' + THEMES[id].label, hidden: ['lakes', 'frozen'].includes(id) || undefined })),
+    options: Object.keys(THEMES).map((id) => ({ value: id, label: THEMES[id].label, hidden: ['lakes', 'frozen'].includes(id) || undefined })),
     help: 'Renames and redraws the resources and the land. Costs, numbers and rules stay the same.' },
-  { key: 'map', label: 'Map', type: 'select', default: 'random', options: [
-    { value: 'random', label: 'Random balanced' },
-    { value: 'beginner', label: 'Beginner (fixed starter island)', hidden: true },
-    { value: 'chaos', label: 'Chaos (any number anywhere)' },
-    { value: 'lake', label: 'Crater Lake (ring island)', hidden: true },
-    { value: 'small', label: 'Small island (quick, best for 3)' },
-    { value: 'large', label: 'Large (5-6 players)' }
-  ], help: 'Up to 4 players on every map except Large. With 5 or 6 players the game uses Large on its own.' },
+  { key: 'map', label: 'Map', type: 'select', default: 'random', options: mapOptions,
+    help: 'Random Board picks Standard, Chaos, or Small each new game. With 5 or 6 players, only Large fits.' },
   { key: 'discard', label: 'Discard on a 7 when holding more than', type: 'select', default: 7, options: [
     { value: 7, label: '7 cards (standard)' }, { value: 9, label: '9 cards' }, { value: 11, label: '11 cards' }
   ] },
@@ -236,13 +241,18 @@ function dealBoard(def, geo) {
 function setup(ctx) {
   const st = ctx.settings;
   const n = ctx.players.length;
-  // 5 or 6 players only fit the Large map: use it instead of stopping the start with an error.
-  const picked = MAPS[st.map] || MAPS.random;
-  const bumped = n > 4 && !picked.large;
-  const def = bumped ? MAPS.large : picked;
-  const large = !!def.large;
   if (n === 2 && !st.allow2) ctx.fail('Catan needs 3 players. Turn on "Allow 2 players" in Settings to play with 2.');
   if (n < 2) ctx.fail('Catan needs at least 2 players.');
+  let mapId = Object.prototype.hasOwnProperty.call(MAPS, st.map) ? st.map : 'random';
+  if (st.map === RANDOM_BOARD) {
+    const eligible = mapOptions.filter((o) => !o.hidden && MAPS[o.value] && !!MAPS[o.value].large === (n > 4));
+    mapId = pickOne(eligible).value;
+  }
+  // 5 or 6 players only fit the Large map, including when an explicit smaller map was picked.
+  const bumped = n > 4 && !MAPS[mapId].large;
+  if (bumped) mapId = 'large';
+  const def = MAPS[mapId];
+  const large = !!def.large;
   let ids = ctx.players.slice(0, large ? 6 : 4).map((p) => p.id);
   if (st.randomSeats !== false) ids = shuffle(ids);
 
@@ -267,7 +277,7 @@ function setup(ctx) {
   });
   const order = ids.slice();
   const s = {
-    mapId: bumped ? 'large' : st.map in MAPS ? st.map : 'random', mapName: def.name, large,
+    mapId, mapName: def.name, large,
     theme: THEMES[st.theme] ? st.theme : THEME_ALIAS[st.theme] || 'classic',
     target: Number(st.vp) || 10, discardLimit: Number(st.discard) || 7, friendly: !!st.friendly,
     startBoth: st.start === 'both', devOn: st.dev !== false, timerSecs: Number(st.timer) || 0,

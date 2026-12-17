@@ -79,7 +79,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
 
   // Reveal: the Next button fills up until the next round starts by itself.
@@ -197,7 +197,7 @@
         lostNote(v) + '<div class="jo-later">' + clueChips(v.shown, '') + cancelledList(v) + '</div>';
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block jo-auto" data-act="next"' + autoStyle(v, api, 'tv') + '>Next round ›</button>' : '';
     }
-    api.render(el, '<div class="jo-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
+    api.render(el, '<div class="jo-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '" data-phase="' + esc(v.phase) + '"><main class="jo-main"><div class="jo-head">' + head + '</div><div class="jo-dev">' + main + '</div></main>' +
       '<aside class="jo-side"><div class="jo-side-h"><span class="jo-k">Round ' + v.round + ' / ' + v.rounds + '</span><span class="jo-k sc" id="jo-sc-' + (v.teams ? v.teams.map((t) => t.score).join('-') : v.score) + '">' + (v.teams ? v.teams.map((t) => esc(t.name) + ' ' + t.score).join(' · ') : 'Score ' + v.score) + '</span></div>' +
       '<div class="jo-rows">' + sideRows(v) + '</div><div class="jo-ctl">' + ctl + '</div></aside></div>');
   }
@@ -244,7 +244,7 @@
           '<p class="jo-hint">Changed your mind? Send a new clue to replace it.</p>' +
           '<div class="jo-wait">' + doneCount(v) + ' of ' + v.givers.length + ' clues in</div>' + giverProgress(v);
       } else {
-        body += '<div class="jo-role"><span>✏️ Write a clue</span></div>' +
+        body += '<div class="jo-role"><span>Write a clue</span></div>' +
           '<div class="jo-wordcard"><small>The secret word</small><b>' + esc(me.word || '???') + '</b></div>' +
           '<form data-act="clue" class="jo-form"><input class="input" id="jo-clue" name="text" data-keep maxlength="24" placeholder="One word only" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Send</button></form>' +
@@ -255,12 +255,12 @@
       if (api.isController) body += '<button class="btn btn-ghost btn-block jo-next" data-act="next">Show clues ›</button>';
     } else if (v.phase === 'guess') {
       if (me.guesser) {
-        body += '<div class="jo-role"><span>🤔 Your guess</span></div>' + clueChips(v.shown, '') + cancelledHint(v) +
+        body += '<div class="jo-role"><span>Your guess</span></div>' + clueChips(v.shown, '') + cancelledHint(v) +
           '<form data-act="guess" class="jo-form"><input class="input" id="jo-guess" name="text" data-keep maxlength="24" placeholder="Your one guess" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">' +
           '<button class="btn btn-primary" type="submit">Guess</button></form>' +
           '<p class="jo-hint">Close guesses go to your clue-givers to judge.</p>' +
           '<div class="jo-or"><span>or</span></div>' +
-          '<div class="jo-confirm"><button class="btn btn-ghost" data-act="guess" data-spoken="1">🗣 Said it out loud</button>' +
+          '<div class="jo-confirm"><button class="btn btn-ghost" data-act="guess" data-spoken="1">' + PG.icon('speak') + ' Said it out loud</button>' +
           '<button class="btn btn-ghost" data-act="pass" data-confirm="Pass? You lose only this card.">Pass</button></div>' +
           (v.teamsMode ? '' : '<p class="jo-hint">A wrong guess loses the next card too. A pass does not.</p>');
       } else {
@@ -298,7 +298,7 @@
         clueChips(v.shown, '') + cancelledMini(v) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block jo-next jo-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next round ›</button>' : '');
     }
-    api.render(el, '<div class="jo-ph">' + body + '</div>');
+    api.render(el, '<div class="jo-ph" data-phase="' + esc(v.phase) + '">' + body + '</div>');
   }
 
   // mood: the cozy playlist. quietPhases: no shell phase chime; tv() plays its own sounds.

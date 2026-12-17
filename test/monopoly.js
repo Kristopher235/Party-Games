@@ -256,7 +256,10 @@ for (const n of [2, 4, 6]) {
     const own = mod.BOARD.filter((sp) => sp.type === 'property' || sp.type === 'station' || sp.type === 'utility' || sp.type === 'tax').map((sp) => t.names[mod.BOARD.indexOf(sp)]);
     check('theme ' + t.id + ': every street, railroad, utility and tax has its own name', new Set(own).size === own.length);
   });
-  check('themes: the setting lists every theme', mod.settings.find((x) => x.key === 'theme').options.length === THEMES.length);
+  const boardOptions = mod.settings.find((x) => x.key === 'theme').options;
+  check('themes: the setting lists every theme and the separate start-only random choice',
+    boardOptions.length === THEMES.length + 1 && THEMES.every((t) => boardOptions.some((o) => o.value === t.id)) &&
+    boardOptions.some((o) => o.value === 'random' && o.startOnly));
   const golf = Object.assign({}, settings, { theme: 'golf' });
   const ctxG = (actor) => Object.assign(ctx(actor), { settings: golf });
   const sg = mod.setup(ctxG(null));

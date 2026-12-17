@@ -3,12 +3,11 @@
 (function () {
   const esc = PG.esc;
   const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
-  const ICON = { wood: '🌲', brick: '🧱', sheep: '🐑', wheat: '🌾', ore: '⛰️' };
   const LABEL = { wood: 'Wood', brick: 'Brick', sheep: 'Sheep', wheat: 'Wheat', ore: 'Ore' };
   // Themes (Lake Country, Pirate Islands, ...) rename the resources and the robber and recolor the land.
-  // The server sends view.theme; applyTheme() swaps the names and icons used everywhere on this screen.
-  const BASE_ICON = Object.assign({}, ICON), BASE_LABEL = Object.assign({}, LABEL);
-  let THEME = 'classic', ROB = 'robber', ROB_ICON = '🦹', DESERT = 'Desert';
+  // The server sends the same names; local artwork follows the edition without needing emoji fonts.
+  const BASE_LABEL = Object.assign({}, LABEL);
+  let THEME = 'classic', ROB = 'robber';
   const THEME_TILES = { // [light, dark] for the 2D tiles; every tile in a theme has its own clearly different colour
     lakes: { wood: ['#2f6a3c', '#173a20'], brick: ['#dca29c', '#a8706a'], sheep: ['#8ccc5a', '#58962e'], wheat: ['#ecd05a', '#b89a30'], ore: ['#b8664a', '#7a3c2c'], desert: ['#5a9fd8', '#2a6aa8'] },
     pirate: { wood: ['#57b04a', '#2f7a2a'], brick: ['#c0703e', '#86441e'], sheep: ['#ec8cb4', '#c0507e'], wheat: ['#f6e050', '#ccae22'], ore: ['#a09890', '#68605a'], desert: ['#f4e4b0', '#d8bc7a'] },
@@ -19,23 +18,17 @@
     golf: { wood: ['#36703a', '#18401c'], brick: ['#f8eab4', '#dcc47a'], sheep: ['#a8b0b6', '#747c84'], wheat: ['#98e26a', '#5aae32'], ore: ['#c06a5a', '#863c30'], desert: ['#5ab4e6', '#2a7ab4'] },
     middle: { wood: ['#3c6e3a', '#1c3e1c'], brick: ['#a89884', '#6e6252'], sheep: ['#dcc47a', '#a88e44'], wheat: ['#76c64e', '#3e8a26'], ore: ['#c8d8e6', '#7c94aa'], desert: ['#5a2c22', '#24100c'] }
   };
-  const DESERT_ICON = { classic: '🌵', lakes: '🛶', pirate: '⚓', frozen: '🏔️', space: '🛰️', candy: '🍫', dino: '🦴', golf: '💧', middle: '🌋' };
   function applyTheme(v) {
     const th = v && v.theme;
     THEME = th && th.id ? th.id : 'classic';
-    Object.keys(BASE_ICON).forEach((r) => {
-      ICON[r] = th && th.icons && th.icons[r] ? th.icons[r] : BASE_ICON[r];
+    RES.forEach((r) => {
       LABEL[r] = th && th.names && th.names[r] ? th.names[r] : BASE_LABEL[r];
     });
     ROB = (th && th.robber) || 'robber';
-    ROB_ICON = (th && th.robberIcon) || '🦹';
-    DESERT = (th && th.desert) || 'Desert';
-    if (typeof LOG_ICON !== 'undefined') { LOG_ICON.robber = ROB_ICON; LOG_ICON.seven = ROB_ICON; }
     DEV.knight.text = 'Move the ' + ROB + ' and steal 1 card.';
     SPOT.robber.label = 'Move the ' + ROB;
   }
-  // Classic HUD and controller use the same solid resource vocabulary at every size.
-  // Keep themed map decorations and their native theme-specific symbols intact.
+  // Preserve the original Classic Clean resource silhouettes byte-for-byte.
   const RESOURCE_PATH = {
     wood: 'M12 2l6 7h-3l5 6h-4l5 5h-7v3h-4v-3H3l5-5H4l5-6H6z',
     brick: 'M2 5h9v5H2zM13 5h9v5h-9zM2 12h4v6H2zM8 12h8v6H8zM18 12h4v6h-4z',
@@ -43,23 +36,130 @@
     wheat: 'M11 23v-8C5 15 3 12 3 8c4 0 6 2 8 5V9C7 6 9 3 12 1c3 3 5 5 1 8v4c2-3 4-5 8-5 0 4-2 7-8 7v8z',
     ore: 'M2 19l4-9 5-1 4-5 5 4 3 11-6 3H7z'
   };
-  function resourceGlyph(r) {
-    if (THEME !== 'classic' || !RESOURCE_PATH[r]) return esc(ICON[r] || '');
-    return '<svg class="co-resource-glyph" viewBox="0 0 24 24" role="img" aria-label="' + esc(LABEL[r]) + '"><path d="' + RESOURCE_PATH[r] + '"/></svg>';
+  // Original 24-unit pictograms work in DOM, the SVG map and generated 3D textures.
+  // Shape first, color second: each core resource is legible even at port size.
+  const ART = {
+    wood: [['#81482b','M10 15h4v8h-4z'],['#194f35','M12 1l6 8h-3l5 7h-4l4 4H4l4-4H4l5-7H6z'],['#68a761','M12 2l5 7h-3l4 7h-6z']],
+    brick: [['#823522','M2 5h20v15H2z'],['#d96443','M3 6h8v5H3zM13 6h8v5h-8zM3 13h4v5H3zM9 13h6v5H9zM17 13h4v5h-4z'],['#f19c70','M3 6h8v1H3zM13 6h8v1h-8zM3 13h4v1H3zM9 13h6v1H9zM17 13h4v1h-4z']],
+    sheep: [['#343239','M5 15h3v6H5zM13 15h3v6h-3zM17 8l4-1 2 4-2 3h-3z'],['#f4efcf','M6 7c1-3 5-4 7-1 4-1 6 1 6 4 2 4-1 7-5 7H7c-5 0-7-4-4-7z'],['#d0c08d','M3 14c5 1 10 2 15-2-1 4-3 5-6 5H7c-3 0-4-2-4-3z'],['#343239','M18 8c3-1 5 1 5 3l-1 4-4-1z'],['#fff','M20 10h1v1h-1z']],
+    wheat: [['#824917','M11 7h2v16h-2zM4 10l8 9 8-9v3l-8 8-8-8z'],['#d49029','M12 1c4 3 3 6 0 8-3-2-4-5 0-8zM5 5c4 0 6 3 6 6-5-1-6-3-6-6zM19 5c0 3-1 5-6 6 0-3 2-6 6-6zM4 10c4 0 6 3 7 7-4-1-7-3-7-7zM20 10c0 4-3 6-7 7 1-4 3-7 7-7z'],['#f6ca66','M12 2c1 2 1 4 0 5-1-2-1-3 0-5zM6 6l4 4-3-1zM18 6l-4 4 3-1z']],
+    ore: [['#384858','M1 18l4-8 5-1 4-5 6 2 3 12-5 3H6z'],['#7890a5','M1 18l4-8 5-1 3 5-7 7zM10 9l4-5 6 2-2 7-5 1z'],['#abbac8','M14 5l5 2-1 4-4-1-2 2-2-3z']],
+    pine: [['#704730','M9 17h3v6H9zM16 16h2v5h-2z'],['#226147','M10 1l6 9h-3l5 9H2l5-9H4z'],['#60a874','M18 5l5 13h-9zM10 2l5 8h-3l4 7h-6z']],
+    palm: [['#885e3a','M11 7h3l-1 10-2 6H7l3-7z'],['#286849','M12 8C7 0 3 4 1 10l10-2C7 9 5 13 6 16l7-8 8 6c0-5-4-7-8-6 5-2 8-2 10-1-2-5-6-7-11 1z']],
+    cask: [['#603c22','M5 3h14l3 5v8l-3 5H5l-3-5V8z'],['#b77a43','M6 4h12l2 5v6l-2 5H6l-2-5V9z'],['#e3b177','M8 4h2v16H8zM14 4h2v16h-2z'],['#453c36','M3 7h18v2H3zM3 15h18v2H3z']],
+    bird: [['#1d6b5d','M5 12c3-5 4-8 8-8l5 1 2 4-4 3-2 6-8 2-3 3 2-7z'],['#dc6647','M12 5l5-1 3 3-4 3-4-1z'],['#e7b34c','M18 7l5 2-5 3z'],['#ead9a3','M7 13l7-3-4 7-5 1z']],
+    banana: [['#814c20','M19 2l2 2-1 7C16 22 8 23 2 17l2-3c7 4 14-1 15-12z'],['#ebbb41','M19 4l1 2c-1 10-7 16-15 12l-2-1 1-2c8 3 13-2 15-11z'],['#fce084','M18 8c-2 7-7 10-12 9 6 0 10-4 12-9z']],
+    gold: [['#9a6023','M3 11h13v8H3zM8 7c0-3 4-4 7-4s7 1 7 4v8c-1 3-4 4-7 4l-7-4z'],['#dca73e','M2 12c0-2 3-4 7-4s7 2 7 4v7c0 2-3 4-7 4s-7-2-7-4z'],['#f5ce67','M8 7c0-2 3-4 7-4s7 2 7 4-3 4-7 4-7-2-7-4zM2 12c0-2 3-4 7-4s7 2 7 4-3 4-7 4-7-2-7-4z']],
+    fish: [['#28677c','M3 12l1-6 5 4c6-4 11-4 14 2-3 6-8 7-14 3l-5 4z'],['#63a9b5','M8 12c5-4 9-4 13 0-4 4-8 4-13 0z'],['#f3e49b','M18 10h2v2h-2z']],
+    ice: [['#2f80a9','M3 8l7-5 10 3 2 10-8 6L4 19z'],['#92d9f2','M3 8l7-5 10 3-7 6z'],['#54add2','M13 12l7-6 2 10-8 6z'],['#d9f6ff','M8 7l4-2 4 2-3 2z']],
+    deer: [['#874d36','M6 8l5 2 2 4 7 2 1 4H9l-4-3-2-5z'],['#bb8054','M7 8l9 3 4 5-7 1-4-2z'],['#513626','M6 9L3 6V2h2v4l2 1 2-3V1h2v4L9 9z']],
+    algae: [['#27644a','M10 22v-6C2 17 1 11 2 7c5 1 8 3 9 6L12 2c5 3 6 9 2 13 2-4 5-5 8-5 0 7-3 9-9 9v3z'],['#82b663','M3 9c4 0 6 3 7 6-4 0-6-3-7-6zM13 4c3 3 2 7-1 9zM21 12c0 4-3 5-6 5z']],
+    panel: [['#66442a','M10 15h3v7h-3zM5 21h14v2H5z'],['#2c4f79','M4 3h17l2 12H2z'],['#5995bf','M5 5h6l-1 3H4zM12 5h7l1 3h-8zM4 9h6l-1 4H3zM12 9h8l1 4h-9z'],['#e1b65c','M1 1h3v2H1zM21 0h3v2h-3z']],
+    ingot: [['#43464f','M2 13l5-6h13l4 8-6 5H2z'],['#a3afb4','M2 13l5-6h13l-4 6z'],['#697986','M16 13l4-6 4 8-6 5z'],['#d2dbdd','M7 8h12l-3 3H5z']],
+    lollipop: [['#9e5947','M11 13h3v10h-3z'],['#a94070','M5 9a7 7 0 0 1 14 0 7 7 0 1 1-14 0z'],['#f192ad','M7 9a5 5 0 0 1 10-1c1 4-4 5-6 3-1-2 0-4 3-3-1 1-1 2 0 2 2-1 1-4-2-4-2 0-4 2-3 5z']],
+    cookie: [['#73452c','M5 4l7-2 7 3 3 7-1 5-5 5H8l-5-5-1-6z'],['#c6894c','M5 5l7-2 7 3 2 6-2 5-4 4H8l-4-5-1-5z'],['#603525','M6 8h3v2H6zM14 6h3v3h-3zM11 13h3v3h-3zM17 14h2v2h-2zM6 15h2v3H6z']],
+    gumdrop: [['#8e407c','M2 16c1-7 5-11 10-11s9 4 10 11v4H2z'],['#d466a3','M3 16c1-6 5-10 9-10 4 0 8 4 9 10v3H3z'],['#f8c6dc','M7 10l4-3-1 5-3 2-2 3v-4z']],
+    cupcake: [['#75462e','M4 13h16l-2 8H6z'],['#e8aa64','M5 13h14l-2 7H7z'],['#a14d78','M3 13c0-3 2-4 4-4 0-3 2-4 4-4 1-3 4-3 5 0 2 0 3 2 3 4 2 0 3 2 2 4z'],['#efa3c0','M4 12c1-2 3-2 5-2l1-3h3l1-2 2 2 2 1 1 3-4 1z']],
+    crystal: [['#315f8e','M2 13l6-8h8l6 8-10 10z'],['#6db7d2','M2 13l6-8 2 8 2 10zM12 23l4-18 6 8z'],['#b4edf1','M8 5h8l-2 8h-4z']],
+    fern: [['#215c42','M10 23c3-7 5-14 6-22-5 2-8 4-9 7l5-1-3 4-6-1 4 5-2 4z'],['#71a354','M14 7l7-4-3 6-4 2 4 1 3-1-3 5-7 3z']],
+    eggs: [['#7d6e43','M2 19c-2-4 3-14 6-14s6 6 6 10c3-7 7-7 9 0 2 5-1 7-5 7H7z'],['#efe0a5','M3 18c0-4 3-12 5-12 3 0 6 8 5 11-1 5-9 4-10 1z'],['#b4d196','M14 18c0-4 3-9 5-9s5 7 4 10-9 3-9-1z']],
+    amber: [['#8d4d22','M3 8l7-6 9 3 4 8-7 8-10-2-4-5z'],['#d98331','M4 8l6-5 9 3 3 7-7 6-9-2-3-4z'],['#f3be5d','M7 8l4-3 5 2-4 4-4 2z']],
+    tee: [['#824734','M7 12h10l-3 4-1 7-2-7z'],['#f4ecd4','M5 7a7 6 0 1 1 14 0 7 6 0 1 1-14 0z'],['#a69f8c','M7 9h10l-2 3H9z']],
+    dune: [['#976f43','M2 19l6-10 8-3 7 13z'],['#e3b76c','M3 18l6-8 7-3 6 11z'],['#f7da9d','M6 16l7-5 4-1 2 4-6-1z']],
+    cart: [['#273640','M4 13h18v5H3zM5 17h4v5H5zM16 17h4v5h-4z'],['#6f8f9b','M5 13V5h13l4 8h-3l-3-6H7v6z'],['#eac779','M4 12h16v4H4z']],
+    fairway: [['#2c633d','M2 19l6-5 8 1 6 4-5 3H7z'],['#8bb069','M5 19l5-3 6 1 3 2-4 1H9z'],['#783b30','M12 2h2v17h-2zM14 2l8 4-8 4z']],
+    club: [['#344d58','M17 2l2 2-9 13 7 2-1 3H4l-1-3z'],['#9bb4b9','M17 3l1 1-8 13H8zM5 19h9v2H5z']],
+    horse: [['#674434','M5 20l2-7 3-4-1-5 3 2 4-4 2 7 4 5-2 4-5-1-1 5z'],['#b27b52','M12 7l4-3 1 6 4 5-2 2-6-2-1 6-5-1 2-7z'],['#342820','M16 10h2v2h-2z']],
+    pipeleaf: [['#386349','M12 22l-1-5C2 19 0 10 2 7c4 0 8 3 10 7-1-5 3-11 10-12 2 7-1 13-8 14l1 6z'],['#86aa57','M13 14c0-5 3-10 8-11-1 5-4 9-8 11zM3 9c4 1 7 3 8 7-4-1-7-3-8-7z']],
+    canoe: [['#714829','M2 14l20-6-2 8-8 5-7-2z'],['#bf8855','M3 14l18-5-3 5-8 4z'],['#684124','M5 5l2-2 10 12-2 2z']],
+    anchor: [['#465966','M10 6V3h4v3h-1v3h5v2h-5v8c3 0 5-2 6-5l-3 1 5-5 2 4h-2c-1 5-4 8-9 9-5-1-8-4-9-9H1l2-4 5 5-3-1c1 3 3 5 6 5v-8H6V9h5V6z']],
+    glacier: [['#426985','M2 21l8-17 5 6 3-3 5 14z'],['#a9dbed','M10 4l5 6 3-3 5 14-9-3-3-6-6 6z']],
+    crater: [['#59606f','M2 14l5-8h10l5 8-5 6H6z'],['#a4a3b2','M4 14l4-7h8l4 7-6 3H9z'],['#6e687a','M8 13l4-3 5 3-4 3z']],
+    cocoa: [['#512b23','M3 4h18v16H3z'],['#925b3e','M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z']],
+    bone: [['#d5c48f','M2 6c2-3 5-3 6 1l9 8c4-2 6 1 5 3-1 3-4 2-6 1l-9-8C3 12 1 8 2 6z']],
+    hazard: [['#2e6a91','M12 1c2 5 7 9 7 14a7 7 0 1 1-14 0c0-5 5-9 7-14z'],['#91cce3','M9 12c-2 2-1 5 1 7-4-1-5-5-1-7z']],
+    volcano: [['#5a3b36','M2 21l7-15h6l7 15z'],['#b75537','M9 6h6l3 7-4-1-2 3-2-3-4 1z'],['#f29c52','M11 1h2v4h-2zM5 3l2-1 2 4-2 1z']],
+    mosquito: [['#5e4342','M11 8h2v13h-2zM14 7l4-5h2l-5 8 7-2v2l-8 3H9l-7-3v-2l7 2L4 2h2l4 5z']],
+    kraken: [['#3b5364','M7 11a5 6 0 1 1 10 0l5 4v4l-3-2-3 3-1-4-3 7-3-7-1 4-3-3-3 2v-4z'],['#f6dbb2','M9 8h2v2H9zM13 8h2v2h-2z']],
+    bear: [['#697382','M4 8l1-5 5 2h4l5-2 1 5 1 6-4 6H7l-4-6z'],['#efead4','M6 8l6-3 6 3 2 6-4 5H8l-4-5z'],['#354457','M8 10h2v2H8zM14 10h2v2h-2zM10 14h4l-2 3z']],
+    ufo: [['#394c70','M2 13l5-3 2-5h6l2 5 5 3-2 4H4z'],['#a0d5d5','M8 10l2-4h4l2 4z'],['#d1bc66','M7 15h2v2H7zM11 15h2v2h-2zM15 15h2v2h-2z']],
+    gummy: [['#9a444d','M4 9l-1-5 5-2 3 3h2l3-3 5 2-1 5 3 6-4 6-3-2h-8l-3 2-4-6z'],['#e57a74','M6 10l4-4h4l4 4 3 5-4 4-2-2H9l-2 2-4-4z']],
+    rex: [['#4c6440','M3 17l5-7 2-6 12 1v7l-7 1 4 4-5 3-4-3-1 5z'],['#98a96c','M11 5l9 1v3h-8z'],['#f1d4a2','M16 12h5l-1 3z']],
+    goose: [['#64645c','M3 17l5-4 3-1V6l2-3h5l2 3 3 1-4 2-4-1-1 7 4 3-5 4H5z'],['#f7efd2','M4 17l4-3 5-1 1-7 3-2 2 2-4 2-1 7 3 3-4 3H6z'],['#dd8f42','M19 6l4 1-4 2z']],
+    eye: [['#5e342d','M1 12l6-6 5-2 5 2 6 6-6 6-5 2-5-2z'],['#e98745','M3 12l5-5 4-1 4 1 5 5-5 5-4 1-4-1z'],['#532f2c','M12 6l3 6-3 6-3-6z']]
+  };
+  const EDITION_ART = {
+    classic: ['wood','brick','sheep','wheat','ore','hazard','robber'],
+    lakes: ['pine','ore','fish','wheat','ingot','canoe','mosquito'],
+    pirate: ['palm','cask','bird','banana','gold','anchor','kraken'],
+    frozen: ['pine','ice','deer','fish','ingot','glacier','bear'],
+    space: ['ice','ore','algae','panel','ingot','crater','ufo'],
+    candy: ['lollipop','cookie','gumdrop','cupcake','crystal','cocoa','gummy'],
+    dino: ['fern','brick','eggs','wheat','amber','bone','rex'],
+    golf: ['tee','dune','cart','fairway','club','hazard','goose'],
+    middle: ['pine','ore','horse','pipeleaf','crystal','volcano','eye']
+  };
+  const ACTION_ART = {
+    road: 'M8 2h8l6 20H2zm3 3v4h2V5zm0 7v5h2v-5z',
+    settlement: 'M2 10l10-8 10 8h-3v12h-5v-7h-4v7H5V10z',
+    city: 'M2 22V8h4v3h3V6h6v5h3V8h4v14h-8v-6h-4v6z',
+    dev: 'M5 2h12l3 3v17H5zm3 6v2h9V8zm0 5v2h9v-2zm0 5v1h6v-1z',
+    knight: 'M4 20l3 2 4-4-3-3zm3-7l5 5 2-2-5-5zm4-1l3 3 8-10V2h-3zM3 3l7 6-2 3-6-6V3z',
+    vp: 'M2 7L12 2l10 5v2H2zm2 4h3v7H4zm6 0h4v7h-4zm7 0h3v7h-3zM2 20h20v2H2z',
+    plenty: 'M3 11h18v11H3zm-1-4h20v3H2zm8 4v11h3V11zM6 2c3 0 5 3 6 5H8C4 7 3 3 6 2zm12 0c3 1 2 5-2 5h-4c1-2 3-5 6-5z',
+    monopoly: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 4h2v2h3v2h-5v1h4l1 1v3l-1 1h-2v2h-2v-2H8v-2h6v-1h-4l-2-2V9l1-1h2z',
+    roll: 'M5 2h14l3 3v14l-3 3H5l-3-3V5zm1 4v4h4V6zm8 8v4h4v-4zm-3-3v2h2v-2z',
+    trade: 'M2 7h15l-4-4 2-2 7 7-7 7-2-2 4-4H2zm20 10H7l4 4-2 2-7-7 7-7 2 2-4 4h15z',
+    title: 'M7 2h10v3h5v5l-5 4-3 1v4h4v3H6v-3h4v-4l-3-1-5-4V5h5zm0 5H4v2l3 2zm10 0v4l3-2V7z',
+    warn: 'M12 2l11 20H1zm-1 7v6h2V9zm0 8v2h2v-2z',
+    info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 4h2v2h-2zm0 4h2v8h-2z',
+    robber: 'M6 21v-4l3-5c-3-3-1-9 3-9s6 6 3 9l3 5v4z',
+    board: 'M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3zm7-1v13l8 3V7z',
+    people: 'M7 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm10 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM1 20v-5c0-6 12-6 12 0v5zm13 0v-6c0-2 0-3-1-4 5-2 10 0 10 5v5z'
+  };
+  const actionIcon = (key) => '<svg class="co-action-glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + ACTION_ART[key] + '"/></svg>';
+  const actionLabel = (key, label) => actionIcon(key) + ' ' + label;
+  function iconLayers(key, theme, colored, ink) {
+    const idx = RES.concat(['desert', 'robber']).indexOf(key);
+    const edition = EDITION_ART[theme] || EDITION_ART.classic;
+    const art = ART[edition[idx]];
+    if (art && (colored || theme !== 'classic' || !RESOURCE_PATH[key])) return art;
+    const path = RESOURCE_PATH[key] || ACTION_ART[key];
+    return path ? [[ink || 'currentColor', path]] : [];
   }
+  const coloredIcons = () => document.body.classList.contains('skin-themed');
+  const glyphBody = (key, theme, colored) => iconLayers(key, theme, colored).map(([fill, path]) => '<path fill="' + fill + '" d="' + path + '"/>').join('');
+  function resourceGlyph(r) {
+    return '<svg class="co-resource-glyph' + (!coloredIcons() && THEME !== 'classic' ? ' co-deink' : '') + '" viewBox="0 0 24 24" role="img" aria-label="' + esc(LABEL[r]) + '">' + glyphBody(r, THEME, coloredIcons()) + '</svg>';
+  }
+  const pathCache = new Map();
+  function paintResource(ctx, key, theme, skin, x, y, size, ink) {
+    const colored = skin === 'themed';
+    ctx.save();
+    ctx.translate(x - size / 2, y - size / 2);
+    ctx.scale(size / 24, size / 24);
+    if (!colored && theme !== 'classic') ctx.filter = 'grayscale(1)';
+    for (const [fill, path] of iconLayers(key, theme, colored, ink)) {
+      if (!pathCache.has(path)) pathCache.set(path, new Path2D(path));
+      ctx.fillStyle = fill;
+      ctx.fill(pathCache.get(path));
+    }
+    ctx.restore();
+  }
+  window.CatanArt = { paintResource };
   const Rob = () => ROB.charAt(0).toUpperCase() + ROB.slice(1);
   const DEV = {
-    knight: { name: 'Knight', icon: '⚔️', text: 'Move the robber and steal 1 card.' },
-    vp: { name: 'Victory Point', icon: '🏛️', text: 'Worth 1 point. Hidden from the others.' },
-    roads: { name: 'Road Building', icon: '🛣️', text: 'Place 2 roads for free.' },
-    plenty: { name: 'Year of Plenty', icon: '🎁', text: 'Take any 2 cards from the bank.' },
-    monopoly: { name: 'Monopoly', icon: '💰', text: 'Name a resource. Everyone gives you all of theirs.' }
+    knight: { name: 'Knight', icon: actionIcon('knight'), text: 'Move the robber and steal 1 card.' },
+    vp: { name: 'Victory Point', icon: actionIcon('vp'), text: 'Worth 1 point. Hidden from the others.' },
+    roads: { name: 'Road Building', icon: actionIcon('road'), text: 'Place 2 roads for free.' },
+    plenty: { name: 'Year of Plenty', icon: actionIcon('plenty'), text: 'Take any 2 cards from the bank.' },
+    monopoly: { name: 'Monopoly', icon: actionIcon('monopoly'), text: 'Name a resource. Everyone gives you all of theirs.' }
   };
   const BUILD = [
-    { kind: 'road', name: 'Road', icon: '🛣️', point: '', piece: 'road' },
-    { kind: 'settlement', name: 'Settlement', icon: '🏠', point: '1 point', piece: 'settlement' },
-    { kind: 'city', name: 'City', icon: '🏰', point: '2 points', piece: 'city' },
-    { kind: 'dev', name: 'Development card', icon: '📜', point: 'surprise', piece: null }
+    { kind: 'road', name: 'Road', icon: actionIcon('road'), point: '', piece: 'road' },
+    { kind: 'settlement', name: 'Settlement', icon: actionIcon('settlement'), point: '1 point', piece: 'settlement' },
+    { kind: 'city', name: 'City', icon: actionIcon('city'), point: '2 points', piece: 'city' },
+    { kind: 'dev', name: 'Development card', icon: actionIcon('dev'), point: 'surprise', piece: null }
   ];
   const K = 100;
   const n = (v) => Math.round(v * K * 10) / 10;
@@ -159,12 +259,15 @@
     [[-0.5, -0.3, 0.44], [0.38, -0.5, 0.42], [0.42, 0.42, 0.4]],
     [[-0.38, -0.5, 0.42], [0.5, -0.3, 0.44], [-0.42, 0.42, 0.4]]
   ];
+  function glyphAt(key, x, y, size) {
+    return '<svg class="co-map-vector' + (coloredIcons() ? '' : ' co-deink') + '" x="' + n(x - size / 2) + '" y="' + n(y - size / 2) + '" width="' + n(size) + '" height="' + n(size) + '" viewBox="0 0 24 24" aria-hidden="true">' + glyphBody(key, THEME, coloredIcons()) + '</svg>';
+  }
   function tileDecor(h, i) {
     const sym = SYM[h.res];
     if (!sym) return '';
     if (THEME !== 'classic') { // themed islands draw their own icons on the land
-      if (h.res === 'desert') return '<text class="co-emo" x="' + n(h.x) + '" y="' + n(h.y + 0.14) + '" text-anchor="middle" font-size="62">' + DESERT_ICON[THEME] + '</text>';
-      return DECOR[i % 3].map(([dx, dy, sz]) => '<text class="co-emo" x="' + n(h.x + dx) + '" y="' + n(h.y + dy + sz * 0.3) + '" text-anchor="middle" font-size="' + Math.round(sz * 72) + '">' + ICON[h.res] + '</text>').join('');
+      if (h.res === 'desert') return glyphAt('desert', h.x, h.y, .62);
+      return DECOR[i % 3].map(([dx, dy, sz]) => glyphAt(h.res, h.x + dx, h.y + dy, sz)).join('');
     }
     if (h.res === 'desert') return '<use href="#co-s-cactus" x="' + n(h.x - 0.55) + '" y="' + n(h.y - 0.5) + '" width="' + n(1.1) + '" height="' + n(1.1) + '"/>';
     return DECOR[i % 3].map(([dx, dy, sz]) => '<use href="#co-s-' + sym + '" x="' + n(h.x + dx - sz / 2) + '" y="' + n(h.y + dy - sz / 2) + '" width="' + n(sz) + '" height="' + n(sz) + '"/>').join('');
@@ -190,7 +293,7 @@
     const generic = port.type === 'generic';
     let inner;
     if (generic) inner = '<text x="' + n(port.x) + '" y="' + n(port.y + 0.03) + '" text-anchor="middle" class="co-port-t big">3:1</text><text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t small">ANY</text>';
-    else inner = (THEME !== 'classic' ? '<text class="co-emo" x="' + n(port.x) + '" y="' + n(port.y - 0.03) + '" text-anchor="middle" font-size="22">' + ICON[port.type] + '</text>'
+    else inner = (THEME !== 'classic' || coloredIcons() ? glyphAt(port.type, port.x, port.y - .11, .30)
       : '<use href="#co-s-' + SYM[port.type] + '" x="' + n(port.x - 0.14) + '" y="' + n(port.y - 0.25) + '" width="' + n(0.28) + '" height="' + n(0.28) + '" filter="url(#co-outline)"/>') +
       '<text x="' + n(port.x) + '" y="' + n(port.y + 0.17) + '" text-anchor="middle" class="co-port-t">2:1</text>';
     return '<g class="co-port">' + dock(a) + dock(b) +
@@ -223,7 +326,7 @@
     // CSS transform (not the SVG attribute) so a move slides across the board; the hop plays on top of the slide
     // and a dust ring marks where it lands.
     return '<g class="co-robber-pos" style="transform:translate(' + n(x) + 'px,' + n(y) + 'px)">' + (fresh ? '<ellipse class="co-robring" cy="25" rx="44" ry="15"/>' : '') + '<g class="co-robber' + (fresh ? ' co-hop' : '') + '"><ellipse cy="25" rx="21" ry="7" fill="#000" opacity=".4"/>' +
-      (THEME !== 'classic' ? '<circle cy="-4" r="24" fill="#1c1c22" opacity=".55"/><text class="co-emo" y="10" text-anchor="middle" font-size="36">' + ROB_ICON + '</text></g></g>' :
+      (THEME !== 'classic' ? '<circle cy="-4" r="24" fill="#f7e8bd" stroke="#322219" stroke-width="3"/>' + glyphAt('robber', 0, -.04, .39) + '</g></g>' :
       '<path d="M-16,23 C-16,6 -11,-1 -8,-5 A14,14 0 1 1 8,-5 C11,-1 16,6 16,23 Z" fill="url(#co-g-robber)" stroke="#0e0e12" stroke-width="3"/>' +
       '<ellipse cx="-4" cy="-16" rx="4" ry="5" fill="#fff" opacity=".18"/></g></g>');
   }
@@ -378,11 +481,11 @@
       default: return { who: cur, big: 'Building and trading', small: esc(cur.name) + "'s turn" };
     }
   }
-  const LOG_ICON = { roll: '🎲', seven: '🦹', build: '🔨', trade: '🤝', dev: '📜', robber: '🦹', title: '🏆', win: '👑', warn: '⚠️', info: '🏝️' };
+  const LOG_ICON = { roll: 'roll', seven: 'robber', build: 'settlement', trade: 'trade', dev: 'dev', robber: 'robber', title: 'title', win: 'title', warn: 'warn', info: 'info' };
   function logHtml(v, count) {
     return v.log.slice(-count).map((e) => {
       const p = e.pid ? P(v, e.pid) : null;
-      return '<div class="co-log-row k-' + e.kind + '"' + (p ? ' style="--pc:' + p.color + '"' : '') + '><span class="co-log-ic">' + (LOG_ICON[e.kind] || '•') + '</span><span>' + esc(e.text) + '</span></div>';
+      return '<div class="co-log-row k-' + e.kind + '"' + (p ? ' style="--pc:' + p.color + '"' : '') + '><span class="co-log-ic">' + actionIcon(LOG_ICON[e.kind] || 'info') + '</span><span>' + esc(e.text) + '</span></div>';
     }).join('');
   }
   const enough = (hand, cost) => !!hand && Object.keys(cost || {}).every((r) => (hand[r] || 0) >= cost[r]);
@@ -435,7 +538,7 @@
   }
   function vpKey(vp) { return 'co-vk' + (Math.max(0, vp) % 3); }
   function badgeRow(p) {
-    return (p.longest ? '<span class="co-badge road">🛣️ Longest Road</span>' : '') + (p.army ? '<span class="co-badge army">⚔️ Largest Army</span>' : '');
+    return (p.longest ? '<span class="co-badge road">' + actionLabel('road', 'Longest Road') + '</span>' : '') + (p.army ? '<span class="co-badge army">' + actionLabel('knight', 'Largest Army') + '</span>' : '');
   }
 
   // ---------------------------------------------------------------- TV
@@ -459,8 +562,8 @@
       '<div class="co-pl-stats">' +
         '<span class="co-st" title="Cards"><i class="co-mini res"></i><b>' + p.cards + '</b></span>' +
         (v.devOn ? '<span class="co-st" title="Development cards"><i class="co-mini dev"></i><b>' + p.dev + '</b></span>' : '') +
-        (v.devOn ? '<span class="co-st' + (p.army ? ' hot' : '') + '" title="Knights">⚔️<b>' + p.knights + '</b></span>' : '') +
-        '<span class="co-st' + (p.longest ? ' hot' : '') + '" title="Longest road">🛣️<b>' + p.roadLen + '</b></span>' +
+        (v.devOn ? '<span class="co-st' + (p.army ? ' hot' : '') + '" title="Knights">' + actionIcon('knight') + '<b>' + p.knights + '</b></span>' : '') +
+        '<span class="co-st' + (p.longest ? ' hot' : '') + '" title="Longest road">' + actionIcon('road') + '<b>' + p.roadLen + '</b></span>' +
       '</div>' +
       (p.longest || p.army ? '<div class="co-pl-badges">' + badgeRow(p) + '</div>' : '') +
       (p.owes ? '<div class="co-pl-owes">Must discard ' + p.owes + '</div>' : gains) +
@@ -495,18 +598,7 @@
       RES.map((r) => '<span class="co-bank-c r-' + r + (v.bank[r] < 4 ? ' low' : '') + '">' +
         (key ? '<i class="co-swatch" style="--tc:' + tileColor(r) + '">' + resourceGlyph(r) + '</i><span class="co-key-name"><em>' + esc(LABEL[r]) + '</em><small>' + BASE_LABEL[r] + '</small></span>' : resourceGlyph(r)) +
         '<b>' + v.bank[r] + '</b></span>').join('') +
-      (v.devOn ? '<span class="co-bank-c dev">' + (key ? '<i class="co-swatch">📜</i><span class="co-key-name"><em>Dev cards</em></span>' : '📜') + '<b>' + v.deckLeft + '</b></span>' : '') + '</div></div>';
-  }
-  // Build costs in the theme's icons and names. Shown on the TV while people learn: setup and the first round.
-  function tvCosts(v) {
-    if (v.phase === 'over') return '';
-    if (v.phase === 'play' && !(v.turn && v.turn.n <= v.players.length)) return '';
-    const rows = BUILD.filter((b) => b.kind !== 'dev' || v.devOn).map((b) => {
-      const cost = v.costs[b.kind === 'dev' ? 'dev' : b.kind];
-      // Icons only, one line each: the Tiles and bank key under it names every icon.
-      return '<div class="co-cost-row"><span class="co-cost-what">' + b.icon + ' ' + (b.kind === 'dev' ? 'Dev card' : b.name) + '</span><span class="co-cost-need">' + costIcons(cost) + '</span></div>';
-    }).join('');
-    return '<div class="co-costs"><div class="co-bank-title">What things cost</div>' + rows + '</div>';
+      (v.devOn ? '<span class="co-bank-c dev">' + (key ? '<i class="co-swatch">' + actionIcon('dev') + '</i><span class="co-key-name"><em>Dev cards</em></span>' : actionIcon('dev')) + '<b>' + v.deckLeft + '</b></span>' : '') + '</div></div>';
   }
   function overHtml(v, api, phone) {
     if (v.phase !== 'over') return '';
@@ -516,8 +608,8 @@
     if (!phone) for (let i = 0; i < 36; i++) confetti += '<i style="--x:' + ((i * 37) % 100) + ';--d:' + ((i * 13) % 20) / 10 + 's;--c:' + ['#ffcf3f', '#ff4f8b', '#2ee6d6', '#8b5cff', '#2fd27a', '#ff8a3d'][i % 6] + '"></i>';
     const table = rows.map((p, i) => '<div class="co-final-row' + (p.id === v.winner ? ' win' : '') + '" style="--pc:' + p.color + '"><span class="co-final-rank">' + (i + 1) + '</span>' + chip(p) +
       '<span class="co-final-name">' + esc(p.name) + '</span>' +
-      '<span class="co-final-break">' + (p.settlements ? '<em>🏠×' + p.settlements + '</em>' : '') + (p.cities ? '<em>🏰×' + p.cities + '</em>' : '') +
-      (p.longest ? '<em>🛣️+2</em>' : '') + (p.army ? '<em>⚔️+2</em>' : '') + (p.vpCards ? '<em>🏛️+' + p.vpCards + '</em>' : '') + '</span>' +
+      '<span class="co-final-break">' + (p.settlements ? '<em>' + actionIcon('settlement') + '×' + p.settlements + '</em>' : '') + (p.cities ? '<em>' + actionIcon('city') + '×' + p.cities + '</em>' : '') +
+      (p.longest ? '<em>' + actionIcon('road') + '+2</em>' : '') + (p.army ? '<em>' + actionIcon('knight') + '+2</em>' : '') + (p.vpCards ? '<em>' + actionIcon('vp') + '+' + p.vpCards + '</em>' : '') + '</span>' +
       '<b class="co-final-vp">' + (p.total || 0) + '</b></div>').join('');
     const buttons = api.isController
       ? '<div class="co-over-btns"><button class="btn btn-primary ' + (phone ? 'grow' : 'btn-big') + '" data-core="rematch">Play again</button><button class="btn btn-ghost ' + (phone ? 'grow' : 'btn-big') + '" data-core="lobby">Back to lobby</button></div>'
@@ -527,7 +619,7 @@
     // A short phone or a big table gets the tighter phone card, so the final screen fits without scrolling.
     const tight = phone && (rows.length >= 5 || window.innerHeight <= 720);
     return flash + '<div class="co-over' + (phone ? ' ph' : '') + (tight ? ' tight' : '') + '"><div class="co-confetti">' + confetti + '</div><div class="co-over-card"' + (w ? ' style="--pc:' + w.color + '"' : '') + '>' +
-      '<div class="co-over-kicker">' + (w ? '🏆 WINNER' : 'GAME OVER') + '</div>' +
+      '<div class="co-over-kicker">' + (w ? actionLabel('title', 'WINNER') : 'GAME OVER') + '</div>' +
       (w ? '<div class="co-over-title">' + chip(w, 'xl') + '<span>' + esc(w.name) + ' wins!</span></div>' : '') +
       '<p class="co-over-reason">' + esc(v.winReason) + '</p><div class="co-final">' + table + '</div>' + statsHtml(v) + buttons + '</div></div>';
   }
@@ -535,7 +627,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + actionIcon('title') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
   // ---------------------------------------------------------------- TV sounds
   // The server keeps a short public list of sound cues (view.fx = { g: game key, list: [{ id, sfx }] }).
@@ -600,8 +692,8 @@
   function swapHtml(v, fresh) {
     const sw = v.swap;
     if (!sw || v.phase !== 'play' || !fresh.has('x' + sw.id)) return '';
-    const side = (who) => (who === 'bank' ? '<span class="co-swap-bank">🏦</span><b>Bank</b>'
-      : who === 'all' ? '<span class="co-swap-bank">👥</span><b>Everyone</b>' : chip(P(v, who), 'sm') + '<b>' + esc(P(v, who).name) + '</b>');
+    const side = (who) => (who === 'bank' ? '<span class="co-swap-bank">' + actionIcon('vp') + '</span><b>Bank</b>'
+      : who === 'all' ? '<span class="co-swap-bank">' + actionIcon('people') + '</span><b>Everyone</b>' : chip(P(v, who), 'sm') + '<b>' + esc(P(v, who).name) + '</b>');
     // A steal: one face-down card goes from the victim to the robber (the TV never knows which).
     const get = sw.steal ? '<span class="co-rc back">?</span>' : cardsText(sw.get);
     return '<div class="co-swap' + (sw.steal ? ' steal' : '') + '"><div class="co-swap-who l">' + side(sw.a) + '</div>' +
@@ -623,7 +715,7 @@
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly ' + esc(ROB) + '</span>' : '') + '</div></main>' +
       '<aside class="co-tv-right">' + tvStatus(v, api) + diceBox(v, fresh, 'tv') + tradeHtml(v, { cls: 'tv' }) +
-        tvCosts(v) + '<div class="co-log">' + logHtml(v, 7) + '</div>' + tvBank(v) + '</aside>' +
+        '<div class="co-log" aria-label="Game history">' + logHtml(v, 10) + '</div>' + tvBank(v) + '</aside>' +
       overHtml(v, api, false) + '</div>';
     api.render(el, html);
     if (is3d) {
@@ -872,7 +964,7 @@
   // TV mode: the phone has no log, so a private line shows under the banner for a few seconds.
   function phNews(v, fresh) {
     const e = newsOf(v).filter((x) => fresh.has('l' + x.id)).pop();
-    return e ? '<div class="co-news k-' + e.kind + '">' + (LOG_ICON[e.kind] || '•') + ' ' + esc(e.text) + '</div>' : '';
+    return e ? '<div class="co-news k-' + e.kind + '">' + actionIcon(LOG_ICON[e.kind] || 'info') + ' ' + esc(e.text) + '</div>' : '';
   }
   function phTop(v) {
     const me = v.me;
@@ -917,7 +1009,7 @@
   function spotBar(v, targets) {
     if (!targets || !v.confirm) return '';
     const sp = ui.spot;
-    if (!sp || !SPOT[sp.act]) return '<div class="co-spothint">👆 Tap a glowing spot, then confirm it.</div>';
+    if (!sp || !SPOT[sp.act]) return '<div class="co-spothint">Tap a glowing spot, then confirm it.</div>';
     if (sp.act === 'settle' && v.phase === 'setup') {
       const both = ui.road2 !== null && ui.road2 !== undefined && comboRoads(v).includes(ui.road2);
       return (both ? '' : '<div class="co-spothint">Now tap a road next to it.</div>') +
@@ -951,8 +1043,8 @@
     if (!me.myTurn) return '';
     if (t.step === 'roll') {
       const knight = me.dev.find((c) => c.type === 'knight' && c.canPlay);
-      return '<div class="co-act"><button class="btn btn-primary btn-big btn-block co-roll" data-act="roll">🎲 ROLL DICE</button>' +
-        (knight ? '<button class="btn btn-ghost btn-block" data-act="playDev" data-card="knight">⚔️ Play a Knight first</button>' : '') + '</div>';
+      return '<div class="co-act"><button class="btn btn-primary btn-big btn-block co-roll" data-act="roll">' + actionLabel('roll', 'ROLL DICE') + '</button>' +
+        (knight ? '<button class="btn btn-ghost btn-block" data-act="playDev" data-card="knight">' + actionLabel('knight', 'Play a Knight first') + '</button>' : '') + '</div>';
     }
     if (t.step === 'steal') {
       return '<div class="co-act co-steal">' + v.stealFrom.map((pid) => { const p = P(v, pid); return '<button class="co-steal-btn" data-act="steal" data-target="' + pid + '" style="--pc:' + p.color + '">' + chip(p, 'lg') + '<span><b>' + esc(p.name) + '</b><small>' + PG.plural(p.cards, 'card') + '</small></span></button>'; }).join('') + '</div>';
@@ -981,6 +1073,16 @@
   function costIcons(cost, hand) {
     return Object.keys(cost).map((r) => Array.from({ length: cost[r] }, (_, i) => hand && (hand[r] || 0) <= i ? '<i class="miss">' + resourceGlyph(r) + '</i>' : resourceGlyph(r)).join('')).join('');
   }
+  // Public rule costs, not a player hand. Native details stays keyboard operable
+  // and PG.render preserves its open state across ordinary game updates.
+  function phoneCostGuide(v) {
+    const rows = BUILD.filter((b) => b.kind !== 'dev' || v.devOn).map((b) => {
+      const cost = v.costs[b.kind];
+      const terms = RES.filter((r) => cost[r]).map((r) => '<li>' + resourceGlyph(r) + '<span><b>' + cost[r] + '</b> ' + esc(LABEL[r]) + '</span></li>').join('');
+      return '<div class="co-guide-row"><dt>' + b.icon + '<span>' + b.name + '</span></dt><dd><ul>' + terms + '</ul></dd></div>';
+    }).join('');
+    return '<details class="co-guide"><summary>Build costs</summary><dl>' + rows + '</dl></details>';
+  }
   function phBuild(v) {
     const me = v.me;
     const t = v.turn;
@@ -1003,7 +1105,7 @@
     const main = me.myTurn && t && t.step === 'main';
     if (!main) return '<p class="co-note">Trading opens on your turn, after you roll. You can answer or counter offers any time.</p>' + phRates(v);
     const sub = ui.tsub === 'bank' ? 'bank' : 'players';
-    let h = '<div class="seg co-tsub"><button class="' + (sub === 'players' ? 'on' : '') + '" data-co="tsub" data-sub="players">🤝 Players</button><button class="' + (sub === 'bank' ? 'on' : '') + '" data-co="tsub" data-sub="bank">🏦 Bank</button></div>';
+    let h = '<div class="seg co-tsub"><button class="' + (sub === 'players' ? 'on' : '') + '" data-co="tsub" data-sub="players">' + actionLabel('people', 'Players') + '</button><button class="' + (sub === 'bank' ? 'on' : '') + '" data-co="tsub" data-sub="bank">' + actionLabel('vp', 'Bank') + '</button></div>';
     if (sub === 'bank') {
       const g = ui.bank.give, gt = ui.bank.get;
       h += '<div class="co-panel"><div class="co-sub">You give</div><div class="co-chips">' +
@@ -1145,7 +1247,7 @@
       const mine = v.me && v.me.id === p.id;
       const vp = mine ? v.me.vp : p.vp;
       return '<div class="co-mp' + (turn ? ' turn' : '') + (mine ? ' me' : '') + (p.left ? ' gone' : !p.connected ? ' away' : '') + '" style="--pc:' + p.color + '">' + chip(p) +
-        '<span class="co-mp-name"><b>' + esc(p.name) + (mine ? ' (you)' : '') + '</b><small>' + (p.longest ? '🛣️ ' : '') + (p.army ? '⚔️ ' : '') + (p.left ? 'left' : !p.connected ? 'away' : turn ? 'playing' : '') + '</small></span>' +
+        '<span class="co-mp-name"><b>' + esc(p.name) + (mine ? ' (you)' : '') + '</b><small>' + (p.longest ? actionIcon('road') + ' ' : '') + (p.army ? actionIcon('knight') + ' ' : '') + (p.left ? 'left' : !p.connected ? 'away' : turn ? 'playing' : '') + '</small></span>' +
         '<span class="co-mp-st"><i class="co-mini res"></i>' + p.cards + '</span>' + (v.devOn ? '<span class="co-mp-st"><i class="co-mini dev"></i>' + p.dev + '</span>' : '') +
         '<span class="co-mp-vp ' + vpKey(vp) + '">' + vp + '</span>' +
         '<span class="co-mp-race"><i style="width:' + Math.max(0, Math.min(100, Math.round(100 * vp / v.target))) + '%"></i></span></div>';
@@ -1189,10 +1291,10 @@
     if (ui.spot && !(v.confirm && targets && SPOT[ui.spot.act] && (targets[SPOT[ui.spot.act].list] || []).includes(ui.spot.id))) ui.spot = null;
     if (!ui.spot) ui.road2 = null;
     const tradeCard = phOutgoing(v) + phIncoming(v, phonesMode);
-    const tabs = [['trade', '🤝 Trade'], ['cards', '📜 Cards' + (me.dev.length ? ' ' + me.dev.length : '')]];
+    const tabs = [['trade', actionLabel('trade', 'Trade')], ['cards', actionLabel('dev', 'Cards') + (me.dev.length ? ' ' + me.dev.length : '')]];
     if (!v.devOn) tabs.pop();
     const tabBar = '<div class="seg co-tabs">' + tabs.map(([k, label]) => '<button class="' + (ui.tab === k ? 'on' : '') + '" data-co="tab" data-tab="' + k + '">' + label + '</button>').join('') +
-      (phonesMode ? '' : '<button data-co="board">🗺️ Board</button>') + '</div>';
+      (phonesMode ? '' : '<button data-co="board">' + actionLabel('board', 'Board') + '</button>') + '</div>';
     // The board pops up for placing, a discard or a steal takes the main screen: close the Trade / Cards sheet then.
     if (targets || me.must === 'discard' || me.must === 'steal' || (ui.tab === 'cards' && !v.devOn)) ui.tab = null;
     const tabPanel = phSheet(v);
@@ -1209,7 +1311,7 @@
       // Board on top, the story in the middle, hand + actions docked at the bottom.
       // An open trade shrinks the board a little so the offer and its answers fit above the dock.
       html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v, true) + phBoardInline(v, fresh, targets) +
-        tradeCard + (bigPanel && !discarding ? phMain(v, api) : '') + tabPanel + phPlayers(v) +
+        tradeCard + (bigPanel && !discarding ? phMain(v, api) : '') + tabPanel + (!bigPanel && !targets ? phoneCostGuide(v) : '') + phPlayers(v) +
         (v.log.length ? '<div class="co-log ph">' + logHtml(v, 5) + '</div>' : '') + hostSkip +
         // Discarding: the dock is just the discard panel (its steppers show how many of each you hold).
         '<div class="co-dock">' + (discarding ? phDiscard(v) : phHand(v, true) + (bigPanel ? '' : phMain(v, api)) + phBuild(v) + tabBar) + '</div>' +
@@ -1217,7 +1319,8 @@
     } else {
       // Everything you need fits one screen; extras (trade, cards) open below. An open trade uses the small hand.
       html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phNews(v, fresh) + tradeCard +
-        (discarding ? '' : phHand(v, !!tradeCard)) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + (discarding ? '' : tabBar) + tabPanel + hostSkip +
+        (discarding ? '' : phHand(v, !!tradeCard)) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + (discarding ? '' : tabBar) +
+        (!bigPanel && !targets ? phoneCostGuide(v) : '') + tabPanel + hostSkip +
         (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     }
     // Every render rebuilds the DOM: fade a full-screen overlay in only when it first opens (no flicker on each tap).

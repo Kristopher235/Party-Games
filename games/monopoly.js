@@ -39,10 +39,14 @@ const meta = {
   ]
 };
 
+const RANDOM_BOARD = 'random';
+const boardOptions = THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label, hidden: t.id === 'space' || undefined }));
+const randomBoards = boardOptions.filter((o) => !o.hidden).map((o) => o.value);
+
 const settings = [
   { key: 'theme', label: 'Board', tv: true, live: true, type: 'select', default: 'classic',
-    options: THEMES.map((t) => ({ value: t.id, label: t.emoji + ' ' + t.label, hidden: t.id === 'space' || undefined })),
-    help: 'Renames the streets and recolours the sets. Prices, rents and rules stay the same.' },
+    options: [...boardOptions, { value: RANDOM_BOARD, label: '🎲 Random Board', startOnly: true }],
+    help: 'Random Board picks a visible edition each time a new game starts.' },
   { key: 'length', label: 'Round limit', tv: true, type: 'select', default: 0, options: [
     { value: 0, label: 'No limit · play to the last player' },
     { value: 15, label: 'Quick · 15 rounds' },
@@ -177,6 +181,8 @@ function setup(ctx) {
   const n = ctx.players.length;
   if (n < 2) ctx.fail('Monopoly needs at least 2 players.');
   if (n > meta.max) ctx.fail('Monopoly is for up to ' + meta.max + ' players.');
+  const boardChoice = ctx.settings.theme;
+  const boardTheme = getTheme(boardChoice === RANDOM_BOARD ? randomBoards[Math.floor(Math.random() * randomBoards.length)] : boardChoice);
   const order = shuffle(ctx.players.map((p) => p.id));
   const players = {};
   order.forEach((pid) => {
@@ -190,8 +196,8 @@ function setup(ctx) {
     jackpot: !!ctx.settings.jackpot, goBonus: !!ctx.settings.goBonus,
     useAuction: ctx.settings.auction !== false, houseLimit: ctx.settings.houseLimit !== false,
     motion: motionOf(ctx.settings),
-    theme: getTheme(ctx.settings.theme).id,
-    names: getTheme(ctx.settings.theme).names.slice(),
+    theme: boardTheme.id,
+    names: boardTheme.names.slice(),
     auction: null, auctionSeq: 0,
     turnCount: 0, round: 1, pot: 0, away: null,
     owner: {}, houses: {}, mortgaged: {},
@@ -371,7 +377,7 @@ function collectDebt(s, pid, creditor, amt, why, ctx, then) {
     s.turn.step = 'debt';
     const to = creditor === 'bank' || creditor === 'pot' ? 'the bank' : nameOf(s, creditor);
     s.lastEvent = p.name + ' owes ' + to + ' $' + amt + ' and is short. Time to sell or mortgage.';
-    log(s, '⚠️ ' + p.name + ' owes $' + amt + ' (' + why + ') but has $' + p.money + '. They pick what to sell or mortgage.', 'warn');
+    log(s, '' + p.name + ' owes $' + amt + ' (' + why + ') but has $' + p.money + '. They pick what to sell or mortgage.', 'warn');
     return 'wait';
   }
   if (!raiseCash(s, pid, amt)) {
@@ -396,7 +402,7 @@ function goBroke(s, pid, creditor, why) {
       if (creditor !== 'bank' && creditor !== 'pot' && s.players[creditor] && !s.players[creditor].bankrupt) s.owner[i] = creditor;
       else { delete s.owner[i]; delete s.mortgaged[i]; }
     });
-    log(s, '💸 ' + p.name + ' is bankrupt' + (why ? ' (' + why + ')' : '') + '!', 'bankrupt');
+    log(s, '' + p.name + ' is bankrupt' + (why ? ' (' + why + ')' : '') + '!', 'bankrupt');
     pruneTrade(s);
     if (creditor !== 'bank' && creditor !== 'pot' && s.players[creditor]) {
       log(s, props.length ? p.name + "'s properties go to " + nameOf(s, creditor) + '.' : p.name + ' had no properties to hand over.', 'bankrupt');
@@ -463,7 +469,7 @@ function sendToJail(s, pid) {
   p.inJail = true;
   p.jailTurns = 0;
   s.turn.doubles = 0;
-  log(s, '🚔 ' + p.name + ' goes to ' + jailName(s) + '.', 'jail');
+  log(s, '' + p.name + ' goes to ' + jailName(s) + '.', 'jail');
 }
 function checkEnd(s, ctx) {
   const list = alive(s);
@@ -492,7 +498,7 @@ function finish(s, ctx, winner, reason) {
     s.jackpot ? { label: 'Free Parking pot', value: '$' + s.pot + ' left unclaimed' } : { label: 'Rounds played', value: String(s.round || 1) }
   ];
   s.bestMoment = winner ? nameOf(s, winner) + ' takes the whole board. ' + reason : reason;
-  log(s, '🏆 ' + reason, 'win');
+  log(s, '' + reason, 'win');
 }
 
 // ---------------------------------------------------------------- landing
@@ -524,7 +530,7 @@ function resolveLanding(s, ctx, depth) {
       const won = s.pot;
       s.pot = 0;
       p.money += won;
-      log(s, '🅿️ ' + p.name + ' hit Free Parking and scooped the whole $' + won + ' jackpot!', 'jackpot');
+      log(s, '' + p.name + ' hit Free Parking and scooped the whole $' + won + ' jackpot!', 'jackpot');
     }
     afterLanding(s, ctx);
     return;
@@ -562,7 +568,7 @@ function resolveLanding(s, ctx, depth) {
   // Rent.
   if (p.rentHoliday) {
     p.rentHoliday = false;
-    log(s, '🎟️ ' + p.name + ' used a Rent Holiday. No rent on ' + sp.name + '!', 'card');
+    log(s, '' + p.name + ' used a Rent Holiday. No rent on ' + sp.name + '!', 'card');
     afterLanding(s, ctx);
     return;
   }
@@ -574,7 +580,7 @@ function resolveLanding(s, ctx, depth) {
     const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
     rent = (a + b) * 10;
     s.turn.cardUtilityMult = false;
-    log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' for the utility: 10 × ' + (a + b) + ' = $' + rent + '.', 'roll');
+    log(s, '' + p.name + ' rolled ' + a + '+' + b + ' for the utility: 10 × ' + (a + b) + ' = $' + rent + '.', 'roll');
   }
   const r = collectDebt(s, pid, owner, rent, 'rent on ' + sp.name, ctx, { k: 'after' });
   if (r === 'wait') return;
@@ -617,7 +623,7 @@ function drawCard(s, ctx, deckType, depth) {
   s.cardSeq = (s.cardSeq || 0) + 1;
   const text = cardText(s, card);
   s.lastCard = { deck: deckType, text };
-  log(s, '🃏 ' + p.name + ' drew a ' + getTheme(s.theme).decks[deckType === 'chance' ? 'chance' : 'chest'] + ': ' + text, 'card');
+  log(s, '' + p.name + ' drew a ' + getTheme(s.theme).decks[deckType === 'chance' ? 'chance' : 'chest'] + ': ' + text, 'card');
   applyCard(s, ctx, card, depth);
 }
 function applyCard(s, ctx, card, depth) {
@@ -761,11 +767,11 @@ function rollDice(s, ctx) {
     if (doubles) {
       p.inJail = false;
       p.jailTurns = 0;
-      log(s, '🎲 ' + p.name + ' rolled doubles (' + a + '+' + b + ') and escaped ' + jailName(s) + '!', 'jail');
+      log(s, '' + p.name + ' rolled doubles (' + a + '+' + b + ') and escaped ' + jailName(s) + '!', 'jail');
       movePlayer(s, ctx, total, false);
     } else {
       p.jailTurns += 1;
-      log(s, '🎲 ' + p.name + ' rolled ' + a + '+' + b + ' in ' + jailName(s) + '. No doubles (' + p.jailTurns + '/3).', 'jail');
+      log(s, '' + p.name + ' rolled ' + a + '+' + b + ' in ' + jailName(s) + '. No doubles (' + p.jailTurns + '/3).', 'jail');
       if (p.jailTurns >= 3) {
         const r = collectDebt(s, pid, 'bank', JAIL_FINE, 'Jail fine after 3 failed rolls', ctx, { k: 'jail', total });
         if (r === 'wait') return;
@@ -783,7 +789,7 @@ function rollDice(s, ctx) {
   if (doubles) {
     t.doubles += 1;
     if (t.doubles >= 3) {
-      log(s, '🎲 ' + p.name + ' rolled doubles three times in a row!', 'jail');
+      log(s, '' + p.name + ' rolled doubles three times in a row!', 'jail');
       sendToJail(s, pid);
       afterLanding(s, ctx);
       return;
@@ -802,7 +808,7 @@ function movePlayer(s, ctx, total, collectGo) {
     else bankPay(s, s.turn.pid, GO_MONEY, 'passed GO');
   }
   moveTo(s, s.turn.pid, next, 'walk');
-  log(s, '🎲 ' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + sq(s, next).name + '.', 'roll');
+  log(s, '' + p.name + ' rolled ' + s.turn.lastDice.a + '+' + s.turn.lastDice.b + ' and landed on ' + sq(s, next).name + '.', 'roll');
   resolveLanding(s, ctx, 0);
 }
 
@@ -825,7 +831,7 @@ function declineBuy(s, ctx, pid) {
   s.auction = { seq: ++s.auctionSeq, idx, high: 0, leader: null, out, bids: 0, endsAt: Date.now() + AUCTION_MS };
   s.turn.step = 'auction';
   s.lastEvent = sq(s, idx).name + ' is up for auction!';
-  log(s, '🔨 ' + sq(s, idx).name + ' goes up for auction. Everyone can bid from their phone.', 'auction');
+  log(s, '' + sq(s, idx).name + ' goes up for auction. Everyone can bid from their phone.', 'auction');
   armAuction(s, ctx);
 }
 function armAuction(s, ctx) {
@@ -855,7 +861,7 @@ function finishAuction(s, ctx) {
     bankTake(s, a.leader, a.high, '');
     s.owner[a.idx] = a.leader;
     s.lastEvent = w.name + ' won ' + sp.name + ' for $' + a.high + '.';
-    log(s, '🔨 SOLD! ' + w.name + ' won ' + sp.name + ' at auction for $' + a.high + (a.high < sp.price ? ' (list price $' + sp.price + ')' : '') + '.', 'sold');
+    log(s, 'SOLD! ' + w.name + ' won ' + sp.name + ' at auction for $' + a.high + (a.high < sp.price ? ' (list price $' + sp.price + ')' : '') + '.', 'sold');
   } else {
     s.lastEvent = 'Nobody bid on ' + sp.name + '.';
     log(s, 'Nobody bid on ' + sp.name + '. It stays with the bank.', 'info');
@@ -934,7 +940,7 @@ const actions = {
     if (p.money < sp.price) ctx.fail('You need $' + sp.price + ' to buy ' + sp.name + '.');
     bankTake(s, actor.id, sp.price, 'bought ' + sp.name);
     s.owner[idx] = actor.id;
-    log(s, '🏠 ' + p.name + ' bought ' + sp.name + ' for $' + sp.price + '.', 'buy');
+    log(s, '' + p.name + ' bought ' + sp.name + ' for $' + sp.price + '.', 'buy');
     s.turn.pendingBuy = null;
     // The "Buy it?" caption is answered now.
     s.lastEvent = null;
@@ -959,7 +965,7 @@ const actions = {
     a.leader = actor.id;
     a.bids += 1;
     a.endsAt = Math.max(a.endsAt, Date.now() + AUCTION_BUMP_MS);
-    log(s, '🔨 ' + p.name + ' bid $' + amt + ' for ' + sq(s, a.idx).name + '.', 'bid');
+    log(s, '' + p.name + ' bid $' + amt + ' for ' + sq(s, a.idx).name + '.', 'bid');
     if (!auctionSettled(s, ctx)) armAuction(s, ctx);
   },
   auctionPass(s, actor, msg, ctx) {
@@ -992,7 +998,7 @@ const actions = {
     // One log line per build (a hotel gets the big one, not a second money line too).
     bankTake(s, actor.id, sp.houseCost, h === 4 ? '' : 'built a house on ' + sp.name);
     s.houses[idx] = h + 1;
-    if (h + 1 === 5) log(s, '🏨 ' + p.name + ' built a HOTEL on ' + sp.name + ' (−$' + sp.houseCost + ')!', 'build');
+    if (h + 1 === 5) log(s, '' + p.name + ' built a HOTEL on ' + sp.name + ' (−$' + sp.houseCost + ')!', 'build');
   },
   sellHouse(s, actor, { space }, ctx) {
     const p = myTurn(s, actor, ctx, ['roll', 'buy', 'end', 'debt']);
@@ -1073,7 +1079,7 @@ const actions = {
     if (giveProps.some((i) => wantProps.includes(i))) ctx.fail('You can not offer and ask for the same property.');
     s.trade = { id: ++s.tradeSeq, from: actor.id, to, giveMoney, wantMoney, giveProps, wantProps };
     const fmt = (props, money) => (props.map((i) => sq(s, i).name).join(', ') + (money ? (props.length ? ' + ' : '') + '$' + money : '')) || 'nothing';
-    log(s, '🤝 ' + p.name + ' offered ' + nameOf(s, to) + ': ' + fmt(giveProps, giveMoney) + ' for ' + fmt(wantProps, wantMoney) + '.', 'trade');
+    log(s, '' + p.name + ' offered ' + nameOf(s, to) + ': ' + fmt(giveProps, giveMoney) + ' for ' + fmt(wantProps, wantMoney) + '.', 'trade');
   },
   respondTrade(s, actor, { answer }, ctx) {
     const tr = s.trade;
@@ -1107,7 +1113,7 @@ const actions = {
     if (tr.wantMoney) transfer(s, actor.id, tr.from, tr.wantMoney);
     tr.giveProps.forEach((i) => { s.owner[i] = actor.id; });
     tr.wantProps.forEach((i) => { s.owner[i] = tr.from; });
-    log(s, '🤝 Trade done! ' + nameOf(s, tr.from) + ' and ' + nameOf(s, actor.id) + ' swapped deeds.', 'deal');
+    log(s, 'Trade done! ' + nameOf(s, tr.from) + ' and ' + nameOf(s, actor.id) + ' swapped deeds.', 'deal');
     s.trade = null;
   },
   cancelTrade(s, actor, msg, ctx) {
@@ -1320,11 +1326,11 @@ function bot(state, pid, ctx) {
 // The host switched the board mid-game (server room:live). Every deed, house and token keeps its
 // square; only the names, colours, deck and jail words change. Cards already drawn keep their text.
 function liveSetting(s, key, value) {
-  if (key !== 'theme' || !s) return s;
+  if (key !== 'theme' || !s || value === RANDOM_BOARD) return s;
   const t = getTheme(value);
   s.theme = t.id;
   s.names = t.names.slice();
-  if (s.log) log(s, '🎭 The board is now ' + t.label + '.', 'info');
+  if (s.log) log(s, 'The board is now ' + t.label + '.', 'info');
   return s;
 }
 

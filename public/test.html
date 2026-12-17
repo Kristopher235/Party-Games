@@ -50,7 +50,7 @@
 <body>
 <header>
   <div class="bar">
-    <h1>🧪 TEST MODE</h1>
+    <h1>TEST MODE</h1>
     <div class="group">
       <label for="game">Game</label><select id="game"></select>
       <label for="count">Players</label><select id="count"></select>
@@ -58,7 +58,7 @@
       <label for="mode">Mode</label><select id="mode"><option value="tv">TV + phones</option><option value="phones">Phones only</option></select>
       <label for="skin">Look</label><select id="skin"><option value="themed">Themed</option><option value="clean">Clean</option><option value="party">Party</option></select>
       <button id="start" class="primary">Start</button>
-      <button id="sounds" title="Hear every sound effect">🔊 Sounds</button>
+      <button id="sounds" title="Hear every sound effect">Sounds</button>
     </div>
     <a class="home" href="/">Back to the game site</a>
   </div>
@@ -78,7 +78,7 @@
   <div class="bar" id="sfxbar" style="display:none"></div>
   <div class="bar" id="players"></div>
 </header>
-<div id="stage"><div class="empty">Pick a game and press <b>Start</b>.<br>You get the TV, your own phone, and bots for everyone else.<br>Bots play by themselves. Tap 👁 on any bot to see its phone, or 🤖 to take it over.</div></div>
+<div id="stage"><div class="empty">Pick a game and press <b>Start</b>.<br>You get the TV, your own phone, and bots for everyone else.<br>Bots play by themselves. Select View on a bot to see its phone, or Bot to toggle automatic play.</div></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -119,13 +119,13 @@ function slot(label, src, kind, pid) {
   if (pid) el.querySelector('button').onclick = () => { el.remove(); delete views[pid]; renderPlayers(); };
   return { el, f };
 }
-function waitForCode(f, tries = 80) {
-  return new Promise((resolve, reject) => {
-    const t = setInterval(() => {
-      try { const c = f.contentWindow.__pg && f.contentWindow.__pg.code; if (/^[A-Z]{4}$/.test(c || '')) { clearInterval(t); resolve(c); } } catch (e) {}
-      if (--tries <= 0) { clearInterval(t); reject(new Error('No room code. Is the server running?')); }
-    }, 200);
-  });
+async function waitForTest(read, message) {
+  for (let i = 0; i < 120; i++) {
+    const value = read();
+    if (value) return value;
+    await wait(125);
+  }
+  throw new Error(message);
 }
 
 $('start').onclick = async () => {
@@ -143,6 +143,7 @@ $('start').onclick = async () => {
   $('live').style.display = 'flex';
   setStatus('Creating room...');
   let made = 0;
+  ['start', 'begin', 'addbot'].forEach((id) => { $(id).disabled = true; });
   try {
     if (tvMode) {
       const s = slot('TV', '/?autoscreen=1&testroom=1&game=' + game + '&skin=' + skin + '&frame=1', 'tv');
@@ -151,21 +152,28 @@ $('start').onclick = async () => {
       const s = slot('YOU (host)', '/?autophones=1&testroom=1&game=' + game + '&skin=' + skin + '&name=You&frame=1', 'phone');
       phones.appendChild(s.el); ctrlFrame = s.f; made = 1;
     }
-    code = await waitForCode(ctrlFrame);
-  } catch (e) { setStatus(e.message); return; }
-  $('code').textContent = code;
-  for (let i = made; i < humans; i++) {
-    const name = i === 0 ? 'You' : 'You' + (i + 1);
-    const s = slot(name.toUpperCase(), '/join?room=' + code + '&name=' + name + '&auto=join&frame=1', 'phone');
-    phones.appendChild(s.el);
-    await wait(350);
-  }
-  const bots = total - Math.max(humans, made);
-  if (bots > 0) { await wait(300); sock().emit('room:addBots', { count: bots }); }
-  setSpeed(document.querySelector('#speed .on').dataset.ms);
-  setStatus(total + ' players in room ' + code + '.');
-  await wait(700);
-  begin();
+    code = await waitForTest(() => room()?.code, 'No room code. Is the server running?');
+    $('code').textContent = code;
+    for (let i = made; i < humans; i++) {
+      const name = i === 0 ? 'You' : 'You' + (i + 1);
+      const s = slot(name.toUpperCase(), '/join?room=' + code + '&name=' + name + '&auto=join&frame=1', 'phone');
+      phones.appendChild(s.el);
+      // Join seats in the order shown here. A fixed delay could put the bots
+      // or the second phone in the room before the main testing phone.
+      setStatus('Connecting ' + (i === 0 ? 'your phone' : 'phone ' + (i + 1)) + '…');
+      const pid = await waitForTest(() => s.f.contentWindow?.__pg?.you?.id, 'A test phone did not connect. Press Start to try again.');
+      await waitForTest(() => room()?.players?.some((p) => p.id === pid), 'The test controller did not see that phone. Press Start to try again.');
+    }
+    const bots = total - Math.max(humans, made);
+    if (bots > 0) {
+      sock().emit('room:addBots', { count: bots });
+      await waitForTest(() => room()?.players?.filter((p) => p.botMade).length >= bots, 'The test bots did not connect. Press Start to try again.');
+    }
+    setSpeed(document.querySelector('#speed .on').dataset.ms);
+    setStatus(total + ' players in room ' + code + '.');
+    begin();
+  } catch (e) { setStatus(e.message); }
+  finally { ['start', 'begin', 'addbot'].forEach((id) => { $(id).disabled = false; }); }
 };
 function begin() {
   const s = sock(), r = room();
@@ -203,7 +211,7 @@ function renderPlayers() {
   lastSig = sig;
   $('players').innerHTML = r.players.map((p) =>
     '<div class="pl' + (p.connected ? '' : ' away') + '"><span class="em" style="background:' + p.color + '">' + (p.emoji || '') + '</span><span class="nm">' + p.name + (p.isHost ? '<small>HOST</small>' : '') + '</span>' +
-    (p.botMade ? '<button data-view="' + p.id + '" class="' + (views[p.id] ? 'on' : '') + '" title="See this phone">👁</button><button data-bot="' + p.id + '" class="' + (p.bot ? 'on' : '') + '" title="Bot plays by itself">🤖</button>' : '') + '</div>').join('');
+    (p.botMade ? '<button data-view="' + p.id + '" class="' + (views[p.id] ? 'on' : '') + '" title="See this phone">View</button><button data-bot="' + p.id + '" class="' + (p.bot ? 'on' : '') + '" title="Toggle automatic play">Bot</button>' : '') + '</div>').join('');
 }
 $('players').onclick = (e) => {
   const v = e.target.closest('[data-view]'), b = e.target.closest('[data-bot]');

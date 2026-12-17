@@ -172,7 +172,7 @@
   }
   function tvOver(v, api) {
     const w = v.scores.filter((s) => (v.winners || []).includes(s.id));
-    return '<div class="qp-center qp-overbox"><div class="qp-winhead"><div class="qp-crown">👑</div><div><div class="qp-kicker">GAME OVER</div><h1 class="qp-big">' + (w.length ? w.map((x) => esc(x.name)).join(' & ') : 'No points scored') + '</h1><p class="qp-sub">' + (w[0] ? w[0].score + ' points' : '') + '</p></div></div>' +
+    return '<div class="qp-center qp-overbox"><div class="qp-winhead"><div class="qp-crown">' + PG.icon('crown') + '</div><div><div class="qp-kicker">GAME OVER</div><h1 class="qp-big">' + (w.length ? w.map((x) => esc(x.name)).join(' & ') : 'No points scored') + '</h1><p class="qp-sub">' + (w[0] ? w[0].score + ' points' : '') + '</p></div></div>' +
       tvScores(v, 'FINAL SCORES', ' small', true) + topAnswersHtml(v) + statsHtml(v) +
       (api.isController ? '<div class="row qp-overbtns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';
   }
@@ -180,7 +180,7 @@
   function statsHtml(v) {
     if (!v.stats || !v.stats.length) return '';
     return '<div class="go-stats">' + v.stats.map((s) => '<div class="go-stat"><div class="k">' + esc(s.label) + '</div><div class="v">' + esc(s.value) + '</div></div>').join('') + '</div>' +
-      (v.bestMoment ? '<div class="go-best">⭐ ' + esc(v.bestMoment) + '</div>' : '');
+      (v.bestMoment ? '<div class="go-best">' + PG.icon('star') + ' ' + esc(v.bestMoment) + '</div>' : '');
   }
   // Top-voted answers of the night (top 3, with author and votes).
   // Phones show a slice (from, to) under their own heading, so the final screen fits.
@@ -383,14 +383,14 @@
           '<textarea class="input" id="qp-a-' + next.index + '" name="text" data-keep maxlength="80" rows="2" placeholder="Your answer" enterkeyhint="send" autocomplete="off"></textarea>' +
           '<button class="btn btn-primary btn-big btn-block" type="submit">SEND</button>' +
           '<button type="button" class="link-btn" data-act="safety" data-index="' + next.index + '">Stuck? Use a safety quip</button></form>';
-      } else if (todo.length) body += '<div class="qp-wait"><div class="e">✅</div><b>All done!</b><p>Watch the TV while the others finish.</p></div>';
+      } else if (todo.length) body += '<div class="qp-wait"><div class="e">' + PG.icon('check') + '</div><b>All done!</b><p>Watch the TV while the others finish.</p></div>';
       else body += '<div class="qp-wait"><b>Sit this round out</b><p>You will vote on the answers.</p></div>';
     } else if (v.phase === 'vote' || v.phase === 'reveal') {
       const m = v.matchup;
       // The prompt shows on the phone too, so voters can read it even when the TV is far away.
       body += '<div class="qp-pcard small">' + esc(m.prompt) + '</div>';
       if (v.phase === 'vote') {
-        if (me.isAuthor) body += '<div class="qp-wait"><div class="e">🤞</div><b>Your answer is up!</b><p>Everyone else is voting.</p></div>';
+        if (me.isAuthor) body += '<div class="qp-wait"><div class="e">' + PG.icon('vote') + '</div><b>Your answer is up!</b><p>Everyone else is voting.</p></div>';
         else body += '<div class="qp-pick-t">Which is funnier?</div>' + ['a', 'b'].map((k) =>
           '<button class="qp-pick ' + k + (me.vote === m[k].id ? ' on' : '') + '" data-act="vote" data-pick="' + m[k].id + '">' + (m[k].text ? esc(m[k].text) : '<i>(no answer)</i>') + '</button>').join('');
       } else {
@@ -409,7 +409,7 @@
       const moveTxt = mine.move === null || mine.move === undefined ? '' : (mine.move > 0 ? ' \u00b7 \u25b2' + mine.move : mine.move < 0 ? ' \u00b7 \u25bc' + (-mine.move) : ' \u00b7 no change');
       const gainTxt = mine.gained ? ' \u00b7 +' + mine.gained + ' this round' : '';
       const headTxt = over ? (won ? 'You win!' : noWin ? 'Nobody scored' : 'You finished #' + rank) : 'You are #' + rank;
-      body += '<div class="qp-wait qp-rank"><div class="e">' + (won || (!over && rank === 1) ? '🏆' : '📊') + '</div><b>' + headTxt + '</b><p>' + (me.score || 0) + ' points' + gainTxt + moveTxt + '</p></div>';
+      body += '<div class="qp-wait qp-rank"><div class="e">' + (won || (!over && rank === 1) ? PG.icon('trophy') : PG.icon('chart')) + '</div><b>' + headTxt + '</b><p>' + (me.score || 0) + ' points' + gainTxt + moveTxt + '</p></div>';
       // Host buttons right under your result, so they never fall below the fold.
       if (over && api.isHost) body += '<div class="row qp-overbtns-ph"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>';
       // Big groups: top 3 plus your own row; the full list folds away (the TV has it all).
@@ -426,7 +426,7 @@
         body += short.map(row).join('') + '<details class="qp-more"><summary>All scores</summary>' + v.scores.map(row).join('') + '</details>';
       } else body += v.scores.map(row).join('');
     } else if (v.phase === 'lastAnswer') {
-      body += me.lastAnswered ? '<div class="qp-wait"><div class="e">✅</div><b>Locked in!</b><p>Waiting for the others.</p></div>'
+      body += me.lastAnswered ? '<div class="qp-wait"><div class="e">' + PG.icon('check') + '</div><b>Locked in!</b><p>Waiting for the others.</p></div>'
         : '<form class="qp-answer" data-act="lastAnswer"><div class="qp-count">LAST LASH · everyone answers</div><div class="qp-pcard">' + esc(v.last.prompt) + '</div>' +
           '<textarea class="input" id="qp-last" name="text" data-keep maxlength="80" rows="2" placeholder="Your answer" enterkeyhint="send" autocomplete="off"></textarea>' +
           '<button class="btn btn-primary btn-big btn-block" type="submit">SEND</button><button type="button" class="link-btn" data-act="safety">Stuck? Use a safety quip</button></form>';
@@ -439,7 +439,7 @@
         '<button class="qp-pick lv' + (me.lastVote === a.id ? ' on' : '') + '" data-act="lastVote" data-pick="' + a.id + '"><span class="qp-lnum">' + a.n + '</span>' + esc(a.text) + '</button>').join('') + '</div>';
     } else if (v.phase === 'lastReveal') {
       body += remote ? (v.last.answers || []).map((a) => '<div class="player-row' + (a.shown ? ' rev' : '') + '" data-aid="' + a.id + '">' + lrPhoneRowInner(a) + '</div>').join('')
-        : '<div class="qp-wait"><div class="e">🎤</div><b>Results on the TV</b></div>';
+        : '<div class="qp-wait"><div class="e">' + PG.icon('mic') + '</div><b>Results on the TV</b></div>';
     }
     if (api.isHost && v.phase !== 'over') body += '<p class="center qp-hostskip"><button class="btn btn-ghost btn-block" data-act="next"' + skipConfirm(v) + '>Skip ahead ›</button></p>';
     api.render(el, '<div class="qp-ph' + (v.phase === 'over' ? ' qp-over' : '') + '">' + body + '</div>');

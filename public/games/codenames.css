@@ -30,7 +30,7 @@
 .cn-card.key-blue { background: #b2cdf2; box-shadow: inset 0 0 0 3px var(--cn-blue), 0 4px 0 var(--cn-blue-d), 0 8px 14px rgba(0,0,0,.35); }
 .cn-card.key-assassin { background: #4a4a4f; box-shadow: inset 0 0 0 3px #000, 0 4px 0 #000, 0 8px 14px rgba(0,0,0,.35); }
 .cn-card.key-assassin .cn-face { background: #2b2b2f; } .cn-card.key-assassin .cn-word { color: #fff; }
-.cn-card.key-assassin::after { content: '☠'; position: absolute; top: 4%; left: 8%; font-size: 26cqw; color: #fff; opacity: .9; }
+.cn-card.key-assassin .cn-assassin-mark { position: absolute; top: 4%; left: 8%; width: 1em; height: 1em; font-size: 26cqw; color: #fff; opacity: .9; }
 /* revealed */
 .cn-card.revealed { align-items: center; justify-content: center; }
 .cn-card.revealed::before { display: none; }
@@ -47,7 +47,7 @@
   mask: radial-gradient(circle at 50% 32%, #000 24%, transparent 25%), radial-gradient(ellipse at 50% 100%, #000 45%, transparent 46%);
 }
 .cn-card.revealed.neutral::after { width: 30cqw; background: rgba(90,70,40,.25); }
-.cn-card.revealed.assassin::after { content: '☠'; font-size: 36cqw; color: #fff; margin-bottom: 12%; }
+.cn-card.revealed.assassin .cn-assassin-mark { width: 1em; height: 1em; font-size: 36cqw; color: #fff; margin-bottom: 12%; }
 .cn-card.flip { animation: cnFlip .7s cubic-bezier(.3,.7,.3,1.3) both; }
 @keyframes cnFlip { 0% { transform: rotateY(90deg) scale(1.1); } 60% { transform: rotateY(-10deg) scale(1.05); } 100% { transform: none; } }
 .cn-marks { position: absolute; top: -8%; left: -4%; display: flex; gap: 2px; z-index: 3; }
@@ -282,7 +282,7 @@ body.skin-clean .cn-card.key-neutral { background: #f6f4ef; }
 body.skin-clean .cn-card.key-neutral .cn-word { color: #6b6658; }
 body.skin-clean .cn-card.key-assassin { background: #171a2e; box-shadow: 0 4px 12px rgba(23,26,46,.15); }
 body.skin-clean .cn-card.key-assassin .cn-face { background: none; }
-body.skin-clean .cn-card.key-assassin::after { top: 6%; left: 7%; font-size: 18cqw; opacity: .6; }
+body.skin-clean .cn-card.key-assassin .cn-assassin-mark { top: 6%; left: 7%; font-size: 18cqw; opacity: .6; }
 body.skin-clean .cn-card.revealed .cn-face { bottom: 8%; padding: 0 6%; }
 body.skin-clean .cn-card.revealed .cn-word { font-size: calc(8.5cqw * var(--cn-ws, 1)); color: rgba(255,255,255,.85); }
 body.skin-clean .cn-card.revealed.red { background: var(--cn-red); box-shadow: 0 4px 12px rgba(23,26,46,.1); }
@@ -292,7 +292,7 @@ body.skin-clean .cn-card.revealed.neutral .cn-word { color: #7a7363; }
 body.skin-clean .cn-card.revealed.assassin { background: #171a2e; box-shadow: 0 4px 12px rgba(23,26,46,.2); }
 body.skin-clean .cn-card.revealed.red::after, body.skin-clean .cn-card.revealed.blue::after { background: rgba(255,255,255,.22); width: 30cqw; }
 body.skin-clean .cn-card.revealed.neutral::after { background: rgba(90,80,60,.18); }
-body.skin-clean .cn-card.revealed.assassin::after { font-size: 30cqw; }
+body.skin-clean .cn-card.revealed.assassin .cn-assassin-mark { font-size: 30cqw; }
 body.skin-clean .cn-card.picked { box-shadow: 0 0 0 3px #5b4cf0, 0 8px 20px rgba(91,76,240,.22); }
 body.skin-clean .cn-mark.avatar { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(23,26,46,.25); }
 /* TV side panels */
@@ -420,7 +420,7 @@ body.skin-themed .cn-card.revealed.neutral { background: radial-gradient(85% 90%
 body.skin-themed .cn-card.revealed.neutral .cn-word { color: rgba(70, 52, 25, .7); }
 body.skin-themed .cn-card.revealed.assassin { background: radial-gradient(85% 90% at 50% 35%, #34302c, #0f0d0b 75%); box-shadow: inset 0 0 0 calc(var(--u) * .28) #8f1d16, inset 0 0 0 calc(var(--u) * .4) #000, 0 calc(var(--u) * .7) calc(var(--u) * 1.4) rgba(0, 0, 0, .7); }
 body.skin-themed .cn-card.revealed.red::after, body.skin-themed .cn-card.revealed.blue::after { background: rgba(20, 5, 0, .32); }
-body.skin-themed .cn-card.revealed.assassin::after { color: #efe2c4; }
+body.skin-themed .cn-card.revealed.assassin .cn-assassin-mark { color: #efe2c4; }
 body.skin-themed .cn-card.picked { box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 3px var(--accent), 0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(25, 10, 0, .55); }
 body.skin-themed .cn-mark.avatar { box-shadow: 0 0 0 2px #fffaf0, 0 3px 6px rgba(25, 10, 0, .5); }
 /* team dossiers */
@@ -472,7 +472,6 @@ body.skin-themed .cn-clue .w { background: #fffaf0; padding: 0 calc(var(--u) * 1
 body.skin-themed .cn-clue.spoken .w { background: none; box-shadow: none; font-family: 'Courier New', Courier, monospace; letter-spacing: .1em; }
 body.skin-themed .cn-banner.red .cn-clue .n { background: var(--cn-red); color: #fff4e0; } body.skin-themed .cn-banner.blue .cn-clue .n { background: var(--cn-blue); color: #fff4e0; }
 body.skin-themed .cn-timer { background: rgba(42, 36, 32, .1); color: #2a2420; box-shadow: inset 0 0 0 1px rgba(42, 36, 32, .2); }
-body.skin-themed .cn-timer::before { content: '⏳ '; font-size: .8em; }
 body.skin-themed .cn-timer.urgent { background: var(--cn-red); color: #fff; }
 @keyframes cnSlipIn { from { transform: translateY(-12%) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
 /* game over: TOP SECRET stamp */
@@ -685,7 +684,7 @@ body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"])
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed .cn-word { color: rgba(255, 255, 255, .88); font-family: var(--cnl-card-font); }
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.blue .cn-word { color: var(--cnl-blue-ink); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.neutral .cn-word { color: var(--cnl-neutral-word); }
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.red::after { background: rgba(255, 255, 255, .3); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.blue::after { background: color-mix(in srgb, var(--cnl-blue-ink) 35%, transparent); } body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.neutral::after { background: rgba(255, 255, 255, .14); }
-body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.assassin::after { color: var(--cnl-ass-skull); }
+body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.revealed.assassin .cn-assassin-mark { color: var(--cnl-ass-skull); }
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-card.picked { box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 3px var(--accent), 0 0 calc(var(--u) * 2.4) var(--accent); }
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-mark.avatar { box-shadow: 0 0 0 2px var(--cnl-ink), 0 3px 6px rgba(0, 0, 0, .5); }
 body.skin-themed.g-codenames:is([data-gtheme="neon"], [data-gtheme="blueprint"]) .cn-ph .cn-card { box-shadow: var(--cnl-card-sh-ph); }
@@ -933,3 +932,24 @@ body.g-codenames .cn-card.revealed.flip .cn-word { animation: cnStampIn .35s .45
 /* On a phone, fit the entire clue word rather than silently clipping it. */
 body.g-codenames .cn-ph .cn-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 body.g-codenames .cn-ph .cn-card:not(.revealed) .cn-word { white-space: normal; overflow-wrap: anywhere; }
+
+/* The timed TV layout gives the clue, guess limit, and clock room without crowding. */
+.cn-tv .cn-banner.cn-turn-clue { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; text-align: left; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * .75) calc(var(--u) * 1.4); }
+.cn-turn-paper { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .5); }
+.cn-turn-paper .cn-banner-small { max-width: 100%; white-space: nowrap; }
+.cn-turn-paper .cn-clue { margin: 0; max-width: 100%; }
+.cn-turn-clue .cn-turn-budget { min-width: calc(var(--u) * 12); align-self: stretch; display: grid; grid-template-columns: auto auto; align-content: center; align-items: center; justify-items: start; gap: calc(var(--u) * .4) calc(var(--u) * .85); border-left: 1px solid currentColor; padding-left: calc(var(--u) * 1.2); }
+.cn-turn-budget > small { grid-column: 1; font-size: calc(var(--u) * 1); font-weight: 800; letter-spacing: .1em; white-space: nowrap; }
+.cn-turn-budget .cn-pips { grid-column: 1; white-space: nowrap; font-size: calc(var(--u) * 1.8); font-weight: 850; }
+.cn-turn-clue .cn-turn-budget .cn-timer { position: static; inset: auto; grid-column: 2; grid-row: 1 / span 2; margin: 0; transform: none; animation: none; white-space: nowrap; }
+body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-banner.cn-turn-clue { padding-right: calc(var(--u) * 1.4); }
+/* Only a visible clock needs extra room for the live count; an untimed phone keeps its original row. */
+.cn-ph .cn-ph-banner.clue:has(> .cn-timer) > small { flex: 0 0 clamp(56px, 17vw, 68px); min-inline-size: min-content; }
+.cn-ph .cn-ph-banner.clue:has(> .cn-timer) > small .cn-pips { display: block; font-size: 13px; line-height: 1.15; white-space: normal; }
+@media (max-width: 360px) {
+  .cn-ph .cn-ph-banner.clue:has(> .cn-timer) { display: grid; grid-template-columns: minmax(0, 1fr) auto max-content; column-gap: 7px; row-gap: 3px; }
+  .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > .w { grid-area: 1 / 1 / span 2 / 2; }
+  .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > .n { grid-area: 1 / 2 / span 2 / 3; }
+  .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > small { grid-area: 1 / 3; inline-size: auto; justify-self: end; }
+  .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > .cn-timer { grid-area: 2 / 3; padding-inline: 7px; justify-self: end; }
+}

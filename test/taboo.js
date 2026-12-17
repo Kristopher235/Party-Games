@@ -299,7 +299,7 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   const fs = require('fs'), vm = require('vm'), path = require('path');
   let def = null;
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
+  const PG = { icon: require('../public/js/icons').icon, esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.js'), 'utf8'),
     { PG, document: { addEventListener() {} }, window: {}, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });
   check('client registers tv, phone, art; quiet phases (no shell whoosh)', def && def.tv && def.phone && def.quietPhases === true && /<svg/.test(def.art()));
@@ -349,7 +349,7 @@ check('every card has a word and a category', CARDS.every((c) => c.word && c.cat
   const fs = require('fs'), vm = require('vm'), path = require('path');
   let def = null;
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const PG = { esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
+  const PG = { icon: require('../public/js/icons').icon, esc, avatar: (p) => '<span class="avatar">' + esc(p && p.name) + '</span>', register: (id, d) => { def = d; } };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'taboo.js'), 'utf8'),
     { PG, document: { addEventListener() {} }, window: {}, setTimeout: () => 0, clearTimeout() {}, console, Date, Math });
   const look = mod.settings.find((x) => x.key === 'look');

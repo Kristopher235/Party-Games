@@ -26,8 +26,8 @@
     if (cards.length === 1) return K.label(cards[0]);
     return (cards.length === 2 ? 'pair of ' : cards.length === 3 ? 'three ' : 'four ') + NUM[cards[0][0]];
   }
-  const TITLE_ICON = { President: '👑', 'Vice President': '🎩', Citizen: '', 'Vice Scum': '🧹', Scum: '🪣' };
-  const titleTag = (t) => (t ? '<span class="pr-title t-' + t.replace(/\s+/g, '-').toLowerCase() + '">' + (TITLE_ICON[t] ? TITLE_ICON[t] + ' ' : '') + esc(t) + '</span>' : '');
+  const TITLE_ICON = { President: 'crown' };
+  const titleTag = (t) => (t ? '<span class="pr-title t-' + t.replace(/\s+/g, '-').toLowerCase() + '">' + (TITLE_ICON[t] ? PG.icon(TITLE_ICON[t]) + ' ' : '') + esc(t) + '</span>' : '');
 
   // Logo: a crown over a fanned four of a kind of 2s on oxblood.
   // Rounded frame for the home tile art (Dec 15): the picture sits as a rounded card with a faint rim.
@@ -134,7 +134,7 @@
       const p = pl(v, pid);
       const st = (v.stats || []).find((x) => x.id === pid) || {};
       return '<div class="pr-row player-row' + (r.winners.includes(pid) ? ' win' : '') + '" style="--pc:' + (p.color || '#888') + '"><span class="pr-place">' + (i + 1) + '</span>' + PG.avatar(p) + '<b>' + esc(p.name) + '</b>' +
-        '<span class="pr-stat">' + (st.pres ? '👑 ×' + st.pres : '') + (st.scum ? ' 🪣 ×' + st.scum : '') + '</span><span class="pr-total">' + p.score + '</span></div>';
+        '<span class="pr-stat">' + (st.pres ? 'President ×' + st.pres : '') + (st.pres && st.scum ? ' · ' : '') + (st.scum ? 'Scum ×' + st.scum : '') + '</span><span class="pr-total">' + p.score + '</span></div>';
     }).join('');
     return '<div class="pr-over"><div class="pr-over-title">' + r.winners.map((w) => nm(v, w)).join(' and ') + ' win' + (r.winners.length > 1 ? '' : 's') + '!</div><div class="pr-rows">' + rows + '</div>' +
       (api.isController ? '<div class="cg-over-btns"><button class="btn btn-primary btn-big" data-core="rematch">Play again</button><button class="btn btn-ghost btn-big" data-core="lobby">Back to lobby</button></div>' : '') + '</div>';

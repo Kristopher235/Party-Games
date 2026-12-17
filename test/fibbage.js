@@ -414,7 +414,7 @@ check('single-category game only draws that category',
   check('away: the away player keeps their seat and score', 'p3' in g.st.scores);
   // Reveal faces: the TV shows each fooled player's avatar on the answer they picked, popping in one by one.
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  global.PG = { games: {}, esc, register: (id, h) => { global.PG.games[id] = h; },
+  global.PG = { icon: require('../public/js/icons').icon, games: {}, esc, register: (id, h) => { global.PG.games[id] = h; },
     avatar: (pl) => '<span class="avatar" style="--c:' + (pl.color || '#888') + '">' + esc(pl.name) + '</span>' };
   require('../public/games/fibbage.js');
   const ui = global.PG.games.fibbage, el = {};
