@@ -143,13 +143,13 @@ const THEMES = [
     stationWord: 'lines',
     decks: { chance: 'Chance', chest: 'Gift Box' }, cell: '#fbf4ea', center: '#e2efe0', // cream paper, pine green middle
     names: withNames({
-      1: 'Snowball Alley', 2: 'Gift Box', 17: 'Gift Box', 33: 'Gift Box', 3: 'Icicle Lane', 4: 'Gift Budget',
-      5: 'North Pole Express', 6: 'Candy Cane Lane', 8: 'Gingerbread Row', 9: 'Peppermint Place',
+      1: 'Gingerbread Row', 2: 'Gift Box', 17: 'Gift Box', 33: 'Gift Box', 3: 'Cookie Kitchen', 4: 'Gift Budget',
+      5: 'North Pole Express', 6: 'Icicle Lane', 8: 'Snowball Alley', 9: 'Ice Rink',
       11: 'Mistletoe Way', 12: 'Northern Lights', 13: 'Fireside Court', 14: 'Snowflake Square',
       15: 'Sleigh Line', 16: 'Reindeer Stables', 18: 'Snowman Hill', 19: 'Elf Village',
-      21: 'Ice Rink', 23: 'Sugar Plum Street', 24: 'Frosty Park',
+      21: 'Peppermint Place', 23: 'Sugar Plum Street', 24: 'Candy Cane Lane',
       25: 'Reindeer Route', 26: 'Ornament Avenue', 27: 'Tinsel Terrace', 28: 'Hot Cocoa Works', 29: 'Jingle Bell Plaza',
-      31: 'Sleigh Garage', 32: 'Wrapping Hall', 34: 'Cookie Kitchen',
+      31: 'Sleigh Garage', 32: 'Wrapping Hall', 34: 'Frosty Park',
       35: 'Snow Train', 37: 'Mrs. Claus Manor', 38: 'Coal in Stocking', 39: 'Santa’s Workshop'
     }),
     palette: {
@@ -189,8 +189,7 @@ const THEMES = [
   },
   {
     id: 'companies', label: 'Big Companies', sub: 'Big Companies Edition', emoji: '🏢', stationOne: 'Carrier',
-    // Dec 15: replaces Space Race in the picker. Company names only, no logos. Smaller
-    // companies on the cheap spots, the biggest on the top spots. Normal money.
+    // Company marks identify properties; the four railroad slots are delivery carriers.
     cards: {
       c1: 'Your startup got funded. Advance to GO. Collect $200.',
       c2: 'You hit Reply All on the whole company. Go straight to HR.',
@@ -216,9 +215,9 @@ const THEMES = [
       10: 'Just Visiting', 11: 'Uber', 12: 'Verizon', 13: 'Starbucks', 14: 'Nike',
       15: 'UPS', 16: 'Disney', 17: 'Board Meeting', 18: 'Netflix', 19: 'Costco',
       20: 'Coffee Break', 21: 'Coca-Cola', 22: 'Earnings Call', 23: 'Visa', 24: 'Walmart',
-      25: 'Delta', 26: 'Tesla', 27: 'Anthropic', 28: 'AT&T', 29: 'Meta',
+      25: 'DHL', 26: 'Tesla', 27: 'Anthropic', 28: 'AT&T', 29: 'Meta',
       30: 'Go To HR', 31: 'Amazon', 32: 'Google', 33: 'Board Meeting', 34: 'Microsoft',
-      35: 'Southwest', 36: 'Earnings Call', 37: 'Nvidia', 38: 'Audit Fee', 39: 'Apple'
+      35: 'USPS', 36: 'Earnings Call', 37: 'Nvidia', 38: 'Audit Fee', 39: 'Apple'
     }),
     palette: {
       brown: '#8b5a2b', lightblue: '#7cc4ea', pink: '#d63f8c', orange: '#f28c28',
@@ -436,7 +435,7 @@ const THEMES = [
       10: 'Just Visiting', 11: 'Knockturn Alley', 12: 'Owl Post', 13: 'Leaky Cauldron', 14: 'Diagon Alley',
       15: 'Knight Bus', 16: 'Hogsmeade', 17: 'Chocolate Frog', 18: 'Honeydukes', 19: 'Shrieking Shack',
       20: 'Three Broomsticks', 21: 'Forbidden Forest', 22: 'Spells', 23: "Hagrid's Hut", 24: 'Quidditch Pitch',
-      25: 'Floo Network', 26: 'Grimmauld Place', 27: 'Ministry of Magic', 28: 'Black Lake', 29: 'Gringotts',
+      25: 'Floo Network', 26: 'Grimmauld Place', 27: 'Ministry of Magic', 28: 'Wizarding Wireless', 29: 'Gringotts',
       30: 'Go To Azkaban', 31: 'Room of Requirement', 32: 'Great Hall', 33: 'Chocolate Frog', 34: 'Gryffindor Tower',
       35: 'Flying Car', 36: 'Spells', 37: "Dumbledore's Office", 38: 'Ministry Fine', 39: 'Hogwarts Castle'
     }),

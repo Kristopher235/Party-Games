@@ -629,7 +629,7 @@
     if (is3d) {
       const bc = document.body.classList;
       window.CO3D.render(el.querySelector('#co3d'), v, { skin: bc.contains('skin-clean') ? 'clean' : bc.contains('skin-party') ? 'party' : 'themed', fallback: () => boardSvg(v, { fresh }) });
-    }
+    } else if (window.CO3D) window.CO3D.detach();
     if (flying) payFly(el, v, is3d);
   }
 

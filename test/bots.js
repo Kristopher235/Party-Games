@@ -4,6 +4,7 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const { io } = require('socket.io-client');
+const waitForRoomState = require('./helpers/wait-for-room-state');
 
 const PORT = 3500 + Math.floor(Math.random() * 400);
 const URL = 'http://localhost:' + PORT;
@@ -31,13 +32,14 @@ async function playGame(gameId, seconds, settings, label) {
   const tag = label ? gameId + ' (' + label + ')' : gameId;
   const tv = client();
   await connected(tv);
-  tv.emit('room:create', { role: 'screen', gameId, test: true, skin: 'themed' });
-  await wait(200);
-  const st0 = tv.last['room:state'];
-  check(tag + ': test room made with the Themed look', st0 && st0.test && st0.skin === 'themed');
-  tv.emit('room:addBots', { count: PLAYERS[gameId] || 4 });
-  await wait(200);
-  check(tag + ': bots joined', tv.last['room:state'].players.filter((p) => p.bot).length === (PLAYERS[gameId] || 4));
+  const st0 = await waitForRoomState(tv, (state) => state.gameId === gameId,
+    () => tv.emit('room:create', { role: 'screen', gameId, test: true, skin: 'themed' }), tag + ' lobby creation');
+  check(tag + ': test room made with the Themed look', st0.test && st0.skin === 'themed');
+  const count = PLAYERS[gameId] || 4;
+  const joined = await waitForRoomState(tv,
+    (state) => state.code === st0.code && state.players.filter((p) => p.bot).length === count,
+    () => tv.emit('room:addBots', { count }), tag + ' lobby with ' + count + ' bots');
+  check(tag + ': bots joined', joined.players.filter((p) => p.bot).length === count);
   if (settings) { tv.emit('room:settings', { values: settings }); await wait(200); }
   tv.emit('room:testSpeed', { ms: 40 });
   tv.emit('room:start');

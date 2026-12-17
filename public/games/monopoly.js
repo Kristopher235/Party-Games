@@ -1142,5 +1142,11 @@
     rollFaces(el);
   }
 
-  PG.register('monopoly', { art, tv, phone, mood: 'tycoon', quietPhases: true });
+  // Board music is selected from the same edition the TV is rendering; Classic retains the tycoon mix.
+  const BOARD_MUSIC = {
+    hawley: 'mo-hawley', fm: 'mo-fargo', northpole: 'mo-northpole', world: 'mo-world',
+    companies: 'mo-companies', space: 'mo-space', lotr: 'mo-lotr', starwars: 'mo-starwars',
+    parks: 'mo-parks', potter: 'mo-potter', golf: 'mo-golf',
+  };
+  PG.register('monopoly', { art, tv, phone, mood: 'tycoon', music: (v) => Object.hasOwn(BOARD_MUSIC, v?.theme?.id) ? BOARD_MUSIC[v.theme.id] : 'tycoon', quietPhases: true });
 })();

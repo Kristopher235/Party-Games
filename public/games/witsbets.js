@@ -522,17 +522,26 @@
         statsHtml(v);
     } else if (v.phase === 'guess') {
       body += '<div class="wb-qcard">' + esc(v.q ? v.q.text : '') + fmtUnit(v.q) + '</div>';
-      const gKey = v.round + ':' + (v.q ? v.q.text : '');
-      if (guessKey !== gKey) { guessKey = gKey; guessEdit = false; }
+      const gKey = [api.room?.code, meId, api.witsGuessScope || v.step, v.q?.text].join(':');
+      if (guessKey !== gKey) {
+        guessKey = gKey; guessEdit = false; guessDraft = null; guessAttempt = null; guessPending = false; guessMessage = '';
+      }
+      if (guessAttempt && me.guessed && Number(guessAttempt.value) === me.guess) {
+        finishGuess(guessAttempt);
+      }
       if (me.guessed && !guessEdit) {
         body += '<div class="wb-pcard"><div class="big">Your guess: ' + fmtNum(me.guess) + fmtUnit(v.q) + '</div><p>Waiting for the others. You can change it until the board goes up.</p>' +
           '<button class="btn btn-ghost btn-sm" id="wb-reguess" type="button">Change guess</button></div>';
       } else {
-        body += '<form class="wb-form" data-act="guess" data-clear>' +
-          '<input class="input" type="number" step="any" name="value" inputmode="decimal" placeholder="Your number" autocomplete="off" required' + (me.guessed ? ' value="' + esc(me.guess) + '"' : '') + '>' +
-          '<button class="btn btn-primary" type="submit">' + (me.guessed ? 'Update' : 'Lock in') + '</button></form>' +
+        const reliable = typeof api.submitWitsGuess === 'function';
+        const draft = guessDraft ?? (me.guessed ? me.guess : '');
+        body += '<form class="wb-form"' + (reliable ? '' : ' data-act="guess" data-clear') + '>' +
+          '<input class="input" type="number" step="any" name="value" inputmode="decimal" aria-describedby="wb-guess-status" placeholder="Your number" autocomplete="off" required value="' + esc(draft) + '">' +
+          '<button class="btn btn-primary" type="submit"' + (guessPending ? ' disabled' : '') + '>' +
+          (guessPending ? 'Sending…' : guessAttempt ? 'Retry' : me.guessed ? 'Update' : 'Lock in') + '</button></form>' +
+          '<div id="wb-guess-status" class="wb-hint" role="status">' + esc(guessMessage) + '</div>' +
           '<div class="wb-preview" id="wb-preview" data-unit="' + esc(v.q && v.q.unit ? v.q.unit : '') + '"></div>' +
-          (me.guessed ? '<button class="btn btn-ghost btn-sm wb-keep" id="wb-keep" type="button">Keep ' + fmtNum(me.guess) + '</button>' : '') +
+          (me.guessed && !guessAttempt && !guessPending ? '<button class="btn btn-ghost btn-sm wb-keep" id="wb-keep" type="button">Keep ' + fmtNum(me.guess) + '</button>' : '') +
           '<p class="wb-hint">Closest without going over wins. Write the winner: +' + (v.authorBonus || 10) + ' chips. Exact: +' + (v.exactBonus || 25) + '.</p>';
       }
       body += '<div class="wb-foot"><span>' + v.guessedCount + ' of ' + v.totalPlayers + ' guessed</span>' +
@@ -572,7 +581,15 @@
 
   // Guess editing: a sent guess shows as a card with Change guess. Typing shows the number
   // the way the board will print it (70000000 reads 70,000,000), so a slipped zero is easy to see.
-  let guessKey = null, guessEdit = false;
+  let guessKey = null, guessEdit = false, guessDraft = null, guessAttempt = null, guessPending = false, guessMessage = '';
+  function finishGuess(attempt) {
+    guessPending = false; guessAttempt = null; guessMessage = '';
+    if (guessDraft === attempt.value) { guessDraft = null; guessEdit = false; }
+    else if (guessDraft !== null) guessEdit = true;
+  }
+  function redrawGuess() {
+    if (lastEl && lastV && lastApi && lastV.phase === 'guess') phone(lastEl, lastV, lastApi);
+  }
   function syncPreview() {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
     const pv = document.getElementById('wb-preview');
@@ -584,11 +601,41 @@
     pv.innerHTML = Number.isFinite(n) ? 'Reads as <b>' + esc(fmtNum(n)) + '</b>' + (unit ? ' ' + esc(unit) : '') : '';
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('.wb-form')) syncPreview(); });
+    document.addEventListener('input', (e) => {
+      if (!e.target?.closest?.('.wb-form')) return;
+      guessDraft = e.target.value;
+      syncPreview();
+      if (!guessPending && guessAttempt && guessAttempt.value !== guessDraft) { guessAttempt = null; guessMessage = ''; redrawGuess(); }
+    });
     document.addEventListener('submit', (e) => {
-      if (!(e.target && e.target.classList && e.target.classList.contains('wb-form'))) return;
-      guessEdit = false;
-      setTimeout(() => { if (lastEl && lastV && lastApi && lastV.phase === 'guess') phone(lastEl, lastV, lastApi); }, 0);
+      if (!e.target?.classList?.contains('wb-form')) return;
+      if (!lastApi?.submitWitsGuess) { guessDraft = null; guessEdit = false; setTimeout(redrawGuess, 0); return; }
+      e.preventDefault();
+      if (guessPending || lastV?.phase !== 'guess') return;
+      const value = e.target.elements.namedItem('value').value;
+      if (!value.trim()) return;
+      guessDraft = value;
+      const scope = lastApi.witsGuessScope;
+      if (!guessAttempt || guessAttempt.value !== value || guessAttempt.scope !== scope) {
+        const parts = crypto.getRandomValues(new Uint32Array(3));
+        guessAttempt = { id: Array.from(parts, (n) => n.toString(36)).join('-'), value, scope };
+      }
+      const attempt = guessAttempt, key = guessKey;
+      guessPending = true; guessMessage = 'Sending your guess…'; redrawGuess();
+      lastApi.submitWitsGuess(attempt, (result) => {
+        if (guessKey !== key || guessAttempt !== attempt || lastV?.phase !== 'guess') return;
+        if (result.status === 'accepted') {
+          // The synchronized game view, not the receipt alone, confirms what was shown on the board.
+          guessPending = false;
+          guessMessage = 'Guess accepted. Waiting for the game to catch up.';
+          redrawGuess();
+          return;
+        }
+        guessPending = false;
+        if (result.status !== 'unconfirmed' || guessDraft !== attempt.value) guessAttempt = null;
+        guessMessage = result.message || 'Couldn’t submit your guess.';
+        redrawGuess();
+      });
     });
     document.addEventListener('click', (e) => {
       const t = e.target;
@@ -599,8 +646,9 @@
         const inp = document.querySelector('.wb-form input[name="value"]');
         if (inp) { inp.focus(); if (inp.select) inp.select(); }
       } else if (t.closest('#wb-keep')) {
-        guessEdit = false;
-        if (lastEl && lastV && lastApi) phone(lastEl, lastV, lastApi);
+        if (guessPending) return;
+        guessEdit = false; guessDraft = null; guessAttempt = null; guessMessage = '';
+        redrawGuess();
       }
     });
   }

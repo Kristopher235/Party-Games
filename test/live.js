@@ -125,8 +125,12 @@ async function monopolyBoard() {
   tv.emit('room:start'); await wait(700);
   const before = ann.last.view && ann.last.view.theme && ann.last.view.theme.id;
   live(tv, 'theme', 'fm'); await wait(300);
-  const v = ann.last.view;
-  check('Monopoly: board switches mid-game, names follow', before === 'classic' && v.theme.id === 'fm' && v.board[1].name === 'Dilworth' && ben.last.view.theme.id === 'fm', before + ' -> ' + (v && v.theme && v.theme.id));
+  const v = ann.last.view, other = ben.last.view;
+  const firstProperty = 'Moorhead Center Mall';
+  check('Monopoly: board switches mid-game, names follow', before === 'classic' &&
+    v?.theme?.id === 'fm' && v.board[1].name === firstProperty &&
+    other?.theme?.id === 'fm' && other.board[1].name === firstProperty,
+    before + ' -> ' + v?.theme?.id + ', ' + v?.board?.[1]?.name + ' / ' + other?.board?.[1]?.name);
   [tv, ann, ben].forEach((s) => s.close());
 }
 

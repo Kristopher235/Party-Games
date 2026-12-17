@@ -216,7 +216,7 @@ window.CO3D = (function () {
   let renderer = null, scene = null, camera = null, root = null, sun = null, hemi = null, envTex = null;
   let host = null, lastV = null, prevV = null, lastOpts = {};
   let boardKey = '', lookKey = '', look = null;
-  let quality = 2, loopOn = false, lastFrame = 0, slowFrames = 0, dirty = true, aspect = 16 / 9;
+  let quality = 2, loopOn = false, rafId = null, lastFrame = 0, slowFrames = 0, dirty = true, aspect = 16 / 9;
   let tvBox = false; // a smart TV or TV stick runs the page itself: no extra render scale, smaller board picture
   let prDrop = 0, shadowUntil = 0, shadowAt = -1; // render-scale steps taken back on a slow machine; shadow redraws
   // Render scale: the screen's own pixel ratio, and a bit above it on 1x screens (most TVs) so edges and numbers
@@ -1836,10 +1836,11 @@ window.CO3D = (function () {
 
   let lastBusy = true;
   function loop() {
+    rafId = null;
     if (!loopOn) return;
-    if (!host || host.isConnected === false) { loopOn = false; return; }
+    if (!host || host.isConnected === false) { detach(); return; }
     if (!T.raf) return;
-    requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(loop);
     const t = now();
     const dt = clamp(t - (lastFrame || t), 0, 0.1);
     const camMoving = beats.some((b) => t < b.t1 + 1.2) || (lastV && lastV.phase === 'over');
@@ -1905,9 +1906,11 @@ window.CO3D = (function () {
     return loading;
   }
   function giveUp() {
-    failed = true; loopOn = false;
+    failed = true;
     if (host && lastOpts.fallback) host.innerHTML = lastOpts.fallback();
-    if (lastOpts.onFail) lastOpts.onFail();
+    const onFail = lastOpts.onFail;
+    detach();
+    if (onFail) onFail();
   }
   function skinOf() {
     const b = typeof document !== 'undefined' && document.body;
@@ -1937,7 +1940,12 @@ window.CO3D = (function () {
     if (!THREE) {
       lastV = v;
       if (!el.querySelector || !el.querySelector('.co3d-msg')) el.innerHTML = '<div class="co3d-msg">Setting up the 3D island…</div>';
-      load().then(() => { if (failed) { giveUp(); return; } if (lastOpts.redraw) lastOpts.redraw(); else if (lastV) render(host, lastV, lastOpts); });
+      const pendingOpts = lastOpts;
+      load().then(() => {
+        if (host !== el || lastOpts !== pendingOpts) return;
+        if (failed) { giveUp(); return; }
+        if (pendingOpts.redraw) pendingOpts.redraw(); else if (lastV) render(el, lastV, pendingOpts);
+      });
       return;
     }
     try {
@@ -1970,9 +1978,16 @@ window.CO3D = (function () {
       if (typeof ResizeObserver !== 'undefined') { if (!render.ro) render.ro = new ResizeObserver(() => { resize(); }); render.ro.disconnect(); render.ro.observe(el); }
     }
     resize();
-    if (!loopOn && T.raf) { loopOn = true; lastFrame = 0; requestAnimationFrame(loop); }
+    if (!loopOn && T.raf) { loopOn = true; lastFrame = 0; rafId = requestAnimationFrame(loop); }
   }
-  function detach() { loopOn = false; }
+  function detach() {
+    loopOn = false;
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    if (render.ro) render.ro.disconnect();
+    if (host && renderer && renderer.domElement.parentNode === host) renderer.domElement.remove();
+    host = null;
+    lastOpts = {};
+  }
   function available() { return !failed; }
 
   // ---------------------------------------------------------------- test hooks (node harness only)

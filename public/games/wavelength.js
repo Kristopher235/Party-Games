@@ -372,7 +372,10 @@
     const g = document.getElementById('wl-mine');
     if (g) spring('ph-mine', g, deg(val));
     const r = document.getElementById('wl-range');
-    if (r && Number(r.value) !== val) r.value = val;
+    if (r) {
+      if (Number(r.value) !== val) r.value = val;
+      r.setAttribute('aria-valuetext', val + ' percent across the spectrum');
+    }
     const h = document.getElementById('wl-val');
     if (h) h.value = val;
     // A light buzz under the thumb every 10 steps while aiming, and a detent click every 5.
@@ -382,7 +385,8 @@
     const step = dialStep(val);
     if (feel && lastStep !== null && step !== lastStep && typeof SFX !== 'undefined') SFX.play('wavelength/tick', tickOpts(val));
     lastStep = step;
-    if (liveDial && val !== lastLiveVal && Date.now() - lastLiveAt > 120) { lastLiveVal = val; lastLiveAt = Date.now(); liveDial(val); }
+    // Painting or resuming is not a move. Only input can update the team's dial.
+    if (feel && liveDial && val !== lastLiveVal && Date.now() - lastLiveAt > 120) { lastLiveVal = val; lastLiveAt = Date.now(); liveDial(val); }
   }
   function valueAt(svg, e) {
     const b = svg.getBoundingClientRect();
@@ -448,7 +452,8 @@
     const remote = api.mode === 'phones';
     // Team mode: while the captain is aiming, their drags go live to the TV.
     liveDial = (v.teamsMode && v.phase === 'guess' && me.isCaptain) ? (val) => api.action('dial', { value: val }) : null;
-    if (!liveDial) lastLiveVal = null;
+    if (!liveDial) { lastLiveVal = null; lastLiveAt = 0; }
+    if (v.phase !== 'guess') lastPick = null;
     let body = '<div class="wl-strip"><span>Turn <b>' + v.turn + '</b> / ' + v.turns + '</span><span>Score <b>' + (me.score || 0) + '</b></span>' + timer(v) + '</div>';
     if (v.phase === 'over') {
       const mine = v.scores.find((s) => api.me && s.id === api.me.id);
@@ -505,7 +510,9 @@
       } else {
       const has = me.guess !== null && me.guess !== undefined;
       if (has) lastPick = { turn: v.turn, value: me.guess }; // "Change my guess" starts from where you were
-      const val = has ? me.guess : lastPick && lastPick.turn === v.turn ? lastPick.value : 50;
+      // A captain who reloads or takes over starts from the team's last accepted position.
+      const initial = v.teamsMode && Number.isFinite(v.teamDial) ? v.teamDial : 50;
+      const val = has ? me.guess : !v.teamsMode && lastPick && lastPick.turn === v.turn ? lastPick.value : initial;
       const dv = dialBox({ needle: val, pick: !has, cls: has ? 'set' : 'pick' }) + spec(v);
       body += clueBox(v) + (has ? dv : '<div id="wl-zone" class="wl-zone">' + dv + '</div>') +
         (has
@@ -514,7 +521,7 @@
             '<button class="btn btn-ghost btn-block wl-change" data-act="unlock">Change my guess</button>'
           : '<div class="wl-hint">' + (v.teamsMode ? 'Drag the needle or slide on the card. The TV follows you.' : 'Drag the needle, or slide your thumb along the card.') + '</div>' +
             '<div data-form><div class="wl-fine"><button type="button" class="btn btn-ghost wl-nudge" data-wl-nudge="-1" aria-label="Nudge left">‹</button>' +
-            '<input type="range" min="0" max="100" value="' + val + '" id="wl-range" data-keep class="wl-range" aria-label="Your guess">' +
+            '<input type="range" min="0" max="100" value="' + val + '" id="wl-range" data-keep class="wl-range" aria-label="Your guess" aria-description="' + esc('Left end: ' + (v.spectrum || [])[0] + '. Right end: ' + (v.spectrum || [])[1] + '.') + '">' +
             '<button type="button" class="btn btn-ghost wl-nudge" data-wl-nudge="1" aria-label="Nudge right">›</button></div><input type="hidden" name="value" id="wl-val" value="' + val + '">' +
             '<button class="btn btn-primary btn-big btn-block" data-act="guess">' + (v.teamsMode ? 'LOCK IN for Team ' + v.guessingTeam : 'LOCK IN') + '</button></div>') +
         (api.isHost ? '<button class="btn btn-ghost btn-block wl-next" data-act="next">Reveal now ›</button>' : '');

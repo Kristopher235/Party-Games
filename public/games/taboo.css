@@ -272,7 +272,8 @@ body.skin-clean .tb-buzz { box-shadow: 0 0 0 6px #ece8ff, 0 4px 0 6px rgba(0, 0,
 .tb-strip .tb-myteam i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .tb-ph .tb-bar { width: 100%; height: 8px; margin: 0 0 10px; background: var(--panel-2); box-shadow: none; }
 .tb-ph .tb-card { animation: tbPhoneIn .35s cubic-bezier(.2, .9, .3, 1.1) both; margin-bottom: 12px; }
-@keyframes tbPhoneIn { from { transform: translateX(70%) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Only move vertically: off-canvas horizontal transforms enlarged the mobile page while cards entered. */
+@keyframes tbPhoneIn { from { transform: translateY(12px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
 .tb-ph .tb-band b { font-size: clamp(26px, 9vw, 38px); }
 .tb-ph .tb-ban-static { font-size: 18px; }
 .tb-card.buzzable .tb-banned { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px; align-items: stretch; }

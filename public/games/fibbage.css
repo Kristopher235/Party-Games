@@ -201,6 +201,8 @@ body.skin-themed .fb-row b { color: #2a1c05; }
 .fb-starnote { display: block; margin-top: calc(var(--u) * .5); font-weight: 800; color: #ffd54a; }
 .fb-ans.truth::after { top: calc(var(--u) * -1.2); transform: rotate(-9deg); right: calc(var(--u) * 1.2); }
 .fb-ans.truth .fb-meta { margin-right: 0; }
+/* Keep the enlarged stamp inside the phone viewport as it lands. */
+.fb-ph .fb-ans.truth::after { transform-origin: right center; }
 .fb-ans { flex-wrap: wrap; }
 /* Game over: tighter rows, totals readable */
 .fb-board .fb-row { gap: calc(var(--u) * .6); }

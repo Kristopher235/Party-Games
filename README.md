@@ -39,7 +39,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000 (or double-click `start.bat`). To test without phones, open **Test mode** from the link at the bottom of the hub (`/test.html`): pick a game and a player count, and you get the TV, your own phone and bots that play by themselves. Tap 👁 on a bot to see its phone. Run `npm test` for the backend checks.
+Open http://localhost:3000 (or double-click `start.bat`). To test without phones, open **Test mode** from the link at the bottom of the hub (`/test.html`): pick a game and a player count, and you get the TV, your own phone and bots that play by themselves. Tap 👁 on a bot to see its phone. Run `npm test` for the backend checks. For a release, run `npm run test:complete` to cover all test scripts, including the additional game rules, live settings and bot games. This is an opt-in check and can take several minutes; it does not replace interactive browser QA.
 
 ## Deploy to Render
 

@@ -107,14 +107,14 @@ function cleanSettings(gid, values, current) {
 const zlib = require('zlib');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TEXT_TYPES = { '.js': 'application/javascript; charset=UTF-8', '.mjs': 'application/javascript; charset=UTF-8', '.css': 'text/css; charset=UTF-8', '.html': 'text/html; charset=UTF-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=UTF-8' };
-const ZIPPED = new Map(); // file|enc -> { tag, buf }
+const ZIPPED = new Map(); // file|variant|enc -> { tag, buf }
 function pickEncoding(req) {
   const ae = String(req.headers['accept-encoding'] || '');
   return /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null;
 }
-function squeeze(file, st, body, enc) {
+function squeeze(file, st, body, enc, variant) {
   const tag = st.size + '-' + st.mtimeMs;
-  const key = file + '|' + enc;
+  const key = file + '|' + variant + '|' + enc;
   const hit = ZIPPED.get(key);
   if (hit && hit.tag === tag) return hit.buf;
   const buf = enc === 'br'
@@ -124,8 +124,8 @@ function squeeze(file, st, body, enc) {
   return buf;
 }
 // Send a text file (or a body built from one), compressed when the browser can take it.
-function sendText(req, res, file, st, body, cache) {
-  const etag = 'W/"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + (body ? '-' + body.length.toString(36) : '') + '"';
+function sendText(req, res, file, st, body, cache, variant = '') {
+  const etag = 'W/"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + (body ? '-' + body.length.toString(36) : '') + variant + '"';
   res.set('Vary', 'Accept-Encoding');
   res.set('Cache-Control', cache);
   res.set('ETag', etag);
@@ -133,7 +133,7 @@ function sendText(req, res, file, st, body, cache) {
   if (req.headers['if-none-match'] === etag) return res.status(304).end();
   body = body || fs.readFileSync(file);
   const enc = body.length > 1024 ? pickEncoding(req) : null;
-  if (enc) { res.set('Content-Encoding', enc); body = squeeze(file, st, body, enc); }
+  if (enc) { res.set('Content-Encoding', enc); body = squeeze(file, st, body, enc, variant); }
   res.set('Content-Length', body.length);
   return req.method === 'HEAD' ? res.end() : res.end(body);
 }
@@ -144,10 +144,25 @@ function versioned(html) {
     catch (e) { return m; }
   });
 }
+// Direct phone joins do not need the home page's full library of game illustrations.
+function phoneJoinPage(html) {
+  const assets = [];
+  const thin = html.replace(/<link rel="stylesheet" href="(\/games\/[^"]+\.css(?:\?v=[a-z0-9]+)?)">|<script src="(\/games\/[^"]+\.js(?:\?v=[a-z0-9]+)?)"><\/script>/g,
+    (_, css, js) => { assets.push(css || js); return ''; });
+  // Only paths from our static HTML, never query parameters or room data.
+  return thin.replace('<!-- PHONE_GAME_ASSETS -->', '<script type="application/json" id="phone-game-assets">' + JSON.stringify(assets).replace(/</g, '\\u003c') + '</script>');
+}
 function sendIndex(req, res) {
   const file = path.join(PUBLIC_DIR, 'index.html');
   const st = fs.statSync(file);
-  return sendText(req, res, file, st, Buffer.from(versioned(fs.readFileSync(file, 'utf8'))), 'no-cache');
+  const html = versioned(fs.readFileSync(file, 'utf8'));
+  // Match the app's boot order. Actual TV and phone-host shortcuts keep the original eager path.
+  const host = (req.query.autoscreen === '1' || req.query.autophones === '1') && req.query.game;
+  const phone = !host && (req.path.toLowerCase() === '/join' ||
+    (typeof req.query.room === 'string' && /[a-z]/i.test(req.query.room)) ||
+    (req.query.seat && req.query.token));
+  const body = Buffer.from(phone ? phoneJoinPage(html) : html);
+  return sendText(req, res, file, st, body, 'no-cache', phone ? '-join' : '');
 }
 app.get(['/', '/index.html', '/join'], sendIndex);
 app.use((req, res, next) => {
@@ -290,6 +305,7 @@ function roomState(room) {
     gameId: room.gameId,
     hostId: room.hostId,
     skin: room.skin, board3d: !!room.board3d,
+    partyLook: !!(room.partyLooks && room.partyLooks[room.gameId]),
     // Big join QR on the TV (lobby only): the host phone or the TV turns it on and off.
     bigQr: !!room.bigQr && room.phase === 'lobby',
     test: room.test ? { speed: room.botSpeed } : null,
@@ -308,6 +324,8 @@ function roomState(room) {
   };
 }
 const SKINS = ['clean', 'themed', 'party'];
+// An opt-in Party crossover is kept per game, separately from its Themed Look setting.
+const PARTY_LOOK_GAMES = new Set(['chameleon', 'codenames', 'quiplash']);
 function broadcastRoom(room) {
   room.lastActive = Date.now();
   io.to(room.code).emit('room:state', roomState(room));
@@ -373,7 +391,11 @@ function sendView(room, who) {
     console.error('view failed', room.gameId, e);
     return;
   }
-  io.to(who.socketId).emit('game:view', { gameId: room.gameId, view });
+  const event = { gameId: room.gameId, view };
+  if (room.gameId === 'witsbets' && !isScreen && room.state.phase === 'guess') {
+    event.guessScope = witsGuessScope(room);
+  }
+  io.to(who.socketId).emit('game:view', event);
 }
 // Game night history: the first time a game reaches phase 'over', note it once (game, winners, time).
 const HISTORY_MAX = 30;
@@ -398,6 +420,10 @@ function syncGame(room) {
   room.players.forEach((p) => sendView(room, p));
   room.screens.forEach((s) => sendView(room, s));
 }
+// Run + step identify the exact guess window. Wits can replace a question without changing its round number.
+function witsGuessScope(room) {
+  return room.run && room.run.witsId ? room.run.witsId + ':' + room.state.step : null;
+}
 function startGame(room, actor, prev) {
   const mod = GAMES[room.gameId];
   if (!mod) throw new GameError('Pick a game first.');
@@ -407,6 +433,7 @@ function startGame(room, actor, prev) {
   clearTimers(room);
   // A new run for the game-night history (a game left before its end is not counted).
   room.run = { gameId: room.gameId, players: room.players.map((p) => p.id), winners: [], done: false };
+  if (room.gameId === 'witsbets') room.run.witsId = makeId(16);
   // prev is the finished game (rematch only): team games keep their teams.
   room.state = mod.setup(makeCtx(room, actor), prev);
   room.phase = 'playing';
@@ -721,10 +748,14 @@ io.on('connection', (socket) => {
   }));
 
   // Room look: Clean / Themed / Party, plus the 3D board for board games. Any time, even mid-game.
-  socket.on('room:look', guard(({ skin, board3d }) => {
+  socket.on('room:look', guard(({ skin, board3d, partyLook }) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
     if (SKINS.includes(skin)) room.skin = skin;
+    if (typeof partyLook === 'boolean' && room.skin === 'party' && PARTY_LOOK_GAMES.has(room.gameId)) {
+      if (!room.partyLooks) room.partyLooks = {};
+      room.partyLooks[room.gameId] = partyLook;
+    }
     if (typeof board3d === 'boolean') { room.board3d = board3d; room.board3dPicked = true; }
     broadcastRoom(room);
   }));
@@ -835,7 +866,58 @@ io.on('connection', (socket) => {
     backToLobby(room);
   }));
 
-  // Every in-game move goes through here: { type, ...payload }.
+  // Reliable submission pilot for Wits phone guesses only. Other and older clients still use game:action.
+  socket.on('wits:guess', (msg, ack) => {
+    if (typeof ack !== 'function') return;
+    const { room, player, actor } = whoIs(socket);
+    const closed = { status: 'expired', message: 'That question is no longer open.' };
+    if (!room || !player || !actor || room.gameId !== 'witsbets' || room.phase !== 'playing' || !room.state) {
+      ack(closed); return;
+    }
+    if (!msg || typeof msg.id !== 'string' || !/^[a-zA-Z0-9-]{8,64}$/.test(msg.id) ||
+        typeof msg.scope !== 'string' || typeof msg.value !== 'string' || msg.value.length > 100 || !msg.value.trim()) {
+      ack({ status: 'rejected', message: 'Type a number and try again.' }); return;
+    }
+    const scope = witsGuessScope(room);
+    let receipts = room.run.witsReceipts;
+    // If the last guess opened the betting board, allow the same receipt to be retrieved without replaying it.
+    const sameWindow = msg.scope === scope && room.state.phase === 'guess';
+    const lastGuessWindow = receipts && msg.scope === receipts.scope &&
+      room.state.phase === 'bet' && room.state.step === receipts.step + 1;
+    if (!sameWindow && !lastGuessWindow) { ack(closed); return; }
+    const previous = receipts && receipts.scope === msg.scope && receipts.byPlayer.get(player.id)?.get(msg.id);
+    if (previous) {
+      if (previous.value !== msg.value) { ack({ status: 'rejected', message: 'That submission has already been used.' }); return; }
+      ack(previous.result);
+      if (previous.result.status === 'accepted') sendView(room, player);
+      return;
+    }
+    if (!sameWindow) { ack(closed); return; }
+    if (!receipts || receipts.scope !== scope) {
+      receipts = room.run.witsReceipts = { scope, step: room.state.step, byPlayer: new Map() };
+    }
+    if (!receipts.byPlayer.has(player.id)) {
+      for (const pid of receipts.byPlayer.keys()) if (!getPlayer(room, pid)) receipts.byPlayer.delete(pid);
+      if (receipts.byPlayer.size >= MAX_PLAYERS) { ack(closed); return; }
+      receipts.byPlayer.set(player.id, new Map());
+    }
+    const mine = receipts.byPlayer.get(player.id);
+    // Bound memory without evicting IDs that could still be retried in this question.
+    if (mine.size >= 32) { ack({ status: 'rejected', message: 'Too many attempts for this question.' }); return; }
+    let result;
+    try {
+      GAMES.witsbets.actions.guess(room.state, actor, { value: msg.value }, makeCtx(room, actor));
+      result = { status: 'accepted' };
+    } catch (e) {
+      if (!e.isGameError) console.error('action failed', 'witsbets', 'guess', e);
+      result = { status: 'rejected', message: e.isGameError ? e.message : 'Something went wrong with that guess.' };
+    }
+    mine.set(msg.id, { value: msg.value, result });
+    ack(result);
+    if (result.status === 'accepted') { syncGame(room); broadcastRoom(room); }
+  });
+
+  // The original move event remains unchanged for legacy clients and all other actions: { type, ...payload }.
   socket.on('game:action', (msg) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || room.phase !== 'playing' || !room.state) return;

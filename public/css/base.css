@@ -36,6 +36,19 @@
     radial-gradient(35% 30% at 90% 20%, rgba(255, 79, 139, 0.25), transparent 70%),
     radial-gradient(45% 40% at 60% 100%, rgba(46, 230, 214, 0.16), transparent 70%);
 }
+/* Plain Party stays a purple-lit room when one of the three themed Party alternatives
+   is available. The approved alternatives keep their existing stage and accent colors. */
+body.skin-party[data-gtheme=""]:is(.g-chameleon, .g-codenames, .g-quiplash) {
+  --bg: #130b26; --bg-2: #1b1234; --bg-3: #2b1c46;
+  --accent: #c6a6ff; --accent-dark: #8150d5; --accent-ink: #190e30;
+  --tile-bg: #c6a6ff; --tile-dark: #8150d5; --tile-ink: #190e30;
+  --party-stage: radial-gradient(60% 72% at 18% 15%, #45226d, transparent 78%),
+    radial-gradient(46% 64% at 90% 78%, #2a1a54, transparent 76%), #130b26;
+}
+body.skin-party[data-gtheme=""]:is(.g-chameleon, .g-codenames, .g-quiplash) :is(.ch-tv, .cn-tv, .qp-tv) {
+  background: var(--party-stage);
+}
+
 /* ---------- Clean skin (default): light, soft shadows, calm ---------- */
 body.skin-clean {
   --bg: #e9ecf2; --bg-2: #ffffff; --bg-3: #ffffff;

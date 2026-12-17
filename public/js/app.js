@@ -27,6 +27,11 @@
   function show(id) {
     const v = $(id);
     if (v.classList.contains('active')) return;
+    // Hiding the TV game does not unmount its DOM; explicitly stop its 3D work.
+    if ($('view-tv-game').classList.contains('active')) {
+      if (window.MO3D) window.MO3D.detach();
+      if (window.CO3D) window.CO3D.detach();
+    }
     document.querySelectorAll('.view').forEach((x) => x.classList.remove('active'));
     v.classList.add('active');
     window.scrollTo(0, 0);
@@ -73,7 +78,31 @@
   const isHost = () => !!(S.room && S.you && S.room.hostId === S.you.id);
   const isController = () => S.role === 'screen' || isHost();
   const hostName = () => { const h = S.room && S.room.players.find((p) => p.isHost); return h ? h.name : ''; };
-  function artOf(gid) { const g = PG.games[gid]; return g && g.art ? g.art(S.room && S.room.gameId === gid ? S.room.settings : null) : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>'; }
+  // A purely cosmetic Look belongs to Themed. Board/edition, character themes and card-table
+  // settings use other keys; they remain independent choices, with their names and rules intact.
+  const isThemedLook = (d) => d.key === 'look' && d.live && d.type === 'select';
+  const isThemedSkin = (skin) => !skin || skin === 'themed';
+  function hasThemedLook(gid) {
+    return ((S.byId[gid] || {}).settings || []).some(isThemedLook);
+  }
+  // Only these three approved crossovers are available, as an independent Party choice.
+  const PARTY_LOOKS = {
+    chameleon: ['jungle', 'Jungle Sun'],
+    codenames: ['dossier', 'Spy Dossier'],
+    quiplash: ['cartoon', 'Cartoon Stage']
+  };
+  function fixedLook(gid, skin) {
+    const choice = PARTY_LOOKS[gid];
+    return skin === 'party' && S.room.partyLook && choice ? choice[0] : '';
+  }
+  function artOf(gid) {
+    const g = PG.games[gid];
+    let settings = S.room && S.room.gameId === gid ? S.room.settings : null;
+    if (settings && hasThemedLook(gid) && !isThemedSkin(S.room.skin)) {
+      settings = Object.assign({}, settings, { look: fixedLook(gid, S.room.skin) || undefined });
+    }
+    return g && g.art ? g.art(settings) : '<span style="font-size:48px">' + esc((S.byId[gid] || {}).emoji || '🎲') + '</span>';
+  }
 
   // ---------------------------------------------------------------- hub
   function setTvMode(on) {
@@ -302,7 +331,9 @@
     if (gid) b.classList.add('g-' + gid);
     // A game with looks picked by a setting names the current one, so its CSS can follow it.
     const gdef = gid && PG.games[gid];
-    b.dataset.gtheme = gdef && gdef.themeOf && S.room ? gdef.themeOf(S.room.settings || {}) || '' : '';
+    b.dataset.gtheme = hasThemedLook(gid) && !isThemedSkin(skin) ? fixedLook(gid, skin)
+      : gdef && gdef.themeOf && S.room ? gdef.themeOf(S.room.settings || {}) || '' : '';
+    syncThemedLookPickers(skin);
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
     b.classList.toggle('in-room', !!S.code);
     b.classList.toggle('in-lobby', !!(S.room && S.room.phase === 'lobby'));
@@ -334,8 +365,18 @@
     const g = meta();
     return '<div class="skin-pick">' + SKINS.map((k) =>
       '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
+      partyLookPickerHtml(g, cur) +
       (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '') +
       liveMotionHtml(g);
+  }
+  function partyLookPickerHtml(g, skin) {
+    const choice = g && PARTY_LOOKS[g.id];
+    if (!choice) return '';
+    const picked = !!S.room.partyLook;
+    return '<div data-party-look-picker' + (skin === 'party' ? '' : ' hidden') + '>' +
+      '<div class="field" style="margin-top:12px"><span>Party look</span></div><div class="seg seg-sm">' +
+      '<button type="button" data-party-look="base" aria-pressed="' + !picked + '"' + (!picked ? ' class="on"' : '') + '>Night Club</button>' +
+      '<button type="button" data-party-look="approved" aria-pressed="' + picked + '"' + (picked ? ' class="on"' : '') + '>' + esc(choice[1]) + '</button></div></div>';
   }
   // Games with meta.liveMotion let the host change Motion on the TV mid-game (game action setMotion).
   function liveMotionHtml(g) {
@@ -358,6 +399,12 @@
     socket.emit('room:look', { skin: b.dataset.skin });
     store.set('pg:look2', b.dataset.skin);
     b.parentElement.querySelectorAll('.skin-opt').forEach((x) => x.classList.toggle('on', x === b));
+    syncThemedLookPickers(b.dataset.skin);
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-party-look]');
+    if (!b || !S.room || S.room.skin !== 'party' || !isController()) return;
+    socket.emit('room:look', { partyLook: b.dataset.partyLook === 'approved' });
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'set-board3d' && S.room && isController()) socket.emit('room:look', { board3d: e.target.checked });
@@ -431,7 +478,13 @@
     fetch('/api/room/' + code).then((r) => r.json()).then((d) => {
       if ($('join-code').value.trim().toUpperCase() !== code) return; // they typed something else meanwhile
       const jg = d.gameId && S.byId[d.gameId];
-      $('join-room').innerHTML = HUB.joinRoomCard(d, jg ? artOf(jg.id) : '', jg);
+      const draw = () => { $('join-room').innerHTML = HUB.joinRoomCard(d, jg ? artOf(jg.id) : '', jg); };
+      draw();
+      if (jg && PG.deferredGames) {
+        prepareGameAssets(jg.id).then((ok) => {
+          if (ok && $('view-join').classList.contains('active') && $('join-code').value.trim().toUpperCase() === code) draw();
+        });
+      }
       if (!d.found || d.phase !== 'playing') { warn.classList.add('hidden'); return; }
       warn.textContent = '⚠️ ' + (d.game || 'A game') + ' is already in progress' + (d.players ? ' (' + d.players + ' playing)' : '') + '. You\'ll join now and play from the next round.';
       warn.classList.remove('hidden');
@@ -451,6 +504,7 @@
     }
   });
   socket.on('disconnect', () => {
+    S.witsGuessReady = false;
     if (!S.code) return;
     clearTimeout(S.offlineTimer);
     S.offlineTimer = setTimeout(() => $('offline').classList.remove('hidden'), 1500);
@@ -484,7 +538,10 @@
     $('tv-gone').classList.toggle('hidden', !(S.role === 'player' && r.mode === 'tv' && r.phase === 'playing' && r.screens === 0));
     PG.setLooks(r.players);
     applySkin();
-    if (r.phase !== 'playing') { S.view = null; S.prevView = null; S.viewGame = null; }
+    if (r.phase !== 'playing') {
+      S.view = null; S.prevView = null; S.viewGame = null;
+      S.witsGuessScope = null; S.witsGuessReady = false;
+    }
     if (prevPhase !== r.phase) closeSheetIfStale();
     route();
     askClaims(r);
@@ -531,7 +588,9 @@
     S.claimAsked[fresh.id] = true;
     claimSheet(fresh);
   }
-  socket.on('game:view', ({ gameId, view }) => {
+  socket.on('game:view', ({ gameId, view, guessScope }) => {
+    S.witsGuessScope = gameId === 'witsbets' ? guessScope || null : null;
+    S.witsGuessReady = !!S.witsGuessScope;
     S.prevView = S.viewGame === gameId ? S.view : null;
     if (S.role === 'screen' && view) {
       SFX.game(gameId); // this game's own sound voice (sfx/<gameId>/...)
@@ -634,6 +693,9 @@
   };
   const MOOD_NAMES = { lobby: 'Lobby', writing: 'Writing', chill: 'Chill', spy: 'Spy', quirky: 'Quirky', playful: 'Playful', dreamy: 'Dreamy', tense: 'Tense', island: 'Island', results: 'Game over',
     casino: 'Wits & Bets mix', gameshow: 'Quiz Night mix', frantic: 'Taboo mix', jungle: 'Chameleon mix', retro: 'Wavelength mix', cozy: 'Mind Match mix', casefile: 'Fibbage mix', tycoon: 'Monopoly mix',
+    'mo-hawley': 'Hawley', 'mo-fargo': 'Fargo-Moorhead', 'mo-northpole': 'North Pole', 'mo-world': 'World Tour',
+    'mo-companies': 'Big Companies', 'mo-space': 'Space Race', 'mo-lotr': 'Middle-earth', 'mo-starwars': 'Star Wars',
+    'mo-parks': 'National Parks', 'mo-potter': 'Wizarding Edition', 'mo-golf': 'Golf Courses',
     'secret-mob': 'Secret Mob Boss', 'secret-pirates': 'Secret Kraken', 'secret-alien': 'Secret Alien', 'secret-vikings': 'Secret Packer', 'secret-vampire': 'Secret Vampire', 'secret-krampus': 'Secret Krampus', 'secret-zombie': 'Secret Zombie',
     'secret-west': 'Secret Outlaw', 'secret-dragon': 'Secret Dragon', 'secret-heroes': 'Secret Supervillain',
     'secret-pets': 'Secret Fat Cat', 'secret-ninja': 'Secret Ninja', 'secret-robots': 'Secret Robot', 'secret-egypt': 'Secret Mummy', 'secret-rome': 'Secret Tyrant', 'secret-witch': 'Secret Witch', 'catan-middle': 'Catan Middle-earth',
@@ -696,6 +758,7 @@
     const wasScreen = S.role === 'screen';
     store.del(wasScreen ? 'pg:screen' : 'pg:player');
     S.role = null; S.code = null; S.you = null; S.room = null; S.view = null; S.prevView = null;
+    S.witsGuessScope = null; S.witsGuessReady = false;
     document.body.classList.remove('is-tv');
     applySkin();
     SFX.mood(null);
@@ -708,8 +771,25 @@
   function closeSheetIfStale() { if ($('sheet-root').innerHTML) closeSheet(); }
 
   // ---------------------------------------------------------------- routing
+  const gameAssets = new Map();
+  function prepareGameAssets(gameId, retry = false) {
+    if (!PG.deferredGames || !gameId) return Promise.resolve(true);
+    const entry = gameAssets.get(gameId);
+    if (entry && (!retry || entry.phase !== 'error')) return entry.promise;
+    const current = { phase: 'loading' };
+    gameAssets.set(gameId, current);
+    current.promise = PG.loadGame(gameId).then(
+      () => { current.phase = 'ready'; return true; },
+      () => { current.phase = 'error'; return false; }
+    ).then((ok) => {
+      if (S.room?.gameId === gameId) { applySkin(); route(); }
+      return ok;
+    });
+    return current.promise;
+  }
   function route() {
     if (!S.room || !S.code) return;
+    prepareGameAssets(S.room.gameId);
     if (S.room.phase === 'lobby') {
       show(S.role === 'screen' ? 'view-tv-lobby' : 'view-lobby');
       if (S.role === 'screen') renderTvLobby(); else renderPhoneLobby();
@@ -747,6 +827,7 @@
     if (!g || !S.room.settings) return '';
     const v = S.room.settings;
     const pick = g.settings.filter((s) => {
+      if (isThemedLook(s) && !isThemedSkin(S.room.skin)) return false;
       if (s.type === 'words') return !!String(v[s.key] || '').trim();
       const cur = v[s.key];
       const changed = Array.isArray(cur)
@@ -1199,8 +1280,8 @@
     const adv = rest.filter((s) => !isPrimary(s));
     const cur = (d) => (S.room.settings[d.key] === undefined ? d.default : S.room.settings[d.key]);
     openSheet('<h3>' + esc(g.name) + ' settings</h3>' +
-      themed.map((d) => '<div class="field"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur(d), 'tile')).join('') +
-      '<div class="field"' + (themed.length ? ' style="margin-top:16px"' : '') + '><span>Style</span></div>' + lookPickerHtml() +
+      '<div class="field"><span>Style</span></div>' + lookPickerHtml() +
+      themed.map((d) => lookSettingHtml(d, cur(d), 'tile')).join('') +
       '<div class="settings-form" id="settings-form" style="margin-top:18px">' +
       prim.map(fieldHtml).join('') +
       (adv.length ? '<button type="button" class="btn btn-ghost btn-block" id="set-adv-btn" style="margin-top:14px">Advanced \u25b8</button><div id="settings-advanced" class="hidden">' + adv.map(fieldHtml).join('') + '</div>' : '') +
@@ -1324,7 +1405,29 @@
   // A game's own "Look" setting is shown as its Theme, so it is not mixed up with the screen style (Themed, Clean, Party).
   const setLabel = (d) => (d.label === 'Look' ? 'Theme' : d.label);
   function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + setLabel(d).toLowerCase(); }
-  function gameSetTitle() { const d = liveDefs(); return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style'; }
+  function gameSetTitle() {
+    const d = liveDefs();
+    if (d.length && d.every(isThemedLook) && !isThemedSkin(S.room.skin)) return 'Style';
+    return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style';
+  }
+  function syncThemedLookPickers(skin) {
+    const shown = isThemedSkin(skin);
+    $('sheet-root').querySelectorAll('[data-themed-look]').forEach((el) => { el.hidden = !shown; });
+    $('sheet-root').querySelectorAll('[data-themed-look-help]').forEach((el) => { el.hidden = shown; });
+    $('sheet-root').querySelectorAll('[data-party-look-picker]').forEach((el) => { el.hidden = skin !== 'party'; });
+    $('sheet-root').querySelectorAll('[data-party-look]').forEach((el) => {
+      const selected = (el.dataset.partyLook === 'approved') === !!(S.room && S.room.partyLook);
+      el.classList.toggle('on', selected);
+      el.setAttribute('aria-pressed', String(selected));
+    });
+  }
+  function lookSettingHtml(d, cur, attr) {
+    const field = '<div class="field" style="margin-top:16px"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur, attr);
+    if (!isThemedLook(d)) return field;
+    const shown = isThemedSkin(S.room.skin);
+    return '<div data-themed-look' + (shown ? '' : ' hidden') + '>' + field + '</div>' +
+      '<p class="help" data-themed-look-help style="margin-top:12px"' + (shown ? ' hidden' : '') + '>Choose Themed to use a game theme. Your choice is saved.</p>';
+  }
   // Options marked hidden (themes kept on file but taken out of the pickers, Dec 15) only show while picked.
   function shownOpts(d, cur) { return d.options.filter((o) => !o.hidden || String(o.value) === String(cur)); }
   // A setting's options as tiles. attr: 'live' (mid-game, room:live) or 'tile' (lobby, room:settings).
@@ -1337,14 +1440,15 @@
     const defs = liveDefs(), g = meta();
     if (!defs.length || !isController()) return;
     openSheet('<h3>' + esc(g ? g.name + ' settings' : 'Settings') + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
-      defs.map((d) => '<div class="field"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, liveCurrent(d), 'live')).join('') +
-      '<div class="field" style="margin-top:16px"><span>Style</span></div>' + lookPickerHtml() +
+      '<div class="field"><span>Style</span></div>' + lookPickerHtml() +
+      defs.map((d) => lookSettingHtml(d, liveCurrent(d), 'live')).join('') +
       '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
   }
   function liveCurrent(d) { const v = (S.room && S.room.settings || {})[d.key]; return v === undefined ? d.default : v; }
   function openLiveSheet(key) {
     const d = liveDefs().find((x) => x.key === key);
     if (!d) return;
+    if (isThemedLook(d) && !isThemedSkin(S.room.skin)) { openGameSettings(); return; }
     const cur = liveCurrent(d);
     openSheet('<h3>' + esc(liveTitle(d)) + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
       tilesHtml(d, cur, 'live') +
@@ -1380,6 +1484,21 @@
       // redraw with the same view and prev, so sounds and phone buzzes should only fire when fresh.
       fresh,
       action: (type, payload) => socket.emit('game:action', Object.assign({ type }, payload || {})),
+      witsGuessScope: S.witsGuessScope,
+      submitWitsGuess: (attempt, done) => {
+        if (!socket.connected || !S.witsGuessReady) {
+          done({ status: 'offline', message: 'Reconnecting. Your number is still here; try again once connected.' });
+          return;
+        }
+        if (S.role !== 'player' || S.room?.gameId !== 'witsbets' || !attempt.scope || attempt.scope !== S.witsGuessScope) {
+          done({ status: 'expired', message: 'That question is no longer open.' });
+          return;
+        }
+        socket.timeout(4500).emit('wits:guess', attempt, (err, result) => {
+          if (err || !result) done({ status: 'unconfirmed', message: 'Couldn’t confirm your guess. Tap Retry to check it.' });
+          else done(result);
+        });
+      },
       core: (cmd) => socket.emit('room:' + cmd),
       render: PG.render, esc: PG.esc, avatar: PG.avatar, toast,
       // Sound effect on the TV only (phones stay quiet). Names: see public/js/sound.js.
@@ -1400,8 +1519,14 @@
       // The host's theme button sits next to the menu, so the theme is one tap away during the game.
       $('pg-theme').classList.toggle('hidden', !(isHost() && liveDefs().length));
     }
-    if (!def || !S.view || S.viewGame !== gid) {
-      PG.render(el, '<div class="center muted" style="padding:60px 0;font-weight:700">Loading' + '<span class="dots"></span></div>');
+    const assets = gameAssets.get(gid)?.phase;
+    if (assets === 'error') {
+      PG.render(el, '<div class="panel center"><p role="alert">Could not load the game. You are still in the room.</p>' +
+        '<button type="button" class="btn btn-primary" data-game-load-retry>Try again</button></div>');
+      return;
+    }
+    if (assets === 'loading' || !def || !S.view || S.viewGame !== gid) {
+      PG.render(el, '<div class="center muted" role="status" style="padding:60px 0;font-weight:700">Loading' + '<span class="dots"></span></div>');
       return;
     }
     try {
@@ -1428,6 +1553,11 @@
   }
   ['tv-game', 'phone-game'].forEach((id) => {
     $(id).addEventListener('click', (e) => {
+      if (e.target.closest('[data-game-load-retry]') && S.room?.gameId) {
+        prepareGameAssets(S.room.gameId, true);
+        route();
+        return;
+      }
       const c = e.target.closest('[data-core]');
       if (c) { socket.emit('room:' + c.dataset.core, c.dataset.fresh ? { fresh: true } : undefined); return; }
       const a = e.target.closest('[data-act]');

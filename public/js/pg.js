@@ -4,6 +4,62 @@ window.PG = (function () {
 
   function register(id, def) { games[id] = def; }
 
+  // The direct join page gets the same versioned URLs and asset order as the normal page,
+  // but loads only the game in the selected room. The home/TV path has no manifest.
+  const manifest = document.getElementById('phone-game-assets');
+  const assets = manifest ? JSON.parse(manifest.textContent) : null;
+  const resources = new Map();
+  const extra = { colonists: 'colonists3d', monopoly: 'monopoly3d', cribbage: 'cards', holdem: 'cards', president: 'cards' };
+  function resource(url) {
+    if (resources.has(url)) return resources.get(url);
+    const css = url.split('?')[0].endsWith('.css');
+    const node = document.createElement(css ? 'link' : 'script');
+    const order = assets.indexOf(url);
+    const p = new Promise((resolve, reject) => {
+      const done = (ok) => {
+        clearTimeout(timer);
+        node.onload = node.onerror = null;
+        if (ok) resolve();
+        else { node.remove(); reject(new Error('Game asset did not load: ' + url)); }
+      };
+      const timer = setTimeout(() => done(false), 12000);
+      node.onload = () => done(true);
+      // Chrome can signal error on a stylesheet whose optional @import font failed,
+      // even though the local game styles are available. Don't block the game on fonts.
+      node.onerror = () => done(css && !!node.sheet);
+      if (css) {
+        node.rel = 'stylesheet'; node.href = url;
+        node.dataset.assetOrder = order;
+        const next = [...document.querySelectorAll('link[data-asset-order], link[href^="/css/lobbies.css"]')]
+          .find((link) => link.dataset.assetOrder === undefined || Number(link.dataset.assetOrder) > order);
+        if (next) next.before(node); else document.head.appendChild(node);
+      } else { node.src = url; document.body.appendChild(node); }
+    });
+    resources.set(url, p);
+    p.catch(() => resources.delete(url));
+    return p;
+  }
+  const loaded = new Map();
+  function loadGame(id) {
+    if (!assets || !id) return Promise.resolve(games[id]);
+    if (loaded.has(id)) return loaded.get(id);
+    const urls = assets.filter((url) => {
+      const name = url.slice('/games/'.length).split('.')[0];
+      return name === id || name === extra[id];
+    });
+    const css = urls.filter((url) => url.split('?')[0].endsWith('.css'));
+    const js = urls.filter((url) => url.split('?')[0].endsWith('.js'));
+    // CSS in parallel. Preserve script dependency order (cards before Hold'em; Monopoly before its wrapper).
+    const scripts = js.reduce((ready, url) => ready.then(() => resource(url)), Promise.resolve());
+    const loading = Promise.all([...css.map(resource), scripts]).then(() => {
+      if (!games[id]) throw new Error('Game did not register: ' + id);
+      return games[id];
+    });
+    loaded.set(id, loading);
+    loading.catch(() => loaded.delete(id));
+    return loading;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -127,5 +183,5 @@ window.PG = (function () {
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
-  return { games, register, esc, initials, avatar, setLooks, render, renderKeyed, fmtTime, plural };
+  return { games, register, esc, initials, avatar, setLooks, render, renderKeyed, fmtTime, plural, loadGame, deferredGames: !!assets };
 })();

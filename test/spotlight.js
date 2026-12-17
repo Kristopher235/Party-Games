@@ -15,7 +15,7 @@ function check(name, ok, extra) {
 
 // The browser files only need a window, an esc helper and a document to exist when loaded.
 function loadClient() {
-  const doc = { readyState: 'complete', title: '', body: { dataset: {} }, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ content: {} }) };
+  const doc = { readyState: 'complete', title: '', body: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ content: {} }) };
   const win = { document: doc };
   win.window = win;
   const ctx = vm.createContext(win);

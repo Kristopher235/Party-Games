@@ -194,6 +194,18 @@ window.SFX = (function () {
     jungle: ['quirky/quirky-dog', 'quirky/marty-gots-a-plan', 'playful/sneaky-snitch', 'playful/call-to-adventure'], // Chameleon: sneaky, jungle-ish
     retro: ['writing/groove-grove', 'chill/wallpaper', 'dreamy/dreamy-flashback', 'dreamy/floating-cities'],        // Wavelength: 70s groove, spacey
     tycoon: ['lobby/fluffing-a-duck', 'results/fun-in-a-bottle', 'quirky/marty-gots-a-plan', 'results/the-show-must-be-go', 'quirky/jaunty-gumption'], // Monopoly: bouncy, a bit of swagger
+    // Monopoly editions reuse credited tracks already served by the sound library.
+    'mo-hawley': ['secret-west/dust-at-sundown', 'island/thatched-villagers'],
+    'mo-fargo': ['chill/lobby-time', 'quirky/investigations', 'chill/wallpaper'],
+    'mo-northpole': ['secret-krampus/naughty-list', 'lobby/cheery-monday', 'playful/brightly-fancy'],
+    'mo-world': ['secret-egypt/sands-of-the-sphinx', 'secret-ninja/moon-over-the-castle', 'secret-pirates/kraken-tide'],
+    'mo-companies': ['writing/funkorama', 'writing/groove-grove', 'results/hot-swing'],
+    'mo-lotr': ['catan-middle/achaidh-cheide', 'catan-middle/five-armies'],
+    'mo-space': ['secret-robots/neon-override', 'dreamy/dreamy-flashback'],
+    'mo-starwars': ['secret-alien/signal-from-beyond', 'secret-heroes/signal-in-the-sky', 'dreamy/floating-cities'],
+    'mo-parks': ['island/teller-of-the-tales', 'island/village-consort', 'playful/call-to-adventure'],
+    'mo-potter': ['secret-witch/midnight-cauldron', 'secret-vampire/castle-at-midnight', 'secret-dragon/hall-of-the-wyrm'],
+    'mo-golf': ['island/beach-party', 'chill/easy-lemon', 'cg-holdem/the-river-card'],
     cozy: ['chill/gymnopedie-no-1', 'dreamy/dreams-become-real', 'playful/brightly-fancy', 'lobby/carefree'],        // Mind Match: warm, calm
     casefile: ['quirky/investigations'],                                                                        // Fibbage: its own sneaky jazz (music/casefile) plus one more
   };
@@ -207,6 +219,8 @@ window.SFX = (function () {
     return own.concat(picks.filter((u) => !own.includes(u)));
   }
   const FALLBACK = { casefile: 'quirky', tycoon: 'quirky', casino: 'quirky', gameshow: 'chill', frantic: 'lobby', jungle: 'quirky', retro: 'dreamy', cozy: 'chill', writing: 'lobby', quirky: 'lobby', playful: 'lobby', spy: 'chill', dreamy: 'chill', tense: 'chill', island: 'chill', results: 'lobby', chill: 'lobby', 'cg-cribbage': 'chill', 'cg-president': 'quirky', 'cg-holdem': 'chill', 'catan-middle': 'island' };
+  // If a board's selections are missing or disabled, fall back to the Classic Monopoly playlist.
+  Object.keys(MIX).filter((m) => m.startsWith('mo-')).forEach((m) => { FALLBACK[m] = 'tycoon'; });
   let mood = null, current = null, playingMood = null, playingGame = null, forceNext = false;
   // Within one game the song keeps playing across screens: a new mood (Quiplash writing, then voting) only
   // picks the next song. The music changes right away only at real breaks: a new game, the lobby, game over,
