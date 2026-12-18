@@ -86,7 +86,15 @@ function playGame(n, settings, label) {
   check(label + ': the secret word never shows on the TV or the guesser\'s phone early', leaks === 0, 'leaks=' + leaks);
   // Co-op: a wrong guess throws out the next card, so played + lost = rounds.
   const lostCards = room.state.history.filter((h) => h.lostNext).length;
-  check(label + ': all rounds were played or lost to a wrong guess', room.state.history.length + lostCards === room.state.rounds * (room.state.teamsMode ? 2 : 1), room.state.history.length + ' + ' + lostCards + ' lost of ' + room.state.rounds);
+  if (room.state.mode === 'teams-same') {
+    const turns = new Map();
+    for (const h of room.state.history) turns.set(h.round, [...(turns.get(h.round) || []), h]);
+    check(label + ': each card ended at the first correct guess or four misses', turns.size === room.state.rounds &&
+      Array.from(turns.values()).every((rs) => rs.length <= 4 && rs.slice(0, -1).every((r) => !r.correct) &&
+        (rs.at(-1).correct || rs.length === 4)));
+  } else {
+      check(label + ': all rounds were played or lost to a wrong guess', room.state.history.length + lostCards === room.state.rounds * (room.state.teamsMode ? 2 : 1), room.state.history.length + ' + ' + lostCards + ' lost of ' + room.state.rounds);
+  }
   return room;
 }
 playGame(3, { rounds: 7 }, 'co-op 3 players');
@@ -200,6 +208,59 @@ check('Mind Match opts out of the shell phase whoosh', reg.quietPhases === true)
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'games', 'justone.css'), 'utf8');
   check('crumple: cancelled notes crumple and fall away with a soft sound', v.cancelledCount > 0 && /jo-gone/.test(el.html) && sounds.slice(before).includes('crumple') && /@keyframes joCrumple/.test(css)
     && fs.existsSync(path.join(__dirname, '..', 'public', 'audio', 'sfx', 'justone', 'crumple.mp3')), sounds.slice(before).join(','));
+})();
+
+// Same-word team turns: prevent answer leaks, reuse the same guessers,
+// alternate after a miss, and award exactly one point when a team solves it.
+(function () {
+  const r = makeRoom(6, { mode: 'teams-same', rounds: 7 });
+  const firstTeam = r.state.teamTurn, firstGuesser = r.state.guesser, word = r.state.word;
+  const other = r.state.teams[1 - firstTeam].ids[0];
+  toGuess(r);
+  r.act(firstGuesser, { type: 'guess', text: 'Zzzzqx' });
+  check('same word: all screens hide the answer on a miss',
+    ['tv', other, firstGuesser, ...r.state.clueGivers].every((id) => !JSON.stringify(r.view(id)).includes(JSON.stringify(word))));
+  check('same word: TV and phone render the secret handoff instead of a blank reveal',
+    /word stays secret/.test(drawReveal(r)) && !/The word was/.test(drawReveal(r)));
+  r.fire('j');
+  const secondGuesser = r.state.guesser;
+  check('same word: after a missed guess, switch teams on the same card',
+    r.state.teamTurn !== firstTeam && r.state.word === word && r.state.round === 1);
+  toGuess(r);
+  r.act(secondGuesser, { type: 'pass' });
+  r.act('tv', { type: 'next' });
+  check('same word: the first guesser returns without exposing the answer',
+    r.state.guesser === firstGuesser && r.state.word === word && r.view(firstGuesser).word === null);
+  toGuess(r);
+  r.act(firstGuesser, { type: 'guess', text: word });
+  check('same word: only the correct answer opens the word on the TV',
+    r.view('tv').revealWord === word && r.state.score === 1 && r.state.teams[firstTeam].score === 1);
+  r.fire('j');
+  check('same word: next card starts with the other team', r.state.round === 2 && r.state.teamTurn !== firstTeam && r.state.word !== word);
+})();
+(function () {
+  const r = makeRoom(6, { mode: 'teams-same', rounds: 7 });
+  const word = r.state.word;
+  for (let i = 0; i < 4; i += 1) {
+    toGuess(r);
+    r.act('tv', { type: 'next' }); // deliberate pass
+    check('same word: exhaustion flag reflects attempt ' + (i+1), r.view('tv').sameWordOutOfTries === (i === 3));
+    check('same word: attempt ' + (i+1) + ' keeps answer hidden from the TV', !JSON.stringify(r.view('tv')).includes(JSON.stringify(word)));
+    r.fire('j');
+  }
+  check('same word: four misses end the card scorelessly and never reveal it', r.state.round === 2 && r.state.score === 0 && !JSON.stringify(r.view('tv')).includes(JSON.stringify(word)));
+})();
+(function () {
+  const r = makeRoom(6, { mode: 'teams-same', rounds: 7 });
+  const first = r.state.guesser, word = r.state.word;
+  toGuess(r);
+  r.act(first, { type: 'pass' });
+  r.fire('j');
+  r.leave(first);
+  toGuess(r);
+  r.act(r.state.guesser, { type: 'pass' });
+  r.fire('j');
+  check('same word: departed guesser does not get replaced by someone who saw the card', r.state.round === 2 && r.state.word !== word && !JSON.stringify(r.view('tv')).includes(JSON.stringify(word)));
 })();
 
 // ---- official penalty: a wrong guess loses this card and the next; a pass loses only this one

@@ -80,7 +80,7 @@
 
   // ---------------------------------------------------------------- shared bits
   function fit(word) {
-    const n = word.length;
+    const n = Math.max(...word.split(' ').map((part) => part.length));
     return n > 11 ? 'xl' : n > 9 ? 'l' : n > 7 ? 'm' : '';
   }
   function newlyRevealed(v, prev) {
@@ -104,6 +104,7 @@
   }
   function card(c, i, opts) {
     const cls = ['cn-card', 'f-' + fit(c.word)];
+    if (c.word.includes(' ')) cls.push('cn-phrase');
     if (c.revealed) cls.push('revealed', c.color);
     else if (c.color) cls.push('key', 'key-' + c.color);
     if (opts.flip && opts.flip.has(i)) cls.push('flip');

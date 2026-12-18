@@ -39,6 +39,16 @@ const comp = deflt.filter((q) => q.category === 'science' && compRe.test(q.quest
 check('computers: at most 15% of science', comp.length / deflt.filter((q) => q.category === 'science').length <= 0.15, comp.length + ' of science');
 check('fixed: typo Philippines', !QUESTIONS.some((q) => /Phillipines/.test(q.question + q.options.join(' '))));
 
+// Each new, one-line question is mapped to its official-source citation and expected answer.
+const familySources = fs.readFileSync(path.join(__dirname, '../docs/quiz-night-question-sources.md'), 'utf8');
+const familyVerified = [...familySources.matchAll(/^\| (q\d+) \| ([^|]+) \| https:\/\/[^ |]+ \|$/gm)];
+check('all 25 expanded questions exist and select their independently sourced answers', familyVerified.length === 25 &&
+  familyVerified.every(([, id, answer]) => { const q = byId(id); return q && q.options[q.answer] === answer; }));
+const family = new Set(familyVerified.map(([, id]) => id));
+check('expansion is spread across eight categories and includes at least 15 default-pool questions',
+  new Set(QUESTIONS.filter((q) => family.has(q.id)).map((q) => q.category)).size === 8 &&
+  deflt.filter((q) => family.has(q.id)).length >= 15);
+
 // ---------------------------------------------------------------- scoring
 check('speed: 200 inside the grace second', mod.speedPoints(0.4, 20) === 200 && mod.speedPoints(1, 20) === 200);
 check('speed: 100 at the buzzer', mod.speedPoints(20, 20) === 100 && mod.speedPoints(25, 20) === 100);
@@ -137,7 +147,11 @@ function botGame(n, settings) {
   check(n + ' bots: game reaches over', g.state.phase === 'over', 'steps ' + g.steps);
   check(n + ' bots: never stalls', g.stalls === 0);
   check(n + ' bots: played every round', g.state.history.length === 7, String(g.state.history.length));
-  check(n + ' bots: winners declared', g.f.wins.length >= 1 && g.state.winners.every((id) => g.state.scores[id] === Math.max(...Object.values(g.state.scores))));
+  const top = Math.max(0, ...g.players.map((p) => g.state.scores[p.id] || 0));
+  const expected = top > 0 ? g.players.filter((p) => g.state.scores[p.id] === top).map((p) => p.id).sort() : [];
+  check(n + ' bots: only positive top scorers win and tally',
+    JSON.stringify(g.state.winners.slice().sort()) === JSON.stringify(expected) &&
+    JSON.stringify(g.f.wins.slice().sort()) === JSON.stringify(expected), 'top score ' + top);
   check(n + ' bots: no question repeats', new Set(g.state.history.map((h) => h.q)).size === g.state.history.length);
   if (n > 1) check(n + ' bots: picks hidden until the reveal', !g.leak);
   const ov = tvView(g.state, g.f.ctx);

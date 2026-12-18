@@ -1047,3 +1047,12 @@ body.skin-party.g-codenames[data-clean-appearance="dark"] :is(.cn-clue .n, .cn-p
 body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-left small {
   color: var(--dark-secondary);
 }
+
+/* Only phrase cards can wrap. Keep the established single-word card styling
+   and preserve full labels in both the face and the themed upside-down copy. */
+.cn-card.cn-phrase .cn-face { min-width: 0; }
+.cn-card.cn-phrase .cn-word,
+body.skin-themed .cn-card.cn-phrase .cn-word2 {
+  white-space: normal; text-wrap: balance; overflow-wrap: anywhere; text-overflow: clip;
+}
+.cn-card.cn-phrase .cn-word { line-height: 1; }

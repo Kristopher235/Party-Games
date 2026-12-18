@@ -67,7 +67,7 @@
   function sameHiddenNote(v) {
     const n = v.shownCount || 0;
     return '<p class="jo-none jo-same-hide">' + n + ' clue' + (n === 1 ? '' : 's') + ' reached ' + esc(v.guesser ? v.guesser.name : 'the guesser') +
-      '. They stay hidden: the other team plays this same word next.</p>';
+      '. They stay hidden: both teams are still playing this word.</p>';
   }
   function modeNoteHtml(v) {
     return v.modeNote ? '<p class="jo-hint jo-mode-note">' + esc(v.modeNote) + '</p>' : '';
@@ -184,12 +184,12 @@
       main = v.sameHidden ? sameHiddenNote(v) : clueChips(v.shown, 'big');
       ctl = api.isController
         ? '<div class="jo-confirm"><button class="btn btn-primary btn-big" data-act="confirm" data-correct="1">✓ Correct</button><button class="btn btn-red btn-big" data-act="confirm" data-correct="0">✗ Wrong</button></div>' : '';
-    } else if (v.phase === 'reveal' && v.sameHidden) {
+    } else if (v.phase === 'reveal' && v.sameMiss) {
       // Teams, same word: the other team plays this word next. Result only, no word.
       head = '<div class="jo-k">' + esc(v.currentTeam || '') + ' turn done</div><div class="jo-word">???</div>';
       main = '<div class="jo-verdict ' + (v.correct ? 'yes' : 'no') + '">' + (v.correct ? '✓ ' + esc(g.name) + ' got it! +1' : '✗ ' + esc(g.name) + ' missed') + '</div>' +
-        '<div class="jo-later"><p class="jo-none">The word stays secret: the other team plays it next.</p></div>';
-      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block jo-auto" data-act="next"' + autoStyle(v, api, 'tv') + '>Next team ›</button>' : '';
+        '<div class="jo-later"><p class="jo-none">' + (v.sameWordOutOfTries ? 'Both teams are out of guesses. No point for this word.' : 'The word stays secret. The other team goes next.') + '</p></div>';
+      ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block jo-auto" data-act="next"' + autoStyle(v, api, 'tv') + '>' + (v.sameWordOutOfTries ? 'Next round' : 'Next team') + ' ›</button>' : '';
     } else if (v.phase === 'reveal') {
       // Staged (CSS delays): the word flips up, the verdict stamps down at about 1 s, then the clues and the cancelled ones.
       head = '<div class="jo-k">The word was</div><div class="jo-word jo-flip">' + esc(v.revealWord || '') + '</div>';
@@ -265,7 +265,7 @@
           (v.teamsMode ? '' : '<p class="jo-hint">A wrong guess loses the next card too. A pass does not.</p>');
       } else {
         body += '<div class="jo-pcard">' + PG.avatar(v.guesser) + '<div class="big">' + esc(v.guesser.name) + ' is guessing</div><p>' +
-          (v.sameHidden ? 'Your team plays this same word next.' : 'These are the clues that survived.') + '</p></div>' +
+          (v.sameHidden ? 'Both teams are still playing this word.' : 'These are the clues that survived.') + '</p></div>' +
           (v.sameHidden ? sameHiddenNote(v) : clueChips(v.shown, '') + cancelledHint(v)) +
           // Phones only: the host can move on if the guesser's phone went quiet.
           (api.isController && api.mode === 'phones' ? '<button class="btn btn-ghost btn-block jo-next" data-act="next" data-confirm="Pass for the guesser? Only this card is lost.">Guesser passes ›</button>' : '');
@@ -289,9 +289,9 @@
         body += '<div class="jo-pcard"><div class="big">' + esc(v.guesser.name) + (v.guessSpoken ? ' said it out loud' : (v.guess ? ' guessed “' + esc(v.guess) + '”' : ' made a guess')) + '</div><p>' + 'The clue-givers are judging the guess…' + '</p></div>' +
           (v.sameHidden ? '' : clueChips(v.shown, ''));
       }
-    } else if (v.phase === 'reveal' && v.sameHidden) {
-      body += '<div class="jo-pcard"><div class="big">' + esc(v.currentTeam || 'Their team') + (v.correct ? ' got it!' : ' missed') + '</div><p>The word stays secret. Your team plays it next.</p></div>' +
-        (api.isController ? '<button class="btn btn-primary btn-big btn-block jo-next jo-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>Next team ›</button>' : '');
+    } else if (v.phase === 'reveal' && v.sameMiss) {
+      body += '<div class="jo-pcard"><div class="big">' + esc(v.currentTeam || 'Their team') + (v.passed ? ' passed' : ' missed') + '</div><p>' + (v.sameWordOutOfTries ? 'Both teams are out of guesses. No point for this word.' : 'The word stays secret. The other team goes next.') + '</p></div>' +
+        (api.isController ? '<button class="btn btn-primary btn-big btn-block jo-next jo-auto" data-act="next"' + autoStyle(v, api, 'ph') + '>' + (v.sameWordOutOfTries ? 'Next round' : 'Next team') + ' ›</button>' : '');
     } else if (v.phase === 'reveal') {
       body += '<div class="jo-pcard"><div class="big">' + (v.correct ? '✓ Got it!' : v.passed ? 'Passed' : '✗ Missed it') + '</div><p>The word was <b>' + esc(v.revealWord || '') + '</b> · ' +
         esc(v.guesser.name) + (v.passed ? ' passed' : ' guessed “' + esc(v.guess || '') + '”') + '</p>' + lostNote(v) + '</div>' +

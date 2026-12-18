@@ -91,6 +91,39 @@ check('TV plays card drops and turn sounds, and never the whoosh', sounds.has('s
   check('10 custom words: most boards use some, and boards never repeat a word', seen >= 20, 'boards with a custom word: ' + seen + '/40');
 })();
 
+// Phrase cards are normal board entries. They do not change the one-word clue rule.
+(function phraseCards() {
+  const packs = require('../games/data/codenames-words');
+  check('Classic preserves official-style phrase labels', ['ICE CREAM', 'LOCH NESS', 'NEW YORK', 'SCUBA DIVER'].every((card) => packs.classic.includes(card)));
+  check('an expanded Pop pack uses complete names as one card', ['STEVIE WONDER', 'DOLLY PARTON', 'KEANU REEVES', 'MILLENNIUM FALCON', "SHAQUILLE O'NEAL"].every((card) => packs.pop.includes(card)) &&
+    !['STEVIE', 'KEANU', 'MILLENNIUM'].some((fragment) => packs.pop.includes(fragment)));
+  check('all built-in cards stay within the custom card length and have no quotes leaked by the parser', Object.values(packs).flat().every((card) => card.length <= 18 && !card.includes('"')));
+  const players = 'abcd'.split('').map((id) => ({ id, name: id.toUpperCase(), connected: true }));
+  const ctx = { mode: 'tv', settings: { size: 16, timer: 0, pack: ['custom'], customWords: 'Stevie Wonder, Darth   Vader, Alice, Baker, Cup, Door, Echo, Finch, Golf, Hill, Ice, Jack, Knight, Loop, Marker, North' }, players,
+    fail(message) { throw new Error(message); }, setTimer() {}, clearTimer() {}, win() {} };
+  const st = mod.setup(ctx);
+  st.seats = { a: { team: 'red', role: 'spymaster' }, b: { team: 'red', role: 'operative' }, c: { team: 'blue', role: 'spymaster' }, d: { team: 'blue', role: 'operative' } };
+  mod.actions.begin(st, { id: 'a', isController: true }, {}, ctx);
+  st.turn = 'red';
+  st.phase = 'clue';
+  const boardWords = st.board.map((card) => card.word);
+  check('custom spaces are normalized, and phrases survive board sampling as one card', boardWords.includes('STEVIE WONDER') && boardWords.includes('DARTH VADER') && !boardWords.includes('DARTH') && new Set(boardWords).size === 16);
+  for (const [name, viewer] of [['TV', { id: 'tv', isScreen: true }], ['phone', { id: 'b' }]]) {
+    let html = '';
+    const view = mod.view(st, viewer, ctx);
+    const api = { mode: 'tv', me: { id: 'b' }, isController: false, isHost: false, prev: null, now: Date.now, sfx() {}, render(el, rendered) { html = rendered; } };
+    client[name === 'TV' ? 'tv' : 'phone']({}, view, api);
+    check(name + ' renders the complete label inside a distinct phrase card', /cn-phrase[^>]*>[^]*?cn-word">STEVIE WONDER/.test(html));
+  }
+  function rejection(word) {
+    try { mod.actions.clue(st, { id: 'a' }, { word, number: 1 }, ctx); } catch (error) { return error.message; }
+    return '';
+  }
+  check('spymaster cannot type the name or an unrevealed part of it as a clue', /One word only/.test(rejection('Stevie Wonder')) && /word on the board/.test(rejection('Stevie')));
+  mod.actions.clue(st, { id: 'a' }, { word: 'Singer', number: 1 }, ctx);
+  check('normal single-word clues still work for a name card', st.phase === 'guess' && st.clue.word === 'SINGER');
+})();
+
 // Spymaster phone away: a teammate who is here takes over (autoSkip), the TV says so, and the host
 // can do it by hand. A former Spymaster saw the key, so they don't guess while a teammate can.
 (function spyAway() {
