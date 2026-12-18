@@ -801,3 +801,22 @@ body.skin-themed.g-monopoly {
 .mo-shared-print .mo-cell .mo-bar{border:none}
 .mo-shared-print .mo-cell:is(.s-b,.s-t) .mo-bar{height:22.35%}
 .mo-shared-print .mo-cell:is(.s-l,.s-r) .mo-bar{width:22.35%}
+
+/* Edition TV boards read from the couch like the flat Classic print. Keep the
+   far color strip outside and the upright label/art below it; preserve ink,
+   board layout, and the separate 3D and phone views. */
+.mo-edition-upright > .mo-cell.s-t { flex-direction: column; }
+.mo-edition-upright > .mo-cell.s-t .mo-bar {
+  height: 22.35%;
+  border-top: 0;
+  border-bottom: max(1px, calc(var(--u) * .09)) solid #1b1b1b;
+}
+.mo-edition-upright > .mo-cell.s-t .mo-own { top: auto; bottom: 0; }
+.mo-edition-upright > .mo-cell.s-t.owned .mo-cb { padding-bottom: calc(var(--u) * .66); }
+.mo-edition-upright > .mo-corner.t-go > .mo-toks {
+  top: 2%; left: 2%; right: 2%; gap: 1%; flex-wrap: nowrap;
+}
+.mo-edition-upright > .mo-corner.t-go > .mo-toks .mo-tk {
+  width: min(calc(var(--u) * .95), 11%); height: auto;
+  aspect-ratio: 1; min-width: 0; font-size: calc(var(--u) * .45);
+}

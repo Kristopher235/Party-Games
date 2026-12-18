@@ -35,7 +35,7 @@ body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] {
   --bg:#e1ece8; --ink:#172e34; --soft:#283f43; --muted:#3f555e; --dim:#465a60;
   --accent:#215578; --accent-dark:#163850; --accent-ink:#fff7e9; --line:#81969e;
   --card:#f9f4e8; --ghost:rgba(18,74,80,.10); --ring:#194e68;
-  --tile-bg:#d8eaf5; --tile-dark:#a0bccd; --tile-ink:#153b56;
+  --tile-bg:#d6ece9; --tile-dark:#9fbdb8; --tile-ink:#00474e;
   --lb-radius:5px; --lb-head:#215578; --lb-num:#215578; --glow:none;
   --lb-art:
     linear-gradient(90deg,transparent 2.7%,rgba(33,85,120,.13) 2.7% 2.85%,transparent 2.85%),
@@ -43,16 +43,24 @@ body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] {
     linear-gradient(145deg,#d5e6e2,#eef1e8 56%,#f3e1d1);
 }
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how,#tvl-joincard,.pl-gc) {
-  background:#fbf5e6; border-color:#7591a4; box-shadow:0 3px 0 #c4d4d6;
+  background:#f6faf8; border-color:#719a96; box-shadow:0 3px 0 #c4d4d6;
 }
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .tvl-how {
-  border-style:solid; border-top-color:#215578;
-  background:repeating-linear-gradient(0deg,transparent 0 34px,rgba(33,85,120,.11) 34px 35px),#fbf5e6;
+  border-style:solid; border-top-color:#006d77;
+  background:repeating-linear-gradient(0deg,transparent 0 34px,rgba(0,109,119,.12) 34px 35px),#f6faf8;
 }
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h,.pl-gc) {
-  background-color:#f7e2d5;
+  background-color:#dcefeb;
 }
-body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h b,.pl-room b) {color:#215578;}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h b,.go-code,.pl-room b) {color:#005962;}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .pl-room {background:#dcefeb;border-color:#719a96;}
+/* Preserve a TV-readable minimum for Case Briefing on standard TV ratios.
+   The shared fitter still measures and paginates at the effective size. */
+@media (min-aspect-ratio: 4/3) and (max-aspect-ratio: 2/1) {
+  body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .tvl-how li {
+    font-size:max(var(--how-fs, calc(var(--u) * 2.4)), calc(var(--u) * 2.1));
+  }
+}
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-game,.pl-gc) .mini-art {background:transparent;box-shadow:none;}
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-game,.pl-gc) .mini-art svg {width:100%;height:100%;display:block;}
 @media (max-width: 360px) {

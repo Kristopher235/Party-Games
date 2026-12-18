@@ -180,8 +180,6 @@ body.skin-party .cb-title{font-family:system-ui,sans-serif;letter-spacing:-.02em
 body.skin-party :is(.he-felt,.he-felt::after){border-radius:calc(var(--u) * 3.4)}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-show {width:min(100%,calc(var(--u) * 99));justify-self:center}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-show-head{min-width:0}
-:is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-board{grid-row:3;align-items:center}
-:is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-seats{grid-row:4}
 :is(body.skin-party,body.skin-themed) .cb-board-svg{max-height:calc(var(--u) * 15)}
 body.skin-party .cb-board-svg .cb-mark{fill:#e0cdff}
 body.skin-themed .cb-board-svg .cb-mark{fill:#edcf92}
@@ -195,12 +193,10 @@ body.skin-party .he-rail{border-radius:calc(var(--u) * 4.4);border-color:#7847b4
 :is(body.skin-party,body.skin-themed) .he-pot-main b{font-size:calc(var(--u) * 2.9)}
 :is(body.skin-party,body.skin-themed) .he-plate{width:max-content;max-width:clamp(100px,15vw,190px)}
 :is(body.skin-party,body.skin-themed) .he-plate .he-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(body.skin-party,body.skin-themed) .cb-tv.ph-show{grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(var(--u) * 1.5)}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-show{height:100%;padding-top:calc(var(--u) * 3);grid-template-rows:auto auto minmax(0,1fr) auto}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-show:not(.dense) .cb-show-card{--cw:calc(var(--u) * 7.4)}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-ci{font-size:calc(var(--u) * 1.8);padding:calc(var(--u) * .42) calc(var(--u) * 1.1)}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-show.dense .cb-ci{font-size:calc(var(--u) * 1.6);padding:calc(var(--u) * .24) calc(var(--u) * .9)}
-:is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-board-svg{max-height:min(23vh,calc(var(--u) * 19))}
 :is(body.skin-party,body.skin-themed) .cb-tv.ph-show .cb-mark{font-size:13px}
 
 :is(body.skin-party,body.skin-themed) .he-board-row .he-slot{width:clamp(54px,5.4vw,78px);height:calc(clamp(54px,5.4vw,78px)*1.4)}

@@ -106,13 +106,7 @@ body.skin-themed.g-cribbage { --bg: #1E3A34; --bg-2: #24443c; --bg-3: #2c5047; -
 .cb-show.cb-a1 .cb-ci, .cb-show.cb-a1 .cb-show-total { animation-name: cbIn2; }
 
 /* callouts: Fifteen for 2, Go, His heels */
-.cb-callout { position: absolute; left: 50%; top: 4%; display: flex; align-items: center; gap: calc(var(--u) * .8); background: var(--cg-ink); color: var(--cg-felt-2); border-radius: 999px; padding: calc(var(--u) * .5) calc(var(--u) * 1.6) calc(var(--u) * .5) calc(var(--u) * .6); font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: calc(var(--u) * 2.2); box-shadow: 0 0 0 calc(var(--u) * .3) var(--sc), 0 calc(var(--u) * .6) calc(var(--u) * 2) rgba(0, 0, 0, .45); pointer-events: none; opacity: 0; z-index: 4; white-space: nowrap; }
-.cb-callout .avatar { width: calc(var(--u) * 3); height: calc(var(--u) * 3); font-size: calc(var(--u) * 1.4); }
-.cb-callout.cb-a0 { animation: cbCall 2.6s ease both; }
-.cb-callout.cb-a1 { animation: cbCall2 2.6s ease both; }
-.ph-show .cb-callout, .ph-over .cb-callout, .ph-cutdeal .cb-callout { display: none; }
 /* While pegging the headline sits on top, so the callout rises from below. */
-.ph-peg .cb-callout { top: auto; bottom: 2%; }
 
 /* right column */
 .cb-log { display: flex; flex-direction: column; gap: calc(var(--u) * .35); justify-content: flex-end; flex: 1; min-height: 0; overflow: hidden; }
@@ -217,8 +211,6 @@ body.skin-themed.g-cribbage { --bg: #1E3A34; --bg-2: #24443c; --bg-3: #2c5047; -
 @keyframes cbIn { from { opacity: 0; transform: translateY(calc(var(--u, 8px) * .8)); } to { opacity: 1; transform: none; } }
 @keyframes cbIn2 { from { opacity: 0; transform: translateY(calc(var(--u, 8px) * .8)); } to { opacity: 1; transform: none; } }
 @keyframes cbFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cbCall { 0% { opacity: 0; transform: translate(-50%, 30%) scale(.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 20% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20%); } }
-@keyframes cbCall2 { 0% { opacity: 0; transform: translate(-50%, 30%) scale(.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 20% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20%); } }
 @keyframes cbBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes cbBar2 { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes cbHop { 0% { transform: none; } 25% { transform: translateY(-9px) scale(1.35); } 80% { transform: translateY(-6px) scale(1.25); } 92% { transform: translateY(1px) scale(.95); } 100% { transform: none; } }
@@ -227,12 +219,11 @@ body.skin-themed.g-cribbage { --bg: #1E3A34; --bg-2: #24443c; --bg-3: #2c5047; -
 @keyframes cbPop2 { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes cbBurst { 0% { opacity: 0; transform: translateY(calc(var(--u, 8px) * 1)) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 30% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--u, 8px) * -3)); } }
 @keyframes cbBurst2 { 0% { opacity: 0; transform: translateY(calc(var(--u, 8px) * 1)) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 30% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--u, 8px) * -3)); } }
-@media (prefers-reduced-motion: reduce) { .cb-peg { transition: none; } .cb-peg-top, .cb-count, .cb-burst { animation-duration: .01s !important; } .cb-ci, .cb-show-total, .cb-callout { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .cb-peg { transition: none; } .cb-peg-top, .cb-count, .cb-burst { animation-duration: .01s !important; } .cb-ci, .cb-show-total { animation-duration: .01s !important; } }
 
 /* Clean: flat, no glows */
 body.skin-clean .cb-seat.turn { box-shadow: 0 0 0 2px var(--cg-accent); }
 body.skin-clean .cb-tv .cd, body.skin-clean .cb-ph .cd { box-shadow: 0 1px 3px rgba(25, 28, 60, .18), inset 0 0 0 1px rgba(25, 28, 60, .14); }
-body.skin-clean .cb-callout { background: #171a2e; color: #fff; }
 body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 /* button edge in the table colors, not the default violet */
 .cb-btn { --bd: color-mix(in srgb, var(--cg-felt-2) 70%, #000); }
@@ -247,7 +238,6 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-seat-tags { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--u) * .35); min-width: 0; }
 .cb-seat-n { flex: 0 1 auto; }
 /* The callout from the last play never lingers over the next hand's headline. */
-.ph-discard .cb-callout, .ph-cut .cb-callout { display: none; }
 /* The show: the log steps aside (the count is the log), cards on top, the count list in columns under them. */
 .cb-tv.ph-show .cb-main { grid-template-columns: calc(var(--u) * 15) 1fr; }
 .cb-tv.ph-show .cb-right { display: none; }
@@ -309,8 +299,6 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-tv.cg-railed { padding-bottom: max(calc(var(--u) * 1.8), calc(max(14px, env(safe-area-inset-bottom)) + 52px)); }
 .cb-board { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: calc(var(--u) * 93); max-width: 100%; margin-inline: auto; }
 .cb-board-svg { max-height: calc(var(--u) * 17); }
-.cb-board-caption { display: grid; place-items: center; width: 100%; min-height: calc(var(--u) * 3); margin-bottom: calc(var(--u) * .2); }
-.cb-board-caption > span { font-size: calc(var(--u) * 1.4); letter-spacing: .15em; color: var(--cg-muted); font-weight: 900; }
 .cb-receipt { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: .3em .65em; max-width: 100%; padding: .28em .7em;
   border-radius: .7em; border: 1px solid var(--cg-line); background: var(--cg-panel); color: var(--cg-ink); font-size: calc(var(--u) * 1.5); line-height: 1.22; }
 .cb-receipt-side { display: inline-flex; align-items: baseline; gap: .36em; font-weight: 900; min-width: 0; overflow-wrap: anywhere; }
@@ -319,13 +307,6 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-receipt-rule { font-weight: 650; }
 .cb-receipt-score { border-left: 1px solid var(--cg-line); padding-left: .65em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cb-ph .cb-receipt { justify-content: start; font-size: 13px; }
-/* At the show, keep counted-card details closest to the title; the existing
-   countdown and peg-animation delays keep the middle row's exact deadline. */
-.cb-tv.ph-show { grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.cb-tv.ph-show .cb-main { grid-row: 2; }
-.cb-tv.ph-show .cb-board { grid-row: 3; }
-.cb-tv.ph-show .cb-seats { grid-row: 4; }
-
 /* Clean-only schematic board and card/action hierarchy. Teams keep the same
    existing player colors; shared shell tokens provide every other color. */
 body.skin-clean.g-cribbage :is(.cb-tv.cb-clean, .cb-ph.cb-clean) {
@@ -348,7 +329,7 @@ body.skin-clean.g-cribbage :is(.cb-tv.cb-clean, .cb-ph.cb-clean) {
   font: inherit;
 }
 body.skin-clean .cb-clean .cb-title, body.skin-clean .cb-clean :is(.cb-count b, .cb-sc b, .cb-who, .cb-msg-big,
-.cb-show-head, .cb-show-total b, .cb-ci b, .cb-ph-msg b, .cb-ph-count b, .cb-ph-sc b, .cb-over-title, .cb-callout) {
+.cb-show-head, .cb-show-total b, .cb-ci b, .cb-ph-msg b, .cb-ph-count b, .cb-ph-sc b, .cb-over-title) {
   font-family: inherit;
   font-weight: 800;
   line-height: 1.1;
@@ -370,8 +351,6 @@ body.skin-clean .cb-clean .cb-count.big b { color: var(--cb-clean-ink); text-sha
 body.skin-clean .cb-clean .cb-count span, body.skin-clean .cb-clean .cb-count i { letter-spacing: .035em; }
 body.skin-clean .cb-clean .cb-board { width: min(100%, calc(var(--u) * 112)); grid-template-rows: auto auto; border: 1px solid var(--cb-clean-line);
   border-radius: calc(var(--u) * 1.5); padding: calc(var(--u) * .55) calc(var(--u) * 1.45); background: var(--cb-clean-panel); }
-body.skin-clean .cb-clean .cb-board-caption { justify-items: start; min-height: calc(var(--u) * 2.2); }
-body.skin-clean .cb-clean .cb-board-caption > span { letter-spacing: .07em; }
 body.skin-clean .cb-clean .cb-board .cb-receipt { justify-content: start; min-height: calc(var(--u) * 2.5); padding: 0; border: 0; }
 body.skin-clean .cb-clean .cb-clean-track { filter: none; max-height: calc(var(--u) * 18); }
 .cb-clean-lane { fill: none; stroke: var(--cb-clean-line); stroke-width: 2.6; }
@@ -380,7 +359,6 @@ body.skin-clean .cb-clean .cb-clean-track { filter: none; max-height: calc(var(-
 .cb-clean-mark { fill: var(--cb-clean-muted); font-family: inherit; font-size: 14px; font-weight: 800; }
 .cb-clean-mark.tag { font-size: 12px; letter-spacing: .06em; }
 body.skin-clean .cb-clean .cb-board { width: 100%; }
-body.skin-clean .cb-clean .cb-board-caption { justify-items: center; }
 body.skin-clean .cb-clean .cb-clean-track { max-height: calc(var(--u) * 13); }
 body.skin-clean .cb-clean .cb-clean-lane { stroke-width: 3.8; }
 body.skin-clean .cb-clean .cb-ph-sc { min-width: 0; border-radius: 8px; }
@@ -414,7 +392,114 @@ body.skin-clean .cb-clean .cd-back-in { background: repeating-linear-gradient(42
   body.skin-clean .cb-clean .cb-peg-top.cb-hop { animation-duration: .001ms; }
 }
 /* Smaller corners, shared across the Clean track and controller. */
-body.skin-clean .cb-clean :is(.cb-board, .cb-sc, .cb-seat, .cb-count) { border-radius: 7px; }
+body.skin-clean .cb-clean :is(.cb-board, .cb-sc, .cb-seat) { border-radius: 7px; }
+body.skin-clean .cb-clean .cb-count { border-radius: 50%; }
 body.skin-clean .cb-clean.cb-ph,
 body.skin-clean .cb-clean .cb-receipt,
 body.skin-clean .cb-clean .cb-ph-count { border-radius: 6px; }
+
+/* Keep the scoring track in one slot from deal to count; receipts live with the log. */
+.cb-tv .cb-top { min-width: 0; min-height: calc(var(--u) * 5); }
+.cb-tv .cb-title { min-width: 0; flex: 0 0 auto; line-height: 1.2; }
+.cb-tv .cb-scores { min-width: 0; }
+.cb-tv .cb-sc { min-width: 0; }
+.cb-tv .cb-sc b { flex: none; }
+.cb-tv .cb-board { grid-row: 2; grid-template-rows: 1fr; position: relative; overflow: hidden; }
+.cb-tv .cb-board-svg { overflow: hidden; }
+.cb-tv .cb-board .cb-mark { font-size: 14px; }
+.cb-tv .cb-board .cb-sk { font-size: 11px; }
+.cb-tv .cb-right .cb-receipt { justify-content: start; }
+.cb-tv .cb-main, .cb-tv .cb-center { min-width: 0; }
+.cb-tv .cb-main { grid-row: 3; }
+.cb-tv .cb-seats { grid-row: 4; }
+.cb-tv .cb-peg-area { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.cb-tv .cb-count { grid-row: 1 / 3; }
+.cb-tv .cb-seq { min-height: 0; }
+.cb-tv.ph-show .cb-show {
+  padding-block: 0;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.cb-tv .cb-show .cb-show-total {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * .65);
+}
+.cb-tv .cb-show-total b, .cb-tv .cb-show.dense .cb-show-total b {
+  font-size: calc(var(--u) * 5);
+}
+.cb-tv .cb-show-total .cb-say:empty { display: none; }
+.cb-tv .cb-show .cb-ci-list {
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.cb-tv .cb-show .cb-ci { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* Large hands have enough width for receipts beside the cards instead of
+   pushing the last receipts below the TV countdown. */
+.cb-tv .cb-show .cb-ci-list.many {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * .36);
+}
+.cb-tv .cb-show:has(.cb-ci-list.many) .cb-show-total {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: start;
+}
+body .cb-tv .cb-show .cb-ci-list.many .cb-ci {
+  gap: calc(var(--u) * .34);
+  padding: calc(var(--u) * .2) calc(var(--u) * .45);
+  font-size: calc(var(--u) * 1.4);
+  line-height: 1.1;
+}
+.cb-tv .cb-show .cb-ci-list.many .cb-ci-cards {
+  white-space: nowrap;
+  font-size: calc(var(--u) * 1.2);
+}
+.cb-tv .cb-show .cb-ci-list.many .cb-ci b {
+  min-width: 0;
+  font-size: calc(var(--u) * 1.85);
+}
+/* Size the cards against the controller container, not the full device width. */
+.cb-ph .cg-hand {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: repeat(var(--cb-hand-size, 4), minmax(0, 1fr));
+  align-self: center;
+  width: 100%;
+  max-width: calc(var(--cb-hand-size, 4) * 88px + 8px);
+  padding-inline: 8px;
+}
+.cb-ph .cg-hand .cd {
+  --cw: min(82px, calc((100cqw - (var(--cb-hand-size, 4) - 1) * 6px) / var(--cb-hand-size, 4)));
+}
+.cb-ph .cb-ph-count-disc {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 55px;
+  height: 55px;
+  border: 1px solid var(--cg-line);
+  border-radius: 50%;
+  background: var(--cg-felt-2);
+}
+.cb-ph .cb-ph-count-disc small { font-size: 9px; line-height: 1.15; }
+.cb-ph .cb-ph-count-disc b,
+body.skin-clean .cb-clean .cb-ph-count-disc b { font-size: 29px; line-height: 1; }
+.cb-ph .cb-ph-seqs { min-width: 0; }
+.cb-ph .cb-ph-seqs .cd { --cw: min(30px, 8vw); }
+.cb-ph .cb-ph-count-list .cb-ci-list { grid-template-columns: minmax(0, 1fr); }
+.cb-ph .cb-ph-count-list .cb-ci { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* The general Clean sheet pins white surfaces, so the native Dark look needs
+   to opt these surfaces back into its own tokens. */
+body.skin-clean.g-cribbage[data-clean-appearance="dark"] :is(.sheet, .sheet-foot) {
+  background: var(--bg-2);
+  color: var(--ink);
+  color-scheme: dark;
+}

@@ -1056,3 +1056,20 @@ body.skin-themed .cn-card.cn-phrase .cn-word2 {
   white-space: normal; text-wrap: balance; overflow-wrap: anywhere; text-overflow: clip;
 }
 .cn-card.cn-phrase .cn-word { line-height: 1; }
+
+/* Keep the Dossier game and TV untouched. The controller settings use neutral
+   slate behind the existing purple, instead of Dossier's warm green accents. */
+body.skin-party.g-codenames[data-clean-appearance="dark"]:not(.is-tv) .sheet {
+  --bg-2: #1f222c;
+  --panel: #2c303b;
+  --panel-2: #343946;
+  --card: #2a2e39;
+  --line: #4b5060;
+  --ink: #f6f4ed;
+  --muted: #c6c9d3;
+  --accent: #c6a6ff;
+  --accent-dark: #8150d5;
+  --accent-ink: #190e30;
+  background: var(--bg-2);
+  color: var(--ink);
+}

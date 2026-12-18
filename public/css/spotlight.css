@@ -201,3 +201,16 @@ body.hub-night .sp-view button.on, body.hub-night .sp-tab.on, body.hub-night .sp
   body.hub-night .hub :is(.hub-head,.sp-top) .logo .l1 { text-shadow: 0 .095em #7a5a1e, 0 .19em .46em rgba(0,0,0,.45); }
   body.hub-night .hub :is(.hub-head,.sp-top) .logo .l2 { text-shadow: 0 .095em #7a4f0c, 0 .19em .46em rgba(0,0,0,.45); }
 }
+
+/* Big Stage wordmark B: keep the accent on GAMES, and leave List and Clean
+   alone. The color/glow must not change layout or the game artwork. */
+@media (min-width: 900px) and (orientation: landscape) {
+  body:not(.skin-clean) .hub .sp-top .logo .l1 {
+    color: #f0ebfa;
+    text-shadow: none;
+  }
+  body:not(.skin-clean) .hub .sp-top .logo .l2 {
+    color: #d0b3fa;
+    text-shadow: 0 0 .35em rgba(162, 112, 255, .34);
+  }
+}

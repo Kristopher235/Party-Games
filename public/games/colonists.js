@@ -180,8 +180,7 @@
     const sheep = (x, y) => '<ellipse cx="' + x + '" cy="' + y + '" rx="6.5" ry="4.5" fill="#fff"/><circle cx="' + (x + 6) + '" cy="' + (y - 1) + '" r="2.4" fill="#2b2b2b"/>';
     const house = (x, y, c) => '<path d="M' + (x - 5.5) + ',' + (y + 4) + ' L' + (x + 5.5) + ',' + (y + 4) + ' L' + (x + 5.5) + ',' + (y - 3) + ' L' + x + ',' + (y - 9) + ' L' + (x - 5.5) + ',' + (y - 3) + ' Z" fill="' + c + '" stroke="#1d1a14" stroke-width="1.6" stroke-linejoin="round"/>';
     const road = (x1, y1, x2, y2, c) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#1d1a14" stroke-width="6.5" stroke-linecap="round"/><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" stroke-width="3.6" stroke-linecap="round"/>';
-    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg">' +
-      '<ellipse cx="100" cy="62.5" rx="94" ry="58" fill="#1f6fa8"/><ellipse cx="100" cy="62.5" rx="82" ry="49" fill="#3f93c9" opacity=".55"/>' +
+    return '<svg data-co-island-logo="blue" viewBox="31 0 138 125" xmlns="http://www.w3.org/2000/svg">' +
       hex(81.8, 30.5, '#2e7d32', 9, false, (x, y) => tree(x - 5, y - 8) + tree(x + 5, y - 8)) +
       hex(118.2, 30.5, '#c0532b', 5, false, (x, y) => brick(x, y - 8)) +
       hex(63.6, 62, '#e9b82c', 10, false, (x, y) => wheat(x, y - 7)) +

@@ -63,16 +63,21 @@
     // Street marks every 30 (or 15 on a 61 board) and the skunk line.
     let marks = '';
     const every = v.target === 121 ? 30 : 15;
-    const labTop = g.top - 13, labBot = g.end + 22;
+    const labTop = g.top - 13, labBot = g.end + 23;
     for (let n = every; n < v.target; n += every) {
       const p = holeXY(v, 0, n, lanes);
       const top = n <= L;
       marks += '<text x="' + p.x.toFixed(1) + '" y="' + (top ? labTop : labBot) + '" class="cb-mark" text-anchor="middle">' + n + '</text>';
     }
-    const skunkAt = v.target - 30;
+    const skunkAt = v.target - 31;
     const sk = holeXY(v, 0, skunkAt, lanes);
-    const skX = sk.x + 6;
-    marks += '<line x1="' + skX.toFixed(1) + '" y1="' + (g.bot - 9) + '" x2="' + skX.toFixed(1) + '" y2="' + (g.end + 9) + '" class="cb-skunk"/><text x="' + skX.toFixed(1) + '" y="' + labBot + '" class="cb-mark cb-sk" text-anchor="middle">S</text>';
+    const next = holeXY(v, 0, skunkAt + 1, lanes);
+    const skX = (sk.x + next.x) / 2;
+    const skTop = skunkAt < L;
+    const skY1 = (skTop ? g.top : g.bot) - 8;
+    const skY2 = (skTop ? g.top + (lanes - 1) * g.gap : g.end) + 8;
+    marks += '<line x1="' + skX.toFixed(1) + '" y1="' + skY1 + '" x2="' + skX.toFixed(1) + '" y2="' + skY2 + '" class="cb-skunk"/>' +
+      '<text x="' + skX.toFixed(1) + '" y="' + (skTop ? g.top + (lanes - 1) * g.gap + 17 : g.bot - 12) + '" class="cb-mark cb-sk" text-anchor="middle">SKUNK ' + skunkAt + '</text>';
     // Pegs (drawn last, on top).
     let pegs = '';
     v.sides.forEach((sd, lane) => {
@@ -90,8 +95,8 @@
           '<g class="cb-peg-top' + (moved ? hop : '') + '"><circle r="6.8" fill="' + sd.color + '" stroke="rgba(0,0,0,.6)" stroke-width="1.2"/><circle r="6.8" fill="url(#cbPegLit)"/><circle cx="-2.2" cy="-2.4" r="1.8" fill="rgba(255,255,255,.75)"/></g></g>';
       });
     });
-    const H = g.h, W = H - 10;
-    return '<svg class="cb-board-svg" viewBox="0 0 1000 ' + H + '" preserveAspectRatio="xMidYMid meet">' +
+    const H = g.h + 10, W = H - 10;
+    return '<svg class="cb-board-svg" role="img" aria-label="Peg track to ' + v.target + ' points" viewBox="0 0 1000 ' + H + '" preserveAspectRatio="xMidYMid meet">' +
       '<defs><pattern id="cbGrain" width="120" height="11" patternUnits="userSpaceOnUse"><path d="M0 5 Q30 1 60 5 T120 5" stroke="rgba(60,30,10,.16)" stroke-width="1.2" fill="none"/><path d="M0 9 Q40 7 80 9.5 T120 9" stroke="rgba(255,230,190,.08)" stroke-width="1" fill="none"/></pattern>' +
       '<linearGradient id="cbWoodLit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".16" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#000" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>' +
       '<radialGradient id="cbWoodLamp" cx=".5" cy=".15" r=".8"><stop offset="0" stop-color="#ffe7b8" stop-opacity=".2"/><stop offset="1" stop-color="#ffe7b8" stop-opacity="0"/></radialGradient>' +
@@ -365,14 +370,6 @@
     const s = Math.max(0, Math.round(((v.away.autoAt || 0) - (v.now || Date.now())) / 1000));
     return nm(v, v.away.pid) + ' looks away. Playing for them in ' + s + 's.';
   }
-  function callout(v) {
-    const e = lastEvent(v);
-    if (!e) return '';
-    return '<div class="cb-callout cb-a' + (e.n % 2) + '" style="--sc:' + (e.side != null ? sideColor(v, e.side) : '#fff') + '">' +
-      (e.pid ? PG.avatar(pl(v, e.pid)) : '') + '<span>' + esc(e.text) + (e.pts && !/for \d/.test(e.text) ? ' for ' + e.pts : '') + '</span></div>';
-  }
-
-  // ---------------------------------------------------------------- sounds
   function sounds(v, p, api) {
     if (!p || p.phase === undefined) return;
     if (v.phase === 'discard' && (p.phase !== 'discard' || p.hand !== v.hand)) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 700); return; }
@@ -406,16 +403,17 @@
     else if (v.phase === 'over') center = overArea(v, api);
     const away = awayText(v, null);
     const showSide = v.phase === 'peg' || v.phase === 'show' || v.phase === 'cut';
-    const log = v.log.slice(-3).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    const log = v.log.slice(-2).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
+    const receipt = pegReceipt(v);
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
     const clean = document.body.classList.contains('skin-clean');
     api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
-      '<div class="cb-board"><div class="cb-board-caption">' + (pegReceipt(v) || '<span>PEG TRACK</span>') + '</div>' + (clean ? cleanBoard(v) : board(v)) + '</div>' +
+      '<div class="cb-board">' + (clean ? cleanBoard(v) : board(v)) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
-        '<div class="cb-center">' + center + callout(v) + '</div>' +
-        '<div class="cb-right"><div class="cb-log">' + log + '</div>' + (away ? '<div class="cb-away">' + away + '</div>' : '') +
+        '<div class="cb-center">' + center + '</div>' +
+        '<div class="cb-right">' + receipt + '<div class="cb-log">' + log + '</div>' + (away ? '<div class="cb-away">' + away + '</div>' : '') +
         (v.phase !== 'show' ? nextBar(v) : '') + '</div>' +
       '</div>' +
       '<div class="cb-seats n' + v.players.length + '">' + v.players.map((p) => seat(v, p)).join('') + '</div>' +
@@ -460,14 +458,13 @@
   const phonesOnly = (api) => api.mode === 'phones';
   function tableSummary(v) {
     if (!v.starter && v.phase !== 'peg') return '';
-    const pg = v.peg;
     return '<div class="cb-ph-table">' + (v.starter ? '<span class="cb-ph-st">' + card(v.starter, 'cb-ph-mini') + '<i>Starter</i></span>' : '') +
-      (pg && v.phase === 'peg' ? '<span class="cb-ph-seq">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span>' : '') +
       (v.events.length ? '<span class="cb-ph-ev">' + esc(lastEvent(v).text) + '</span>' : '') + '</div>';
   }
   function handRow(hand, opts, tappable) {
     opts = opts || {};
-    return '<div class="cg-hand n' + (hand || []).length + '">' + (hand || []).map((c) => {
+    const size = (hand || []).length;
+    return '<div class="cg-hand n' + size + '" style="--cb-hand-size:' + Math.max(1, size) + '">' + (hand || []).map((c) => {
       const sel = opts.sel && opts.sel.includes(c);
       const dim = opts.playable && !opts.playable.includes(c);
       const h = opts.hints && opts.hints[c];
@@ -485,14 +482,14 @@
     if (key !== pickKey) { picked = []; pickKey = key; }
     picked = picked.filter((c) => me.hand.includes(c));
     const ready = picked.length === v.need;
-    return '<div class="cb-ph-msg"><b>Pick ' + v.need + ' for ' + (me.myCrib ? 'your' : cribOwner(v) + '\'s') + ' crib</b><span>' + (me.myCrib ? 'The crib is yours this hand: give it good cards.' : 'The crib goes to ' + cribOwner(v) + ': keep the good cards.') + '</span></div>' +
+    return '<div class="cb-ph-msg"><b>Pick ' + v.need + ' for ' + (me.myCrib ? 'your' : cribOwner(v) + '\'s') + ' crib</b></div>' +
       handRow(me.hand, { sel: picked }, true) +
       '<div class="cb-ph-act"><button class="btn btn-big cb-btn" data-act="discard" data-need="' + v.need + '" data-cards="' + picked.join(',') + '"' + (ready ? '' : ' disabled') + '>' +
       (ready ? 'Send to the crib' : 'Tap ' + (v.need - picked.length) + ' more card' + (v.need - picked.length > 1 ? 's' : '')) + '</button></div>';
   }
   function pegPhone(v, me) {
     const pg = v.peg;
-    const head = '<div class="cb-ph-count"><span>Count</span><b>' + pg.count + '</b><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>' + pegReceipt(v);
+    const head = '<div class="cb-ph-count"><span class="cb-ph-count-disc"><small>Count</small><b>' + pg.count + '</b></span><span class="cb-ph-seqs">' + pg.seq.map((x) => card(x.c, 'cb-ph-mini')).join('') + '</span></div>' + pegReceipt(v);
     if (me.myTurn) {
       // Tap a card to lift it, then tap Play. One stray tap never lays a card.
       const key = 'peg:' + v.hand + ':' + me.hand.join('') + ':' + pg.count;

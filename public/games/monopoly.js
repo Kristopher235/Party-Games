@@ -691,7 +691,7 @@
     const print = !classicInk && window.MO3D?.flatPrint?.(THEME);
     const center = classicInk ? '<div class="mo-center mo-ink-center">' : print ? '<div class="mo-center mo-parity-print" style="background-image:url(' + print + ')">' : '<div class="mo-center">';
     const paper = (THEME && THEME.cell ? '--mo-cell:' + THEME.cell + ';' : '') + (THEME && THEME.center ? '--mo-mid:' + THEME.center + ';' : '');
-    return '<div class="mo-board' + (classicInk ? ' mo-shared-print'+(window.MO3D.classicFlatChoice()==='far'?' mo-shared-upright':'') : '') + (THEME ? ' th-' + THEME.id : '') + '"' + (paper || classicInk ? ' style="' + paper + (classicInk?'--mo-ink:url('+classicInk+');':'') + '"' : '') + '>' + cells +
+    return '<div class="mo-board' + (classicInk ? ' mo-shared-print'+(window.MO3D.classicFlatChoice()==='far'?' mo-shared-upright':'') : THEME && THEME.id !== 'classic' ? ' mo-edition-upright' : '') + (THEME ? ' th-' + THEME.id : '') + '"' + (paper || classicInk ? ' style="' + paper + (classicInk?'--mo-ink:url('+classicInk+');':'') + '"' : '') + '>' + cells +
       center + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
       (v.dice ? '<div class="mo-cdice">' + diceHtml(v) + '</div>' : '') +
       '<div class="mo-logowrap"><div class="mo-logo"><span>MONOPOLY</span></div>' + (THEME && THEME.sub ? '<div class="mo-edition">' + esc(THEME.sub) + '</div>' : '') + '</div>' + pot +

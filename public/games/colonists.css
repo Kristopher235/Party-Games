@@ -1034,3 +1034,6 @@ body.skin-themed .co-card.zero { filter: none; opacity: .66; }
 .co-guide ul { display: flex; flex-wrap: wrap; gap: 3px 8px; list-style: none; padding: 0; margin: 0; }
 .co-guide li { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; }
 .co-guide :is(.co-resource-glyph, .co-action-glyph) { width: 1.05em; height: 1.05em; }
+
+/* Printed Chart: keep the island artwork transparent and put the backdrop on the tile. */
+.mini-art:has(> svg[data-co-island-logo="blue"]) { background:#245f87; }

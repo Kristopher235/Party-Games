@@ -90,6 +90,7 @@
   // A purely cosmetic Look belongs to Themed. Board/edition, character themes and card-table
   // settings use other keys; they remain independent choices, with their names and rules intact.
   const isThemedLook = (d) => d.key === 'look' && d.live && d.type === 'select';
+  const isCribbageTableLook = (d) => S.room?.gameId === 'cribbage' && d.key === 'table';
   const isThemedSkin = (skin) => !skin || skin === 'themed';
   function hasThemedLook(gid) {
     return ((S.byId[gid] || {}).settings || []).some(isThemedLook);
@@ -914,6 +915,7 @@
     const v = S.room.settings;
     const pick = g.settings.filter((s) => {
       if (isThemedLook(s) && !isThemedSkin(S.room.skin)) return false;
+      if (isCribbageTableLook(s) && S.room.skin === 'clean') return false;
       if (s.type === 'words') return !!String(v[s.key] || '').trim();
       const cur = v[s.key];
       const changed = Array.isArray(cur)
@@ -1493,11 +1495,13 @@
   function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + setLabel(d).toLowerCase(); }
   function gameSetTitle() {
     const d = liveDefs();
-    if (d.length && d.every(isThemedLook) && !isThemedSkin(S.room.skin)) return 'Style';
+    if (d.length && d.every((setting) => (isThemedLook(setting) && !isThemedSkin(S.room.skin)) ||
+      (isCribbageTableLook(setting) && S.room.skin === 'clean'))) return 'Style';
     return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style';
   }
   function syncThemedLookPickers(skin) {
     const shown = isThemedSkin(skin);
+    $('sheet-root').querySelectorAll('[data-cribbage-table-look]').forEach((el) => { el.hidden = skin === 'clean'; });
     $('sheet-root').querySelectorAll('[data-themed-look]').forEach((el) => { el.hidden = !shown; });
     $('sheet-root').querySelectorAll('[data-themed-look-help]').forEach((el) => { el.hidden = shown; });
     $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean' || !CLEAN_APPEARANCE_GAMES.has(S.room?.gameId); });
@@ -1516,6 +1520,7 @@
   function lookSettingHtml(d, cur, attr) {
     const field = '<div class="field" style="margin-top:16px"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur, attr) +
       (attr === 'tile' && d.help && d.options.some((o) => o.startOnly) ? '<p class="help" style="margin-top:8px">' + esc(d.help) + '</p>' : '');
+    if (isCribbageTableLook(d)) return '<div data-cribbage-table-look' + (S.room.skin === 'clean' ? ' hidden' : '') + '>' + field + '</div>';
     if (!isThemedLook(d)) return field;
     const shown = isThemedSkin(S.room.skin);
     return '<div data-themed-look' + (shown ? '' : ' hidden') + '>' + field + '</div>' +
@@ -1546,7 +1551,9 @@
   function openLiveSheet(key) {
     const d = liveDefs().find((x) => x.key === key);
     if (!d) return;
-    if (isThemedLook(d) && !isThemedSkin(S.room.skin)) { openGameSettings(); return; }
+    if ((isThemedLook(d) && !isThemedSkin(S.room.skin)) || (isCribbageTableLook(d) && S.room.skin === 'clean')) {
+      openGameSettings(); return;
+    }
     const cur = liveCurrent(d);
     openSheet('<h3>' + esc(liveTitle(d)) + '</h3><p class="help" style="margin:-6px 0 12px">Tap one. Every screen changes right away, so you can try a few.</p>' +
       tilesHtml(d, cur, 'live') +
