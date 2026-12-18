@@ -312,6 +312,7 @@ function roomState(room) {
     hostId: room.hostId,
     skin: room.skin, board3d: !!room.board3d,
     partyLook: !!(room.partyLooks && room.partyLooks[room.gameId]),
+    ...(room.gameId === 'codenames' ? { cleanAppearance: room.codenamesCleanAppearance || 'light' } : {}),
     // Big join QR on the TV (lobby only): the host phone or the TV turns it on and off.
     bigQr: !!room.bigQr && room.phase === 'lobby',
     test: room.test ? { speed: room.botSpeed } : null,
@@ -841,10 +842,13 @@ io.on('connection', (socket) => {
   }));
 
   // Room look: Clean / Themed / Party, plus the 3D board for board games. Any time, even mid-game.
-  socket.on('room:look', guard(({ skin, board3d, partyLook }) => {
+  socket.on('room:look', guard(({ skin, board3d, partyLook, cleanAppearance }) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
     if (SKINS.includes(skin)) room.skin = skin;
+    if (room.gameId === 'codenames' && room.skin === 'clean' && (cleanAppearance === 'light' || cleanAppearance === 'dark')) {
+      room.codenamesCleanAppearance = cleanAppearance;
+    }
     if (typeof partyLook === 'boolean' && room.skin === 'party' && PARTY_LOOK_GAMES.has(room.gameId)) {
       if (!room.partyLooks) room.partyLooks = {};
       room.partyLooks[room.gameId] = partyLook;

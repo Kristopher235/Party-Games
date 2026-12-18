@@ -953,3 +953,97 @@ body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-banner.cn-turn-
   .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > small { grid-area: 1 / 3; inline-size: auto; justify-self: end; }
   .cn-ph .cn-ph-banner.clue:has(> .cn-timer) > .cn-timer { grid-area: 2 / 3; padding-inline: 7px; justify-self: end; }
 }
+
+/* Warm Paper and Dossier are Codenames-only Clean appearances. Neither changes game roles. */
+body.skin-clean.g-codenames[data-clean-appearance="light"] {
+  --bg: #efede5; --bg-2: #e9e5da; --card: #fffdf6; --panel: #fffdf6;
+  --ink: #262822; --muted: #555950; --dim: #676b61; --line: #d8d4c8;
+  --accent: #27434b; --accent-d: #1c353c;
+}
+body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.cn-tv) { background: #efede5; }
+body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.sheet,.sheet-foot,.cn-card:not(.revealed):not([class*="key-"])) { background: #fffdf6; }
+body.skin-clean.g-codenames[data-clean-appearance="light"] .cn-card:not(.revealed):not([class*="key-"]) .cn-word { color: #262822; }
+body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.btn-primary,.seg button.on) { background: #27434b; color: #fffdf6; }
+body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.cn-side,.cn-team-pick) {
+  border-color: #d8d4c8;
+}
+/* Keep Dark TV identical to Party → Spy Dossier. Replace only the generic phone shell. */
+body.skin-party.g-codenames[data-clean-appearance="dark"]:not(.is-tv) {
+  --bg: #10171b; --bg-2: #1c292f; --panel: #2a3a42; --card: #26363e; --line: #43535a;
+  --ink: #fbf7ef; --muted: #d3caba; --dim: #bfb5a6;
+  background: radial-gradient(70% 60% at 50% 40%, #2a3a42, #10171b 75%) fixed;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"]:not(.is-tv)::before { opacity: 0; }
+body.skin-party.g-codenames[data-clean-appearance="dark"]:not(.is-tv) :is(.cn-clueform,.cn-guessbar) {
+  background-color: #223039; color: #fbf7ef; border-color: #43535a;
+}
+/* Only the unrevealed public word cards, scoped to the existing Clean Dark. */
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card:not(.revealed):not([class*="key-"]) {
+  background: var(--dark-card);
+  align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1.5px var(--dark-card-edge), 0 3px 8px #070b1059;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card:not(.revealed):not([class*="key-"])::before { display: none; }
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card:not(.revealed):not([class*="key-"]) .cn-face {
+  padding-block: 0; background: none; box-shadow: none;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card:not(.revealed):not([class*="key-"]) .cn-word {
+  --dark-word-size: 13.5cqw;
+  color: var(--dark-card-word); font-family: var(--font);
+  font-size: calc(var(--dark-word-size) * var(--cn-ws, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card.f-m:not(.revealed):not([class*="key-"]) .cn-word { --dark-word-size: 12cqw; }
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card.f-l:not(.revealed):not([class*="key-"]) .cn-word { --dark-word-size: 10.5cqw; }
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card.f-xl:not(.revealed):not([class*="key-"]) .cn-word {
+  --dark-word-size: 10.5cqw; font-family: 'Barlow Condensed', var(--font);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-card.picked:not(.revealed):not([class*="key-"]) {
+  box-shadow: inset 0 0 0 2px var(--sun), 0 0 0 2px var(--sun);
+}
+
+/* Clean Dark: match the clue and primary counts to Soft Slate’s text and edge.
+   Keep the team tints, role contrast, timer and Dossier stage unchanged. */
+body.skin-party.g-codenames[data-clean-appearance="dark"] {
+  --dark-card: #364753; --dark-card-edge: #8da0ad; --dark-card-word: #f6f4ed;
+  --dark-clue-surface: #465866; --dark-clue-chip: #263743; --dark-secondary: #c9d4dc;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] :is(.cn-clue, .cn-ph-banner.clue .w:not(.spoken)) {
+  background: var(--dark-clue-surface);
+  color: var(--dark-card-word);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-clue {
+  box-shadow: inset 0 0 0 1px var(--dark-card-edge), 0 calc(var(--u) * .4) 0 rgba(0,0,0,.25);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph-banner.clue .w:not(.spoken) {
+  box-shadow: inset 0 0 0 1px var(--dark-card-edge);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] :is(.cn-clue:not(.spoken) .w, .cn-ph-banner.clue .w:not(.spoken), .cn-left b, .cn-score b) {
+  color: var(--dark-card-word);
+  font-family: var(--font);
+  font-weight: 800;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-clue:not(.spoken) .w {
+  letter-spacing: .02em;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-clue:not(.spoken):not(.long):not(.xlong) .w {
+  font-size: calc(var(--u) * 4.1);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-clue.xlong:not(.spoken) .w {
+  font-family: 'Barlow Condensed', var(--font);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph-banner.clue .w:not(.spoken) {
+  letter-spacing: .02em;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph-banner.clue .w:not(.spoken):not(.long):not(.xlong) {
+  font-size: 24px;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph-banner.clue .w.xlong:not(.spoken) {
+  font-family: 'Barlow Condensed', var(--font);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] :is(.cn-clue .n, .cn-ph-banner.clue .n) {
+  background: var(--dark-clue-chip);
+  color: var(--dark-card-word);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-left small {
+  color: var(--dark-secondary);
+}

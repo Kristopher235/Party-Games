@@ -63,7 +63,7 @@ window.SPOT = (function () {
       (it.hidden ? '<button type="button" class="sp-t sp-more" data-sp="anycount" tabindex="-1"><span class="sp-ta"><b>+' + it.hidden + '</b></span><span class="sp-tn">' + plural(it.hidden, 'more game') + '</span></button>' : '');
     return '<div class="sp-bg" aria-hidden="true"></div>' +
       '<div class="sp-top">' +
-        '<div class="logo sp-logo">' + BRAND.logoHtml() + '</div>' +
+        '<div class="logo sp-logo" aria-label="' + esc(BRAND.name) + '">' + BRAND.logoHtml() + '</div>' +
         '<div class="sp-tools">' +
           '<div class="sp-pc" title="How many people are playing?"><span aria-hidden="true">' + PG.icon('players') + '</span>' +
             '<button type="button" data-pc="-1" aria-label="Fewer players"' + (o.n ? '' : ' disabled') + '>−</button>' +

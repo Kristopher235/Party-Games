@@ -102,6 +102,7 @@
   };
   function fixedLook(gid, skin) {
     const choice = PARTY_LOOKS[gid];
+    if (gid === 'codenames' && skin === 'clean' && S.room?.cleanAppearance === 'dark') return 'dossier';
     return skin === 'party' && S.room.partyLook && choice ? choice[0] : '';
   }
   function artOf(gid) {
@@ -337,7 +338,11 @@
     const gid = (S.room && S.room.gameId) || '';
     const b = document.body;
     [...b.classList].forEach((c) => { if (/^(skin-|g-|hub-)/.test(c)) b.classList.remove(c); });
-    b.classList.add('skin-' + skin);
+    const cleanAppearance = skin === 'clean' && gid === 'codenames' ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
+    if (cleanAppearance) b.dataset.cleanAppearance = cleanAppearance;
+    else delete b.dataset.cleanAppearance;
+    // Reuse the original Party/Dossier presentation on Dark while preserving the selected room style.
+    b.classList.add('skin-' + (cleanAppearance === 'dark' ? 'party' : skin));
     if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
     // A game with looks picked by a setting names the current one, so its CSS can follow it.
@@ -377,8 +382,15 @@
     return '<div class="skin-pick">' + SKINS.map((k) =>
       '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
       partyLookPickerHtml(g, cur) +
+      cleanAppearancePickerHtml(g, cur) +
       (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '') +
       liveMotionHtml(g);
+  }
+  function cleanAppearancePickerHtml(g, skin) {
+    if (g?.id !== 'codenames') return '';
+    const current = S.room?.cleanAppearance || 'light';
+    return '<div data-clean-picker' + (skin === 'clean' ? '' : ' hidden') + '><div class="field" style="margin-top:12px"><span>Clean appearance</span></div><div class="seg seg-sm">' +
+      [['light','Light'], ['dark','Dark']].map(([id,label]) => '<button type="button" data-clean-appearance="' + id + '" aria-pressed="' + (current === id) + '"' + (current === id ? ' class="on"' : '') + '>' + label + '</button>').join('') + '</div></div>';
   }
   function partyLookPickerHtml(g, skin) {
     const choice = g && PARTY_LOOKS[g.id];
@@ -416,6 +428,11 @@
     const b = e.target.closest('[data-party-look]');
     if (!b || !S.room || S.room.skin !== 'party' || !isController()) return;
     socket.emit('room:look', { partyLook: b.dataset.partyLook === 'approved' });
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-clean-appearance]');
+    if (!b || S.room?.gameId !== 'codenames' || S.room?.skin !== 'clean' || !isController()) return;
+    socket.emit('room:look', { cleanAppearance: b.dataset.cleanAppearance });
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'set-board3d' && S.room && isController()) socket.emit('room:look', { board3d: e.target.checked });
@@ -1482,6 +1499,12 @@
     const shown = isThemedSkin(skin);
     $('sheet-root').querySelectorAll('[data-themed-look]').forEach((el) => { el.hidden = !shown; });
     $('sheet-root').querySelectorAll('[data-themed-look-help]').forEach((el) => { el.hidden = shown; });
+    $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean'; });
+    $('sheet-root').querySelectorAll('button[data-clean-appearance]').forEach((el) => {
+      const selected = el.dataset.cleanAppearance === (S.room?.cleanAppearance || 'light');
+      el.classList.toggle('on', selected);
+      el.setAttribute('aria-pressed', String(selected));
+    });
     $('sheet-root').querySelectorAll('[data-party-look-picker]').forEach((el) => { el.hidden = skin !== 'party'; });
     $('sheet-root').querySelectorAll('[data-party-look]').forEach((el) => {
       const selected = (el.dataset.partyLook === 'approved') === !!(S.room && S.room.partyLook);
