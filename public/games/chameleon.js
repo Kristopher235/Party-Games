@@ -41,7 +41,7 @@
   function fitCells(el) {
     el.querySelectorAll('.ch-cell > span').forEach((s) => {
       const c = s.parentElement;
-      if (!c.clientWidth) return;
+      if (!c.clientWidth || c.matches('.ch-tv .is-long-phrase, .ch-card.ph .is-phrase')) return;
       let r = 1;
       s.style.fontSize = '';
       const cs = getComputedStyle(c);
@@ -62,6 +62,7 @@
   document.addEventListener('toggle', (e) => {
     if (e.target.open && e.target.classList?.contains('ch-field-index')) fitCells(e.target);
   }, true);
+  document.fonts?.addEventListener('loadingdone', () => fitCells(document));
   let fitT = 0;
   window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitCells(document), 120); });
   function grid(v, opts = {}) {
@@ -76,6 +77,10 @@
         const i = r * 4 + c;
         if (i >= words.length) { html += '<span></span>'; continue; }
         const cls = ['ch-cell'];
+        if (/\s/.test(words[i])) {
+          cls.push('is-phrase');
+          if (words[i].length >= 15) cls.push('is-long-phrase');
+        }
         if (opts.secret !== null && opts.secret !== undefined && i === opts.secret) cls.push('secret');
         if (opts.guess !== null && opts.guess !== undefined && i === opts.guess) cls.push(opts.guess === opts.secret ? 'guess-right' : 'guess-wrong');
         if (opts.tap) cls.push('tap');

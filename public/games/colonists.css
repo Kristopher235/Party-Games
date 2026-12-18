@@ -1037,3 +1037,77 @@ body.skin-themed .co-card.zero { filter: none; opacity: .66; }
 
 /* Printed Chart: keep the island artwork transparent and put the backdrop on the tile. */
 .mini-art:has(> svg[data-co-island-logo="blue"]) { background:#245f87; }
+
+/* Sugar Isle: a plum wrapper surrounds the existing candy island and its wooden ring.
+   Only active Themed Catan screens opt in; Clean and the other editions keep their looks. */
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="candy"]) {
+  --co-tv-bg:
+    repeating-linear-gradient(135deg, #fff1 0 1px, transparent 1px 7px, #1a0d2416 7px 11px, transparent 11px 22px),
+    radial-gradient(ellipse at 24% 0%, #573352, transparent 65%),
+    linear-gradient(150deg, #492944, #281831 73%, #33263d);
+  --co-page: linear-gradient(152deg, #fff4f1, #f5e6ed 62%);
+  --co-surf: linear-gradient(163deg, #fff7ef, #f2e4ee);
+  --co-surf-solid: #f8ebee;
+  --co-surf-2: #89546e19;
+  --co-ink: #301f34;
+  --co-muted: #60455e;
+  --co-vp: #873569;
+  --co-sel: #9b4678;
+  --co-arrow: #9c466e;
+  --co-edge: #75436538;
+  --co-shadow: 0 2px 0 #55284424, 0 6px 16px #240e2d42;
+  --co-good: #256046;
+  --co-good-bg: #dfefe3;
+  --co-hot-bg: #ffc4753d;
+  --co-hot-edge: #ac704d;
+  --co-hot-ink: #844935;
+  --co-btn: #86547919;
+  --co-head: var(--font-display);
+  --co-sea:
+    repeating-radial-gradient(ellipse at 30% 20%, #ffffff0c 0 1.5px, transparent 1.5px 18px),
+    radial-gradient(110% 90% at 50% 45%, #563b7e, #443169 64%, #34244e);
+  --co-wrapper: repeating-linear-gradient(134deg, #f9e3c5 0 7px, #e9bfbf 7px 12px, #ce8fae 12px 15px, #f4d3c1 15px 21px);
+  --bg: #f5e7ee; --bg-2: #f7eaf0; --bg-3: #fff4f4;
+  --panel: #f8edf1; --panel-2: #eedde8; --line: #75436538;
+  --ink: #301f34; --muted: #60455e; --dim: #72566d; --soft: #3a283b;
+  --card: #fff4f2; --input-bg: #fff5f3; --ghost: #f8edf1; --ring: #301f34;
+  --accent: #994979; --accent-dark: #73325a; --accent-ink: #fff6f8;
+  --glow:
+    radial-gradient(80% 60% at 16% 0%, #fff6f16e, transparent 75%),
+    repeating-linear-gradient(137deg, #6e375207 0 1px, transparent 1px 7px, #ffffff13 7px 9px, transparent 9px 24px);
+}
+body.skin-themed .co-tv[data-co-scene="candy"] .co-tv-board {
+  background: var(--co-sea) padding-box, var(--co-wrapper) border-box;
+  box-shadow: inset 0 0 0 calc(var(--u) * .13) #48234990, 0 0 0 calc(var(--u) * .1) #693552, 0 calc(var(--u) * 1) calc(var(--u) * 2.6) #1e102954;
+}
+body.skin-themed .co-tv.b3d[data-co-scene="candy"] .co-tv-board {
+  background: linear-gradient(#51324e, #39253f) padding-box, var(--co-wrapper) border-box;
+}
+body.skin-themed .co-ph[data-co-scene="candy"] :is(.co-ph-board, .co-ov-board) {
+  border-color: #c189a9;
+  background: var(--co-sea) padding-box;
+  box-shadow: var(--co-shadow);
+}
+body.skin-themed [data-co-scene="candy"] :is(.co-maptag, .co-log-row, .co-log-row:last-child, .co-die:not(.blank)) {
+  background: var(--co-surf);
+}
+body.skin-themed .co-tv[data-co-scene="candy"] .co-log-row { color: var(--co-ink); }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card {
+  --candy-resource: var(--rc);
+  background: linear-gradient(154deg, #fff8ed, color-mix(in srgb, var(--candy-resource) 62%, #f9e8f0));
+  color: var(--co-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--candy-resource) 55%, #70506d), 0 3px 0 #50334850;
+}
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card-ic { filter: none; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card b { text-shadow: none; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.zero { opacity: .78; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.r-wood { --candy-resource: #77c49e; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.r-brick { --candy-resource: #d69b63; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.r-sheep { --candy-resource: #eb91ba; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.r-wheat { --candy-resource: #f4dd80; }
+body.skin-themed .co-ph[data-co-scene="candy"] .co-hand:not(.sm) .co-card.r-ore { --candy-resource: #88bee5; }
+body.skin-themed.g-colonists:has(.view.active .co-tv[data-co-scene="candy"]) .sound-btn {
+  background: #503952;
+  color: #fff2f2;
+  border-color: #ffffff32;
+}

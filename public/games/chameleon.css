@@ -12,7 +12,12 @@
 .ch-col { background: var(--ch-yellow); color: #5a4300; height: 28px; }
 .ch-row { background: var(--ch-blue); color: #fff; width: 28px; }
 .ch-cell { display: grid; place-items: center; text-align: center; background: #fff; border: 2px solid #ece6d6; border-radius: 12px; min-height: 58px; padding: 6px; font-weight: 800; font-size: 16px; line-height: 1.08; transition: transform .2s, background .3s; position: relative; min-width: 0; }
-.ch-cell > span { display: block; max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+.ch-cell > span { display: block; max-width: 100%; overflow-wrap: normal; hyphens: manual; }
+.ch-cell.is-phrase > span { width: 100%; min-width: 0; white-space: normal; text-wrap: balance; }
+.ch-card.ph .ch-cell.is-phrase > span { overflow-wrap: break-word; }
+/* The TV grid has fixed-height rows; reserve room for up to four wrapped lines. */
+.ch-tv .ch-cell.is-long-phrase { container-type: size; }
+.ch-tv .ch-cell.is-long-phrase > span { font-size: .68em; font-size: min(.86em, 21.5cqh); }
 .ch-cell.l > span { font-size: .88em; }
 .ch-cell.xl > span { font-size: .76em; }
 .ch-cell.secret { background: var(--ch-yellow); border-color: #e0a800; box-shadow: 0 0 0 4px rgba(255,207,63,.45); animation: chGlow 1.4s ease-in-out infinite alternate; }
@@ -408,8 +413,6 @@ body.skin-themed .ch-bubble.typing i { background: var(--chl-paper-muted, #5c7a4
 .ch-tv.many .ch-pl-mid { flex-direction: column; align-items: stretch; gap: calc(var(--u) * .25); }
 .ch-tv.many .ch-pl-name { max-width: none; }
 .ch-tv.many .ch-pl > .ch-score { align-self: flex-start; margin-top: calc(var(--u) * .2); }
-/* words never break mid-word; fitCells() in the JS shrinks long ones instead */
-.ch-cell > span { overflow-wrap: normal; hyphens: manual; }
 /* 7+ players: keep each card short so names never get squeezed */
 .ch-votes i { font-style: normal; }
 .ch-tv.many .ch-votes i, .ch-tv.many .ch-arrow { display: none; }

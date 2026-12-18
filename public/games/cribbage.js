@@ -83,7 +83,7 @@
     const skY1 = (skTop ? g.top : g.bot) - 8;
     const skY2 = (skTop ? g.top + (lanes - 1) * g.gap : g.end) + 8;
     marks += '<line x1="' + skX.toFixed(1) + '" y1="' + skY1 + '" x2="' + skX.toFixed(1) + '" y2="' + skY2 + '" class="cb-skunk"/>' +
-      '<text x="' + skX.toFixed(1) + '" y="' + (skTop ? g.top + (lanes - 1) * g.gap + 17 : g.bot - 12) + '" class="cb-mark cb-sk" text-anchor="middle">SKUNK ' + skunkAt + '</text>';
+      '<text x="' + skX.toFixed(1) + '" y="' + (skTop ? g.top + (lanes - 1) * g.gap + 17 : g.bot - 12) + '" class="cb-mark cb-sk" text-anchor="middle">SKUNK</text>';
     // Pegs (drawn last, on top).
     let pegs = '';
     v.sides.forEach((sd, lane) => {
@@ -231,7 +231,7 @@
     const anim = 'cb-a' + (v.show.idx % 2);
     const tm = countTiming(v);
     return '<div class="cb-show cu ' + anim + (cur.items.length >= 4 ? ' dense' : '') + '" style="--sc:' + sideColor(v, cur.side) + ';--st:' + tm.step.toFixed(2) + 's">' +
-      '<div class="cb-show-head">' + (cur.pid ? PG.avatar(pl(v, cur.pid)) : '') + '<span>' + who + '</span><span class="cb-show-step">' + (v.show.idx + 1) + ' of ' + v.show.steps.length + '</span></div>' +
+      '<div class="cb-show-head">' + (cur.pid ? PG.avatar(pl(v, cur.pid), { cls: 'cb-count-avatar' }) : '') + '<span>' + who + '</span><span class="cb-show-step">' + (v.show.idx + 1) + ' of ' + v.show.steps.length + '</span></div>' +
       '<div class="cb-show-cards">' + cur.cards.map((c, i) => card(c, 'cb-show-card cd-deal', ' style="animation-delay:' + (i * 0.08) + 's"')).join('') +
       '<span class="cb-plus">+</span>' + card(v.starter, 'cb-show-card cb-show-starter') + '</div>' +
       countList(cur) +

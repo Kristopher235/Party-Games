@@ -18,6 +18,10 @@
     golf: { wood: ['#36703a', '#18401c'], brick: ['#f8eab4', '#dcc47a'], sheep: ['#a8b0b6', '#747c84'], wheat: ['#98e26a', '#5aae32'], ore: ['#c06a5a', '#863c30'], desert: ['#5ab4e6', '#2a7ab4'] },
     middle: { wood: ['#3c6e3a', '#1c3e1c'], brick: ['#a89884', '#6e6252'], sheep: ['#dcc47a', '#a88e44'], wheat: ['#76c64e', '#3e8a26'], ore: ['#c8d8e6', '#7c94aa'], desert: ['#5a2c22', '#24100c'] }
   };
+  // Allow the themed shell to follow the edition without changing the board artwork or rules.
+  function sceneAttr() {
+    return Object.hasOwn(THEME_TILES, THEME) ? ' data-co-scene="' + THEME + '"' : '';
+  }
   function applyTheme(v) {
     const th = v && v.theme;
     THEME = th && th.id ? th.id : 'classic';
@@ -709,7 +713,7 @@
     const is3d = document.body.classList.contains('board-3d') && !!window.CO3D && window.CO3D.available();
     const flying = payFlyReady(v, fresh);
     tvSeq = v.dice ? v.dice.seq : null;
-    const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '">' +
+    const html = '<div class="co-tv co-skin-themed' + (many ? ' many' : '') + (is3d ? ' b3d' : '') + '"' + sceneAttr() + '>' +
       '<aside class="co-tv-left n' + v.players.length + '">' + v.players.map((p) => tvPlayer(v, p, flying)).join('') + '</aside>' +
       '<main class="co-tv-board">' + (is3d ? '<div class="co3d-host" id="co3d"></div>' : boardSvg(v, { fresh })) + rollPop(v, fresh) + swapHtml(v, fresh) +
         '<div class="co-maptag"><b>' + esc(v.map.name) + '</b><span>First to ' + v.target + ' points</span>' + (v.friendly ? '<span>Friendly ' + esc(ROB) + '</span>' : '') + '</div></main>' +
@@ -1275,14 +1279,14 @@
     const me = v.me;
     const phonesMode = api.mode === 'phones';
     if (!me) {
-      api.render(el, '<div class="co-ph">' + phBanner(v) + '<div class="co-ph-board">' + boardSvg(v, { fresh }) + '</div>' +
+      api.render(el, '<div class="co-ph"' + sceneAttr() + '>' + phBanner(v) + '<div class="co-ph-board">' + boardSvg(v, { fresh }) + '</div>' +
         '<div class="co-watch">You are watching this game.</div>' + phPlayers(v) + tradeHtml(v, {}) + '<div class="co-log ph">' + logHtml(v, 6) + '</div>' + overHtml(v, api, true) + '</div>');
       return;
     }
     tidyUi(v);
     if (v.phase === 'over') {
       // The final island is on the TV; the phone keeps to one screen (winner, scores, buttons).
-      api.render(el, '<div class="co-ph">' + overHtml(v, api, true) + '</div>');
+      api.render(el, '<div class="co-ph"' + sceneAttr() + '>' + overHtml(v, api, true) + '</div>');
       return;
     }
     const targets = needsBoard(v);
@@ -1309,7 +1313,7 @@
     if (phonesMode) {
       // Board on top, the story in the middle, hand + actions docked at the bottom.
       // An open trade shrinks the board a little so the offer and its answers fit above the dock.
-      html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phBanner(v, true) + phBoardInline(v, fresh, targets) +
+      html = '<div class="co-ph pm' + (tradeCard ? ' trading' : '') + '"' + sceneAttr() + ' style="--me:' + me.color + '">' + phBanner(v, true) + phBoardInline(v, fresh, targets) +
         tradeCard + (bigPanel && !discarding ? phMain(v, api) : '') + tabPanel + (!bigPanel && !targets ? phoneCostGuide(v) : '') + phPlayers(v) +
         (v.log.length ? '<div class="co-log ph">' + logHtml(v, 5) + '</div>' : '') + hostSkip +
         // Discarding: the dock is just the discard panel (its steppers show how many of each you hold).
@@ -1317,7 +1321,7 @@
         (targets ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';
     } else {
       // Everything you need fits one screen; extras (trade, cards) open below. An open trade uses the small hand.
-      html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '" style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phNews(v, fresh) + tradeCard +
+      html = '<div class="co-ph tvm' + (tradeCard ? ' trading' : '') + '"' + sceneAttr() + ' style="--me:' + me.color + '">' + phTop(v) + phBanner(v) + phNews(v, fresh) + tradeCard +
         (discarding ? '' : phHand(v, !!tradeCard)) + phMain(v, api) + (bigPanel ? '' : phBuild(v)) + (discarding ? '' : tabBar) +
         (!bigPanel && !targets ? phoneCostGuide(v) : '') + tabPanel + hostSkip +
         (targets || ui.board ? phBoardOverlay(v, fresh, targets) : '') + phCounter(v) + '</div>';

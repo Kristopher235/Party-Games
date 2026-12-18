@@ -87,7 +87,7 @@ body.skin-themed.g-cribbage { --bg: #1E3A34; --bg-2: #24443c; --bg-3: #2c5047; -
 /* the show (counting) */
 .cb-show { width: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * .8) calc(var(--u) * 2.4); align-items: start; }
 .cb-show-head { grid-column: 1 / 3; display: flex; align-items: center; gap: calc(var(--u) * .9); font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: calc(var(--u) * 2.4); }
-.cb-show-head .avatar { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .25) var(--sc); }
+.cb-show-head .avatar { flex: none; width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); font-size: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .25) var(--sc); }
 .cb-show-step { margin-left: auto; font-family: 'Inter', sans-serif; font-size: calc(var(--u) * 1.5); color: var(--cg-muted); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .cb-show-cards { display: flex; align-items: center; gap: calc(var(--u) * .5); }
 .cb-tv .cd.cb-show-card { --cw: calc(var(--u) * 6.4); }
@@ -551,7 +551,7 @@ body.skin-themed .cb-tv .cb-top {
   padding: 0 max(54px,calc(var(--u)*4.1)) calc(var(--u)*.45) 0;
   border-bottom: 1px solid color-mix(in srgb,var(--cg-line) 45%,transparent);
 }
-body.skin-themed .cb-tv .cb-board { width: min(90%,calc(var(--u)*112)); }
+body.skin-themed .cb-tv .cb-board { width: min(96%,calc(var(--u)*116)); }
 body.skin-themed .cb-tv .cb-board-svg { max-height: calc(var(--u)*17); }
 body.skin-themed .cb-tv .cb-main {
   grid-template-columns: calc(var(--u)*12) minmax(0,1fr) calc(var(--u)*20);
@@ -658,3 +658,11 @@ body.skin-themed .cb-tv .cb-show :is(.cb-ci-cards,.cb-ci-l) { font-size:calc(var
 body.skin-themed .cb-tv .cb-show .cb-ci b { font-size:calc(var(--u)*1.85); }
 body.skin-themed .cb-tv .cb-show .cb-ci-list.many { gap:calc(var(--u)*.18); }
 body.skin-themed .cb-tv .cb-show .cb-ci-list.many .cb-ci { padding-block:calc(var(--u)*.12); }
+
+/* Keep the scoring ring inside the clipped receipt, and give seat emoji breathing room. */
+.cb-tv .cb-show-head > .cb-count-avatar {
+  /* Inset the colored rim so the receipt can never crop its curve. */
+  box-shadow: inset 0 0 0 3px var(--sc);
+  margin-inline-start: 4px !important;
+}
+.cb-tv .cb-seat-top .avatar.emoji .em { font-size: 1em; }
