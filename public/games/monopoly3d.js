@@ -89,6 +89,14 @@ window.MO3D = (function () {
       for (let k = 0; k < n; k++) out.push({ x: path[k][0], z: path[k][1], s: 0.56 });
       return out;
     }
+    if (i === 0 && classicPrintChoice()) {
+      const width = Math.min(.98, Math.max(0,n-1)*.23), scale = n > 4 ? .33 : .48;
+      for (let k=0; k<n; k++) {
+        const x = n===1 ? .49 : -.49 + k*width/(n-1), p = local(c,x,-.685);
+        out.push({x:p.x,z:p.z,s:scale});
+      }
+      return out;
+    }
     if (c.corner) {
       const g = n <= 1 ? [[0, 0]] : n <= 2 ? [[-0.5, 0.2], [0.5, -0.2]] : n <= 4 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
       const sp = n <= 4 ? 0.36 : 0.46, sc = n <= 1 ? 1 : n <= 4 ? 0.8 : 0.62;
@@ -385,6 +393,7 @@ window.MO3D = (function () {
     if(!id) return null;
     if(flatPrintCache.has(id))return flatPrintCache.get(id);
     const c=newCanvas(1200,1200), ctx=c.getContext('2d'), u=1200/(2*CORE);
+    if(!ctx)return null;
     const before=TH;
     try{
       TH=theme;
@@ -847,7 +856,7 @@ window.MO3D = (function () {
     if(!layers)return '';
     return '<svg aria-hidden="true" class="mo-svg" viewBox="0 0 '+(property?'24 28':'41 30')+'">'+layers.map(([fill,d])=>'<path fill="'+fill+'" d="'+d+'"/>').join('')+'</svg>';
   }
-  function paintBoard(board, size, theme) {
+  function paintBoard(board, size, theme, orientation) {
     TH = theme || null;
     BOARD_BG = (TH && TH.cell) || BOARD_DEFAULT;
     const mid = (TH && TH.center) || null;
@@ -875,7 +884,14 @@ window.MO3D = (function () {
       ctx.restore();
     });
     paintLogo(ctx, u, P);
-    board.forEach((sp) => paintCell(ctx, u, P, sp));
+    if(orientation) DECKS.forEach(dk=>{
+      ctx.save();ctx.translate(P(dk.x),P(dk.z));ctx.rotate(-dk.yaw);
+      ctx.fillStyle='rgba(27,27,27,.28)';
+      roundRect(ctx,-DECK_W*u/2+.035*u,-DECK_D*u/2+.064*u,DECK_W*u,DECK_D*u,.058*u);ctx.fill();
+      ctx.drawImage(deckFace(dk),-DECK_W*u/2,-DECK_D*u/2,DECK_W*u,DECK_D*u);
+      ctx.restore();
+    });
+    board.forEach((sp) => paintCell(ctx, u, P, sp, orientation));
     paintGrain(ctx, size);
     // grid: outer frame and the inner square
     ctx.strokeStyle = LINE;
@@ -938,7 +954,91 @@ window.MO3D = (function () {
     ctx.restore();return true;
   }
 
+
+  // Classic print uses the same master board in both renderers. The flat TV view turns its far edge to face the viewer.
+  function classicPrintChoice(){ return TH?.id === 'classic' ? 'box' : null; }
+  function classicFlatChoice(){ return 'far'; }
+  const classicFlatCache=new Map();
+  function classicBoardPrint(board,theme){
+    const orientation=classicFlatChoice();
+    if(!orientation || theme?.id!=='classic'||board?.length!==40)return null;
+    const before=TH, paperBefore=BOARD_BG;
+    try{
+      const key=orientation+':box:'+board.map(x=>[x.name,x.color,x.price,x.tax,!!x.owner].join('/')).join('|')+':'+(document.fonts?.status||'loaded');
+      if(classicFlatCache.has(key))return classicFlatCache.get(key);
+      const src=paintBoard(board,1400,theme,orientation).toDataURL();
+      if(!src.startsWith('data:image/png'))return null;
+      if(classicFlatCache.size>=4) classicFlatCache.clear();
+      classicFlatCache.set(key,src);
+      return src;
+    }catch{return null;}
+    finally{TH=before;BOARD_BG=paperBefore;}
+  }
+  // Compact classic banker with the hat brim seated in front of the forehead.
+  function classicBanker(ctx,x,y,u){
+    const p=(str,fill='#1c2221',edge=false)=>{
+      const path=new Path2D(str);ctx.fillStyle=fill;ctx.fill(path);
+      if(edge){ctx.lineWidth=2.4;ctx.strokeStyle='#1c2221';ctx.stroke(path);}
+    };
+    ctx.save();ctx.translate(x,y);ctx.scale(u/32,u/32);
+    const paper='#fffaf0', ink='#1c2221';
+    ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.strokeStyle=ink;ctx.lineWidth=3;
+    ctx.stroke(new Path2D('M72 78L89 27Q96 21 98 28 Q99 31 96 34'));
+    p('M5 73Q9 63 27 58L44 57Q53 62 57 66L72 48L80 53L66 76L64 81H6Z');
+    p('M70 49Q72 44 77 42L80 35Q81 33 84 34L84 43Q88 40 89 42Q93 45 86 50L80 54Z',paper,true);
+    p('M24 39Q21 40 22 46Q23 50 28 50Q31 56 38 60Q45 64 53 59Q60 55 61 49Q67 47 66 43L62 38L60 34Q46 39 24 39Z',paper,true);
+    p('M21 30L18 9Q17 5 24 4L52 2Q57 2 57 7L55 28L65 27Q69 27 69 30Q69 35 60 38Q45 44 25 40Q18 39 15 36Q12 32 21 30Z');
+    p('M20 23Q37 26 56 21L55 26Q38 31 20 27Z','#6a7470');
+    p('M37 45a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1 -3.2 0M52 43a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1 -3.2 0');
+    ctx.lineWidth=1.45;
+    ctx.stroke(new Path2D('M59 43a5.4 5.4 0 1 1-10.8 0a5.4 5.4 0 1 1 10.8 0M58 46q3 1 3 4'));
+    p('M49 50Q45 46 42 49Q38 53 32 50Q37 57 43 55L49 52Q55 57 60 51Q56 53 53 49Z');
+    p('M31 57L40 63L51 58L47 77H34Z',paper);
+    p('M33 61L40 64L47 60L47 68L40 66L33 70Z','#b8242f');
+    ctx.restore();
+  }
+
+  function paintClassicPrint(ctx,u,P,choice){
+    const box=choice==='box';
+    const w=(box?8.32:8.61)*u,h=(box?1.75:1.52)*u;
+    const x=-w/2,y=-h/2;
+    ctx.save();ctx.translate(P(0),P(0));ctx.rotate(-Math.PI/4);
+    if(box)classicBanker(ctx,-1.16*u,y-2.59*u,u);
+    // Bold shop-red printed panel, with contrast at its perimeter instead of on each glyph.
+    ctx.fillStyle=box?'#2b2724':'#762a32';
+    roundRect(ctx,x-.035*u,y+.035*u,w+.07*u,h+.09*u,box?.12*u:.045*u);ctx.fill();
+    ctx.fillStyle=box?'#d01727':'#b82030';
+    roundRect(ctx,x,y,w,h,box?.08*u:0);ctx.fill();
+    ctx.strokeStyle=box?'#fff8ed':'#ffebc4';
+    ctx.lineWidth=(box?.06:.038)*u;
+    roundRect(ctx,x+.105*u,y+.102*u,w-.21*u,h-.204*u,box?.028*u:0);ctx.stroke();
+    if(!box){
+      for(const i of [-1,1]){
+        ctx.fillStyle='#ffebc4';
+        const px=i*(w/2-.46*u);
+        ctx.beginPath();ctx.moveTo(px-.10*u,0);ctx.lineTo(px,-.10*u);ctx.lineTo(px+.10*u,0);ctx.lineTo(px,.10*u);ctx.fill();
+      }
+    }
+    ctx.font=font(900,(box?1.49:1.25)*u);
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    const label='MONOPOLY',m=ctx.measureText(label),pad=(box?.66:1.34)*u;
+    ctx.save();ctx.scale(Math.min(1,(w-pad)/m.width),1);
+    ctx.fillStyle=box?'#fffdf5':'#fff5da';
+    ctx.fillText(label,0,((m.actualBoundingBoxAscent||1.04*u)-(m.actualBoundingBoxDescent||0))/2);
+    ctx.restore();
+    if(!box){
+      ctx.font=font(760,.29*u);
+      ctx.fillStyle='#513f34';
+      ctx.letterSpacing=(.035*u)+'px';
+      ctx.fillText('PROPERTY TRADING GAME',0,(h/2+.43*u));
+    }
+    ctx.restore();
+  }
+
   function paintLogo(ctx, u, P) {
+    const classicPrint=classicPrintChoice();
+    if(classicPrint){paintClassicPrint(ctx,u,P,classicPrint);return;}
     if (subjectWordmark(ctx,u,P,TH?.id)) return;
     if(alternateBoardLogo(ctx,u,P)) return;
     const w = 7.55 * u, h = 1.79 * u, r = 0.14 * u;
@@ -1065,11 +1165,12 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     paintTileMotif(ctx,id,sp,-aw/2,lo+(room-h)/2,aw,h);
     ctx.restore();
   }
-  function paintCell(ctx, u, P, sp) {
+  function paintCell(ctx, u, P, sp, orientation) {
     const c = cell(sp.i);
     ctx.save();
     ctx.translate(P(c.x), P(c.z));
-    ctx.rotate(c.rot);
+    const far=orientation==='far'&&c.side===2&&!c.corner;
+    ctx.rotate(far?0:c.rot);
     const w = c.w * u, d = c.d * u, X = (v) => v * u;
     const northPole = TH?.id === 'northpole';
     const cornerStock = {
@@ -1094,14 +1195,20 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     if (!c.corner) ctx.strokeRect(-w / 2, -d / 2, w, d);
     const nameMax = X(0.86);
     const priceY = X(0.66);
-    const priceText = sp.price ? money(sp.price) : '';
+    const priceText = sp.price && (!orientation||!sp.owner) ? money(sp.price) : '';
     const drawPrice = (txt, y) => { ctx.font = font(700, X(0.17)); ctx.fillStyle = LINE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, y == null ? priceY : y); };
     if (sp.type === 'property') {
       ctx.fillStyle = bandColor(sp.color);
+      // The printed separator is the proper border of the color band. The
+      // parallel line outside the band came from the transparent DOM overlay.
+      // Keep the approved far-row edge plain in screen-upright preview mode.
       ctx.fillRect(-w / 2, -d / 2, w, X(0.38));
-      ctx.beginPath(); ctx.moveTo(-w / 2, -d / 2 + X(0.38)); ctx.lineTo(w / 2, -d / 2 + X(0.38)); ctx.stroke();
+      if (!far) {
+        const ruleY = -d / 2 + X(0.38);
+        ctx.beginPath(); ctx.moveTo(-w / 2, ruleY); ctx.lineTo(w / 2, ruleY); ctx.stroke();
+      }
       const fit = fitPropertyPrint(ctx, sp.name, u);
-      const labelY=-d/2+X(.38)+X(.07)+fit.size/2;
+      const labelY=-d/2+X(.45)+fit.size/2;
       paintTileArt(ctx,sp,w,d,u,labelY,fit,priceY,'under');
       drawLines(ctx,fit,0,labelY,800,LINE);
       paintTileArt(ctx,sp,w,d,u,labelY,fit,priceY,'over');
@@ -1117,7 +1224,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     } else if (sp.type === 'chest') {
       const fh = fitText(ctx, deckName('chest'), nameMax, 2, X(0.17), X(0.11), 800);
       drawLines(ctx, fh, 0, -d / 2 + X(0.18), 800, LINE);
-      ctx.save(); ctx.translate(0, X(0.36)); if(!v4Icon(ctx,u,1.08,"chest")) printIcon(ctx, u, 1.1, 2, ICON.chest); ctx.restore();
+      ctx.save(); ctx.translate(0, X(0.36)); if(!classicChestMark(ctx,u,1.00) && !v4Icon(ctx,u,1.08,"chest")) printIcon(ctx, u, 1.1, 2, ICON.chest); ctx.restore();
     } else if (sp.type === 'tax') {
       const lux = sp.i === 38 || (sp.i !== 4 && /lux/i.test(sp.name));
       const fit = fitText(ctx, sp.name, nameMax, 2, X(0.19), X(0.12), 800);
@@ -1137,7 +1244,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.save(); ctx.translate(0, X(water ? 0.14 : 0.1)); if(!v4Icon(ctx,u,0.98,sp.i)) printIcon(ctx, u, water ? 1.0 : 0.92, 1, water ? ICON.tap : ICON.bulb); ctx.restore();
       drawPrice(priceText);
     } else if (c.corner) {
-      paintCorner(ctx, u, c, sp);
+      paintCorner(ctx, u, c, sp, orientation === 'far');
     }
     ctx.restore();
   }
@@ -1150,30 +1257,63 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     for (let c = 1; c < w.length; c++) { const L = Math.max(w.slice(0, c).join(' ').length, w.slice(c).join(' ').length); if (L < bestLen) { bestLen = L; best = c; } }
     return [w.slice(0, best).join(' ').toUpperCase(), w.slice(best).join(' ').toUpperCase()];
   }
-  function paintCorner(ctx, u, c, sp) {
+  // Use actual glyph height, rather than font line-height: the paper gaps
+  // survive fallback fonts, small 2D boards and perspective on the 3D print.
+  function cornerInk(ctx, u, text, y, fontSize, maxW, color, weight = 850) {
+    ctx.font = font(weight, fontSize * u);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const m = ctx.measureText(text);
+    const ascent = m.actualBoundingBoxAscent ?? fontSize * u * .72;
+    const descent = m.actualBoundingBoxDescent ?? 0;
+    ctx.fillText(text, 0, y*u + (ascent-descent)/2, maxW*u);
+  }
+  function paintClassicGo(ctx, u, red) {
+    // The top .20 units are intentionally unprinted for waiting pawns.
+    cornerInk(ctx, u, 'COLLECT ' + money(200).toUpperCase(), -.415, .192, 1.34, LINE, 900);
+    cornerInk(ctx, u, 'SALARY AS YOU PASS', -.232, .112, 1.36, LINE, 800);
+    cornerInk(ctx, u, 'GO', .085, .60, 1.13, red, 930);
+    // Red directional arrow has an explicit .14-unit frame inset at every resolution.
+    ctx.save(); ctx.scale(u,u);
+    const arrow = new Path2D('M.67 .495H-.27V.425L-.685 .573L-.27 .702V.635H.67Z');
+    ctx.fillStyle = red; ctx.fill(arrow); ctx.strokeStyle = LINE;
+    ctx.lineWidth = .024; ctx.lineJoin = 'round'; ctx.stroke(arrow);
+    ctx.restore();
+  }
+  function paintClassicSign(ctx, u, words, parking) {
+    const y = parking ? .475 : .505;
+    cornerInk(ctx, u, words[0], -y, .251, 1.10, LINE);
+    if (parking) ICON.car(ctx, u, .90);
+    else printIcon(ctx, u, .79, 3, ICON.badge);
+    cornerInk(ctx, u, words[1], y, .251, 1.10, LINE);
+  }
+  function paintCorner(ctx, u, c, sp, upright) {
     const X = (v) => v * u;
     // In the 45-degree frame the square is a diamond: at distance y from the centre there is 2 * (1.2 - |y|) of room.
     const txt = (t, y, px, color, weight) => {
       ctx.font = font(weight || 800, X(px)); ctx.fillStyle = color || LINE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const room = X(2 * (C * 0.707 - Math.abs(y) - px * 0.45) * 0.9), wd = ctx.measureText(t).width;
+      const room = X(upright ? C * .86 : 2 * (C * 0.707 - Math.abs(y) - px * 0.45) * 0.9), wd = ctx.measureText(t).width;
       ctx.save(); ctx.translate(0, X(y)); if (wd > room) ctx.scale(room / wd, room / wd); ctx.fillText(t, 0, 0); ctx.restore();
     };
     if (sp.type === 'go') {
+      const classicPrint=classicPrintChoice();
+      const red=classicPrint==='box'?'#d01727':classicPrint==='press'?'#b82030':'#e0302a';
+      if (classicPrint) { paintClassicGo(ctx, u, red); return; }
       // red arrow along the outer edge, pointing the way the tokens travel
       ctx.save();
-      ctx.fillStyle = '#e0302a'; ctx.strokeStyle = LINE; ctx.lineWidth = X(0.025); ctx.lineJoin = 'round';
+      ctx.fillStyle = red; ctx.strokeStyle = LINE; ctx.lineWidth = X(0.025); ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(X(0.66), X(0.5)); ctx.lineTo(X(-0.28), X(0.5)); ctx.lineTo(X(-0.28), X(0.36)); ctx.lineTo(X(-0.7), X(0.6));
       ctx.lineTo(X(-0.28), X(0.84)); ctx.lineTo(X(-0.28), X(0.7)); ctx.lineTo(X(0.66), X(0.7)); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
       ctx.save();
       ctx.rotate(c.diag - c.rot);
-      ctx.translate(0, X(-0.16));
+      ctx.translate(0, X(-.16));
       txt('COLLECT ' + money(200).toUpperCase(), -0.5, 0.17);
       txt('SALARY AS YOU PASS', -0.32, 0.12, LINE, 700);
       ctx.font = font(800, X(0.7)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = X(0.05); ctx.strokeStyle = LINE; ctx.lineJoin = 'round';
-      ctx.strokeText('GO', 0, X(0.08)); ctx.fillStyle = '#e0302a'; ctx.fillText('GO', 0, X(0.08));
+      ctx.strokeText('GO', 0, X(0.08)); ctx.fillStyle = red; ctx.fillText('GO', 0, X(0.08));
       ctx.restore();
     } else if (sp.type === 'jail') {
       // the corner is drawn in world-aligned coordinates: orange cell at the inner corner, the L strip outside
@@ -1203,8 +1343,9 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.restore();
     } else if (sp.type === 'free') {
       ctx.save();
-      ctx.rotate(c.diag - c.rot);
+      ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const fw = cornerWords(sp.name, 'Free', 'Parking');
+      if (classicPrintChoice()) { paintClassicSign(ctx,u,fw,true); ctx.restore(); return; }
       txt(fw[0], -0.44, 0.28);
       const ic = ICON[(TH && TH.freeIcon) || 'car'] || ICON.car;
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.12,"park")) ic(ctx, u, 1.1); ctx.restore();
@@ -1212,8 +1353,9 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.restore();
     } else if (sp.type === 'gotojail') {
       ctx.save();
-      ctx.rotate(c.diag - c.rot);
+      ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const gw = /^go to /i.test(sp.name || '') ? ['Go to', sp.name.slice(6)] : ['Go to', (TH && TH.jailWord) || 'Jail'];
+      if (classicPrintChoice()) { paintClassicSign(ctx,u,gw.map(w=>w.toUpperCase()),false); ctx.restore(); return; }
       txt(gw[0].toUpperCase(), -0.44, 0.28);
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.03,"jail")) printIcon(ctx, u, 1.0, 3, ICON.badge); ctx.restore();
       txt(gw[1].toUpperCase(), 0.44, 0.28);
@@ -1382,6 +1524,37 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     geo.card = new THREE.BoxGeometry(DECK_W * 0.98, 0.018, DECK_D * 0.98);
   }
 
+  function classicChestMark(ctx, u, scale) {
+    const layers = window.PG?.games?.monopoly?.classicChestLayers;
+    if (TH?.id !== 'classic' || !layers) return false;
+    const k = u * scale / 48;
+    ctx.save(); ctx.scale(k, k); ctx.translate(-24, -18);
+    for (const [ink, d] of layers) {
+      ctx.fillStyle = ink;
+      ctx.fill(new Path2D(d));
+    }
+    ctx.restore();
+    return true;
+  }
+
+  function deckFace(dk){
+      const dc = newCanvas(512, 330), dx = dc.getContext('2d');
+      dx.fillStyle = dk.color; dx.fillRect(0, 0, 512, 330);
+      dx.strokeStyle = 'rgba(0,0,0,.55)'; dx.lineWidth = 10; roundRect(dx, 14, 14, 484, 302, 24); dx.stroke();
+      dx.fillStyle = dk.ink; dx.textAlign = 'center'; dx.textBaseline = 'middle';
+      const named = deckName(dk.deck);
+      if (dk.deck === 'chance') {
+        dx.font = font(800, 210); dx.fillText('?', 512 - 120, 170);
+        const f1 = fitText(dx, named, 300, 2, 92, 46, 800);
+        drawLines(dx, f1, 200, 170 - (f1.lines.length - 1) * f1.size * 0.5, 800, dk.ink);
+      } else {
+        dx.save(); dx.translate(408, 175); if(!classicChestMark(dx,260,0.72) && !v4Icon(dx,260,0.78,"chest")) printIcon(dx, 260, 0.78, 2, ICON.chest, dk.ink); dx.restore();
+        const f2 = fitText(dx, named, 250, 2, 74, 40, 800);
+        drawLines(dx, f2, 172, 170 - (f2.lines.length - 1) * f2.size * 0.5, 800, dk.ink);
+      }
+    return dc;
+  }
+
   // Board top texture + slab, logo, decks, table. Rebuilt only when the board names or skin change.
   function buildBoard(v, skin) {
     ['board', 'logo', 'decks', 'table'].forEach((n) => { const o = root.getObjectByName(n); if (o) root.remove(o); });
@@ -1408,20 +1581,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     DECKS.forEach((dk) => {
       if (TH?.id && TH.id !== 'classic' && dk.deck === 'chest') dk = {...dk, color:'#75482d', ink:'#ffe7ae'};
       if (TH?.id === 'starwars' && dk.deck === 'chest') dk = {...dk, color:'#18243b', ink:'#daeaff'};
-      const dc = newCanvas(512, 330), dx = dc.getContext('2d');
-      dx.fillStyle = dk.color; dx.fillRect(0, 0, 512, 330);
-      dx.strokeStyle = 'rgba(0,0,0,.55)'; dx.lineWidth = 10; roundRect(dx, 14, 14, 484, 302, 24); dx.stroke();
-      dx.fillStyle = dk.ink; dx.textAlign = 'center'; dx.textBaseline = 'middle';
-      const named = deckName(dk.deck);
-      if (dk.deck === 'chance') {
-        dx.font = font(800, 210); dx.fillText('?', 512 - 120, 170);
-        const f1 = fitText(dx, named, 300, 2, 92, 46, 800);
-        drawLines(dx, f1, 200, 170 - (f1.lines.length - 1) * f1.size * 0.5, 800, dk.ink);
-      } else {
-        dx.save(); dx.translate(408, 175); if(!v4Icon(dx,260,0.78,"chest")) printIcon(dx, 260, 0.78, 2, ICON.chest, dk.ink); dx.restore();
-        const f2 = fitText(dx, named, 250, 2, 74, 40, 800);
-        drawLines(dx, f2, 172, 170 - (f2.lines.length - 1) * f2.size * 0.5, 800, dk.ink);
-      }
+      const dc = deckFace(dk);
       const side = std(dk.color, { roughness: 0.7 });
       const paper = std('#f7f2e4', { roughness: 0.9 });
       const g = new THREE.Group();
@@ -2400,7 +2560,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     cell, slots, setAspect(a) { aspect = a; camera.aspect = a; camera.updateProjectionMatrix(); fitCache = {}; }
   };
 
-  return { render, hostHtml, available, detach, preload: load, busyFor, flatPrint, flatEmblem, _test };
+  return { render, hostHtml, available, detach, preload: load, busyFor, flatPrint, classicBoardPrint, classicFlatChoice, flatEmblem, _test };
 })();
 
 // ---------------------------------------------------------------- hook into the Monopoly TV screen

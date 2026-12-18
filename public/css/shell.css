@@ -544,3 +544,6 @@ body.fx-over .tv-root.active [style*="min-width:1.9em"] { display: none !importa
 /* Centering pass (Dec 15): the people emoji and -/+ signs sit centered in the player-count stepper. */
 .pc-step > span { display: inline-grid; place-items: center; line-height: 1; height: 1em; }
 .pc-step button { display: inline-grid; place-items: center; padding: 0 0 2px; line-height: 1; }
+
+/* President's Card Ladder is an unframed mark. Keep the existing mini-art slot. */
+body :is(.tvl-game, .game-card, .jr-card) .mini-art:has(> .pr-logo) { background: transparent; box-shadow: none; }

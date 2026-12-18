@@ -698,6 +698,8 @@
   }
   PG.register('werewolf', {
     art, tv, phone, mood: 'tense', quietPhases: true, themeOf, lobbyMeta,
+    // A new public day/night mood is a scene transition, not a small game step.
+    musicOnMoodChange: true,
     music: (v) => (v.phase === 'night' || v.phase === 'roles' ? MUSIC_NIGHT(v.themeId || 'classic') : MUSIC_DAY(v.themeId || 'classic')),
     bed: (v) => (v.phase === 'night' ? 'ww-' + (v.themeId || 'classic') + '-night' : null), // wind, crickets and the like under the night music
     // For the preview page: pick a palette option ('a'..'d') or null for the game's pick.

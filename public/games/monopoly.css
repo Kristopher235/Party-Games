@@ -770,3 +770,34 @@ body.skin-themed.g-monopoly {
 .mo-deck .mo-svg{display:block;margin-inline:auto}
 .mo-cell.t-chance .mo-nm,.mo-cell.t-chest .mo-nm{line-height:1.07;letter-spacing:.015em}
 .mo-deck.chance,.mo-deck.chest{gap:calc(var(--u)*.32)}
+
+/* Classic: same static press run as the 3D mesh; the CSS grid keeps live pieces. */
+.mo-board.mo-shared-print{grid-template-columns:1.7fr repeat(9,1fr) 1.7fr;grid-template-rows:1.7fr repeat(9,1fr) 1.7fr;gap:0;background-image:var(--mo-ink);background-size:100% 100%}
+.mo-shared-print .mo-cell,.mo-shared-print .mo-center,.mo-shared-print .mo-bar,.mo-shared-print .mo-jail,.mo-shared-print .mo-bars{background:transparent;border-color:transparent}
+.mo-shared-print .mo-cell.landed{background:rgba(249,220,85,.16);box-shadow:inset 0 0 0 max(2px,calc(var(--u)*.15)) #bb8719}
+.mo-shared-print .mo-ic,.mo-shared-print .mo-nm,.mo-shared-print .mo-parity-property,.mo-shared-print .mo-cn,.mo-shared-print .mo-cic,.mo-shared-print .mo-go-big,.mo-shared-print .mo-go-txt,.mo-shared-print .mo-go-arrow,.mo-shared-print .mo-visit,.mo-shared-print .mo-jail-k,.mo-shared-print .mo-logowrap,.mo-shared-print .mo-cell:not(.owned) .mo-pr{opacity:0}
+.mo-shared-print .mo-cell.owned .mo-pr{align-self:center;white-space:nowrap;font-weight:850;color:#2b362a;background:#e0ebd4;padding:0 .2em;border-radius:.2em;z-index:1}
+.mo-shared-print .mo-ink-center .mo-deck{left:16.333%;top:16.333%;width:22.222%;height:14.222%;background:transparent;border-color:transparent;box-shadow:none}
+.mo-shared-print .mo-ink-center .mo-deck.chance{left:83.667%;top:83.667%}
+.mo-shared-print .mo-ink-center .mo-deck>*{opacity:0}
+.mo-shared-print .mo-ink-center .mo-deck.hot{box-shadow:0 0 0 max(2px,calc(var(--u)*.14)) #fef200,0 0 calc(var(--u)*1.4) #ffdf64}
+
+.mo-shared-print .mo-ink-center .mo-cdice{left:78%;top:57%}
+
+/* Far property bands and house badges turn together. Keep the ownership line
+   at the inside edge, where it can't mask the colored band or the houses. */
+.mo-shared-upright .mo-cell.s-t{flex-direction:column}
+.mo-shared-upright .mo-cell.s-t .mo-bar{height:22.35%;border:none}
+.mo-shared-upright .mo-cell.s-t.t-property .mo-own{top:auto;bottom:0}
+.mo-shared-upright .mo-cell.s-t.t-property.owned .mo-pr{margin-bottom:calc(var(--u)*.2)}
+
+/* Many players can be on GO before they take their first turn. Keep a single
+   compact row centered in the space above the salary copy, not over the text. */
+.mo-shared-upright .mo-corner.t-go>.mo-toks{top:2%;left:2%;right:2%;gap:1%;flex-wrap:nowrap}
+.mo-shared-upright .mo-corner.t-go>.mo-toks .mo-tk{width:min(calc(var(--u)*.95),11%);height:auto;aspect-ratio:1;min-width:0;font-size:calc(var(--u)*.45)}
+
+/* The original DOM bar has a 26%-deep black divider. Shared paint already
+   provides its own 22.35%-deep border, so don't draw the obsolete one over it. */
+.mo-shared-print .mo-cell .mo-bar{border:none}
+.mo-shared-print .mo-cell:is(.s-b,.s-t) .mo-bar{height:22.35%}
+.mo-shared-print .mo-cell:is(.s-l,.s-r) .mo-bar{width:22.35%}

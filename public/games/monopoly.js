@@ -64,6 +64,24 @@
     phone(last.el, last.v, last.api);
   });
 
+  // Classic community chest: one original spot-ink drawing shared by the
+  // inline card/SVG and the painted tile, deck texture and WebGL camera.
+  const classicChestLayers = [
+    // One dark outline, one warm lid, one face, and a brass clasp. No shine or loose detail.
+    ['#272721', 'M5 17C5 9 11 5 19 5H29C37 5 43 9 43 17V29C43 31.8 41 34 38 34H10C7 34 5 31.8 5 29Z'],
+    ['#bc8454', 'M8 16C8.8 10.9 13.2 8 19.5 8H28.5C34.8 8 39.2 10.9 40 16Z'],
+    ['#936245', 'M8 19H40V29C40 30.1 39.1 31 38 31H10C8.9 31 8 30.1 8 29Z'],
+    ['#272721', 'M19 16H29V25Q29 27 27 27H21Q19 27 19 25Z'],
+    ['#edc66a', 'M21.5 18.5H26.5V24.5H21.5Z'],
+  ];
+  function chestIcon() {
+    if (!THEME || THEME.id === 'classic') {
+      return '<svg viewBox="0 0 48 36" class="mo-svg mo-classic-chest" aria-hidden="true">' +
+        classicChestLayers.map(([ink,d]) => '<path fill="' + ink + '" d="' + d + '"/>').join('') + '</svg>';
+    }
+    return ICON.chest;
+  }
+
   // ---------------------------------------------------------------- icons (simple inline SVG)
   const ICON = {
     flag: '<svg viewBox="0 0 40 32" class="mo-svg"><ellipse cx="20" cy="28" rx="15" ry="3.2" fill="#3c9a3f" stroke="currentColor" stroke-width="1.5"/><path d="M14 28V3" stroke="currentColor" stroke-width="2.2"/><path d="M15 3l15 5-15 5z" fill="#ed1b24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="23" cy="26" r="2.3" fill="#fff" stroke="currentColor" stroke-width="1.2"/></svg>',
@@ -244,7 +262,7 @@
     if (!c) return '';
     const chance = c.deck === 'chance';
     return '<div class="mo-card ' + (chance ? 'chance' : 'chest') + (extra ? ' ' + extra : '') + '">' +
-      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : ICON.chest + ' ' + esc(deckName('chest'))) + '</div>' +
+      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : chestIcon() + ' ' + esc(deckName('chest'))) + '</div>' +
       '<div class="mo-cardtxt">' + tx(c.text) + '</div></div>';
   }
   // Title deed card (TV centre, phone buy prompt).
@@ -380,7 +398,7 @@
 
   function cellIcon(sp) {
     if (sp.type === 'chance') return '<span class="mo-ic chance">?</span>';
-    if (sp.type === 'chest') return '<span class="mo-ic">' + editionIcon('chest', ICON.chest) + '</span>';
+    if (sp.type === 'chest') return '<span class="mo-ic">' + editionIcon('chest', chestIcon()) + '</span>';
     if (sp.type === 'station') return '<span class="mo-ic">' + editionIcon('station', ICON.train, sp.i) + '</span>';
     if (sp.type === 'utility') return '<span class="mo-ic">' + editionIcon('utility', sp.i === 12 ? ICON.bulb : ICON.tap, sp.i) + '</span>';
     if (sp.type === 'tax') return '<span class="mo-ic">' + (sp.i === 38 ? ICON.ring : '<span class="mo-tax">$</span>') + '</span>';
@@ -448,7 +466,7 @@
       const w = sp.name && /^go to /i.test(sp.name) ? ['Go to', sp.name.slice(6)] : ['Go to', 'Jail'];
       inner = tk(toks) + '<span class="mo-cn">' + esc(w[0]) + '</span><span class="mo-cic">' + editionIcon('jail', ICON.cop) + '</span><span class="mo-cn">' + esc(w[1]) + '</span>';
     }
-    return '<div class="mo-cell mo-corner t-' + sp.type + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '') + '" style="' + style + '">' + inner + '</div>';
+    return '<div class="mo-cell mo-corner t-' + sp.type + (v.lastMove && v.lastMove.to === sp.i ? ' landed' : '') + '" style="' + style + '" title="' + esc(sp.name) + '">' + inner + '</div>';
   }
 
   // What buying this deed would mean for the set, for the buyer (you = phone wording).
@@ -669,14 +687,15 @@
     const hot = v.lastCard ? v.lastCard.deck : '';
     const deck = (k, inner) => '<div class="mo-deck ' + k + (hot === k ? ' hot' : '') + '"' + (hot === k ? ' id="mo-dk-' + v.cardSeq + '"' : '') + '>' + inner + '</div>';
     const pot = v.jackpot ? '<div class="mo-cpot"><small>Free Parking</small><b>' + money(v.pot) + '</b></div>' : '';
-    const print = window.MO3D?.flatPrint?.(THEME);
-    const center = print ? '<div class="mo-center mo-parity-print" style="background-image:url(' + print + ')">' : '<div class="mo-center">';
+    const classicInk=window.MO3D?.classicBoardPrint?.(v.board,THEME);
+    const print = !classicInk && window.MO3D?.flatPrint?.(THEME);
+    const center = classicInk ? '<div class="mo-center mo-ink-center">' : print ? '<div class="mo-center mo-parity-print" style="background-image:url(' + print + ')">' : '<div class="mo-center">';
     const paper = (THEME && THEME.cell ? '--mo-cell:' + THEME.cell + ';' : '') + (THEME && THEME.center ? '--mo-mid:' + THEME.center + ';' : '');
-    return '<div class="mo-board' + (THEME ? ' th-' + THEME.id : '') + '"' + (paper ? ' style="' + paper + '"' : '') + '>' + cells +
+    return '<div class="mo-board' + (classicInk ? ' mo-shared-print'+(window.MO3D.classicFlatChoice()==='far'?' mo-shared-upright':'') : '') + (THEME ? ' th-' + THEME.id : '') + '"' + (paper || classicInk ? ' style="' + paper + (classicInk?'--mo-ink:url('+classicInk+');':'') + '"' : '') + '>' + cells +
       center + deck('chance', '<span class="mo-q">?</span><span>' + esc(deckName('chance')) + '</span>') +
       (v.dice ? '<div class="mo-cdice">' + diceHtml(v) + '</div>' : '') +
       '<div class="mo-logowrap"><div class="mo-logo"><span>MONOPOLY</span></div>' + (THEME && THEME.sub ? '<div class="mo-edition">' + esc(THEME.sub) + '</div>' : '') + '</div>' + pot +
-      deck('chest', editionIcon('chest', ICON.chest) + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + flashHtml() + '</div>';
+      deck('chest', editionIcon('chest', chestIcon()) + '<span>' + esc(deckName('chest')) + '</span>') + '</div>' + walkerHtml(v) + flashHtml() + '</div>';
   }
 
   // Side sheet: one row per player. Money changes float a +/- tag once.
@@ -1150,5 +1169,5 @@
     companies: 'mo-companies', space: 'mo-space', lotr: 'mo-lotr', starwars: 'mo-starwars',
     parks: 'mo-parks', potter: 'mo-potter', golf: 'mo-golf',
   };
-  PG.register('monopoly', { art, tv, phone, mood: 'tycoon', music: (v) => Object.hasOwn(BOARD_MUSIC, v?.theme?.id) ? BOARD_MUSIC[v.theme.id] : 'tycoon', quietPhases: true });
+  PG.register('monopoly', { art, tv, phone, classicChestLayers, mood: 'tycoon', music: (v) => Object.hasOwn(BOARD_MUSIC, v?.theme?.id) ? BOARD_MUSIC[v.theme.id] : 'tycoon', quietPhases: true });
 })();

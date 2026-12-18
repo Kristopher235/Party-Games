@@ -659,12 +659,12 @@
       let mood = def.mood || 'chill';
       try { if (def.music) mood = def.music(view) || mood; } catch (e) { /* keep default */ }
       SFX.setGame(gameId);
-      // A theme the host just changed mid-game (Secret Hitler's music follows its theme) changes the song now;
-      // any other mood change in the same game waits for the next song.
+      // A mid-game theme change or an opt-in phase soundtrack (Werewolf dawn/dusk)
+      // switches now. Otherwise keep the current song until it ends.
       const liveSig = gameId + ':' + liveDefs().map((d) => d.key + '=' + liveCurrent(d)).join(',');
       const themeChanged = S.liveSig && S.liveSig !== liveSig && S.liveSig.split(':')[0] === gameId;
       S.liveSig = liveSig;
-      SFX.mood(view.phase === 'over' ? 'results' : mood, themeChanged);
+      SFX.mood(view.phase === 'over' ? 'results' : mood, themeChanged || def.musicOnMoodChange === true);
       // A quiet looping room sound under the music, if the game names one (Werewolf nights).
       let bed = null;
       try { if (def.bed && view.phase !== 'over') bed = def.bed(view) || null; } catch (e) { /* none */ }
