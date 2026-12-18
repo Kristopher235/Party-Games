@@ -30,6 +30,11 @@ const io = new Server(server, {
 // Files in games/ that are NOT in GAME_ORDER stay on disk (unwired): they are
 // never loaded, never listed, and can never be picked or started.
 const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight', 'witsbets', 'taboo', 'fibbage', 'monopoly', 'werewolf', 'cribbage', 'holdem', 'president'];
+// This staged rollout is opt-in per game. Preserve Codenames' existing room field.
+const CLEAN_APPEARANCE_FIELDS = new Map([
+  ['codenames', 'codenamesCleanAppearance'],
+  ['cribbage', 'cribbageCleanAppearance']
+]);
 const GAMES = {};
 fs.readdirSync(path.join(__dirname, 'games'))
   .filter((f) => f.endsWith('.js') && !f.startsWith('_'))
@@ -304,6 +309,7 @@ function clearBinding(socket) {
 }
 
 function roomState(room) {
+  const cleanAppearanceField = CLEAN_APPEARANCE_FIELDS.get(room.gameId);
   return {
     code: room.code,
     mode: room.mode,
@@ -312,7 +318,7 @@ function roomState(room) {
     hostId: room.hostId,
     skin: room.skin, board3d: !!room.board3d,
     partyLook: !!(room.partyLooks && room.partyLooks[room.gameId]),
-    ...(room.gameId === 'codenames' ? { cleanAppearance: room.codenamesCleanAppearance || 'light' } : {}),
+    ...(cleanAppearanceField ? { cleanAppearance: room[cleanAppearanceField] || 'light' } : {}),
     // Big join QR on the TV (lobby only): the host phone or the TV turns it on and off.
     bigQr: !!room.bigQr && room.phase === 'lobby',
     test: room.test ? { speed: room.botSpeed } : null,
@@ -846,8 +852,9 @@ io.on('connection', (socket) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
     if (SKINS.includes(skin)) room.skin = skin;
-    if (room.gameId === 'codenames' && room.skin === 'clean' && (cleanAppearance === 'light' || cleanAppearance === 'dark')) {
-      room.codenamesCleanAppearance = cleanAppearance;
+    const cleanAppearanceField = CLEAN_APPEARANCE_FIELDS.get(room.gameId);
+    if (cleanAppearanceField && room.skin === 'clean' && (cleanAppearance === 'light' || cleanAppearance === 'dark')) {
+      room[cleanAppearanceField] = cleanAppearance;
     }
     if (typeof partyLook === 'boolean' && room.skin === 'party' && PARTY_LOOK_GAMES.has(room.gameId)) {
       if (!room.partyLooks) room.partyLooks = {};

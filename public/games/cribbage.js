@@ -103,6 +103,54 @@
       strips + holes + marks + pegs + '</svg>';
   }
 
+  // The shared Clean shell has its own schematic board; the maple board stays
+  // untouched in Themed and Party. Peg ids stay stable for the count-up flight.
+  function cleanBoard(v) {
+    const lanes = v.sides.length, nleg = 2;
+    const per = (v.target - 1) / nleg;
+    const x0 = 116, x1 = 884, start = 62, finish = 62;
+    const gap = 18, stride = gap * lanes + 21;
+    const top = 26, end = top + stride * (nleg - 1) + (lanes - 1) * gap;
+    const y = (i, lane) => top + i * stride + (i % 2 ? lanes - 1 - lane : lane) * gap;
+    function point(n, lane) {
+      if (n <= 0) return [start + 22, y(0, lane)];
+      if (n >= v.target) return [finish, y(nleg - 1, lane)];
+      const i = Math.floor((n - 1) / per), j = (n - 1) % per;
+      const f = j / (per - 1);
+      return [Math.round((i % 2 ? x1 - f * (x1 - x0) : x0 + f * (x1 - x0)) * 10) / 10, y(i, lane)];
+    }
+    const shape = v.sides.map((sd, lane) => {
+      let route = 'M' + start + ',' + y(0, lane) + 'H' + x1;
+      for (let i = 1; i < nleg; i++) {
+        const where = i % 2 ? x1 : x0, outside = where + (i % 2 ? 31 : -23) * (1 + ((i % 2 ? lanes - 1 - lane : lane) * .1));
+        route += 'C' + outside + ',' + y(i - 1, lane) + ' ' + outside + ',' + y(i, lane) + ' ' + where + ',' + y(i, lane);
+        route += 'H' + (i === nleg - 1 ? finish : i % 2 ? x0 : x1);
+      }
+      let html = '<path class="cb-clean-lane" d="' + route + '"/>';
+      for (let i = 1; i < v.target; i++) {
+        const [x, yy] = point(i,lane);
+        html += '<circle class="cb-clean-hole' + (i % 5 === 0 ? ' landmark' : '') + '" data-peg-hole="' + lane + ':' + i + '" cx="' + x + '" cy="' + yy + '" r="' + (i % 5 === 0 ? 3.3 : 2.1) + '"/>';
+      }
+      html += '<circle class="cb-clean-hole landmark" cx="' + start + '" cy="' + y(0,lane) + '" r="3.5"/>' +
+        '<circle class="cb-clean-hole" cx="' + (start + 22) + '" cy="' + y(0,lane) + '" r="3"/>' +
+        '<circle class="cb-clean-hole landmark" cx="' + finish + '" cy="' + y(nleg - 1,lane) + '" r="4.1"/>';
+      return html;
+    }).join('');
+    const labels = Array.from({ length: nleg }, (_, i) => '<text class="cb-clean-mark" x="' + (i % 2 ? 40 : 943) + '" y="' + (top + i * stride + gap * (lanes - 1) / 2 + 4) + '" text-anchor="middle">' + ((i + 1) * per) + '</text>').join('');
+    const pegs = v.sides.map((sd, lane) => {
+      const front = point(sd.score, lane);
+      const prev = sd.moves ? point(sd.prev, lane) : [start, y(0, lane)];
+      const ordered = sd.moves % 2 ? [[front, true], [prev, false]] : [[prev, false], [front, true]];
+      return ordered.map(([p, on]) => '<g class="cb-peg"' + (on ? ' data-front="' + lane + '" data-score="' + sd.score + '"' : '') +
+        ' style="transform:translate(' + p[0] + 'px,' + p[1] + 'px)"><g class="cb-peg-top' + (on && sd.moves ? ' cb-hop h' + (Math.floor((sd.moves - 1) / 2) % 2) : '') + '">' +
+        '<circle r="' + (on ? 6.8 : 4.7) + '" fill="' + (on ? sd.color : 'var(--cb-clean-panel)') + '" stroke="' + (on ? 'var(--cb-clean-ink)' : sd.color) + '" stroke-width="' + (on ? 1.45 : 2.15) + '"/>' +
+        (on ? '<circle r="2" fill="var(--cb-clean-ink)"/>' : '') + '</g></g>').join('');
+    }).join('');
+    return '<svg class="cb-board-svg cb-clean-track" role="img" aria-label="Peg track to ' + v.target + ' points" viewBox="0 0 1000 ' + (end + 27) + '">' +
+      '<text class="cb-clean-mark tag" x="' + start + '" y="13" text-anchor="middle">START</text>' + shape + labels + pegs +
+      '<text class="cb-clean-mark tag" x="' + finish + '" y="' + (end + 21) + '" text-anchor="middle">WIN ' + v.target + '</text></svg>';
+  }
+
   // ---------------------------------------------------------------- pieces
   function pegReceipt(v) {
     const e = v.phase === 'peg' && v.peg && v.peg.scoring;
@@ -360,9 +408,10 @@
     const showSide = v.phase === 'peg' || v.phase === 'show' || v.phase === 'cut';
     const log = v.log.slice(-3).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
-    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
+    const clean = document.body.classList.contains('skin-clean');
+    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
-      '<div class="cb-board"><div class="cb-board-caption">' + (pegReceipt(v) || '<span>PEG TRACK</span>') + '</div>' + board(v) + '</div>' +
+      '<div class="cb-board"><div class="cb-board-caption">' + (pegReceipt(v) || '<span>PEG TRACK</span>') + '</div>' + (clean ? cleanBoard(v) : board(v)) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
         '<div class="cb-center">' + center + callout(v) + '</div>' +
@@ -406,7 +455,7 @@
         '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>' +
         (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     }
-    api.render(el, '<div class="cb-ph ' + K.tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
+    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + K.tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
   const phonesOnly = (api) => api.mode === 'phones';
   function tableSummary(v) {

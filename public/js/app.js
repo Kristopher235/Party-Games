@@ -331,6 +331,7 @@
     { id: 'themed', name: 'Themed', desc: 'Dressed up to match the game.' },
     { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
   ];
+  const CLEAN_APPEARANCE_GAMES = new Set(['codenames', 'cribbage']);
   function applySkin() {
     // In a room the room's look rules. On the home / join page the chosen home style rules.
     const hub = hubStyle();
@@ -338,11 +339,11 @@
     const gid = (S.room && S.room.gameId) || '';
     const b = document.body;
     [...b.classList].forEach((c) => { if (/^(skin-|g-|hub-)/.test(c)) b.classList.remove(c); });
-    const cleanAppearance = skin === 'clean' && gid === 'codenames' ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
+    const cleanAppearance = skin === 'clean' && CLEAN_APPEARANCE_GAMES.has(gid) ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
     if (cleanAppearance) b.dataset.cleanAppearance = cleanAppearance;
     else delete b.dataset.cleanAppearance;
-    // Reuse the original Party/Dossier presentation on Dark while preserving the selected room style.
-    b.classList.add('skin-' + (cleanAppearance === 'dark' ? 'party' : skin));
+    // Codenames Dark keeps its existing Dossier rendering; native Dark stays on Clean.
+    b.classList.add('skin-' + (cleanAppearance === 'dark' && gid === 'codenames' ? 'party' : skin));
     if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
     // A game with looks picked by a setting names the current one, so its CSS can follow it.
@@ -387,7 +388,7 @@
       liveMotionHtml(g);
   }
   function cleanAppearancePickerHtml(g, skin) {
-    if (g?.id !== 'codenames') return '';
+    if (!CLEAN_APPEARANCE_GAMES.has(g?.id)) return '';
     const current = S.room?.cleanAppearance || 'light';
     return '<div data-clean-picker' + (skin === 'clean' ? '' : ' hidden') + '><div class="field" style="margin-top:12px"><span>Clean appearance</span></div><div class="seg seg-sm">' +
       [['light','Light'], ['dark','Dark']].map(([id,label]) => '<button type="button" data-clean-appearance="' + id + '" aria-pressed="' + (current === id) + '"' + (current === id ? ' class="on"' : '') + '>' + label + '</button>').join('') + '</div></div>';
@@ -431,7 +432,7 @@
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-clean-appearance]');
-    if (!b || S.room?.gameId !== 'codenames' || S.room?.skin !== 'clean' || !isController()) return;
+    if (!b || !CLEAN_APPEARANCE_GAMES.has(S.room?.gameId) || S.room?.skin !== 'clean' || !isController()) return;
     socket.emit('room:look', { cleanAppearance: b.dataset.cleanAppearance });
   });
   document.addEventListener('change', (e) => {
@@ -1499,7 +1500,7 @@
     const shown = isThemedSkin(skin);
     $('sheet-root').querySelectorAll('[data-themed-look]').forEach((el) => { el.hidden = !shown; });
     $('sheet-root').querySelectorAll('[data-themed-look-help]').forEach((el) => { el.hidden = shown; });
-    $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean'; });
+    $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean' || !CLEAN_APPEARANCE_GAMES.has(S.room?.gameId); });
     $('sheet-root').querySelectorAll('button[data-clean-appearance]').forEach((el) => {
       const selected = el.dataset.cleanAppearance === (S.room?.cleanAppearance || 'light');
       el.classList.toggle('on', selected);

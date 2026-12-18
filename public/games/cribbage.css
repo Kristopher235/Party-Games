@@ -325,3 +325,96 @@ body.skin-clean .cb-mark { fill: rgba(40, 22, 8, .6); }
 .cb-tv.ph-show .cb-main { grid-row: 2; }
 .cb-tv.ph-show .cb-board { grid-row: 3; }
 .cb-tv.ph-show .cb-seats { grid-row: 4; }
+
+/* Clean-only schematic board and card/action hierarchy. Teams keep the same
+   existing player colors; shared shell tokens provide every other color. */
+body.skin-clean.g-cribbage :is(.cb-tv.cb-clean, .cb-ph.cb-clean) {
+  --cb-clean-bg: var(--pg-clean-bg, var(--bg, #eef0f5));
+  --cb-clean-panel: var(--pg-clean-panel, var(--panel, #fff));
+  --cb-clean-ink: var(--pg-clean-ink, var(--ink, #20242f));
+  --cb-clean-muted: var(--pg-clean-muted, var(--muted, #626a77));
+  --cb-clean-line: var(--pg-clean-line, var(--line, #d5d9e3));
+  --cg-felt: var(--cb-clean-bg);
+  --cg-felt-2: var(--cb-clean-bg);
+  --cg-panel: var(--cb-clean-panel);
+  --cg-ink: var(--cb-clean-ink);
+  --cg-muted: var(--cb-clean-muted);
+  --cg-line: var(--cb-clean-line);
+  --cg-accent: var(--cb-clean-ink);
+  --cg-hot: var(--cb-clean-ink);
+  background: var(--cb-clean-bg);
+  color: var(--cb-clean-ink);
+  box-shadow: none;
+  font: inherit;
+}
+body.skin-clean .cb-clean .cb-title, body.skin-clean .cb-clean :is(.cb-count b, .cb-sc b, .cb-who, .cb-msg-big,
+.cb-show-head, .cb-show-total b, .cb-ci b, .cb-ph-msg b, .cb-ph-count b, .cb-ph-sc b, .cb-over-title, .cb-callout) {
+  font-family: inherit;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  text-shadow: none;
+}
+body.skin-clean .cb-clean :is(.cb-count b, .cb-sc b, .cb-ph-count b, .cb-ph-sc b, .cb-ci b, .cb-show-total b) { font-variant-numeric: tabular-nums; }
+body.skin-clean .cb-clean .cb-top { padding-inline: 0; }
+body.skin-clean .cb-clean :is(.cb-sc, .cb-seat, .cb-count, .cb-ph-count, .cb-ph-sc) {
+  border: 1px solid var(--cb-clean-line); background: var(--cb-clean-panel); box-shadow: none;
+  border-radius: calc(var(--u, 8px) * 1.15);
+}
+body.skin-clean .cb-clean .cb-sc-dot { box-shadow: none; border: 1px solid var(--cb-clean-line); }
+body.skin-clean .cb-clean .cb-seat.turn { transform: none; box-shadow: none; border-color: var(--cb-clean-ink); }
+body.skin-clean .cb-clean .cb-seat { border-left: 4px solid var(--sc); }
+body.skin-clean .cb-clean .cb-count { width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
+body.skin-clean .cb-clean .cb-count.big { box-shadow: none; border-color: var(--cb-clean-ink); }
+body.skin-clean .cb-clean .cb-count.big b { color: var(--cb-clean-ink); text-shadow: none; }
+body.skin-clean .cb-clean .cb-count span, body.skin-clean .cb-clean .cb-count i { letter-spacing: .035em; }
+body.skin-clean .cb-clean .cb-board { width: min(100%, calc(var(--u) * 112)); grid-template-rows: auto auto; border: 1px solid var(--cb-clean-line);
+  border-radius: calc(var(--u) * 1.5); padding: calc(var(--u) * .55) calc(var(--u) * 1.45); background: var(--cb-clean-panel); }
+body.skin-clean .cb-clean .cb-board-caption { justify-items: start; min-height: calc(var(--u) * 2.2); }
+body.skin-clean .cb-clean .cb-board-caption > span { letter-spacing: .07em; }
+body.skin-clean .cb-clean .cb-board .cb-receipt { justify-content: start; min-height: calc(var(--u) * 2.5); padding: 0; border: 0; }
+body.skin-clean .cb-clean .cb-clean-track { filter: none; max-height: calc(var(--u) * 18); }
+.cb-clean-lane { fill: none; stroke: var(--cb-clean-line); stroke-width: 2.6; }
+.cb-clean-hole { fill: var(--cb-clean-muted); }
+.cb-clean-hole.landmark { fill: var(--cb-clean-ink); }
+.cb-clean-mark { fill: var(--cb-clean-muted); font-family: inherit; font-size: 14px; font-weight: 800; }
+.cb-clean-mark.tag { font-size: 12px; letter-spacing: .06em; }
+body.skin-clean .cb-clean .cb-board { width: 100%; }
+body.skin-clean .cb-clean .cb-board-caption { justify-items: center; }
+body.skin-clean .cb-clean .cb-clean-track { max-height: calc(var(--u) * 13); }
+body.skin-clean .cb-clean .cb-clean-lane { stroke-width: 3.8; }
+body.skin-clean .cb-clean .cb-ph-sc { min-width: 0; border-radius: 8px; }
+body.skin-clean .cb-clean .cb-ph-msg { align-items: start; text-align: left; padding-inline: 0; line-height: 1.35; }
+body.skin-clean .cb-clean .cb-ph-msg b { color: var(--cb-clean-ink); }
+body.skin-clean .cb-clean .cb-ph-count { border-radius: 10px; }
+body.skin-clean .cb-clean .cb-btn { background: var(--cb-clean-ink) !important; color: var(--cb-clean-bg) !important; border-radius: 8px; }
+body.skin-clean .cb-clean .cb-btn:focus-visible { outline: 2px solid var(--cb-clean-ink); outline-offset: 3px; }
+body.skin-clean .cb-clean .cd-sel { outline: 2px solid var(--cb-clean-ink); outline-offset: 2px; }
+body.skin-clean.g-cribbage[data-clean-appearance="dark"] :is(.cb-tv.cb-clean, .cb-ph.cb-clean) {
+  --cb-clean-bg: var(--pg-clean-bg, var(--bg, #10171b));
+  --cb-clean-panel: var(--pg-clean-panel, var(--panel, #2a3a42));
+  --cb-clean-ink: var(--pg-clean-ink, var(--ink, #f6f4ed));
+  --cb-clean-muted: var(--pg-clean-muted, var(--muted, #c9d4dc));
+  --cb-clean-line: var(--pg-clean-line, var(--line, #465866));
+}
+body.skin-clean .cb-tv.cb-clean .cb-top { padding-right: max(54px, calc(var(--u) * 4.1)); }
+body.skin-clean .cb-tv.cb-clean .cb-main { padding-top: calc(var(--u) * .7); }
+body.skin-clean .cb-tv.cb-clean .cb-log-l { font-size: calc(var(--u) * 1.65); }
+body.skin-clean .cb-tv.cb-clean .cb-stack { min-height: calc(var(--u) * 5.35); }
+body.skin-clean .cb-tv.cb-clean :is(.cb-stack .cd,.cb-stack .cb-empty) { --cw: calc(var(--u) * 3.65); }
+body.skin-clean .cb-tv.cb-clean .cb-stack .cb-empty { height: calc(var(--u) * 5.1); width: calc(var(--u) * 3.65); }
+body.skin-clean .cb-tv.cb-clean .cb-crib-card + .cb-crib-card { margin-left: calc(var(--u) * -3.05) !important; }
+body.skin-clean .cb-tv.cb-clean .cb-side-stack { gap: calc(var(--u) * .72); }
+body.skin-clean .cb-tv.cb-clean .cb-seq { min-height: calc(var(--u) * 10.5); }
+body.skin-clean .cb-tv.cb-clean .cd.cb-big { --cw: calc(var(--u) * 6.9); }
+body.skin-clean .cb-clean .cd-back-in { background: repeating-linear-gradient(42deg,
+  var(--cb-clean-muted) 0 2px, var(--cb-clean-line) 2px 6px); }
+@media (prefers-reduced-motion: reduce) {
+  body.skin-clean .cb-clean .cb-peg { transition-duration: .001ms; }
+  body.skin-clean .cb-clean .cb-peg-top.cb-hop { animation-duration: .001ms; }
+}
+/* Smaller corners, shared across the Clean track and controller. */
+body.skin-clean .cb-clean :is(.cb-board, .cb-sc, .cb-seat, .cb-count) { border-radius: 7px; }
+body.skin-clean .cb-clean.cb-ph,
+body.skin-clean .cb-clean .cb-receipt,
+body.skin-clean .cb-clean .cb-ph-count { border-radius: 6px; }

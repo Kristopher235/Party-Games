@@ -30,6 +30,35 @@ body.skin-themed.in-lobby.g-fibbage {
 body.skin-themed.in-lobby.g-fibbage .tvl-how { border-style: dashed; border-width: 2px; }
 body.skin-themed.in-lobby.g-fibbage .tvl-game h1 { letter-spacing: 0; }
 
+/* Case File lobby: signal labels in teal and blue ink; reserve peach for tabs and headers. */
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] {
+  --bg:#e1ece8; --ink:#172e34; --soft:#283f43; --muted:#3f555e; --dim:#465a60;
+  --accent:#215578; --accent-dark:#163850; --accent-ink:#fff7e9; --line:#81969e;
+  --card:#f9f4e8; --ghost:rgba(18,74,80,.10); --ring:#194e68;
+  --tile-bg:#d8eaf5; --tile-dark:#a0bccd; --tile-ink:#153b56;
+  --lb-radius:5px; --lb-head:#215578; --lb-num:#215578; --glow:none;
+  --lb-art:
+    linear-gradient(90deg,transparent 2.7%,rgba(33,85,120,.13) 2.7% 2.85%,transparent 2.85%),
+    repeating-linear-gradient(0deg,transparent 0 27px,rgba(33,85,120,.14) 27px 28px),
+    linear-gradient(145deg,#d5e6e2,#eef1e8 56%,#f3e1d1);
+}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how,#tvl-joincard,.pl-gc) {
+  background:#fbf5e6; border-color:#7591a4; box-shadow:0 3px 0 #c4d4d6;
+}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .tvl-how {
+  border-style:solid; border-top-color:#215578;
+  background:repeating-linear-gradient(0deg,transparent 0 34px,rgba(33,85,120,.11) 34px 35px),#fbf5e6;
+}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h,.pl-gc) {
+  background-color:#f7e2d5;
+}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h b,.pl-room b) {color:#215578;}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-game,.pl-gc) .mini-art {background:transparent;box-shadow:none;}
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-game,.pl-gc) .mini-art svg {width:100%;height:100%;display:block;}
+@media (max-width: 360px) {
+  body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .pl-me-txt span {white-space:normal;line-height:1.15;}
+}
+
 /* ---------------------------------------------------------------- Codenames: mission grid */
 body.skin-themed.in-lobby.g-codenames {
   --lb-font: 'Barlow Condensed', var(--font-display);
@@ -66,6 +95,32 @@ body.skin-themed.in-lobby.g-justone {
             radial-gradient(circle at 88% 80%, color-mix(in srgb, var(--accent) 12%, transparent) 0 calc(var(--u, 1vw) * 8), transparent calc(var(--u, 1vw) * 8.2)),
             radial-gradient(circle at 60% 12%, rgba(255, 255, 255, .06) 0 calc(var(--u, 1vw) * 2.5), transparent calc(var(--u, 1vw) * 2.7)),
             radial-gradient(circle at 35% 92%, rgba(255, 255, 255, .05) 0 calc(var(--u, 1vw) * 3.5), transparent calc(var(--u, 1vw) * 3.7));
+}
+
+/* Warm Mind Match lobby: opposite corners borrow the two colors from its original overlapping mark. */
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] {
+  --bg:#f0dfbf; --ink:#392c28; --soft:#503731; --muted:#574039; --dim:#6a554d;
+  --accent:#863d33; --accent-dark:#572821; --accent-ink:#fff3da; --line:#98745e;
+  --card:#fbecd3; --ghost:rgba(97,50,29,.10); --ring:#436e69;
+  --tile-bg:#fff1d3; --tile-dark:#d5a175; --tile-ink:#392b25; --glow:none;
+  --lb-head:#664131; --lb-num:#7d3c33;
+  --lb-art:
+    radial-gradient(circle at -4% 102%,rgba(206,116,79,.22) 0 22%,transparent 22.2%),
+    radial-gradient(circle at 7% 117%,rgba(78,127,125,.16) 0 23%,transparent 23.2%),
+    radial-gradient(ellipse at 104% -6%,rgba(255,249,215,.80),transparent 58%),
+    linear-gradient(145deg,#f4d5b2,#f1e3c0 63%,#edcea9);
+}
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] :is(.tvl-how,#tvl-joincard,.pl-gc) {
+  background:#fff0d5; border-color:#9d7765; box-shadow:0 3px 0 #d4ad90;
+}
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] .tvl-how {
+  box-shadow:inset 0 3px 0 #548687,0 3px 0 #d4ad90;
+}
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] :is(.tvl-how-h b,.pl-room b) {color:#724137;}
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] :is(.tvl-game,.pl-gc) .mini-art {background:transparent;box-shadow:none;}
+body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] :is(.tvl-game,.pl-gc) .mini-art svg {width:100%;height:100%;display:block;transform:scale(1.08);}
+@media (max-width: 360px) {
+  body.skin-themed.in-lobby.g-justone[data-gtheme="warm"] .pl-me-txt span {white-space:normal;line-height:1.15;}
 }
 
 /* ---------------------------------------------------------------- Taboo: buzzer stripes */
@@ -133,6 +188,29 @@ body.skin-themed.in-lobby.g-cribbage {
 }
 body.skin-themed.in-lobby.g-holdem { --lb-art: radial-gradient(46% 38% at 50% 50%, transparent 92%, rgba(231, 200, 115, .1) 93% 95%, transparent 96%), radial-gradient(90% 70% at 50% 45%, rgba(255, 255, 255, .05), transparent 70%), radial-gradient(circle, rgba(0, 0, 0, .06) 1px, transparent 1.2px) 0 0 / 4px 4px; }
 body.skin-themed.in-lobby.g-president .tvl-how, body.skin-themed.in-lobby.g-president #tvl-joincard { border-color: #3d1d16; }
+
+/* President lobby: aubergine felt and the three Card Ladder colors; no secondary logo. */
+body.skin-themed.in-lobby.g-president {
+  --bg:#302732; --ink:#fbefdb; --soft:#f7e6cb; --muted:#e2cbb0; --dim:#d7b99e;
+  --accent:#e0bc8f; --accent-dark:#88664b; --accent-ink:#2c2635; --line:#806a7a;
+  --card:#3b2e3d; --ghost:rgba(241,223,189,.10); --ring:#f1dfbd;
+  --tile-bg:#f1dfbd; --tile-dark:#b89976; --tile-ink:#392b3c; --glow:none;
+  --lb-head:#f1dfbd; --lb-num:#e5c39c;
+  --lb-art:
+    linear-gradient(90deg,#978699 0 33.33%,#cfab80 33.33% 66.66%,#f1dfbd 66.66%) top/100% 3px no-repeat,
+    radial-gradient(ellipse at 3% 92%,rgba(151,134,153,.23),transparent 55%),
+    #302732;
+}
+body.skin-themed.in-lobby.g-president :is(.tvl-how,#tvl-joincard,.pl-gc) {
+  background:#3b2e3d; border-color:#96839b; box-shadow:0 3px 0 #211b22;
+}
+body.skin-themed.in-lobby.g-president .tvl-how {
+  box-shadow:inset 0 3px 0 #cfab80,0 3px 0 #211b22;
+}
+body.skin-themed.in-lobby.g-president :is(.tvl-how-h b,.pl-room b) {color:#f1dfbd;}
+@media (max-width: 360px) {
+  body.skin-themed.in-lobby.g-president .pl-me-txt span {white-space:normal;line-height:1.15;}
+}
 
 /* ---------------------------------------------------------------- Catan: hex island */
 body.skin-themed.in-lobby.g-colonists {
