@@ -1190,3 +1190,60 @@ body.skin-themed .co-ph[data-co-scene]:not([data-co-scene="candy"]) :is(.co-ph-b
   background: var(--co-sea) padding-box;
   border-color: var(--ed-muted);
 }
+
+/* Themed cartography finishes for Pirate and Middle-earth. */
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="pirate"]) {
+  --atlas-frame: #a88257; --atlas-trim:#dbb779;
+  --atlas-panel:#f9edcd; --atlas-sheet:#e7d4a8; --atlas-ink:#32291d;
+  --atlas-low:#142e32; --atlas-high:#315b58;
+  --atlas-water:#316c69; --atlas-sea-low:#1b4449; --atlas-shallows:#559b8f; --atlas-coast:#dfc58f;
+  --atlas-figure:url("/art/catan/chart.svg");
+  --atlas-type: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="middle"]) {
+  --atlas-frame:#756e49; --atlas-trim:#c9ac76;
+  --atlas-panel:#f3e9ca; --atlas-sheet:#dfd1aa; --atlas-ink:#2f3322;
+  --atlas-low:#222d24; --atlas-high:#4b5c3c;
+  --atlas-water:#5b7a63; --atlas-sea-low:#344a3e; --atlas-shallows:#819d80; --atlas-coast:#cbb589;
+  --atlas-figure:url("/art/catan/atlas.svg");
+  --atlas-type: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+}
+body.skin-themed.g-colonists:has(.view.active :is([data-co-scene="pirate"],[data-co-scene="middle"])) {
+  --co-tv-bg: var(--atlas-figure) center / cover, radial-gradient(ellipse at 20% 18%,var(--atlas-high),var(--atlas-low) 75%);
+  --co-sea:
+    var(--atlas-figure) center / auto 100%,
+    repeating-radial-gradient(ellipse at 31% 27%,transparent 0 17px,#f8efc413 17px 18px,transparent 18px 30px),
+    radial-gradient(ellipse at 50% 32%,var(--atlas-water),var(--atlas-sea-low) 88%);
+  --co-surf:linear-gradient(162deg,var(--atlas-panel),var(--atlas-sheet));
+  --co-surf-solid:var(--atlas-panel); --co-ink:var(--atlas-ink);
+  --co-page:var(--atlas-sheet); --bg:var(--atlas-sheet); --panel:var(--atlas-panel);
+  --co-edge:color-mix(in srgb,var(--atlas-ink) 27%,transparent);
+}
+body.skin-themed .co-tv:is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-tv-board {
+  background:var(--co-sea) padding-box, repeating-linear-gradient(135deg,var(--atlas-trim) 0 2px,var(--atlas-frame) 2px 18px) border-box;
+  box-shadow:inset 0 0 0 1px #130e0a90, 0 3px 0 #151b1890, 0 14px 38px #100b0a52;
+}
+body.skin-themed .co-tv.b3d:is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-tv-board {
+  background:linear-gradient(var(--atlas-high),var(--atlas-low)) padding-box, repeating-linear-gradient(135deg,var(--atlas-trim) 0 2px,var(--atlas-frame) 2px 18px) border-box;
+}
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-maptag {
+  border:1px solid var(--atlas-frame); background:var(--co-surf);
+}
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-maptag b {
+  font:800 small-caps calc(var(--u) * 1.36)/1.1 var(--atlas-type);
+  letter-spacing:.045em;
+}
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) :is(.co-ph-board,.co-ov-board) {
+  background:var(--co-sea) padding-box;
+  border-color:var(--atlas-frame); box-shadow:inset 0 0 0 1px var(--atlas-trim), var(--co-shadow);
+}
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-tile {
+  stroke:#302a2560; stroke-width:.025;
+}
+
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-shallow polygon {
+  fill:var(--atlas-shallows); stroke:var(--atlas-shallows);
+}
+body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-beach polygon {
+  fill:var(--atlas-coast); stroke:var(--atlas-coast);
+}

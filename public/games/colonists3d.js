@@ -190,12 +190,31 @@ window.CO3D = (function () {
       card: { wood: '#e0b43a', brick: '#8a7c6c', sheep: '#a87a4a', wheat: '#5aa63a', ore: '#a8c4dc' }
     }
   };
+  // Themed cartography finishes: one surface palette joins the land, sea and table.
+  const CARTOGRAPHY = {
+    pirate: {
+      sea: '#1f7777', shallow: '#4d9690', beach: '#ddc58b', frame: '#503d30', frameTop: '#aa8155', table: '#294b4d', grain: 'chart',
+      mapLine: '#d2b886', rimLine: '#e8c68a', sunTint: '#ffe8bf', skyTint: '#e6fff9', groundTint: '#5c665b',
+      tiles: { wood: '#4e804a', brick: '#a76544', sheep: '#b97482', wheat: '#c3a044', ore: '#777a72', desert: '#d2bd82' }
+    },
+    middle: {
+      sea: '#527465', shallow: '#738f72', beach: '#c4ad7b', frame: '#343a29', frameTop: '#746c48', table: '#3a4935', grain: 'atlas',
+      mapLine: '#c8b582', rimLine: '#dfc486', sunTint: '#ffe5af', skyTint: '#eef5d5', groundTint: '#524a37',
+      tiles: { wood: '#526543', brick: '#8b7865', sheep: '#a49452', wheat: '#83a269', ore: '#748183', desert: '#775a4c' }
+    }
+  };
   // The Clean and Party looks keep the classic island but brighter, on their own table.
   const SKIN_TABLE = { clean: '#d9dde6', party: '#2a1248' };
   const BRIGHT = { wood: '#4c9a5a', brick: '#d97a4e', sheep: '#a6d672', wheat: '#f2c94c', ore: '#a3aab8', desert: '#e9dbb0' };
   function lookFor(v, skin) {
     const id = v.theme && LOOKS[v.theme.id] ? v.theme.id : 'classic';
     const base = LOOKS[id];
+    const scene = skin === 'themed' && CARTOGRAPHY[id];
+    if (scene) {
+      const tiles = {};
+      Object.keys(base.tiles).forEach(r => { tiles[r] = Object.assign({}, base.tiles[r], { c: scene.tiles[r] }); });
+      return Object.assign({ id, skin }, base, scene, { tiles });
+    }
     if (id !== 'classic' || skin === 'themed') return Object.assign({ id, skin }, base);
     const tiles = {};
     Object.keys(base.tiles).forEach((r) => { tiles[r] = Object.assign({}, base.tiles[r], { c: BRIGHT[r] || base.tiles[r].c }); });
@@ -455,7 +474,36 @@ window.CO3D = (function () {
     const cv = newCanvas(512, 512), x = cv.getContext('2d');
     x.fillStyle = L.table; x.fillRect(0, 0, 512, 512);
     const r = rng(7);
-    if (L.grain === 'wood') {
+    if (L.mapLine) {
+      const glow = x.createRadialGradient(180, 150, 25, 180, 150, 430);
+      glow.addColorStop(0, L.table); glow.addColorStop(1, '#161f1b');
+      x.fillStyle = glow; x.fillRect(0, 0, 512, 512);
+      x.globalAlpha = .24; x.strokeStyle = L.mapLine;
+      if (L.grain === 'chart') {
+        for (let i = 0; i <= 512; i += 64) {
+          x.lineWidth = i % 256 === 0 ? 1.8 : .7;
+          x.beginPath(); x.moveTo(i,0); x.lineTo(i,512); x.moveTo(0,i); x.lineTo(512,i); x.stroke();
+        }
+        x.lineWidth = .8;
+        for (let i=0; i<8; i++) {
+          const a=i*Math.PI/4;
+          x.beginPath(); x.moveTo(256,256); x.lineTo(256+460*Math.cos(a),256+460*Math.sin(a)); x.stroke();
+        }
+      } else {
+        for(let i=0;i<8;i++) {
+          x.lineWidth = i % 3 === 0 ? 1.5 : .8; x.beginPath();
+          for(let j=0;j<=64;j++){
+            const a=j*Math.PI/32, radius=51+19*i+14*Math.cos(3*a)+8*Math.sin(5*a);
+            const px=118+radius*Math.cos(a)*1.28, py=138+radius*Math.sin(a);
+            if(j) x.lineTo(px,py); else x.moveTo(px,py);
+          }
+          x.stroke();
+        }
+      }
+      x.globalAlpha = .11;
+      for(let i=0;i<700;i++){x.fillStyle=i%2?L.mapLine:'#161d15';x.fillRect(r()*512,r()*512,1.3+r()*1.8,1);}
+      x.globalAlpha=1;
+    } else if (L.grain === 'wood') {
       for (let i = 0; i < 90; i++) {
         const y = r() * 512;
         x.strokeStyle = r() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,220,180,.06)';
@@ -481,7 +529,7 @@ window.CO3D = (function () {
         x.fillRect(r() * 512, r() * 512, s, s);
       }
     }
-    return texture(cv, { repeat: L.grain === 'stars' ? 3 : 6 });
+    return texture(cv, { repeat: L.mapLine ? 3 : L.grain === 'stars' ? 3 : 6 });
   }
   // Light ripples on the sea; the texture drifts slowly (cheap: no shader work, just an offset).
   function seaTexture(L) {
@@ -500,6 +548,21 @@ window.CO3D = (function () {
         x.fillRect(r() * 256, r() * 256, sz, sz);
       }
       return texture(cv, { repeat: 3 });
+    }
+    if (L && L.mapLine) {
+      x.fillStyle='#d1ddd6'; x.fillRect(0,0,256,256); x.strokeStyle='#f1f4e8';
+      x.globalAlpha=.55; x.lineWidth=1.2;
+      for(let i=0;i<16;i++) {
+        const y=i*16+4;
+        x.beginPath();
+        for(let j=0;j<=32;j++){
+          const k=j*8, yy=y+3*Math.sin(k/256*Math.PI*6+i*.6)+1.5*Math.sin(k/256*Math.PI*12);
+          if(j) x.lineTo(k,yy); else x.moveTo(k,yy);
+        }
+        x.stroke();
+      }
+      x.globalAlpha=1;
+      return texture(cv,{repeat:5});
     }
     x.fillStyle = '#d4dde8'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 80; i++) {
@@ -1067,6 +1130,20 @@ window.CO3D = (function () {
     const inner = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.3, 64, 1, true), new THREE.MeshStandardMaterial({ color: shade(L.frame, -0.08), roughness: 0.8, side: THREE.BackSide }));
     inner.position.set(cx, 0.01, cz); tb.add(inner);
 
+    if (L.rimLine) {
+      const gold = new THREE.MeshBasicMaterial({color:L.rimLine, transparent:true, opacity:.56});
+      for (const radius of [R + .12, R + .68]) {
+        const edge = new THREE.Mesh(new THREE.RingGeometry(radius, radius + .036, 96), gold);
+        edge.rotation.x = -Math.PI / 2; edge.position.set(cx,.163,cz); tb.add(edge);
+      }
+      const notch = new Batch();
+      for(let j=0;j<48;j++) {
+        const a=j*Math.PI/24, d=R+.4, card=j%12===0;
+        notch.add(geo.box, L.rimLine, cx+Math.sin(a)*d,.166,cz+Math.cos(a)*d,
+          { sx:card?.046:.021, sy:.006, sz:card?.37:.13, ry:a });
+      }
+      tb.add(notch.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.66})));
+    }
     // sea
     seaTex = seaTexture(L);
     const sea = new THREE.Mesh(new THREE.CircleGeometry(R + 0.02, 64), new THREE.MeshStandardMaterial({ color: L.space ? '#ffffff' : L.sea, map: seaTex, roughness: 0.35, metalness: 0.08 }));
@@ -1938,13 +2015,15 @@ window.CO3D = (function () {
     const skin = lastOpts.skin || (lastOpts.themed === false ? 'clean' : skinOf());
     const L = lookFor(v, skin);
     const key = JSON.stringify([v.board.hexes.map((h) => [h.res, h.num, h.land, h.x, h.y]), v.board.ports.map((p) => p.type + p.edge)]);
-    const lk = L.id + '/' + skin;
+    const lk = L.id + '/' + skin + (L.mapLine ? '/cartography' : '');
     const t = now();
     try {
       if (key !== boardKey || lk !== lookKey) {
         if (key !== boardKey) resetGame();
         else { pieces.forEach((rec) => root.remove(rec.obj)); pieces.clear(); halos.forEach((me) => root.remove(me)); halos.length = 0; prevV = null; }
         boardKey = key; lookKey = lk; look = L;
+        hemi.color.set(L.skyTint || '#fff8ef'); hemi.groundColor.set(L.groundTint || '#6b5a48');
+        sun.color.set(L.sunTint || '#fff1dc');
         lastV = v;
         buildBoard(v);
       }

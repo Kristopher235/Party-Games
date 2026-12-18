@@ -228,8 +228,13 @@
   const PIPS = (num) => (num ? 6 - Math.abs(7 - num) : 0);
   const SYM = { wood: 'tree', brick: 'brick', sheep: 'sheep', wheat: 'wheat', ore: 'mount', desert: 'cactus' };
 
+  const CARTOGRAPHY_2D = {
+    pirate: { wood:['#78a66a','#407554'], brick:['#c77950','#975438'], sheep:['#ce8891','#ab6579'], wheat:['#dfbe66','#b68f40'], ore:['#a0a28f','#706d64'], desert:['#ead298','#cdb77d'], water:['#397f7a','#235759'] },
+    middle: { wood:['#678151','#38553f'], brick:['#a68b70','#826c59'], sheep:['#c1aa62','#9c894d'], wheat:['#9aba7b','#638359'], ore:['#a3aead','#6d8084'], desert:['#9c7360','#66483e'], water:['#6b8672','#40695b'] }
+  };
   function defs() {
-    const tt = THEME_TILES[THEME];
+    const pilot = document.body.classList.contains('skin-themed') && CARTOGRAPHY_2D[THEME];
+    const tt = pilot || THEME_TILES[THEME];
     const grad0 = (id, a, b) => '<radialGradient id="co-g-' + id + '" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient>';
     // a themed island colors every tile its own way (both looks)
     const grad = (id, a, b) => { const r = id.replace(/^t-/, ''); return tt && tt[r] ? grad0(id, tt[r][0], tt[r][1]) : grad0(id, a, b); };
