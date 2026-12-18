@@ -5,6 +5,12 @@
   const esc = PG.esc;
   const K = window.CARDS;
   const card = (c, cls, attrs) => K.html(c, { cls, attrs });
+  const themed = () => document.body.classList.contains('skin-themed');
+  const boardColors = ['#D9534F', '#3C7DD9', '#46AA75', '#C18D32'];
+  // Stable, high-contrast team colors in Themed. Keep avatar selections and Clean unchanged.
+  const themeView = (v) => themed() ? { ...v, sides: v.sides.map((s, i) => ({ ...s, color: boardColors[i] || s.color })) } : v;
+  const tableClass = (v) => themed() && (v.table === 'maple-club' || v.table === 'midnight-rail')
+    ? 'cg-table cb-t-' + v.table : K.tableClass(v);
   const sideColor = (v, i) => (v.sides[i] ? v.sides[i].color : '#999');
   const pl = (v, id) => v.players.find((p) => p.id === id) || { id, name: 'Someone' };
   const nm = (v, id) => esc(pl(v, id).name);
@@ -393,6 +399,7 @@
 
   // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
+    v = themeView(v);
     sounds(v, api.prev, api);
     let center = '';
     if (v.phase === 'cutdeal') center = cutDealArea(v);
@@ -407,7 +414,7 @@
     const receipt = pegReceipt(v);
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
     const clean = document.body.classList.contains('skin-clean');
-    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + K.tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
+    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
       '<div class="cb-board">' + (clean ? cleanBoard(v) : board(v)) + '</div>' +
       '<div class="cb-main">' +
@@ -425,6 +432,7 @@
   let picked = [];
   let pickKey = '';
   function phone(el, v, api) {
+    v = themeView(v);
     const me = v.me || {};
     const myId = api.me && api.me.id;
     const tableBits = phonesOnly(api) ? tableSummary(v) : '';
@@ -453,7 +461,7 @@
         '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>' +
         (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     }
-    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + K.tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
+    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
   const phonesOnly = (api) => api.mode === 'phones';
   function tableSummary(v) {

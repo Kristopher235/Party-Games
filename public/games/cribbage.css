@@ -503,3 +503,158 @@ body.skin-clean.g-cribbage[data-clean-appearance="dark"] :is(.sheet, .sheet-foot
   color: var(--ink);
   color-scheme: dark;
 }
+
+/* Cribbage's own Themed tables. Texture and wood identify the table; player
+   seats, scores and logs stay open so the game pieces own the space. */
+body.skin-themed .cb-tv.cg-railed.cb-t-maple-club,
+body.skin-themed .cb-ph.cb-t-maple-club,
+body.skin-themed #view-phone-game:has(.cb-ph.cb-t-maple-club) {
+  --cg-felt: #315342; --cg-felt-2: #13251d; --cg-ink: #fff4d9; --cg-muted: #c4d7c9;
+  --cg-accent: #f0ce83; --cg-hot: #ffdb8b; --cg-wood: #d8ad72; --cg-wood-2: #764723;
+  --cg-back: #713257; --cg-back-2: #f8e0af; --cg-panel: #233f32; --cg-line: #789481;
+  --cb-scene:
+    repeating-linear-gradient(82deg,#12261d20 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(5deg,#ffefbf09 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 48% 37%,#39634e,var(--cg-felt-2) 84%);
+  background:var(--cb-scene);
+}
+body.skin-themed .cb-tv.cg-railed.cb-t-midnight-rail,
+body.skin-themed .cb-ph.cb-t-midnight-rail,
+body.skin-themed #view-phone-game:has(.cb-ph.cb-t-midnight-rail) {
+  --cg-felt: #244563; --cg-felt-2: #101b2e; --cg-ink: #eef6ff; --cg-muted: #b7cada;
+  --cg-accent: #aed7fa; --cg-hot: #ffcd86; --cg-wood: #855535; --cg-wood-2: #281b17;
+  --cg-back: #1e395a; --cg-back-2: #efd6a3; --cg-panel: #1e344c; --cg-line: #7699ba;
+  --cb-scene:
+    linear-gradient(90deg,#86b8e311 1px, transparent 1px) 50% 50% / 42px 42px,
+    linear-gradient(#86b8e311 1px, transparent 1px) 50% 50% / 42px 42px,
+    radial-gradient(ellipse at 47% 38%,#294d71,var(--cg-felt-2) 80%);
+  background:var(--cb-scene);
+}
+body.skin-themed .cb-t-midnight-rail :is(.cb-title,.cb-who,.cb-msg-big,.cb-show-head) {
+  font-family: 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+body.skin-themed .cb-t-midnight-rail .cb-wood { stroke: #81a8ca; }
+body.skin-themed .cb-t-midnight-rail :is(.cb-mark,.cb-sk) { fill: #fff1d5; }
+body.skin-themed .cb-t-maple-club .cd-back-in {
+  background-color: var(--cg-back);
+  background-image: repeating-linear-gradient(45deg,#ffe7ad45 0 1px,transparent 1px 4px),
+                    repeating-linear-gradient(-45deg,#ffe7ad45 0 1px,transparent 1px 4px);
+}
+body.skin-themed .cb-t-midnight-rail .cd-back-in {
+  background: radial-gradient(circle, #101b2e 0 17%, #e3bf87 18% 21%, transparent 22%),
+              repeating-linear-gradient(90deg,#e3bf8790 0 1px,transparent 1px 5px), var(--cg-back);
+}
+body.skin-themed .cb-tv.cg-railed { box-shadow: none; }
+body.skin-themed .cb-tv .cb-top {
+  padding: 0 max(54px,calc(var(--u)*4.1)) calc(var(--u)*.45) 0;
+  border-bottom: 1px solid color-mix(in srgb,var(--cg-line) 45%,transparent);
+}
+body.skin-themed .cb-tv .cb-board { width: min(90%,calc(var(--u)*112)); }
+body.skin-themed .cb-tv .cb-board-svg { max-height: calc(var(--u)*17); }
+body.skin-themed .cb-tv .cb-main {
+  grid-template-columns: calc(var(--u)*12) minmax(0,1fr) calc(var(--u)*20);
+  gap: calc(var(--u)*1.3);
+}
+body.skin-themed .cb-tv:is(.ph-cutdeal,.ph-discard,.ph-over) .cb-main { grid-template-columns: minmax(0,1fr); }
+body.skin-themed .cb-tv:is(.ph-cutdeal,.ph-discard,.ph-over) :is(.cb-left,.cb-right) { display:none; }
+body.skin-themed .cb-tv.ph-show .cb-main { grid-template-columns: calc(var(--u)*12) minmax(0,1fr); }
+body.skin-themed .cb-tv .cb-right { justify-content: end; }
+body.skin-themed .cb-tv .cb-log { flex: 0 1 auto; }
+body.skin-themed .cb-tv .cb-log-l { font-size: calc(var(--u)*1.7); }
+body.skin-themed .cb-tv .cb-right .cb-receipt { font-size: calc(var(--u)*1.45); }
+body.skin-themed .cb-tv .cb-pile { max-width: 100%; }
+body.skin-themed .cb-tv .cb-sq { min-width:0; }
+body.skin-themed .cb-tv.ph-peg .cb-center { container-type:size; }
+body.skin-themed .cb-tv .cd.cb-big { --cw:min(calc(var(--u)*10),calc((100cqh - var(--u)*7) / 1.4)); }
+body.skin-themed .cb-tv .cb-sq + .cb-sq { margin-left:calc(var(--u)*-2.75); }
+body.skin-themed .cb-tv .cb-seq:has(.cb-sq:nth-child(7)) .cd.cb-big { --cw:calc(var(--u)*8.2); }
+body.skin-themed .cb-tv .cb-seq:has(.cb-sq:nth-child(10)) .cd.cb-big { --cw:calc(var(--u)*6.6); }
+body.skin-themed .cb-tv .cb-seq:has(.cb-sq:nth-child(13)) .cd.cb-big { --cw:calc(var(--u)*5.5); }
+body.skin-themed .cb-tv .cd.cb-show-card { --cw:calc(var(--u)*8.35); }
+body.skin-themed .cb-tv .cb-show.dense .cd.cb-show-card { --cw:calc(var(--u)*7.55); }
+body.skin-themed .cb-tv .cb-seat {
+  background:none; border:0; border-radius:0; border-top:1px solid color-mix(in srgb,var(--sc) 65%,transparent);
+  box-shadow:none; padding:calc(var(--u)*.4) calc(var(--u)*.35) 0; position:relative;
+}
+body.skin-themed .cb-tv .cb-seat.turn { box-shadow:none; transform:none; border-top:2px solid var(--cg-accent); }
+body.skin-themed .cb-tv .cb-seat-top .avatar { width:calc(var(--u)*2.75); height:calc(var(--u)*2.75); }
+body.skin-themed .cb-tv .cb-seat-cards { min-height:calc(var(--u)*6.6); gap:calc(var(--u)*.65); }
+body.skin-themed .cb-tv .cd.cb-back-mini,
+body.skin-themed .cb-tv .cd.cb-mini { --cw:calc(var(--u)*4.6); }
+body.skin-themed .cb-tv .cb-seats:is(.n3,.n4) :is(.cd.cb-back-mini,.cd.cb-mini) { --cw:calc(var(--u)*3.8); }
+body.skin-themed .cb-tv .cb-seat-tags { align-self: flex-start; }
+body.skin-themed :is(.cb-tv,.cb-ph) :is(.cb-sc,.cb-ph-sc,.cb-ci) { background:none; border:0; box-shadow:none; }
+body.skin-themed .cb-tv .cb-ci { border-bottom:1px solid color-mix(in srgb,var(--cg-line) 34%,transparent); border-radius:0; }
+body.skin-themed #view-phone-game .cb-ph {
+  border:0; border-radius:0; box-shadow:none; margin-inline:auto; background:transparent; min-height:0;
+}
+body.skin-themed .cb-ph .cb-ph-top { border-bottom:1px solid color-mix(in srgb,var(--cg-line) 45%,transparent); }
+body.skin-themed .cb-ph .cb-ph-count { background:none; border:0; padding-inline:4px; }
+body.skin-themed .cb-ph .cg-hand { gap:4px; padding-inline:2px; }
+body.skin-themed .cb-ph .cg-hand .cd {
+  --cw:min(88px,calc((100cqw - (var(--cb-hand-size,4) - 1)*4px) / var(--cb-hand-size,4)));
+}
+body.skin-themed .cb-ph .cg-hand:has([data-pick]) .cd { min-width: 44px; }
+body.skin-themed .cb-ph .cb-ph-act { width:100%; }
+body.skin-themed .cb-ph .cb-btn { min-height:44px; }
+/* Keep starter and crib inside the play area even on a compact TV, and
+   reserve a receipt column alongside every counted hand, not below it. */
+body.skin-themed .cb-tv:is(.cb-t-maple-club,.cb-t-midnight-rail) .cb-board-svg .cb-wood {
+  fill: var(--cg-wood); stroke: var(--cb-rail, #b78c4e); stroke-width: 1.8;
+}
+body.skin-themed .cb-tv.cb-t-midnight-rail { --cb-rail:#88acca; }
+body.skin-themed .cb-tv.cb-t-maple-club .cb-board-svg .cb-mark { fill:#432914; }
+body.skin-themed .cb-tv .cb-left { container-type:size; }
+body.skin-themed .cb-tv .cb-side-stack {
+  --cb-starter-w:clamp(40px,calc((100cqh - 38px)*.42),calc(var(--u)*6.75));
+  --cb-crib-w:clamp(26px,calc((100cqh - 38px)*.23),calc(var(--u)*4));
+  padding-top:0; gap:calc(var(--u)*.55);
+}
+body.skin-themed .cb-tv .cb-stack { min-height:calc(var(--cb-starter-w)*1.4); }
+body.skin-themed .cb-tv .cb-stack .cd { --cw:var(--cb-starter-w); }
+body.skin-themed .cb-tv .cb-pile:nth-child(2) .cb-stack { min-height:calc(var(--cb-crib-w)*1.4); }
+body.skin-themed .cb-tv .cb-stack .cb-crib-card { --cw:var(--cb-crib-w); }
+body.skin-themed .cb-tv .cb-stack .cb-empty { width:var(--cb-crib-w); height:calc(var(--cb-crib-w)*1.4); }
+body.skin-themed .cb-tv .cb-crib-card + .cb-crib-card { margin-left:calc(var(--cb-crib-w)*-.86)!important; }
+body.skin-themed .cb-tv .cb-cap {
+  max-width:100%; font-size:calc(var(--u)*1.35); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+body.skin-themed .cb-tv.ph-show .cb-show {
+  grid-template-columns: auto minmax(0,1fr);
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+}
+body.skin-themed .cb-tv .cb-show .cb-ci-list {
+  grid-column:2; grid-row:2 / 4;
+  grid-template-columns: minmax(0,1fr);
+}
+body.skin-themed .cb-tv .cb-show .cb-ci-list.many { grid-template-columns:repeat(3,minmax(0,1fr)); }
+body.skin-themed .cb-tv .cb-show .cb-show-total { grid-column:1; grid-row:3; align-self:start; }
+
+body.skin-themed #view-phone-game:has(.cb-ph) { min-height:100svh; }
+body.skin-themed #view-phone-game:has(.cb-ph) .phone-game-top { margin-bottom:4px; }
+/* The six-card discard is the only phase that benefits from two large rows.
+   Pegging keeps the single row and does not move the action under your thumb. */
+body.skin-themed .cb-ph .cg-hand.n6:has([data-pick]) {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:13px 7px; max-width:290px; padding-block:10px 4px;
+}
+body.skin-themed .cb-ph .cg-hand.n6:has([data-pick]) .cd {
+  --cw:min(84px,calc((100cqw - 14px) / 3));
+}
+body.skin-themed .cb-ph .cg-hand [data-pick] .cd-rk { font-size:calc(var(--cw)*.29); }
+body.skin-themed .cb-ph .cg-hand [data-pick] .cd-st { font-size:calc(var(--cw)*.20); }
+
+body.skin-themed .cb-tv .cb-show .cb-ci-list:has(.cb-ci:nth-child(4)):not(.many) {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+body.skin-themed .cb-tv .cb-show .cb-ci {
+  font-size:calc(var(--u)*1.43);
+  padding:calc(var(--u)*.22) calc(var(--u)*.4);
+  line-height:1.15;
+}
+body.skin-themed .cb-tv .cb-show :is(.cb-ci-cards,.cb-ci-l) { font-size:calc(var(--u)*1.35); }
+body.skin-themed .cb-tv .cb-show .cb-ci b { font-size:calc(var(--u)*1.85); }
+body.skin-themed .cb-tv .cb-show .cb-ci-list.many { gap:calc(var(--u)*.18); }
+body.skin-themed .cb-tv .cb-show .cb-ci-list.many .cb-ci { padding-block:calc(var(--u)*.12); }

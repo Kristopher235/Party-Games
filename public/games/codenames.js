@@ -304,11 +304,11 @@
     const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 'inf'];
     return '<div class="cn-clueform ' + v.turn + cls + '">' +
       '<div class="cn-cf-head"><b>Your turn, Spymaster</b>' + timer(v) + '</div>' +
-      '<div class="cn-cf-row"><input class="input cn-cf-word" id="cn-word" data-keep maxlength="20" placeholder="Type one word" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">' +
+      '<div class="cn-cf-row"><input class="input cn-cf-word" id="cn-word" data-keep maxlength="20" aria-label="Type one word for your clue" placeholder="Type clue" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">' +
       '<span class="cn-or">or</span>' +
       '<button type="button" class="cn-said' + (saidAloud ? ' on' : '') + '" aria-pressed="' + saidAloud + '">' + PG.icon('speak') + '<span>I said it<br>out loud</span></button></div>' +
       '<div class="cn-cf-step"><span class="s1">Type it or say it, then tap the number</span><span class="s2">Now tap the number to send</span></div>' +
-      '<div class="cn-nums">' + nums.map((n) => '<button type="button" class="cn-num' + (n === 'inf' ? ' inf' : '') + '" data-n="' + n + '">' + (n === 'inf' ? '∞' : n) + '</button>').join('') + '</div>' +
+      '<div class="cn-nums" role="group" aria-label="Number of words your clue points to">' + nums.map((n) => '<button type="button" class="cn-num' + (n === 'inf' ? ' inf' : '') + '" data-n="' + n + '"' + (n === 'inf' ? ' aria-label="Unlimited guesses"' : n === 0 ? ' aria-label="Zero, unlimited guesses"' : '') + '>' + (n === 'inf' ? '∞' : n) + '</button>').join('') + '</div>' +
       '<p class="cn-cf-help">The number is how many words your clue points to. 0 or ∞ means no limit.</p></div>';
   }
   function phoneBanner(v) {

@@ -30,7 +30,7 @@ body.skin-themed.in-lobby.g-fibbage {
 body.skin-themed.in-lobby.g-fibbage .tvl-how { border-style: dashed; border-width: 2px; }
 body.skin-themed.in-lobby.g-fibbage .tvl-game h1 { letter-spacing: 0; }
 
-/* Case File lobby: signal labels in teal and blue ink; reserve peach for tabs and headers. */
+/* Case File lobby: teal ink and a single peach filing-tab accent from the logo. */
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] {
   --bg:#e1ece8; --ink:#172e34; --soft:#283f43; --muted:#3f555e; --dim:#465a60;
   --accent:#215578; --accent-dark:#163850; --accent-ink:#fff7e9; --line:#81969e;
@@ -51,6 +51,11 @@ body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .tvl-how {
 }
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h,.pl-gc) {
   background-color:#dcefeb;
+}
+/* Match the logo’s orange rule on the TV briefing and its joined-phone counterpart.
+   The low-profile inset is decorative: no text recolor or layout shift. */
+body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(#tvl-how,.pl-gc) {
+  box-shadow:inset 4px 0 0 #e29578,0 3px 0 #c4d4d6;
 }
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] :is(.tvl-how-h b,.go-code,.pl-room b) {color:#005962;}
 body.skin-themed.in-lobby.g-fibbage[data-gtheme="case"] .pl-room {background:#dcefeb;border-color:#719a96;}

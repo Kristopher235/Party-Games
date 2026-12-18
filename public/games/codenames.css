@@ -929,8 +929,9 @@ body.g-codenames .cn-card.revealed.flip .cn-word { animation: cnStampIn .35s .45
    and the last-clue bar drop off the TV and nothing runs past the bottom edge. */
 .cn-tv.phase-over .go-best, .cn-tv.phase-over .cn-lastclue { display: none; }
 
-/* On a phone, fit the entire clue word rather than silently clipping it. */
-body.g-codenames .cn-ph .cn-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Keep both supported phone board sizes square; long labels cannot widen a column. */
+body.g-codenames .cn-ph .cn-board.s25 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.g-codenames .cn-ph .cn-board.s16 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body.g-codenames .cn-ph .cn-card:not(.revealed) .cn-word { white-space: normal; overflow-wrap: anywhere; }
 
 /* The timed TV layout gives the clue, guess limit, and clock room without crowding. */
@@ -1056,6 +1057,20 @@ body.skin-themed .cn-card.cn-phrase .cn-word2 {
   white-space: normal; text-wrap: balance; overflow-wrap: anywhere; text-overflow: clip;
 }
 .cn-card.cn-phrase .cn-word { line-height: 1; }
+
+/* A long clue gets its own line only on narrow controllers. The count and
+   clock stay together below it instead of taking room from the word. */
+@media (max-width: 460px) {
+  .cn-ph .cn-ph-banner.clue:has(> .w.xlong) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 8px;
+  }
+  .cn-ph .cn-ph-banner.clue:has(> .w.xlong) > .w {
+    grid-area: 1 / 1 / 2 / -1; white-space: normal; overflow-wrap: anywhere; line-height: 1.15;
+  }
+  .cn-ph .cn-ph-banner.clue:has(> .w.xlong) > .n { grid-area: 2 / 1; }
+  .cn-ph .cn-ph-banner.clue:has(> .w.xlong) > small { grid-area: 2 / 2; justify-self: start; }
+  .cn-ph .cn-ph-banner.clue:has(> .w.xlong) > .cn-timer { grid-area: 2 / 3; justify-self: end; }
+}
 
 /* Keep the Dossier game and TV untouched. The controller settings use neutral
    slate behind the existing purple, instead of Dossier's warm green accents. */
