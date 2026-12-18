@@ -260,14 +260,23 @@ window.SFX = (function () {
     while (k && !usable(k).length && guard++ < 4) k = FALLBACK[k];
     return k ? usable(k) : [];
   }
+  const fading = new Set();
+  function releaseTrack(el) {
+    fading.delete(el);
+    el.pause();
+    el.removeAttribute('src');
+    el.load();
+  }
   function fadeOut(el) {
     if (!el) return;
+    fading.add(el);
     const start = el.volume;
     const t0 = performance.now();
     const step = () => {
+      if (!fading.has(el)) return;
       const k = Math.min(1, (performance.now() - t0) / 1200);
       el.volume = Math.max(0, start * (1 - k));
-      if (k < 1) requestAnimationFrame(step); else { el.pause(); el.src = ''; }
+      if (k < 1) requestAnimationFrame(step); else releaseTrack(el);
     };
     step();
   }
@@ -296,7 +305,11 @@ window.SFX = (function () {
   function playMood(resumeOnly) {
     if (!ctx || muted || !filesReady) return;
     const m = want();
-    if (resumeOnly && current && playingMood === m) { if (current.paused) current.play().catch(() => {}); return; }
+    if (resumeOnly && !forceNext && current && playingMood === m) {
+      const el = current;
+      if (el.paused) el.play().then(announce).catch(() => {});
+      return;
+    }
     if (playingMood === m && (m === null || (current && !current.paused) || synthTimer)) return;
     if (!forceNext && current && !current.paused && playingGame === gameNow && steady(playingMood, m)) return; // the next song follows the new mood
     forceNext = false;
@@ -304,8 +317,8 @@ window.SFX = (function () {
     if (current) { fadeOut(current); current = null; }
     stopSynth();
     playingMood = m; playingGame = gameNow;
-    if (!m) return;
-    if (!src) { if (m === 'lobby') startSynth(); return; }
+    if (!m) { announce(); return; }
+    if (!src) { if (m === 'lobby') startSynth(); announce(); return; }
     const el = new Audio(src);
     el.volume = 0;
     el.addEventListener('ended', () => {
@@ -360,7 +373,7 @@ window.SFX = (function () {
   }
   const titleOf = (url) => decodeURIComponent(String(url || '').split('/').pop()).replace(/\.(mp3|ogg|m4a)$/i, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   function nowPlaying() {
-    if (!current || !current.src) return null;
+    if (muted || !current || !current.src || current.paused) return null;
     const path = decodeURI(new URL(current.src).pathname);
     const url = Object.values(files.moods).flat().find((u) => decodeURI(u) === path) || path;
     return { url, title: titleOf(url), mood: playingMood };
@@ -401,7 +414,7 @@ window.SFX = (function () {
   // with bed(view) -> file name in public/audio/ambience/. It follows the music volume and switch, and stops
   // when the game or the music stops. Looped in Web Audio so there is no gap at the seam.
   let bedName = null, bedSrc = null, bedGain = null, bedOn = null;
-  const bedBufs = {};
+  const bedBufs = {}, bedLoading = {};
   const BED_LEVEL = 0.55;
   const bedTarget = () => musicVol * BED_LEVEL;
   function bedStop() {
@@ -412,12 +425,12 @@ window.SFX = (function () {
     setTimeout(() => { try { src.stop(); } catch (e) { /* already stopped */ } }, 2600);
   }
   function bedRefresh() {
-    const name = want() ? bedName : null;
+    const name = !muted && want() ? bedName : null;
     if (!ctx || name === bedOn) return;
     bedStop();
     if (!name) return;
     const go = (buf) => {
-      if (!buf || (want() ? bedName : null) !== name || bedOn === name) return;
+      if (!buf || muted || (want() ? bedName : null) !== name || bedOn === name) return;
       bedOn = name;
       bedGain = ctx.createGain();
       bedGain.gain.value = 0.0001;
@@ -429,9 +442,12 @@ window.SFX = (function () {
       bedGain.gain.setTargetAtTime(bedTarget(), ctx.currentTime, 1.2);
     };
     if (bedBufs[name]) return go(bedBufs[name]);
-    fetch('/audio/ambience/' + encodeURIComponent(name) + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : null))
+    if (bedLoading[name]) return;
+    bedLoading[name] = fetch('/audio/ambience/' + encodeURIComponent(name) + '.mp3')
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((ab) => (ab ? new Promise((res) => ctx.decodeAudioData(ab, res, () => res(null))) : null))
-      .then((buf) => { if (buf) { bedBufs[name] = buf; go(buf); } }).catch(() => {});
+      .then((buf) => { if (buf) { bedBufs[name] = buf; go(buf); } }).catch(() => {})
+      .finally(() => { delete bedLoading[name]; });
   }
   function setBed(name) {
     bedName = name || null;
@@ -444,8 +460,16 @@ window.SFX = (function () {
     muted = m;
     localStorage.setItem('pg:mute', m ? '1' : '0');
     if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05);
-    if (current) { if (m) current.pause(); else current.play().catch(() => {}); }
-    if (!m) { if (audioRole === 'player') loadBuffers(); playMood(true); }
+    if (m) {
+      if (current) current.pause();
+      fading.forEach(releaseTrack);
+      stopSynth();
+      announce();
+    } else {
+      if (audioRole === 'player') loadBuffers();
+      playMood(true);
+    }
+    bedRefresh();
   }
   function setMusicVol(v) {
     musicVol = Math.max(0, Math.min(1, v)); persist();

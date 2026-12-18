@@ -206,3 +206,9 @@ body.skin-clean .he-turn, body.skin-clean .he-pot-line { text-shadow: none; }
 .he-seat .he-hand-name { position: absolute; top: calc(100% + var(--u) * .2); left: 50%; translate: -50% 0; z-index: 3; }
 .he-seat .he-won { position: absolute; top: calc(100% + var(--u) * 2.6); left: 50%; translate: -50% 0; z-index: 3; }
 .he-seat:not(:has(.he-hand-name)) .he-won { top: calc(100% + var(--u) * .2); }
+
+/* Keep all betting actions visible on short phones without shrinking the buttons. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .he-ph:has(.he-ph-raise) { gap: 6px; }
+  .he-ph:has(.he-ph-raise) .he-ph-hole .cd { --cw: min(30vw, 13vh); }
+}

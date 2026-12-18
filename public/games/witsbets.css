@@ -542,3 +542,9 @@ body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Mono
 .wb-tile .wb-val.xlong { font-size: 12px; }
 .wb-tiles.many .wb-tile .wb-val.long { font-size: 13px; }
 .wb-tiles.many .wb-tile .wb-val.xlong { font-size: 11px; }
+
+/* Keep the current question and Lock in together when the keyboard shrinks the viewport. */
+@media (max-height: 420px) {
+  .wb-ph:has(.wb-form) { gap: 4px; }
+  .wb-ph:has(.wb-form) .wb-qcard { font-size: 15px; line-height: 1.15; padding: 6px; }
+}

@@ -584,3 +584,10 @@ body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn.picked { back
 body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn.picked .fb-text, body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn .fb-picked { color: #9b2c1f; }
 body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn.mine { background: #f1e9d6; }
 body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn:active { box-shadow: 0 1px 0 #c9b98f; }
+
+/* Keep the angled stamp clear of the first line, including dense reveals. */
+.fb-ph .fb-answers.rev .fb-ans.truth { padding-top: 22px; }
+@media (max-width: 360px) {
+  .fb-ph .fb-vote-list:has(> :nth-child(7)),
+  .fb-ph .fb-answers:has(> :nth-child(7)) { grid-template-columns: 1fr; }
+}
