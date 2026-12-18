@@ -1111,3 +1111,82 @@ body.skin-themed.g-colonists:has(.view.active .co-tv[data-co-scene="candy"]) .so
   color: #fff2f2;
   border-color: #ffffff32;
 }
+
+/* Review-only extension of the Sugar Isle surround. Each motif echoes the 3D
+   board materials; the 3D scene, map SVG, controls and team colors are untouched. */
+body.skin-themed.g-colonists:has(.view.active [data-co-scene]:not([data-co-scene="candy"])) {
+  --co-tv-bg: var(--ed-table, #233139);
+  --co-sea:
+    repeating-radial-gradient(ellipse at 27% 22%, #ffffff0b 0 1.5px, transparent 1.5px 18px),
+    radial-gradient(ellipse at center, var(--ed-water), var(--ed-water-deep));
+  --co-page: var(--ed-page);
+  --co-surf: linear-gradient(168deg, var(--ed-paper), var(--ed-page));
+  --co-surf-solid: var(--ed-paper);
+  --co-ink: var(--ed-ink);
+  --co-muted: var(--ed-muted);
+  --co-vp: var(--ed-muted);
+  --co-edge: color-mix(in srgb, var(--ed-muted) 28%, transparent);
+  --co-surf-2: color-mix(in srgb, var(--ed-muted) 12%, var(--ed-paper));
+  --co-head: var(--font-display);
+  --bg: var(--ed-page); --bg-2: var(--ed-page); --bg-3: var(--ed-paper);
+  --panel: var(--ed-paper); --panel-2: var(--co-surf-2); --line: var(--co-edge);
+  --ink: var(--ed-ink); --muted: var(--ed-muted); --dim: var(--ed-muted); --soft: var(--ed-ink);
+  --card: var(--ed-paper); --input-bg: var(--ed-paper); --ghost: var(--ed-paper); --ring: var(--ed-ink);
+  --glow:
+    radial-gradient(85% 50% at 20% 0%, #ffffff50, transparent 80%),
+    repeating-linear-gradient(var(--ed-weave, 137deg), #1b172207 0 1px, transparent 1px 9px);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="lakes"]) {
+  --ed-table: repeating-radial-gradient(ellipse at 3% 10%, #bcd3b315 0 1px, transparent 1px 23px), linear-gradient(142deg, #284438, #162b28);
+  --ed-paper: #f6f4dd; --ed-page: #e4eddb; --ed-ink: #20342b; --ed-muted: #405f50;
+  --ed-water: #285779; --ed-water-deep: #182c40; --ed-frame: linear-gradient(130deg, #cfb079, #736a49 45%, #a38c5f);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="pirate"]) {
+  --ed-table: repeating-conic-gradient(from 22.5deg at -3% 57%, #dbad741b 0 1deg, transparent 1deg 12deg), radial-gradient(ellipse at left, #614a38, #30251f 72%);
+  --ed-paper: #fbf0d7; --ed-page: #f0dfb6; --ed-ink: #3c291c; --ed-muted: #634734;
+  --ed-water: #1c7275; --ed-water-deep: #12464e; --ed-frame: repeating-linear-gradient(94deg, #b08149 0 21px, #906739 21px 23px, #a17342 23px 38px);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="frozen"]) {
+  --ed-table: repeating-linear-gradient(147deg, transparent 0 49px, #98d9fc19 49px 50px, transparent 50px 91px), repeating-linear-gradient(33deg, #16283a 0 52px, #20384c 52px 54px, #192f43 54px 108px);
+  --ed-paper: #f3faff; --ed-page: #e1edf8; --ed-ink: #1f3148; --ed-muted: #415e77;
+  --ed-water: #244658; --ed-water-deep: #122538; --ed-frame: conic-gradient(from 135deg, #7393a8, #d9edf6, #86aabd, #f6feff, #7393a8);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="space"]) {
+  --ed-table:
+    radial-gradient(circle at 31px 15px,#e7eeff8a 0 1px,transparent 1.6px) 0 0/131px 79px,
+    radial-gradient(circle at 61px 37px,#cee7ff7a 0 1px,transparent 1.5px) 0 0/173px 101px,
+    repeating-radial-gradient(ellipse at 110% -25%, transparent 0 95px,#9fa8e918 96px 97px,transparent 98px 117px),
+    linear-gradient(148deg, #202746, #111425);
+  --ed-paper: #f2f2ff; --ed-page: #e4e6f9; --ed-ink: #262643; --ed-muted: #4f537f;
+  --ed-water: #263052; --ed-water-deep: #0b102c; --ed-frame: repeating-linear-gradient(135deg,#777c94 0 16px,#8f95af 16px 18px,#72798f 18px 44px);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="dino"]) {
+  --ed-table: repeating-radial-gradient(ellipse at -5% 110%, #c5d29018 0 2px, transparent 2px 22px, #c5d29010 22px 24px,transparent 24px 35px), linear-gradient(140deg,#433c2a,#242b21 75%);
+  --ed-paper: #f7f0d5; --ed-page: #e6eacf; --ed-ink: #333822; --ed-muted: #4e5d39;
+  --ed-water: #285955; --ed-water-deep: #182f33; --ed-frame: linear-gradient(140deg, #8e8b59, #4f4e33 44%, #a1945d);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="golf"]) {
+  --ed-table: repeating-linear-gradient(139deg, #5773543b 0 28px, #2f56412e 28px 55px), radial-gradient(ellipse at 24% 12%, #3a6241, #1c3e30 75%);
+  --ed-paper: #f5f5e3; --ed-page: #e5eedf; --ed-ink: #203a2d; --ed-muted: #42654f;
+  --ed-water: #265b72; --ed-water-deep: #173951; --ed-frame: repeating-linear-gradient(44deg,#436445 0 11px,#76936b 11px 13px,#567b53 13px 27px);
+}
+body.skin-themed.g-colonists:has(.view.active [data-co-scene="middle"]) {
+  --ed-table: repeating-radial-gradient(ellipse at 88% 84%, transparent 0 20px, #d4ad6930 21px 22px, transparent 23px 35px), linear-gradient(145deg,#4b402d,#29241c);
+  --ed-paper: #f8efda; --ed-page: #e9ddbd; --ed-ink: #352c22; --ed-muted: #5c5038;
+  --ed-water: #315663; --ed-water-deep: #1d3544; --ed-frame: linear-gradient(135deg,#ba9a59,#665537 52%,#9d8050);
+}
+body.skin-themed .co-tv[data-co-scene]:not([data-co-scene="candy"]) .co-tv-board {
+  background: var(--co-sea) padding-box, var(--ed-frame) border-box;
+  box-shadow: inset 0 0 0 calc(var(--u) * .14) #0006, 0 2px 1px #0006, 0 9px 25px #0005;
+}
+body.skin-themed .co-tv.b3d[data-co-scene]:not([data-co-scene="candy"]) .co-tv-board {
+  background: linear-gradient(var(--ed-ink), var(--ed-ink)) padding-box, var(--ed-frame) border-box;
+}
+body.skin-themed [data-co-scene]:not([data-co-scene="candy"]) :is(.co-maptag, .co-log-row, .co-log-row:last-child) {
+  background: var(--co-surf);
+}
+body.skin-themed .co-tv[data-co-scene]:not([data-co-scene="candy"]) .co-log-row { color: var(--co-ink); }
+body.skin-themed .co-ph[data-co-scene]:not([data-co-scene="candy"]) :is(.co-ph-board, .co-ov-board) {
+  background: var(--co-sea) padding-box;
+  border-color: var(--ed-muted);
+}
