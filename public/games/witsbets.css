@@ -548,3 +548,15 @@ body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Mono
   .wb-ph:has(.wb-form) { gap: 4px; }
   .wb-ph:has(.wb-form) .wb-qcard { font-size: 15px; line-height: 1.15; padding: 6px; }
 }
+
+/* A full party can put nine or more options on the phone. Give the numbers
+   a full column so they don't break mid-digit beside the odds badge. */
+@media (max-width: 430px) {
+  .wb-tiles.many { gap: 4px; }
+  .wb-tiles.many .wb-tile { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 3px; padding: 4px; }
+  .wb-tiles.many .wb-tile .wb-val { grid-column: 1 / -1; text-align: center; }
+  .wb-tiles.many .wb-tile .wb-who { grid-column: 1; grid-row: 2; }
+  .wb-tiles.many .wb-tile .wb-odds { grid-column: 2; grid-row: 2; padding-inline: 4px; }
+  .wb-tiles.many .wb-tile.th .wb-who { white-space: nowrap; text-overflow: ellipsis; }
+  .wb-ph:has(.wb-tiles.many) .wb-qcard { padding: 5px 8px; }
+}

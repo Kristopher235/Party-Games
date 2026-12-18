@@ -479,9 +479,9 @@
     } else {
       const n = v.board.length;
       h += '<div class="wb-tiles' + (n > 8 ? ' many' : '') + '">' + v.board.map((s, i) =>
-        '<button type="button" class="wb-tile' + (s.tooHigh ? ' th' : '') + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '">' +
+        '<button type="button" class="wb-tile' + (s.tooHigh ? ' th' : '') + (selSlot === i ? ' sel' : '') + '" data-slot="' + i + '"' + (s.tooHigh ? ' aria-label="All too high, ' + (1 + s.odds) + ' times payout; wins if every guess is over"' : '') + '>' +
         '<span class="wb-val' + valSize(slotLabel(s)) + '">' + esc(slotLabel(s)) + '</span><span class="wb-odds">' + (1 + s.odds) + 'x</span>' +
-        '<span class="wb-who">' + (s.tooHigh ? 'Wins if every guess is over' : s.players.map((p) => esc(p.name)).join(', ')) + '</span></button>').join('') + '</div>' +
+        '<span class="wb-who">' + (s.tooHigh ? (n > 8 ? 'All over' : 'Wins if every guess is over') : s.players.map((p) => esc(p.name)).join(', ')) + '</span></button>').join('') + '</div>' +
         slider() +
         '<div class="wb-betsum" id="wb-betsum">' + sumLine(v) + '</div>' +
         '<div class="wb-actrow"><button class="btn btn-ghost wb-pass" data-act="bet">Pass</button>' +
