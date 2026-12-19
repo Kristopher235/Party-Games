@@ -3,10 +3,9 @@
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { mkdir, mkdtemp, writeFile } = require('node:fs/promises');
-const { createServer } = require('node:net');
+const http = require('node:http');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
-const { setTimeout: delay } = require('node:timers/promises');
 const { chromium } = require('playwright');
 
 const repo = path.resolve(__dirname, '../..');
@@ -27,30 +26,57 @@ function options(args) {
   return result;
 }
 
-async function unusedPort() {
-  const socket = createServer();
-  await new Promise((resolve, reject) => {
-    socket.once('error', reject);
-    socket.listen(0, loopback, resolve);
+// Import the app without running its public listener; bind the test server to
+// IPv6 loopback only. Unlike localhost/127.0.0.1, this Host header does not
+// invoke the app's LAN-address discovery (unavailable in some sandboxes).
+const startLocal = `
+  const { server } = require('./server.js');
+  server.listen(0, '${loopback}', () => {
+    process.send(server.address().port, () => process.disconnect());
   });
-  const port = socket.address().port;
-  await new Promise((resolve, reject) => socket.close((error) => error ? reject(error) : resolve()));
-  return port;
+`;
+
+function boundPort(child) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => finish(new Error('Local game server did not announce its bound port.')), 10000);
+    const onPort = (port) => Number.isInteger(port) && port > 0 && port <= 65535
+      ? finish(null, port) : finish(new Error('Local game server returned an invalid port.'));
+    const onExit = (code, signal) => finish(new Error('Local game server exited before startup: ' + (signal || code)));
+    function finish(error, port) {
+      clearTimeout(timeout);
+      child.off('message', onPort);
+      child.off('error', finish);
+      child.off('exit', onExit);
+      if (error) reject(error); else resolve(port);
+    }
+    child.once('message', onPort);
+    child.once('error', finish);
+    child.once('exit', onExit);
+  });
 }
 
-async function publishedGames(origin, child, errors) {
-  for (let i = 0; i < 100; i++) {
-    if (child.exitCode !== null || errors.length) throw new Error('Local game server stopped before health check.');
-    let response;
-    try {
-      response = await fetch(origin + '/api/games', { signal: AbortSignal.timeout(1000) });
-    } catch {
-      // The just-spawned app may not be listening yet.
-    }
-    if (response?.ok) return (await response.json()).games;
-    await delay(100);
-  }
-  throw new Error('Local game server never returned its game list.');
+function publishedGames(origin) {
+  // Never use the environment-configured global agent or fetch dispatcher for
+  // this loopback-only request, even when NODE_USE_ENV_PROXY is enabled.
+  const agent = new http.Agent({ keepAlive: false });
+  return new Promise((resolve, reject) => {
+    const request = http.get(origin + '/api/games', { agent }, (response) => {
+      if (response.statusCode !== 200) {
+        response.resume();
+        reject(new Error('Local game list returned HTTP ' + response.statusCode));
+        return;
+      }
+      response.setEncoding('utf8');
+      let body = '';
+      response.on('data', (chunk) => { body += chunk; });
+      response.on('error', reject);
+      response.on('end', () => {
+        try { resolve(JSON.parse(body).games); } catch (error) { reject(error); }
+      });
+    });
+    request.setTimeout(5000, () => request.destroy(new Error('Local game list timed out.')));
+    request.on('error', reject);
+  }).finally(() => agent.destroy());
 }
 
 async function show(page, selector) {
@@ -72,12 +98,10 @@ async function run() {
   const opts = options(process.argv.slice(2));
   const out = opts.out || await mkdtemp(path.join(tmpdir(), 'party-games-playtest-'));
   await mkdir(out, { recursive: true });
-  const origin = 'http://[' + loopback + ']:' + await unusedPort();
   const errors = [];
   let serverLog = '';
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: repo, env: { ...process.env, PORT: new URL(origin).port },
-    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+  const child = spawn(process.execPath, ['-e', startLocal], {
+    cwd: repo, stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true,
   });
   child.on('error', (error) => errors.push('server: ' + error.message));
   child.stdout.on('data', (chunk) => { serverLog = (serverLog + chunk).slice(-16000); });
@@ -85,14 +109,17 @@ async function run() {
   let browser;
   const state = { browserVersion: null, game: opts.game, tv: [opts.tvWidth, opts.tvWidth * 9 / 16], phoneViewports: phoneSizes, checks: [] };
   try {
-    const games = await publishedGames(origin, child, errors);
+    const origin = 'http://[' + loopback + ']:' + await boundPort(child);
+    const games = await publishedGames(origin);
     const game = games.find(({ id }) => id === opts.game);
     assert.ok(game, 'Unknown game ' + opts.game + '; use a currently registered internal game ID.');
     const seats = Math.max(2, Number(game.min));
     assert.ok(Number.isInteger(seats) && seats <= names.length && seats <= game.max, 'Game needs a specific room-size scenario.');
     state.seats = seats;
-    browser = await chromium.launch(process.env.PARTY_PLAYTEST_CHROMIUM
-      ? { executablePath: process.env.PARTY_PLAYTEST_CHROMIUM, args: ['--no-proxy-server'] } : {});
+    browser = await chromium.launch({
+      ...(process.env.PARTY_PLAYTEST_CHROMIUM ? { executablePath: process.env.PARTY_PLAYTEST_CHROMIUM } : {}),
+      args: ['--no-proxy-server'],
+    });
     state.browserVersion = browser.version();
     async function pageFor(label, viewport, mobile = false) {
       const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 });
