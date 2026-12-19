@@ -820,3 +820,31 @@ body.skin-themed.g-monopoly {
   width: min(calc(var(--u) * .95), 11%); height: auto;
   aspect-ratio: 1; min-width: 0; font-size: calc(var(--u) * .45);
 }
+
+/* Turn only the left/right edition print, using the same inward angles as
+   the 3D board. Color bands, ownership strips and cell bounds stay put. */
+.mo-edition-upright > .mo-cell:is(.s-l, .s-r) .mo-cb {
+  position: relative; container-type: size; display: block; padding: 0;
+}
+.mo-edition-upright > .mo-cell.s-l { --mo-side-angle: 90deg; }
+.mo-edition-upright > .mo-cell.s-r { --mo-side-angle: -90deg; }
+.mo-side-print {
+  position: absolute; box-sizing: border-box; left: 50%; top: 50%;
+  width: 100cqh; height: 100cqw; padding: calc(var(--u) * .3) calc(var(--u) * .22);
+  transform: translate(-50%, -50%) rotate(var(--mo-side-angle));
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: calc(var(--u) * .1);
+}
+.mo-edition-upright .mo-side-print .mo-nm { flex: none; }
+.mo-edition-upright .mo-side-print .mo-pr { flex: none; font-size: calc(var(--u) * .55); }
+.mo-edition-upright .mo-cell.owned .mo-side-print { padding-bottom: calc(var(--u) * .58); }
+.mo-edition-upright .mo-side-print .mo-ic {
+  flex: 0 1 calc(var(--u) * 2); min-height: 0; height: auto; width: calc(var(--u) * 2.7);
+}
+.mo-edition-upright .mo-side-print .mo-ic .mo-svg { max-height: 100%; }
+.mo-edition-upright .mo-side-print .mo-mid { width: auto; }
+.mo-edition-upright .mo-side-print .mo-toks { transform: rotate(calc(-1 * var(--mo-side-angle))); }
+.mo-edition-upright .has-ic.has-tok .mo-side-print .mo-ic { opacity: .3; }
+.mo-edition-upright .has-ic.has-tok .mo-side-print .mo-mid {
+  position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%);
+}

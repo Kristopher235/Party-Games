@@ -1,0 +1,12 @@
+{
+  "name": "party-games-browser-playtest",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "browser:install": "playwright install chromium",
+    "test": "node run.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}

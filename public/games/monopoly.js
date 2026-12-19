@@ -120,6 +120,7 @@
   const CELL_W = 56.25 / 11.9;
   const CELL_D = CELL_W * 1.45;
   const BAR = CELL_W * 0.26;
+  const themedSides = () => !!(THEME && THEME.id !== 'classic');
 
   // Board name layout. Every cell of one kind (across or side, with or
   // without an icon) uses the same letter size, like the printed board, so
@@ -189,18 +190,20 @@
   }
   // Name rules per kind of cell: [lines, biggest size, smallest size].
   const NAME_RULE = {
-    a: [3, 0.74, 0.5], ai: [2, 0.66, 0.46], s: [3, 0.66, 0.46], si: [3, 0.6, 0.42]
+    a: [3, 0.74, 0.5], ai: [2, 0.66, 0.46], s: [3, 0.66, 0.46], si: [3, 0.6, 0.42],
+    r: [3, 0.74, 0.48], ri: [3, 0.66, 0.44]
   };
-  const nameAvail = (kind) => (kind === 'a' || kind === 'ai' ? CELL_W - 0.55 : kind === 's' ? CELL_D - BAR - 0.95 : CELL_D - 0.95 - 2.35);
+  const nameAvail = (kind) => (kind === 'a' || kind === 'ai' || kind === 'r' || kind === 'ri' ? CELL_W - 0.55 : kind === 's' ? CELL_D - BAR - 0.95 : CELL_D - 0.95 - 2.35);
   let layoutKey = '', layout = {};
   function nameLayout(v) {
-    const key = v.board.map((sp) => sp.name).join('|');
+    const key = (themedSides() ? 'turned:' : 'flat:') + v.board.map((sp) => sp.name).join('|');
     if (key === layoutKey) return layout;
     const fits = {}, byKind = {};
     v.board.forEach((sp) => {
       const side = sideOf(sp.i);
       if (side === 'corner') return;
-      const kind = (side === 'b' || side === 't' ? 'a' : 's') + (cellIcon(sp) ? 'i' : '');
+      const turned = themedSides() && (side === 'l' || side === 'r');
+      const kind = turned ? (cellIcon(sp) ? 'ri' : 'r') : (side === 'b' || side === 't' ? 'a' : 's') + (cellIcon(sp) ? 'i' : '');
       const r = NAME_RULE[kind];
       fits[sp.i] = { kind, fit: bestFit(boardName(sp), nameAvail(kind), r[0], r[1], r[2]) };
       (byKind[kind] = byKind[kind] || []).push(fits[sp.i].fit.fs);
@@ -404,8 +407,8 @@
     if (sp.type === 'tax') return '<span class="mo-ic">' + (sp.i === 38 ? ICON.ring : '<span class="mo-tax">$</span>') + '</span>';
     return '';
   }
-  // Every non-corner cell reads the same way, upright and centred: (icon), name,
-  // tokens, one price line. The colour bar sits on the edge that faces the board.
+  // Edition side tiles face inward, matching their 3D print. The other rows
+  // and the Classic print keep their existing layouts.
   function cellHtml(sp, v, ownerOf) {
     const pos = cellPos(sp.i);
     const side = sideOf(sp.i);
@@ -414,11 +417,11 @@
     if (side === 'corner') return cornerHtml(sp, v, style);
     const owner = sp.owner ? ownerOf(sp.owner) : null;
     const across = side === 'b' || side === 't';
+    const turned = themedSides() && !across;
     const icon = cellIcon(sp);
     const isProp = sp.type === 'property';
-    // Side cells with an icon put it beside the words (icon | name over price),
-    // so a token landing there never pushes anything out of the cell. Across
-    // cells read like the real board: name on top, picture, then the price.
+    // Rotate an edition side tile's label, art and price together as one strip.
+    // Keep the layout of the unrotated rows and Classic fallback intact.
     const lay = nameLayout(v)[sp.i] || { fs: 0.6, lines: [boardName(sp)] };
     const fs = lay.fs;
     const cls = 'mo-cell t-' + sp.type + ' s-' + side + (icon ? ' has-ic' : '') + (toks.length ? ' has-tok' : '') + (toks.length > 2 ? ' many' : '') + (toks.length > 6 ? ' lots' : '') + (lay.lines.length > 2 ? ' ln3' : '') +
@@ -436,9 +439,10 @@
     const nm = '<span class="mo-nm" style="font-size:calc(var(--u) * ' + fs.toFixed(2) + ')">' + lay.lines.map(esc).join('<br>') + '</span>';
     const mark = isProp && window.MO3D?.flatEmblem?.(THEME?.id, sp.i, true);
     const propertyArt = mark ? '<span class="mo-parity-property">' + mark + '</span>' : '';
-    const content = (across ? nm + icon : icon + nm) + propertyArt +
+    const content = (across || turned ? nm + icon : icon + nm) + propertyArt +
       '<span class="mo-mid">' + toksHtml + '</span>' + (price ? '<span class="mo-pr">' + price + '</span>' : '');
-    return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' + content + '</span>' + own + soldHtml(sp.i) + '</div>';
+    return '<div class="' + cls + '" style="' + style + '" title="' + esc(sp.name) + '">' + bar + '<span class="mo-cb">' +
+      (turned ? '<span class="mo-side-print">' + content + '</span>' : content) + '</span>' + own + soldHtml(sp.i) + '</div>';
   }
   // A corner name as two lines: first word over the rest.
   function cornerWords(name, a, b) {
