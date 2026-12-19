@@ -12,7 +12,8 @@ const SHOWDOWN_MS = 7000; // showdown on the TV before the next hand
 const FOLDWIN_MS = 3200;  // everyone folded: shorter pause
 
 const TV_TABLES = [
-  { value: 'club-oval', label: 'Club Oval' },
+  // Keep the saved room value from Club Oval; Pavilion replaces its visuals.
+  { value: 'club-oval', label: 'Pavilion' },
 ];
 const meta = {
   id: 'holdem',

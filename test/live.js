@@ -2,6 +2,7 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const { io } = require('socket.io-client');
+const waitForRoomState = require('./helpers/wait-for-room-state');
 
 const PORT = 4100 + Math.floor(Math.random() * 400);
 const URL = 'http://localhost:' + PORT;
@@ -52,9 +53,13 @@ function unitChecks() {
   const defs = liveDefs();
   const want = ['codenames', 'chameleon', 'quiplash', 'wavelength', 'justone', 'taboo', 'quiznight', 'witsbets', 'secret', 'werewolf', 'cribbage', 'holdem', 'president', 'monopoly', 'colonists'];
   check('every themed game has a live look or theme', want.every((g) => defs[g]), Object.keys(defs).join(','));
-  check('live settings are pick-one lists with 2+ options', Object.values(defs).every((d) => d.live.every((x) => x.type === 'select' && x.options.length >= 2)));
+  check('live settings are nonempty pick-one lists with valid defaults', Object.values(defs).every((d) =>
+    d.live.every((x) => x.type === 'select' && x.options.length > 0 && x.options.some((o) => o.value === x.default))));
+  const tableOptions = (g) => defs[g].live.find((x) => x.key === 'table').options.map((o) => o.value).join(',');
+  check('Cribbage only offers Maple & Felt', tableOptions('cribbage') === 'maple-felt');
+  check('President only offers Apex Relay and Press Box', tableOptions('president') === 'relay,press');
   // A game whose state holds its theme follows a live change in liveSetting().
-  [['secret', 'theme', 'alien'], ['werewolf', 'theme', null], ['cribbage', 'table', 'lodge'], ['holdem', 'table', 'sage'], ['president', 'table', 'midnight']].forEach(([g, key, v]) => {
+  [['secret', 'theme', 'alien'], ['werewolf', 'theme', null], ['holdem', 'table', 'sage'], ['president', 'table', 'press']].forEach(([g, key, v]) => {
     const d = defs[g]; const def = d.live.find((x) => x.key === key);
     const val = v || def.options.find((o) => o.value !== def.default).value;
     const st = { theme: def.default, table: def.default };
@@ -134,12 +139,64 @@ async function monopolyBoard() {
   [tv, ann, ben].forEach((s) => s.close());
 }
 
+// A room:look on the same TV connection is a barrier: on both phones
+// its fresh state arrives after any preceding room:live processing.
+function cardLook(tv, phones, skin, cleanAppearance) {
+  const states = phones.map((phone) => waitForRoomState(phone, (r) =>
+    r.skin === skin && (!cleanAppearance || r.cleanAppearance === cleanAppearance), () => {},
+    'card room ' + skin + (cleanAppearance ? ' ' + cleanAppearance : '')));
+  tv.emit('room:look', { skin, cleanAppearance });
+  return Promise.all(states);
+}
+
 async function cribbageTable() {
-  const { tv, ann, ben } = await room('cribbage', 0);
-  tv.emit('room:start'); await wait(700);
-  live(tv, 'table', 'lodge'); await wait(300);
-  check('Cribbage: table look switches mid-game', ann.last.view && ann.last.view.table === 'lodge' && ben.last.view.table === 'lodge');
-  [tv, ann, ben].forEach((s) => s.close());
+  const { tv, ann, ben } = await room('cribbage', 0, { table: 'lodge' });
+  const phones = [ann, ben];
+  try {
+    const start = phones.map((phone) => waitForRoomState(phone, (r) => r.phase === 'playing', () => {}, 'Cribbage start'));
+    tv.emit('room:start');
+    const states = await Promise.all(start);
+    check('Cribbage: retired lobby table stays Maple & Felt', states.every((r) => r.settings.table === 'maple-felt'));
+    live(tv, 'table', 'lodge');
+    const dark = await cardLook(tv, phones, 'clean', 'dark');
+    const light = await cardLook(tv, phones, 'clean', 'light');
+    const themed = await cardLook(tv, phones, 'themed');
+    check('Cribbage: retired table ignored and Clean Dark, Light and Themed stay in the same game',
+      [...dark, ...light, ...themed].every((r) => r.phase === 'playing' && r.settings.table === 'maple-felt') &&
+      phones.every((p) => p.last.view?.table === 'maple-felt'));
+  } finally { [tv, ...phones].forEach((s) => s.close()); }
+}
+
+async function presidentTable() {
+  const { tv, ann, ben } = await room('president', 1, { table: 'midnight' });
+  const phones = [ann, ben];
+  try {
+    const start = phones.map((phone) => waitForRoomState(phone, (r) => r.phase === 'playing', () => {}, 'President start'));
+    tv.emit('room:start');
+    const states = await Promise.all(start);
+    check('President: retired lobby table stays Apex Relay', states.every((r) => r.settings.table === 'relay'));
+    const views = phones.map((phone) => new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => { phone.off('game:view', onView); reject(new Error('No President Press Box view')); }, 3500);
+      function onView(d) {
+        if (d.view?.table !== 'press') return;
+        clearTimeout(timeout);
+        phone.off('game:view', onView);
+        resolve(d.view);
+      }
+      phone.on('game:view', onView);
+    }));
+    live(tv, 'table', 'press');
+    await Promise.all(views);
+    check('President: Apex Relay switches to Press Box on both phones mid-game',
+      phones.every((p) => p.last.view?.table === 'press' && p.last['room:state'].settings.table === 'press'));
+    live(tv, 'table', 'midnight');
+    live(tv, 'table', 'not-a-table');
+    const dark = await cardLook(tv, phones, 'clean', 'dark');
+    const themed = await cardLook(tv, phones, 'themed');
+    check('President: invalid and retired tables ignored, Press Box survives Clean Dark and back',
+      [...dark, ...themed].every((r) => r.phase === 'playing' && r.settings.table === 'press') &&
+      phones.every((p) => p.last.view?.table === 'press'));
+  } finally { [tv, ...phones].forEach((s) => s.close()); }
 }
 
 (async () => {
@@ -153,6 +210,7 @@ async function cribbageTable() {
     await secretTheme();
     await werewolfTheme();
     await cribbageTable();
+    await presidentTable();
     await monopolyBoard();
   } catch (e) { check('test ran without throwing', false, e.stack); }
   check('server logged no errors', !errs.trim(), errs.slice(0, 400));

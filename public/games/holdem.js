@@ -165,6 +165,7 @@
     sounds(v, api.prev, api);
     const layout = tableLayout(v);
     const sp = spots(v.players.length, layout);
+    const pavilion = layout === 'club-oval';
     const away = awayText(v, null);
     const blinds = 'Blinds ' + fmt(v.sb) + ' / ' + fmt(v.bb) + (v.rise ? ' · level ' + v.level : '');
     // What the player to act has to put in: the table bet less what they already bet.
@@ -178,15 +179,18 @@
     const potWas = el.querySelector('.he-potchips');
     const potRectWas = potWas ? potWas.getBoundingClientRect() : null;
     const center = v.phase === 'over' ? overArea(v, api) :
+      pavilion ? '<div class="he-center"><div class="he-pv-top"><div class="he-street">' + (STREET[v.street] || '') + '</div>' +
+        '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>' + boardRow(v) + '</div>' :
       '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>';
     const log = v.log.slice(-3).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
     const room = '<div class="he-room">' + spot + '<div class="he-felt"><div class="he-rail"></div>' + center + '</div>' + allInBanner(v) +
       (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) + '</div>';
     api.render(el, '<div class="he-tv cg-lit ' + tableClass(v, layout) + (v.phase === 'over' ? ' over' : '') +
-      (layout ? ' he-poker-variant' : '') + '"' + (modernDeck(v, layout) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
+      (layout ? ' he-poker-variant' : '') + (pavilion ? ' he-pavilion' : '') + '"' + (modernDeck(v, layout) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
       '<div class="he-top"><div class="he-title">Poker<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
       room +
-      '<div class="he-foot">' + ('<div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + '<div class="he-turn">' + turnName + '</div>') +
+      '<div class="he-foot">' + ('<div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + (pavilion && actor ? '<div class="he-pv-move"><i aria-hidden="true"></i><strong>' + nm(v, v.turn) + ' to act</strong><span>' +
+          (owe ? fmt(owe) + ' to call' : 'Can check') + '</span></div>' : '<div class="he-turn">' + turnName + '</div>')) +
         (v.nextAt && v.phase !== 'over' ? '<div class="he-next"><span class="he-next-bar he-a' + (v.hand % 2) + (v.board.length % 2 ? 'x' : '') + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +
     '</div>');
     chipFlights(el, v, api.prev, betRects, potRectWas);
@@ -268,8 +272,14 @@
     }
     const away = awayText(v, myId);
     const tableBits = api.mode === 'phones' && me.seated && v.phase !== 'over' ? '<div class="he-ph-table">' + (v.board.length ? v.board.map((c) => card(c, 'he-ph-mini')).join('') : '<span>No cards on the table yet</span>') + '<b>Pot ' + fmt(v.pot) + '</b></div>' : '';
-    api.render(el, '<div class="he-ph ' + tableClass(v, tableLayout(v)) + '"' + (modernDeck(v, tableLayout(v)) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
-      '<div class="he-ph-top"><span class="he-ph-chips">' + (me.seated ? '<i></i>' + fmt(me.chips) + ' chips' : '') + '</span><span class="he-ph-bl">' + fmt(v.sb) + ' / ' + fmt(v.bb) + '</span><span class="he-ph-pot">Pot ' + fmt(v.pot) + '</span></div>' +
+    const layout = tableLayout(v);
+    const pavilion = layout === 'club-oval';
+    const numbers = pavilion ? '<div class="he-ph-top he-pv-numbers">' +
+      (me.seated ? '<span><b>' + fmt(me.chips) + '</b><small>Your chips</small></span>' : '') +
+      '<span><b>' + fmt(v.sb) + ' / ' + fmt(v.bb) + '</b><small>Blinds</small></span><span><b>' + fmt(v.pot) + '</b><small>Pot</small></span></div>' :
+      '<div class="he-ph-top"><span class="he-ph-chips">' + (me.seated ? '<i></i>' + fmt(me.chips) + ' chips' : '') + '</span><span class="he-ph-bl">' + fmt(v.sb) + ' / ' + fmt(v.bb) + '</span><span class="he-ph-pot">Pot ' + fmt(v.pot) + '</span></div>';
+    api.render(el, '<div class="he-ph ' + tableClass(v, layout) + (pavilion ? ' he-pavilion' : '') + '"' + (modernDeck(v, layout) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
+      numbers +
       (away ? '<div class="he-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
   function holePhone(v, me) {

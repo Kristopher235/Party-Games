@@ -30,6 +30,14 @@ function act(s, f, type, pid, payload) { mod.actions[type](s, actor(pid), Object
 function refused(fn) { try { fn(); return false; } catch (e) { if (!e.isGameError) throw e; return true; } }
 const chipsTotal = (s) => s.seats.reduce((a, q) => a + s.p[q].chips + s.p[q].total, 0) - (s.showdown ? s.seats.reduce((a, q) => a + s.p[q].total, 0) : 0);
 
+const tableLook = mod.settings.find((setting) => setting.key === 'table');
+check('Pavilion retains the saved Club Oval table key', tableLook.default === 'club-oval' &&
+  tableLook.options.find((option) => option.value === 'club-oval')?.label === 'Pavilion' &&
+  mod.setup(fakeCtx(mkPlayers(3), { table: 'club-oval' }).ctx).table === 'club-oval');
+for (const table of ['midnight', 'neon', 'sage', 'oxblood', 'lodge']) {
+  check('alternate table remains selectable: ' + table, mod.setup(fakeCtx(mkPlayers(3), { table }).ctx).table === table);
+}
+
 // ---------------------------------------------------------------- ranking
 const R = (h) => rank5(h);
 check('royal flush beats four of a kind', cmp(R(['AS', 'KS', 'QS', 'JS', 'TS']), R(['9H', '9C', '9D', '9S', 'AH'])) > 0);

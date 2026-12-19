@@ -419,3 +419,88 @@ body.g-holdem .he-tv.he-poker-variant :is(.he-bet b,.he-pot-main) {
   background: var(--he-panel); color: var(--he-ink);
 }
 body.g-holdem .he-tv.he-poker-variant .he-felt::after { border-color: color-mix(in srgb,var(--cg-muted) 65%,transparent); }
+
+/* Pavilion replaces Club Oval on the matching active TV and phone. The
+   room key stays compatible, and other Themed tables keep their own look. */
+body.g-holdem:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-pavilion) {
+  --glow:none; --he-room:#172320; --he-panel:#22312d; --he-line:#64796f;
+  --he-ink:#f7f3e7; --he-muted:#c3d2c9; --he-action:#e6cd97; --he-action-ink:#302717;
+  --bg:var(--he-room); --ink:var(--he-ink); --muted:var(--he-muted);
+  --panel:var(--he-panel); --line:var(--he-line);
+  background:var(--he-room);
+}
+body.g-holdem.skin-clean[data-clean-appearance="light"]:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-pavilion) {
+  --he-room:#e4e6dc; --he-panel:#f7f7ed; --he-line:#889b8f;
+  --he-ink:#273c32; --he-muted:#476057; --he-action:#315847; --he-action-ink:#fff9ea;
+}
+body.g-holdem:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-pavilion)::before { display:none }
+body.g-holdem:has(#view-phone-game.active .he-ph.he-pavilion) { background:var(--he-room); }
+body.g-holdem .he-tv.he-pavilion { background:var(--he-room); }
+body.g-holdem .he-tv.he-pavilion .he-felt {
+  inset:8% 7% 10%; border-radius:48% / 53%;
+  background:repeating-linear-gradient(19deg,#e8f5d708 0 1px,transparent 1px 3px),#355347;
+  box-shadow:inset 0 0 0 2px #172e24, inset 0 0 28px #13291d68;
+}
+body.g-holdem .he-tv.he-pavilion .he-rail {
+  inset:calc(var(--u)*-1.1); border-radius:inherit; border:calc(var(--u)*1.1) solid #5c4434;
+  box-shadow:0 0 0 1px #211c17, inset 0 0 0 2px #a0835b,0 calc(var(--u)*.45) calc(var(--u)*1.8) #0b100e55;
+}
+body.g-holdem .he-tv.he-pavilion .he-felt::after {
+  inset:calc(var(--u)*1.35);border-radius:inherit;border:1px solid #a4ad886e;
+}
+.he-tv.he-pavilion .he-title span { font-variant-numeric:tabular-nums; }
+.he-tv.he-pavilion .he-center { gap:calc(var(--u)*.7);padding:0; }
+body.g-holdem .he-tv.he-pavilion .he-board-row { --he-community-card-w:calc(var(--u)*8.45);gap:calc(var(--u)*.61); }
+.he-tv.he-pavilion .he-board-row .he-slot { border:1px dashed #b7c3a989; }
+.he-pavilion .he-pv-top { width:100%;display:flex;justify-content:space-between;align-items:center; }
+.he-pavilion .he-pv-top .he-pot-main,.he-pavilion .he-pv-top .he-street { color:#f7edd6; }
+.he-pavilion .he-pv-top .he-potchips { gap:calc(var(--u)*.18);transform:scale(.72);transform-origin:right center; }
+.he-pavilion .he-pv-top .he-pot { gap:0 calc(var(--u)*.3); }
+body.g-holdem .he-pavilion .he-pv-top .he-pot-main { background:#263f35;color:#fff1d3;border:1px solid #788579; }
+.he-pavilion .he-pv-top .he-pot-main b,
+.he-pavilion .he-pv-top .he-pot-side {color:#fff1d3;}
+.he-pavilion .he-pv-move { display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.65);
+  font-size:calc(var(--u)*1.65);font-weight:750;color:var(--he-ink);justify-self:end;align-self:center; }
+.he-pavilion .he-pv-move i { width:calc(var(--u)*.65);height:calc(var(--u)*.65);background:var(--he-action);border-radius:50%; }
+.he-pavilion .he-pv-move span { border-left:1px solid var(--he-line);padding-left:calc(var(--u)*.65); }
+body.g-holdem .he-tv.he-pavilion .he-seat.turn .he-plate { border-color:var(--he-action);box-shadow:0 0 0 1px var(--he-action),0 3px 9px #10161455;animation:none; }
+body.g-holdem .he-tv.he-pavilion .he-chips {color:var(--he-ink);font-variant-numeric:tabular-nums; }
+body.g-holdem .he-tv.he-pavilion .he-bet b { background:#f0dbad;color:#2a2419;border:1px solid #c8aa78; }
+
+body.g-holdem:has(#view-phone-game.active .he-ph.he-pavilion) #view-phone-game { background:var(--he-room); }
+body.g-holdem .he-ph.he-pavilion { background:transparent;border:0;box-shadow:none;padding-inline:2px; }
+.he-pavilion .he-pv-numbers { display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;
+  background:var(--he-panel);border:1px solid var(--he-line);border-radius:9px;padding:9px 12px; }
+.he-pavilion .he-pv-numbers span { display:grid;gap:3px;line-height:1.1; }
+.he-pavilion .he-pv-numbers b { color:var(--he-ink);font-size:18px;font-variant-numeric:tabular-nums; }
+.he-pavilion .he-pv-numbers small { color:var(--he-muted);font-weight:750;font-size:10px;letter-spacing:.08em;text-transform:uppercase; }
+.he-pavilion .he-pv-numbers span:not(:first-child) { border-left:1px solid var(--he-line);padding-left:9px; }
+.he-pavilion .he-ph-hole .cd { --cw:clamp(60px,20vw,88px); }
+.he-pavilion .he-ph-row { grid-template-columns:1fr 1.5fr; }
+.he-pavilion .he-ph-turn {color:var(--he-ink);font:750 15px/1.18 Inter,system-ui,sans-serif; }
+body.g-holdem .he-ph.he-pavilion .he-btn.allin {border:1px solid var(--he-line) !important;background:transparent;color:var(--he-muted) !important; }
+@media(max-height:650px) and (max-width:520px) {
+  .he-pavilion .he-pv-numbers {padding-block:6px;}
+  .he-pavilion .he-ph-hole .cd {--cw:clamp(56px,18vw,72px);}
+}
+/* Keep the whole paid action on the small screen without smaller targets.
+   Presets above, slider and Raise side by side: no hidden vertical controls. */
+@media(max-height:650px) and (max-width:520px) {
+  body.g-holdem:has(#view-phone-game.active .he-ph.he-pavilion) #view-phone-game .phone {
+    padding-block:8px calc(10px + env(safe-area-inset-bottom));
+  }
+  body.g-holdem:has(#view-phone-game.active .he-ph.he-pavilion) #view-phone-game .phone-game-top {
+    margin-bottom:5px;padding-bottom:6px;
+  }
+  .he-ph.he-pavilion .he-ph-act {gap:5px;}
+  .he-ph.he-pavilion .he-btn {min-height:48px;}
+  .he-ph.he-pavilion .he-btn.allin {min-height:44px;}
+  .he-ph.he-pavilion .he-ph-raise {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1fr);
+    gap:4px 8px;padding:5px;
+  }
+  .he-ph.he-pavilion .he-presets {grid-column:1/-1;}
+  .he-ph.he-pavilion .he-pre,
+  .he-ph.he-pavilion .he-range {min-height:44px;}
+  .he-ph.he-pavilion .he-btn.raise {min-height:44px;padding-inline:4px;font-size:15px !important;}
+}
