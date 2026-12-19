@@ -1247,9 +1247,3 @@ body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-shal
 body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-beach polygon {
   fill:var(--atlas-coast); stroke:var(--atlas-coast);
 }
-
-/* Just the exterior board gutter in Clean Dark. The island, water art,
-   and WebGL materials keep their existing colors in both renderers. */
-body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-tv .co-tv-board {
-  --co-sea: #202b35;
-}

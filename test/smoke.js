@@ -272,16 +272,41 @@ async function chameleon({ tv, ps }) {
   check('right guess: Chameleon gets 1 point', v.phase === 'result' && v.outcome === 'guessed' && v.scoreboard.find((s) => s.id === chId).score === 1);
   tv.emit('game:action', { type: 'nextRound' }); await wait(200);
   check('next round starts with a new topic or word', view(tv).phase === 'reveal' && view(tv).round === 2);
-  tv.emit('room:lobby'); await wait(150);
-  tv.emit('room:start'); await wait(250);
-  tv.emit('game:action', { type: 'startClues' }); await wait(120);
-  const cur = view(tv).current;
+  const waitState = (event, label, ready) => new Promise((resolve, reject) => {
+    const finish = (state) => {
+      if (!ready(state)) return;
+      clearTimeout(timeout);
+      tv.off(event, finish);
+      resolve(state);
+    };
+    const timeout = setTimeout(() => {
+      tv.off(event, finish);
+      const state = tv.last[event];
+      reject(new Error('Chameleon smoke: waiting for ' + label + ', last phase: ' +
+        (state?.view?.phase || state?.phase || 'none') + '; recent errors: ' + tv.errors.join('; ')));
+    }, 4500);
+    tv.on(event, finish);
+    finish(tv.last[event]);
+  });
+  const change = async (event, label, ready, send) => {
+    const received = waitState(event, label, ready);
+    send();
+    return received;
+  };
+  await change('room:state', 'lobby', (d) => d?.phase === 'lobby', () => tv.emit('room:lobby'));
+  await change('game:view', 'new round 1 reveal', (d) => d?.view?.phase === 'reveal' && d.view.round === 1,
+    () => tv.emit('room:start'));
+  const { view: clues } = await change('game:view', 'first clue giver', (d) => d?.view?.phase === 'clues' && ps.some((p) => p.last['room:joined'].you.id === d.view.current),
+    () => tv.emit('game:action', { type: 'startClues' }));
+  const cur = clues.current;
   const sp = ps.find((x) => x.last['room:joined'].you.id === cur);
-  act(sp, 'clue', { spoken: true }); await wait(150);
-  check('"I said it out loud" moves to the next player', view(tv).current !== cur && view(tv).players.find((p) => p.id === cur).clue.spoken === true);
-  const cur2 = view(tv).current;
-  tv.emit('game:action', { type: 'advance' }); await wait(150);
-  check('TV mode: Next player counts as said out loud', view(tv).current !== cur2 && view(tv).players.find((p) => p.id === cur2).clue.spoken === true);
+  const { view: spoken } = await change('game:view', 'first spoken clue', (d) => d?.view?.phase === 'clues' && d.view.current && d.view.current !== cur,
+    () => act(sp, 'clue', { spoken: true }));
+  check('"I said it out loud" moves to the next player', spoken.players.find((p) => p.id === cur).clue?.spoken === true);
+  const cur2 = spoken.current;
+  const { view: skipped } = await change('game:view', 'TV advances clue giver', (d) => d?.view?.phase === 'clues' && d.view.current && d.view.current !== cur2,
+    () => tv.emit('game:action', { type: 'advance' }));
+  check('TV mode: Next player counts as said out loud', skipped.players.find((p) => p.id === cur2).clue?.spoken === true);
   tv.emit('room:lobby'); await wait(150);
   chameleonBots();
 }
