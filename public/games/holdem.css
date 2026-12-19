@@ -359,7 +359,8 @@ body.g-holdem.skin-clean[data-clean-appearance="light"] {
   --he-ink: #242d30; --he-muted: #52656a; --he-action: #344a50;
   --he-action-ink: #fff;
 }
-body.g-holdem:has(.he-ph.cg-t-club-oval) {
+body.g-holdem:has(#view-phone-game.active .he-ph.cg-t-club-oval) {
+  --glow: none;
   --bg: var(--he-room); --ink: var(--he-ink); --muted: var(--he-muted);
   --panel: var(--he-panel); --line: var(--he-line);
   background: radial-gradient(ellipse at 50% 23%,var(--he-panel),var(--he-room) 74%);

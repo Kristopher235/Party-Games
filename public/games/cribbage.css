@@ -692,7 +692,7 @@ body.skin-clean .cb-ph.cb-clean .cg-hand .cd {
 @media (max-height: 640px) and (orientation: portrait) {
   body.skin-clean .cb-ph.cb-clean { gap: 5px; padding-block: 8px; }
   body.skin-clean .cb-ph.cb-clean .cb-ph-count { padding-block: 3px; }
-  body.skin-clean .cb-ph.cb-clean .cb-ph-count-disc { width: 47px; height: 47px; }
+  body.skin-clean .cb-ph.cb-clean .cb-ph-count-disc { width: 54px; height: 54px; }
   body.skin-clean .cb-ph.cb-clean .cb-ph-msg { gap: 3px; padding-block: 3px; }
   body.skin-clean .cb-ph.cb-clean .cg-hand { padding-block: 12px 2px; }
   body.skin-clean .cb-ph.cb-clean .cb-ph-act .cb-btn { margin-top: 1px; }
@@ -754,3 +754,58 @@ body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-act .cb-btn:not(:disabled) { back
 body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-act .cb-btn:disabled { opacity:1; background:#435e50!important; color:#fff1cb!important; }
 body.skin-themed .cb-tv.cb-t-maple-felt .cb-seat-top .cb-seat-tags { align-self:center; flex:none; }
 body.skin-themed .cb-tv.cb-t-maple-felt .cb-seat-top .cb-seat-n { overflow:hidden; text-overflow:ellipsis; }
+
+/* Keep all the play and counting content, but let the felt itself hold it.
+   Cut and discard preserve the approved staging and the board stays in row 2. */
+body.skin-themed .cb-tv.cb-t-maple-felt:is(.ph-peg,.ph-show) .cb-center {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: calc(1vw + 1px);
+}
+/* Fit both glyph boxes inside the circle, not just within its square bounds. */
+.cb-tv .cb-count { gap: calc(var(--u) * .18); }
+body:is(.skin-clean,.skin-themed) .cb-tv .cb-count > span:not(.cb-burst),
+body:is(.skin-clean,.skin-themed) .cb-tv .cb-count > i {
+  font-size: calc(var(--u) * 1.2);
+  line-height: 1.12;
+  letter-spacing: .055em;
+}
+body:is(.skin-clean,.skin-themed) .cb-tv .cb-count > b { font-size: calc(var(--u) * 4.85); line-height: .85; }
+.cb-ph .cb-ph-count-disc { width: 58px; height: 58px; gap: 1px; }
+body:is(.skin-clean,.skin-themed) .cb-ph .cb-ph-count-disc > b { font-size: 23px; line-height: .9; }
+.cb-ph .cb-ph-count-disc small { font-size: 8px; line-height: 1.15; letter-spacing: .07em; }
+/* Reserve the header's right column for the hand total. Keeping it below
+   the cards consumed an implicit row and could hide the total at 720p. */
+body.skin-themed .cb-tv.cb-t-maple-felt.ph-show .cb-center { container-type:size; }
+body.skin-themed .cb-tv.cb-t-maple-felt.ph-show .cb-show {
+  grid-template-rows: auto minmax(0,1fr) auto;
+  column-gap: calc(var(--u) * 2);
+  row-gap: calc(var(--u) * .6);
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show-head { grid-column: 1; grid-row: 1; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show .cb-show-total {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-content: end;
+  text-align: right;
+  line-height: 1;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show-total b {
+  color: var(--cg-ink);
+  font-size: calc(var(--u) * 3.7);
+  line-height: 1.08;
+}
+/* The receipt already spells out each scoring item beside the cards. */
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show-total .cb-say { display:none; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show .cb-ci-list {
+  grid-row: 2;
+  min-height: 0;
+  max-height: none;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show .cb-next { grid-row: 3; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-show .cd.cb-show-card {
+  --cw:min(calc(var(--u) * 8.35), max(calc(var(--u) * 4.25), calc((100cqh - var(--u) * 8.4) / 1.4)));
+}

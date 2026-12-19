@@ -420,7 +420,7 @@
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
     const clean = document.body.classList.contains('skin-clean');
     const maple = themed() && v.table === 'maple-felt';
-    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
+    api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + tableClass(v) + ' ph-' + v.phase + '" data-card-faces="modern" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
       '<div class="cb-board">' + (clean || maple ? cleanBoard(v) : board(v)) + '</div>' +
       '<div class="cb-main">' +
@@ -467,7 +467,7 @@
         '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>' +
         (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     }
-    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + tableClass(v) + '">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
+    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + tableClass(v) + '" data-card-faces="modern">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
   const phonesOnly = (api) => api.mode === 'phones';
   function tableSummary(v) {
