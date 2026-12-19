@@ -314,7 +314,7 @@
       setTotal(cur.total);
       const b = totalEl();
       if (b) b.classList.add('fx-cb-pop');
-      if (cur.total) play('cg-peg', { vol: 0.9 }); else play('pop', { vol: 0.6 });
+      if (cur.total) play('cribbage/peg', { vol: 0.9 }); else play('pop', { vol: 0.6 });
       if (!COUNT_FLY || reduced || !cur.total || !b) return;
       const peg = el.querySelector('.cb-peg[data-front="' + cur.side + '"]');
       if (!peg) return;
@@ -383,15 +383,15 @@
   }
   function sounds(v, p, api) {
     if (!p || p.phase === undefined) return;
-    if (v.phase === 'discard' && (p.phase !== 'discard' || p.hand !== v.hand)) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 700); return; }
-    if (v.cribCount > (p.cribCount || 0)) api.sfx('cg-deal');
+    if (v.phase === 'discard' && (p.phase !== 'discard' || p.hand !== v.hand)) { api.sfx('cribbage/shuffle'); setTimeout(() => api.sfx('cribbage/deal'), 700); return; }
+    if (v.cribCount > (p.cribCount || 0)) api.sfx('cribbage/deal');
     if (v.starter && !p.starter) api.sfx('flip');
     const ln = (x) => (x.peg ? x.peg.seq.length + x.peg.seqs.length * 10 : 0);
-    if (v.peg && p.peg && ln(v) > ln(p)) api.sfx('cg-play');
-    if (v.peg && p.peg && ln(v) > ln(p) && (v.peg.count === 15 || v.peg.count === 31)) setTimeout(() => api.sfx('cg-count'), 180);
+    if (v.peg && p.peg && ln(v) > ln(p)) api.sfx('cribbage/play');
+    if (v.peg && p.peg && ln(v) > ln(p) && (v.peg.count === 15 || v.peg.count === 31)) setTimeout(() => api.sfx('cribbage/count'), 180);
     const e = lastEvent(v), pe = lastEvent(p);
     if (e && (!pe || e.n !== pe.n)) {
-      if (e.pts) setTimeout(() => api.sfx('cg-peg'), 260);
+      if (e.pts) setTimeout(() => api.sfx('cribbage/peg'), 260);
       else api.sfx('pop');
     }
     if (v.show && (!p.show || v.show.idx !== p.show.idx) && v.show.current) {

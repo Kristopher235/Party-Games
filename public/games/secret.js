@@ -1072,7 +1072,7 @@
   }
 
   // Music, lobby words and the page look follow the theme picked in the lobby.
-  const MUSIC = { hitler: 'tense', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie', west: 'secret-west', dragon: 'secret-dragon', heroes: 'secret-heroes', pets: 'secret-pets', ninja: 'secret-ninja', robots: 'secret-robots', egypt: 'secret-egypt', rome: 'secret-rome', witch: 'secret-witch' };
+  const MUSIC = { hitler: 'secret-classic', mob: 'secret-mob', pirates: 'secret-pirates', alien: 'secret-alien', vikings: 'secret-vikings', vampire: 'secret-vampire', krampus: 'secret-krampus', zombie: 'secret-zombie', west: 'secret-west', dragon: 'secret-dragon', heroes: 'secret-heroes', pets: 'secret-pets', ninja: 'secret-ninja', robots: 'secret-robots', egypt: 'secret-egypt', rome: 'secret-rome', witch: 'secret-witch' };
   const themeOf = (settings) => (settings && ART[settings.theme] ? settings.theme : 'hitler');
   function lobbyMeta(m, settings) {
     const th = m.themes && m.themes[themeOf(settings)];
@@ -1080,6 +1080,6 @@
   }
   PG.register('secret', {
     art, tv, phone, mood: 'tense', quietPhases: true, themeOf, lobbyMeta,
-    music: (v) => MUSIC[v.themeId] || 'tense'
+    music: (v) => MUSIC[v.themeId] || 'secret-classic'
   });
 })();

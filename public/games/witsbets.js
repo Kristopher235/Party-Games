@@ -232,7 +232,7 @@
       // Every hidden bet drops onto its guess, one after another, each with a chip clack.
       if (v.hideBets) {
         const land = landOrder(v);
-        land.list.slice(0, 12).forEach((c, ix) => soon(ix * land.step * 1000 + 120, () => api.sfx('chip', { force: true, vol: 0.8, rate: 0.95 + (ix % 4) * 0.04 })));
+        land.list.slice(0, 12).forEach((c, ix) => soon(ix * land.step * 1000 + 120, () => api.sfx('bet-land', { force: true, vol: 0.8, rate: 0.95 + (ix % 4) * 0.04 })));
       }
       api.sfx('drumroll');
       soon(SUS_MS, () => payoffSounds(v, api));
@@ -254,7 +254,7 @@
     api.sfx('reveal');
     soon(1000, () => api.sfx(good ? 'cheer' : 'bad'));
     // Someone backed the winner: the payout spins up like a slot machine.
-    if (paid) soon(SLOT_AT, () => api.sfx('slot'));
+    if (paid) soon(SLOT_AT, () => api.sfx('payout-soft'));
     else if (good) soon(HOLD_MS, () => api.sfx('score'));
   }
 

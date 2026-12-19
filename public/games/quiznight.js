@@ -385,7 +385,7 @@
 
   // Music: the game-show mix for the quiz, tense for the final bet.
   function music(v) {
-    return v && v.isFinal ? 'tense' : 'gameshow';
+    return v && v.isFinal ? 'quiz-final' : 'gameshow';
   }
 
   // quietPhases: no shell whoosh on phase changes; tv() plays its own sounds.

@@ -11,7 +11,7 @@ window.SFX = (function () {
   let musicVol = typeof saved.music === 'number' ? saved.music : 0.3;
   let sfxVol = typeof saved.sfx === 'number' ? saved.sfx : 0.45;
   const SFX_TRIM = 0.75; // effects sit under the music, not on top of it
-  let files = { sfx: {}, moods: {} };
+  let files = { sfx: {}, moods: {}, playlists: {} };
   const buffers = {};
   let filesReady = false, audioRole = null;
 
@@ -110,7 +110,7 @@ window.SFX = (function () {
   // ---------------------------------------------------------------- real files
   // The TV preloads shared and selected-game effects as before. Phones prewarm only the original clips
   // used by their own controller UI (dial detents and Cribbage's score animation); no TV bank on QR join.
-  const PHONE_SOUNDS = { wavelength: ['wavelength/tick'], cribbage: ['ding', 'cg-peg', 'pop'] };
+  const PHONE_SOUNDS = { wavelength: ['wavelength/tick'], cribbage: ['ding', 'cribbage/peg', 'pop'] };
   const OWN_SOUNDS = { secret: 'sd-', cribbage: 'cg-', holdem: 'cg-', president: 'cg-' };
   const isGameSound = (name) => name.includes('/') || /^(sd|cg)-/.test(name);
   function wanted(name, gid) {
@@ -143,7 +143,7 @@ window.SFX = (function () {
   // Wavelength's recorded detent is built from the same 2400/1200 Hz partials.
   function phoneCue(name, opts) {
     const parts = name === 'wavelength/tick' ? [[2400, 0.012, 0.054], [1200, 0.025, 0.027]]
-      : name === 'cg-peg' ? [[N(91), 0.10, 0.09], [N(95), 0.14, 0.036]]
+      : name === 'cribbage/peg' ? [[N(86), 0.10, 0.065], [N(90), 0.14, 0.025]]
       : name === 'ding' ? [[N(88), 0.10, 0.1]]
       : name === 'pop' ? [[N(84), 0.04, 0.07]]
       : null;
@@ -254,8 +254,12 @@ window.SFX = (function () {
   const lastTrack = {};
   // Songs taken out of the rotation (saved on this TV).
   let banned = (() => { try { return JSON.parse(localStorage.getItem('pg:musicOff') || '[]'); } catch (e) { return []; } })();
-  const usable = (k) => (MIX[k] ? mixTracks(k) : (files.moods[k] || [])).filter((u) => !banned.includes(u));
+  const failedTracks = new Set();
+  const inRotation = (k) => files.playlists[k] || (MIX[k] ? mixTracks(k) : (files.moods[k] || []));
+  const usable = (k) => inRotation(k).filter((u) => !banned.includes(u) && !failedTracks.has(u));
   function tracksFor(m) {
+    // An empty explicit queue means silence, never a rejected song from another pool.
+    if (Object.hasOwn(files.playlists, m)) return usable(m);
     let k = m, guard = 0;
     while (k && !usable(k).length && guard++ < 4) k = FALLBACK[k];
     return k ? usable(k) : [];
@@ -293,8 +297,8 @@ window.SFX = (function () {
   function nextTrack(m) {
     const list = tracksFor(m);
     if (!list.length) return null;
-    let pick = list[Math.floor(Math.random() * list.length)];
-    if (list.length > 1) while (pick === lastTrack[m]) pick = list[Math.floor(Math.random() * list.length)];
+    const choices = list.length > 1 ? list.filter((u) => u !== lastTrack[m]) : list;
+    const pick = choices[Math.floor(Math.random() * choices.length)];
     lastTrack[m] = pick;
     return pick;
   }
@@ -319,17 +323,40 @@ window.SFX = (function () {
     playingMood = m; playingGame = gameNow;
     if (!m) { announce(); return; }
     if (!src) { if (m === 'lobby') startSynth(); announce(); return; }
-    const el = new Audio(src);
+    const el = new Audio();
+    el.preload = 'auto'; // TV asks for only this track, never the full playlist.
     el.volume = 0;
-    el.addEventListener('ended', () => {
-      if (current !== el) return;
-      const m2 = want() || m;
-      const nx = nextTrack(m2);
-      playingMood = m2;
-      if (nx) { el.src = nx; el.play().then(announce).catch(() => {}); }
-    });
     current = el;
-    el.play().then(() => { fadeIn(el, musicVol * duckLevel); announce(); }).catch(() => {});
+    const retryBroken = () => {
+      if (current !== el) return;
+      const path = new URL(el.src).pathname;
+      if (path) failedTracks.add(path);
+      current = null;
+      releaseTrack(el);
+      playingMood = null;
+      playMood();
+    };
+    const start = (url, fade) => {
+      el.src = url;
+      el.play().then(() => {
+        if (current !== el || muted) return;
+        if (fade) fadeIn(el, musicVol * duckLevel);
+        announce();
+      }).catch((err) => {
+        // Autoplay rejection and a rapid switch's AbortError are not corrupt files.
+        if (err?.name === 'NotSupportedError') retryBroken();
+      });
+    };
+    el.addEventListener('error', retryBroken);
+    el.addEventListener('ended', () => {
+      if (current !== el || muted) return;
+      const nextMood = want();
+      const next = nextMood ? nextTrack(nextMood) : null;
+      if (!next) { current = null; releaseTrack(el); playingMood = null; playMood(); return; }
+      playingMood = nextMood;
+      start(next, false);
+    });
+    start(src, true);
   }
   let onTrack = null;
   function announce() { if (onTrack) setTimeout(() => { try { onTrack(nowPlaying()); } catch (e) { /* ignore */ } }, 300); }
@@ -403,7 +430,7 @@ window.SFX = (function () {
   }
 
   fetch('/api/audio').then((r) => r.json()).then((d) => {
-    files = { sfx: d.sfx || {}, moods: d.moods || {} };
+    files = { sfx: d.sfx || {}, moods: d.moods || {}, playlists: d.playlists || {} };
     filesReady = true;
     loadBuffers();
     if (mood) playMood();
@@ -484,11 +511,11 @@ window.SFX = (function () {
     game: (id) => { gameId = id || null; setGame(gameId); loadBuffers(); },
     preload: (id) => { if ((id || null) === preloadId) return; preloadId = id || null; loadBuffers(); }, // the game picked in the lobby // per-game sound voice (sfx/<gameId>/...) and music switch
     onTrack: (fn) => { onTrack = fn; },     // called with nowPlaying() when a new song starts
-    playlist: (m) => usable(m), moods: () => Object.keys(files.moods).concat(Object.keys(MIX)), unlock, setMuted, isMuted: () => muted,
+    playlist: (m) => usable(m), moods: () => [...new Set([...Object.keys(files.moods), ...Object.keys(MIX), ...Object.keys(files.playlists)])], unlock, setMuted, isMuted: () => muted,
     music: (on) => setMood(on ? 'lobby' : null), // old name
     musicVolume: () => musicVol, sfxVolume: () => sfxVol, setMusicVolume: setMusicVol, setSfxVolume: setSfxVol,
     ready: () => !!ctx && ctx.state === 'running', currentMood: () => mood,
-    skip, nowPlaying, setBanned, isBanned: (u) => banned.includes(u), banned: () => banned.slice(), titleOf, library: () => files.moods,
+    skip, nowPlaying, setBanned, isBanned: (u) => banned.includes(u), banned: () => banned.slice(), titleOf, library: () => ({ ...files.moods, ...files.playlists }),
     setGame, setGameMusic, gameMusicOn: (g) => !gamesOff.includes(g)
   };
 })();

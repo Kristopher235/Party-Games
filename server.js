@@ -215,6 +215,7 @@ app.get('/qr/:code.svg', async (req, res) => {
 });
 // Sound files: public/audio/sfx/<name>.mp3 (+ sfx/<gameId>/<name>.mp3 per-game versions) and public/audio/music/<mood>/*.mp3 (loose files in music/ count as "lobby").
 const AUDIO_RE = /\.(mp3|ogg|m4a)$/i;
+const MUSIC_PLAYLISTS = require('./public/audio/music-playlists.json');
 function listAudio() {
   const base = path.join(__dirname, 'public', 'audio');
   const out = { sfx: {}, moods: {} };
@@ -233,10 +234,14 @@ function listAudio() {
       if (tracks.length) out.moods[f.name] = (out.moods[f.name] || []).concat(tracks);
     }
   });
+  // Closed pools let the same licensed file work in other situations without rejoining an opted-out pool.
+  const available = new Set(Object.values(out.moods).flat());
+  out.playlists = Object.fromEntries(Object.entries(MUSIC_PLAYLISTS).map(([mood, paths]) =>
+    [mood, [...new Set(paths.map((p) => '/audio/music/' + p.split('/').map(encodeURIComponent).join('/')).filter((p) => available.has(p)))]]));
   return out;
 }
 app.get('/api/audio', (req, res) => res.json(listAudio()));
-app.get('/api/music', (req, res) => res.json({ tracks: listAudio().moods.lobby || [] }));
+app.get('/api/music', (req, res) => res.json({ tracks: listAudio().playlists.lobby || [] }));
 app.get('/api/join-info', (req, res) => res.json({ host: joinBase(req).host }));
 // What a join screen needs before joining: is a game already in progress?
 app.get('/api/room/:code', (req, res) => {

@@ -1,0 +1,136 @@
+{
+  "lobby": [
+    "lobby/cheery-monday.mp3",
+    "lobby/fluffing-a-duck.mp3",
+    "lobby/monkeys-spinning-monkeys.mp3",
+    "curated/closer-to-jazz.mp3",
+    "curated/sideways-samba.mp3"
+  ],
+  "results": [
+    "results/celebration.mp3",
+    "results/fun-in-a-bottle.mp3",
+    "results/hot-swing.mp3",
+    "results/the-show-must-be-go.mp3"
+  ],
+  "writing": [
+    "writing/disco-con-tutti.mp3",
+    "writing/faster-does-it.mp3",
+    "writing/funkorama.mp3",
+    "writing/groove-grove.mp3"
+  ],
+  "playful": [
+    "playful/silly-fun.mp3",
+    "playful/brightly-fancy.mp3",
+    "curated/dat-groove.mp3",
+    "curated/degenerate-blues.mp3"
+  ],
+  "spy": [
+    "spy/hidden-agenda.mp3",
+    "spy/spy-glass.mp3",
+    "spy/sneaky-adventure.mp3",
+    "curated/code-blue.mp3"
+  ],
+  "codenames-close": [
+    "tense/unanswered-questions.mp3",
+    "spy/the-descent.mp3",
+    "curated/drifting-minds.mp3"
+  ],
+  "jungle": [
+    "playful/sneaky-snitch.mp3",
+    "quirky/quirky-dog.mp3",
+    "quirky/marty-gots-a-plan.mp3",
+    "curated/plucky-daisy.mp3"
+  ],
+  "retro": [
+    "chill/wallpaper.mp3",
+    "dreamy/dreamy-flashback.mp3",
+    "dreamy/floating-cities.mp3",
+    "curated/origami.mp3"
+  ],
+  "casino": [
+    "chill/lobby-time.mp3",
+    "curated/standard-jazz-bars.mp3",
+    "results/hot-swing.mp3",
+    "curated/skyscraper-samba.mp3"
+  ],
+  "cozy": [
+    "dreamy/dreams-become-real.mp3",
+    "curated/eidolon.mp3",
+    "curated/cylinder-four.mp3"
+  ],
+  "casefile": [
+    "casefile/case-file.mp3",
+    "casefile/paper-trail.mp3",
+    "curated/kool-kats.mp3"
+  ],
+  "gameshow": [
+    "chill/easy-lemon.mp3",
+    "quirky/jaunty-gumption.mp3",
+    "writing/faster-does-it.mp3"
+  ],
+  "quiz-final": [
+    "tense/unanswered-questions.mp3",
+    "tense/dark-walk.mp3",
+    "spy/the-descent.mp3",
+    "curated/drifting-minds.mp3"
+  ],
+  "frantic": [
+    "writing/disco-con-tutti.mp3",
+    "writing/groove-grove.mp3",
+    "curated/sideways-samba.mp3"
+  ],
+  "tycoon": [
+    "quirky/jaunty-gumption.mp3",
+    "chill/easy-lemon.mp3",
+    "curated/saloon-rag.mp3"
+  ],
+  "mo-hawley": [
+    "secret-west/dust-at-sundown.mp3",
+    "island/thatched-villagers.mp3",
+    "curated/saloon-rag.mp3"
+  ],
+  "mo-fargo": [
+    "chill/wallpaper.mp3",
+    "chill/lobby-time.mp3",
+    "curated/closer-to-jazz.mp3"
+  ],
+  "mo-world": [
+    "secret-egypt/sands-of-the-sphinx.mp3",
+    "secret-ninja/moon-over-the-castle.mp3",
+    "curated/panama-hat.mp3"
+  ],
+  "mo-companies": [
+    "writing/groove-grove.mp3",
+    "writing/funkorama.mp3",
+    "results/hot-swing.mp3"
+  ],
+  "mo-space": [
+    "secret-robots/neon-override.mp3",
+    "dreamy/dreamy-flashback.mp3",
+    "curated/machina.mp3"
+  ],
+  "mo-parks": [
+    "island/teller-of-the-tales.mp3",
+    "island/village-consort.mp3"
+  ],
+  "mo-golf": [
+    "island/beach-party.mp3",
+    "chill/easy-lemon.mp3",
+    "curated/sideways-samba.mp3"
+  ],
+  "cg-cribbage": [
+    "cg-cribbage/fifteen-two.mp3",
+    "cg-cribbage/skunk-line-waltz.mp3",
+    "curated/sunday-smooth.mp3"
+  ],
+  "cg-president": [
+    "cg-president/pecking-order.mp3",
+    "cg-president/top-dog-rag.mp3",
+    "curated/skyscraper-samba.mp3"
+  ],
+  "secret-classic": [
+    "tense/unanswered-questions.mp3",
+    "tense/dark-walk.mp3",
+    "curated/drifting-minds.mp3"
+  ]
+}

@@ -655,7 +655,9 @@
       const liveSig = gameId + ':' + liveDefs().map((d) => d.key + '=' + liveCurrent(d)).join(',');
       const themeChanged = S.liveSig && S.liveSig !== liveSig && S.liveSig.split(':')[0] === gameId;
       S.liveSig = liveSig;
-      SFX.mood(view.phase === 'over' ? 'results' : mood, themeChanged || def.musicOnMoodChange === true);
+      const phaseMusic = def.musicOnMoodChange;
+      SFX.mood(view.phase === 'over' ? 'results' : mood, themeChanged || phaseMusic === true ||
+        (typeof phaseMusic === 'function' && phaseMusic(SFX.currentMood(), mood)));
       // A quiet looping room sound under the music, if the game names one (Werewolf nights).
       let bed = null;
       try { if (def.bed && view.phase !== 'over') bed = def.bed(view) || null; } catch (e) { /* none */ }
@@ -726,6 +728,7 @@
       '<label class="field" style="margin-top:16px"><span>Sound effects</span><input type="range" class="range" id="snd-sfx" min="0" max="100" value="' + pct(SFX.sfxVolume()) + '"></label>' +
       (g ? '<label class="switch" style="margin-top:6px"><span><b>Music in ' + esc(g.name) + '</b><div class="help" style="margin:2px 0 0">Saved on this TV. The lobby keeps its music.</div></span><input type="checkbox" id="snd-game"' + (SFX.gameMusicOn(g.id) ? ' checked' : '') + '></label>' : '') +
       '<div id="snd-now"></div><div id="snd-removed"></div>' + songListHtml() +
+      '<a class="link-btn" href="/audio/CREDITS.md" target="_blank" rel="noopener">Music and sound credits</a>' +
       '<div class="sheet-foot"><button class="btn btn-primary btn-block" data-sheet="done">Done</button></div>', () => {});
     soundSheetOpen = true;
     $('sound-btn').setAttribute('aria-expanded', 'true');
@@ -775,7 +778,7 @@
     casino: 'Wits & Bets mix', gameshow: 'Quiz Night mix', frantic: 'Taboo mix', jungle: 'Chameleon mix', retro: 'Wavelength mix', cozy: 'Mind Match mix', casefile: 'Fibbage mix', tycoon: 'Monopoly mix',
     'mo-hawley': 'Hawley', 'mo-fargo': 'Fargo-Moorhead', 'mo-northpole': 'North Pole', 'mo-world': 'World Tour',
     'mo-companies': 'Big Companies', 'mo-space': 'Space Race', 'mo-lotr': 'Middle-earth', 'mo-starwars': 'Star Wars',
-    'mo-parks': 'National Parks', 'mo-potter': 'Wizarding Edition', 'mo-golf': 'Golf Courses',
+    'codenames-close': 'Codenames: one agent left', 'quiz-final': 'Quiz Night: final wager', 'secret-classic': 'Secret Hitler: Classic', 'mo-parks': 'National Parks', 'mo-potter': 'Wizarding Edition', 'mo-golf': 'Golf Courses',
     'secret-mob': 'Secret Mob Boss', 'secret-pirates': 'Secret Kraken', 'secret-alien': 'Secret Alien', 'secret-vikings': 'Secret Packer', 'secret-vampire': 'Secret Vampire', 'secret-krampus': 'Secret Krampus', 'secret-zombie': 'Secret Zombie',
     'secret-west': 'Secret Outlaw', 'secret-dragon': 'Secret Dragon', 'secret-heroes': 'Secret Supervillain',
     'secret-pets': 'Secret Fat Cat', 'secret-ninja': 'Secret Ninja', 'secret-robots': 'Secret Robot', 'secret-egypt': 'Secret Mummy', 'secret-rome': 'Secret Tyrant', 'secret-witch': 'Secret Witch', 'catan-middle': 'Catan Middle-earth',
@@ -786,7 +789,8 @@
   function moodLabel(m) {
     const users = Object.keys(PG.games).filter((id) => PG.games[id].mood === m && S.byId[id]).map((id) => S.byId[id].name);
     if (m === 'writing') users.push('Quiplash writing');
-    if (m === 'chill' && PG.games.quiplash) users.push('Quiplash votes');
+    if (m === 'playful' && PG.games.quiplash) users.push('Quiplash voting and reveal');
+    if (m === 'chill' && PG.games.quiplash) users.push('Quiplash scores');
     return (MOOD_NAMES[m] || m) + (users.length ? ': ' + users.join(', ') : '');
   }
   // A song can be listed twice (in "Playing now" and in its folder), so keep every box in step.

@@ -321,7 +321,7 @@ check('client rendered every phase', ['bet', 'question', 'reveal', 'over'].every
 check('client renders clean (no undefined/NaN/em dash, no throws)', htmlProblems.length === 0, htmlProblems.slice(0, 5).join(' | '));
 check('no whoosh from the client', !sfxHeard.has('whoosh'), [...sfxHeard].join(','));
 check('client plays the key sounds', ['flip', 'lock'].every((n) => sfxHeard.has(n)), [...sfxHeard].join(','));
-check('client music: tense on the final', reg.music({ isFinal: true }) === 'tense' && reg.music({ isFinal: false }) === 'gameshow');
+check('client music: final wager uses its independently approved rotation', reg.music({ isFinal: true }) === 'quiz-final' && reg.music({ isFinal: false }) === 'gameshow');
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

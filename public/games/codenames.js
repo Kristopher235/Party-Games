@@ -394,7 +394,7 @@
 
   // Music: spy jazz, turning tense once either team is one agent from winning.
   function music(v) {
-    if (v.phase !== 'teams' && v.left && (v.left.red === 1 || v.left.blue === 1)) return 'tense';
+    if (v.phase !== 'teams' && v.left && (v.left.red === 1 || v.left.blue === 1)) return 'codenames-close';
     return 'spy';
   }
 

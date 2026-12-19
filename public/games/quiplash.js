@@ -453,5 +453,5 @@
   const LOOKS = ['club2', 'club', 'cartoon', 'comic', 'late', 'sticker', 'dive'];
   const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'club2');
 
-  PG.register('quiplash', { art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });
+  PG.register('quiplash', { musicOnMoodChange: (current, next) => current !== next && (current === 'writing' || next === 'writing'),  art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });
 })();
