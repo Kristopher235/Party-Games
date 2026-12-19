@@ -591,3 +591,155 @@ body.skin-themed.g-fibbage[data-gtheme="desk"] .fb-ph .fb-vote-btn:active { box-
   .fb-ph .fb-vote-list:has(> :nth-child(7)),
   .fb-ph .fb-answers:has(> :nth-child(7)) { grid-template-columns: 1fr; }
 }
+
+/* LIVE FEED: the TV is the broadcast gallery; the phone is a field terminal.
+   Case File and Detective Desk keep their paper lobby and evidence boards. */
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph {
+  --fb-signal: #69dbd1; --fb-ink: #edf8ff; --fb-quiet: #b6cad7;
+  --fb-grid: #345364; --fb-deep: #10232e; --fb-desk: #17333f; --fb-mark: #ff9d79;
+  color: var(--fb-ink);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv {
+  background: var(--fb-deep) repeating-linear-gradient(0deg,#10232e 0,#10232e 2px,#152d39 3px,#10232e 4px);
+  gap: calc(var(--u) * 1.8); padding: calc(var(--u) * 2.2);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv::before,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv::after,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-main::before,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-main::after,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side::before,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-prompt::before,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-promptcard::before { display:none; }
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-main {
+  color: var(--fb-ink); align-items:stretch; justify-content:safe center; padding: calc(var(--u) * 1.3);
+  border:1px solid var(--fb-grid); background:var(--fb-deep); border-radius:5px;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-head,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-dev {
+  width:100%; max-width:none; align-items:stretch; text-align:left;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-head .fb-k {
+  align-self:flex-start; background:var(--fb-mark); color:#331914; border:0; border-radius:2px;
+  transform:none; font:800 calc(var(--u) * 1.25)/1.4 system-ui,sans-serif;
+  text-transform:none; letter-spacing:.01em; padding:.22em .6em;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prompt,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-promptcard {
+  color:var(--fb-ink); background:var(--fb-desk); border:0; border-inline-start:5px solid var(--fb-signal);
+  transform:none; box-shadow:none; border-radius:2px; text-align:left;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prompt {
+  max-width:none; font:760 calc(var(--u) * 3.65)/1.13 system-ui,sans-serif;
+  letter-spacing:-.035em; padding:calc(var(--u) * 1.1) calc(var(--u) * 1.45);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prompt.small {font-size:calc(var(--u) * 2.8)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-sub,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prog,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-wait {
+  color:var(--fb-quiet); text-align:left;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-hint,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prog b,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side b,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-starnote {color:var(--fb-signal)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-prog-row {justify-content:flex-start;margin-top:0}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-timer { align-self:flex-start; background:var(--fb-desk); color:var(--fb-ink); box-shadow:none; }
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-timer.urgent {background:var(--fb-mark);color:#331914}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-side {
+  margin:0; color:var(--fb-ink); background:var(--fb-desk); border:1px solid var(--fb-grid); border-radius:5px; box-shadow:none;
+  padding:calc(var(--u) * 1.15);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .fb-k {
+  color:var(--fb-quiet); font:750 calc(var(--u) * 1.3)/1.35 system-ui,sans-serif;
+  text-transform:none; letter-spacing:0;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .fb-row {border-bottom:1px solid var(--fb-grid)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .fb-vl {background:var(--fb-grid);color:var(--fb-ink)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .btn-ghost,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .btn-ghost {--t:var(--fb-ink);--b:var(--fb-desk);box-shadow:inset 0 0 0 1px var(--fb-grid)}
+/* The wall uses compact A/B monitor tiles rather than stacked paper slips. */
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-answers {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(var(--u) * .75);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-answers.many {gap:calc(var(--u) * .45)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-ans,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-ans,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn {
+  min-width:0; position:relative; color:var(--fb-ink); background:var(--fb-desk); border:1px solid var(--fb-grid);
+  border-radius:3px; box-shadow:none; transform:none; --r:0deg;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-ans {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:calc(var(--u) * .35) calc(var(--u) * .7);
+  padding:calc(var(--u) * .6) calc(var(--u) * .7); min-height:calc(var(--u) * 3.8);
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-ans .fb-meta,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-ans .fb-voters { grid-column:2/-1; margin:0; white-space:normal; overflow-wrap:anywhere; }
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans .fb-meta {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans .fb-text,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn .fb-text {font-family:system-ui,sans-serif;font-weight:650;color:inherit}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-answers .fb-text {font-size:calc(var(--u) * 1.95);line-height:1.18}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-answers.many .fb-text {font-size:calc(var(--u) * 1.65)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-letter { background:var(--fb-signal);color:#10232e;border-radius:2px;box-shadow:none; }
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.truth { background:#193f42;border-color:var(--fb-signal);box-shadow:inset 3px 0 var(--fb-signal); }
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.truth .fb-letter {background:var(--fb-signal);color:#10232e;box-shadow:none}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.truth::after {
+  content:'Truth';position:static;display:inline-block;width:max-content;max-width:100%;grid-column:2/-1;
+  transform:none;border:0;border-radius:2px;padding:0 .35em;background:var(--fb-signal);color:#10232e;
+  block-size:auto;font:750 .72em/1.5 system-ui,sans-serif;letter-spacing:0;animation:none;
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-answers.rev .fb-ans.truth {animation:fbFeedTruth .45s var(--d, 0s) backwards}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-answers.rev .fb-ans.truth .fb-letter {animation:none}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-answers.rev .fb-ans.truth::after {animation:fbFeedLabel .24s calc(var(--d, 0s) + .24s) both}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-fooled {display:none}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans .fb-vchip {color:var(--fb-ink);background:var(--fb-grid);margin:0}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.star-pick {outline-color:var(--fb-mark)}
+@keyframes fbFeedTruth {from {background:#17333f;border-color:#345364;box-shadow:none}}
+@keyframes fbFeedLabel {from {opacity:0}}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph {background:var(--fb-deep);min-height:100%;gap:9px;padding:12px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-strip {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-strip b {color:var(--fb-ink)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-role {text-align:left;font:760 17px/1.2 system-ui,sans-serif}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-hint,
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-wait {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-promptcard {padding:12px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-promptcard small {color:var(--fb-signal);font:750 12px/1.2 system-ui,sans-serif}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-promptcard b {color:var(--fb-ink);font:710 18px/1.24 system-ui,sans-serif}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-pcard {color:var(--fb-ink);background:var(--fb-desk);border-color:var(--fb-grid);border-radius:3px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-pcard p {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-form .input {color:var(--fb-ink);background:var(--fb-desk);border:1px solid var(--fb-grid);border-radius:3px;font:inherit}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-form .input::placeholder {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .btn-primary {--b:var(--fb-signal);--t:#10232e}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-list {gap:6px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn {min-height:44px;padding:7px 9px;gap:4px 8px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn .fb-text {font-size:16px;line-height:1.18}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn.mine {background:#142a33;opacity:1;color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn.mine .fb-letter {background:var(--fb-grid);color:var(--fb-ink)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn.picked {background:#193f42;outline:2px solid var(--fb-signal)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-vote-btn.picked .fb-text {color:var(--fb-ink)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-picked {color:var(--fb-signal)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph :is(.fb-vote-btn,.fb-form .input):focus-visible {outline:2px solid var(--fb-signal);outline-offset:2px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph .fb-ans.truth::after {order:2}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-bestlie {background:var(--fb-signal);color:#10232e;box-shadow:none;border-radius:3px}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-bestlie :is(.fb-k,.fb-bestlie-meta) {color:#163c41}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-board b {color:var(--fb-signal)}
+@media(prefers-reduced-motion:reduce) {
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.truth,
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ans.truth::after {animation:none!important}
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-head {gap:calc(var(--u) * .45)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-head .fb-k {position:static;min-height:0;height:auto;max-width:100%}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-head .fb-hint {font:650 calc(var(--u) * 1.4)/1.25 system-ui,sans-serif;text-align:left}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-dev > .fb-timer {align-self:flex-end}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv:not(.over) .fb-side .fb-rk {color:var(--fb-quiet)}
+body.g-fibbage.skin-themed[data-gtheme="feed"] #view-phone-game {background:#10232e}
+body.g-fibbage.skin-themed[data-gtheme="feed"] #view-phone-game .phone-game-top {background:#17333f;border-bottom:1px solid #345364}
+@media(max-width:360px) {
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] {gap:7px;padding:8px}
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-promptcard {padding:8px 10px}
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-promptcard b {font-size:17px}
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-vote-list {gap:5px}
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-vote-btn {padding:6px 8px}
+  body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-vote-btn .fb-text {font-size:15px}
+}
+body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .fb-gain {color:#8be7af}

@@ -77,8 +77,9 @@ const settings = [
   ] },
   { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', live: true, default: 'case', options: [
     { value: 'case', label: 'Case File' },
-    { value: 'desk', label: 'Detective Desk' }
-  ], help: 'Themed style only. Same game, different desk.' }
+    { value: 'desk', label: 'Detective Desk' },
+    { value: 'feed', label: 'Live Feed' }
+  ], help: 'Available only in Themed style.' }
 ];
 
 const REVEAL_MS = 10000;

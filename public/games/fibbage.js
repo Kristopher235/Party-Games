@@ -228,6 +228,7 @@
   }
 
   // ---------------------------------------------------------------- TV
+  const vLook = (api) => api.room?.skin === 'themed' && api.room.settings?.look === 'feed';
   function tv(el, v, api) {
     if (v.phase !== 'over') sounds(v, api); else sKey = null;
     if (v.phase === 'over') {
@@ -266,8 +267,8 @@
       main = promptHtml(v, true) + answerCards(v);
       ctl = api.isController ? '<button class="btn btn-ghost btn-sm btn-block" data-act="next">Next round ›</button>' : '';
     }
-    api.render(el, '<div class="fb-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '"><main class="fb-main"><div class="fb-head">' + head + '</div><div class="fb-dev">' + main + '</div></main>' +
-      '<aside class="fb-side"><div class="fb-side-h"><span class="fb-k">Round ' + v.round + ' / ' + v.rounds + '</span></div>' +
+    api.render(el, '<div class="fb-tv' + (((v.scores || []).length > 8) ? ' many' : '') + '" data-fb-phase="' + v.phase + '"><main class="fb-main"><div class="fb-head">' + head + '</div><div class="fb-dev">' + main + '</div></main>' +
+      '<aside class="fb-side"><div class="fb-side-h"><span class="fb-k">' + (vLook(api) ? 'Scores' : 'Round ' + v.round + ' / ' + v.rounds) + '</span></div>' +
       '<div class="fb-rows">' + scoreRows(v) + '</div><div class="fb-ctl">' + ctl + '</div></aside></div>');
   }
 
@@ -377,7 +378,7 @@
         answerCards(v) +
         (api.isController ? '<button class="btn btn-primary btn-big btn-block fb-next" data-act="next">Next round</button>' : '');
     }
-    api.render(el, '<div class="fb-ph' + (v.phase === 'over' ? ' over' : '') + '">' + body + '</div>');
+    api.render(el, '<div class="fb-ph' + (v.phase === 'over' ? ' over' : '') + '" data-fb-phase="' + v.phase + '">' + body + '</div>');
     // Random button fills the write box (client-side only, no server call).
     const rb = el.querySelector('#fb-random');
     const input = el.querySelector('#fb-lie');
@@ -385,7 +386,7 @@
   }
 
   // mood: its own sneaky jazz (music/casefile). quietPhases: tv() plays the phase sounds itself.
-  const LOOKS = ['case', 'desk'];
+  const LOOKS = ['case', 'desk', 'feed'];
   const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'case');
   PG.register('fibbage', { art, tv, phone, themeOf, mood: 'casefile', quietPhases: true });
 })();
