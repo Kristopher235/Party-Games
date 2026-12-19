@@ -107,7 +107,8 @@
   "mo-space": [
     "secret-robots/neon-override.mp3",
     "dreamy/dreamy-flashback.mp3",
-    "curated/machina.mp3"
+    "curated/machina.mp3",
+    "curated/space-race-shane-ivers.mp3"
   ],
   "mo-parks": [
     "island/teller-of-the-tales.mp3",
@@ -132,5 +133,25 @@
     "tense/unanswered-questions.mp3",
     "tense/dark-walk.mp3",
     "curated/drifting-minds.mp3"
+  ],
+  "mo-starwars": [
+    "secret-alien/signal-from-beyond.mp3",
+    "secret-heroes/signal-in-the-sky.mp3",
+    "dreamy/floating-cities.mp3",
+    "curated/starfire.mp3",
+    "curated/space-race-shane-ivers.mp3",
+    "curated/discovery.mp3"
+  ],
+  "mo-lotr": [
+    "catan-middle/achaidh-cheide.mp3",
+    "catan-middle/five-armies.mp3",
+    "curated/adventure-beyond.mp3",
+    "curated/adventure-awaits.mp3"
+  ],
+  "catan-middle": [
+    "catan-middle/achaidh-cheide.mp3",
+    "catan-middle/five-armies.mp3",
+    "curated/adventure-beyond.mp3",
+    "curated/adventure-awaits.mp3"
   ]
 }

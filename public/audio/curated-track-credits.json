@@ -151,5 +151,50 @@
     "license": "CC BY 4.0",
     "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
     "changes": "Level-matched and faded, converted to 96 kbps MP3; shortened to 120 seconds where needed."
+  },
+  "curated/starfire.mp3": {
+    "title": "Starfire",
+    "artist": "Scott Buckley",
+    "source": "https://www.scottbuckley.com.au/library/starfire/",
+    "original": "https://www.scottbuckley.com.au/library/wp-content/uploads/2026/01/Starfire.mp3",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3."
+  },
+  "curated/space-race-shane-ivers.mp3": {
+    "title": "Space Race",
+    "artist": "Shane Ivers",
+    "source": "https://www.silvermansound.com/free-music/space-race",
+    "original": "https://www.silvermansound.com/wp-content/uploads/space-race.mp3",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3. Original \u00a9 2023 Shane Ivers."
+  },
+  "curated/discovery.mp3": {
+    "title": "Discovery",
+    "artist": "Scott Buckley",
+    "source": "https://www.scottbuckley.com.au/library/discovery/",
+    "original": "https://www.scottbuckley.com.au/library/wp-content/uploads/2020/01/sb_discovery.mp3",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3."
+  },
+  "curated/adventure-beyond.mp3": {
+    "title": "Adventure Beyond",
+    "artist": "Alexander Nakarada",
+    "source": "https://creatorchords.com/music/adventure-beyond/",
+    "original": "https://d19p7hqu4j8vx0.cloudfront.net/media/media/Adventure_Beyond_-_320bit.mp3",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Level-matched, shortened to a 150-second excerpt, faded and encoded at 96 kbps MP3."
+  },
+  "curated/adventure-awaits.mp3": {
+    "title": "Adventure Awaits",
+    "artist": "Alexander Nakarada",
+    "source": "https://creatorchords.com/music/adventure-awaits/",
+    "original": "https://d19p7hqu4j8vx0.cloudfront.net/media/media/Adventure_Awaits.mp3",
+    "license": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Level-matched, shortened to a 150-second excerpt, faded and encoded at 96 kbps MP3."
   }
 }

@@ -133,3 +133,17 @@ These excerpts are licensed by their listed creators under [CC BY 4.0](https://c
 - Sunday Smooth by Scott Buckley, [creator source](https://www.scottbuckley.com.au/library/sunday-smooth/), [original audio](https://www.scottbuckley.com.au/wp-content/uploads/sb_sundaysmooth.mp3). Level-matched and faded, converted to 96 kbps MP3; shortened to 120 seconds where needed.
 
 Wits bet-land and Cribbage count/deal/peg/play/shuffle were synthesized for this project. Wits payout and the Mind Match crumple are gain/EQ edits of the retained game effects. No new recordings included.
+
+## Original space-opera and fantasy music for board editions
+
+- Starfire by Scott Buckley, [creator source](https://www.scottbuckley.com.au/library/starfire/), [original audio](https://www.scottbuckley.com.au/library/wp-content/uploads/2026/01/Starfire.mp3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3.
+
+- Space Race by Shane Ivers, [creator source](https://www.silvermansound.com/free-music/space-race), [original audio](https://www.silvermansound.com/wp-content/uploads/space-race.mp3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3. Original © 2023 Shane Ivers.
+
+- Discovery by Scott Buckley, [creator source](https://www.scottbuckley.com.au/library/discovery/), [original audio](https://www.scottbuckley.com.au/library/wp-content/uploads/2020/01/sb_discovery.mp3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level-matched, opening 165-second excerpt faded out and encoded at 96 kbps MP3.
+
+- Adventure Beyond by Alexander Nakarada, [creator source](https://creatorchords.com/music/adventure-beyond/), [original audio](https://d19p7hqu4j8vx0.cloudfront.net/media/media/Adventure_Beyond_-_320bit.mp3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level-matched, shortened to a 150-second excerpt, faded and encoded at 96 kbps MP3.
+
+- Adventure Awaits by Alexander Nakarada, [creator source](https://creatorchords.com/music/adventure-awaits/), [original audio](https://d19p7hqu4j8vx0.cloudfront.net/media/media/Adventure_Awaits.mp3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Level-matched, shortened to a 150-second excerpt, faded and encoded at 96 kbps MP3.
+
+These independently composed tracks are not from Star Wars or The Lord of the Rings and do not imply affiliation or endorsement.

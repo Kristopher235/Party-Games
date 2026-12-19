@@ -36,8 +36,13 @@ const credits=require('../public/audio/curated-track-credits.json');
     assert.ok(keys('playful').includes('silly-fun'),'Taboo cut is not global');
     assert.ok(keys('jungle').includes('marty-gots-a-plan'),'Classic Monopoly cut is not global');
     assert.ok(keys('quiz-final').includes('dark-walk')&&keys('quiz-final').includes('the-descent'),'Quiz final approved mix preserved');
-    assert.equal(audio.playlists['mo-lotr'],undefined,'Middle-earth music stays on production audio pending selection');
-    assert.equal(audio.playlists['mo-starwars'],undefined,'Star Wars music stays on production audio pending selection');
+    assert.deepEqual(keys('mo-starwars'),['signal-from-beyond','signal-in-the-sky','floating-cities','starfire','space-race-shane-ivers','discovery']);
+    assert.deepEqual(keys('mo-space'),['neon-override','dreamy-flashback','machina','space-race-shane-ivers']);
+    assert.deepEqual(pools['mo-lotr'],pools['catan-middle'],'Middle-earth boards share one ordered set of music assets');
+    assert.deepEqual(keys('catan-middle'),['achaidh-cheide','five-armies','adventure-beyond','adventure-awaits']);
+    assert.deepEqual(keys('retro'),['wallpaper','dreamy-flashback','floating-cities','origami'],'Wavelength music unchanged');
+    assert.ok(!Object.values(pools).flat().some(path=>/distant-sun|galactic-fandango|true-heroes/.test(path)));
+    assert.equal(credits['curated/space-race-shane-ivers.mp3'].artist,'Shane Ivers');
     assert.equal(audio.playlists.tense,undefined,'Preserve Wits final/default tense rotation');
     assert.deepEqual(Object.keys(credits).sort(),[...new Set(Object.values(pools).flat().filter(f=>f.startsWith('curated/')))].sort());
     for(const [f,c] of Object.entries(credits)){
@@ -67,6 +72,6 @@ const credits=require('../public/audio/curated-track-credits.json');
     assert.equal(ids.quiplash.musicOnMoodChange('writing','playful'),true);
     assert.equal(ids.quiplash.musicOnMoodChange('playful','playful'),false);
     assert.equal(ids.quiplash.musicOnMoodChange('playful','chill'),false);
-    console.log('PASS closed playlist budgets, kept tracks, HTTP assets, sources, exact cut scope, and withheld franchise routes');
+    console.log('PASS closed playlist budgets, kept tracks, HTTP assets, sources, exact cut scope and credited board-edition rotations');
   } finally { await new Promise(r=>server.close(r)); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
