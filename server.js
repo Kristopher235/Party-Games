@@ -30,13 +30,6 @@ const io = new Server(server, {
 // Files in games/ that are NOT in GAME_ORDER stay on disk (unwired): they are
 // never loaded, never listed, and can never be picked or started.
 const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret', 'colonists', 'justone', 'quiznight', 'witsbets', 'taboo', 'fibbage', 'monopoly', 'werewolf', 'cribbage', 'holdem', 'president'];
-// This staged rollout is opt-in per game. Preserve Codenames' existing room field.
-const CLEAN_APPEARANCE_FIELDS = new Map([
-  ['codenames', 'codenamesCleanAppearance'],
-  ['cribbage', 'cribbageCleanAppearance'],
-  ['wavelength', 'wavelengthCleanAppearance'],
-  ['taboo', 'tabooCleanAppearance']
-]);
 const GAMES = {};
 fs.readdirSync(path.join(__dirname, 'games'))
   .filter((f) => f.endsWith('.js') && !f.startsWith('_'))
@@ -311,7 +304,6 @@ function clearBinding(socket) {
 }
 
 function roomState(room) {
-  const cleanAppearanceField = CLEAN_APPEARANCE_FIELDS.get(room.gameId);
   return {
     code: room.code,
     mode: room.mode,
@@ -319,8 +311,7 @@ function roomState(room) {
     gameId: room.gameId,
     hostId: room.hostId,
     skin: room.skin, board3d: !!room.board3d,
-    partyLook: !!(room.partyLooks && room.partyLooks[room.gameId]),
-    ...(cleanAppearanceField ? { cleanAppearance: room[cleanAppearanceField] || 'light' } : {}),
+    cleanAppearance: room.cleanAppearance || 'light',
     // Big join QR on the TV (lobby only): the host phone or the TV turns it on and off.
     bigQr: !!room.bigQr && room.phase === 'lobby',
     test: room.test ? { speed: room.botSpeed } : null,
@@ -338,9 +329,40 @@ function roomState(room) {
     tonight: { games: room.gamesDone, history: room.history.slice(-12) }
   };
 }
-const SKINS = ['clean', 'themed', 'party'];
-// An opt-in Party crossover is kept per game, separately from its Themed Look setting.
-const PARTY_LOOK_GAMES = new Set(['chameleon', 'codenames', 'quiplash']);
+const SKINS = ['clean', 'themed'];
+const LEGACY_PARTY_TABLE = new Set(['holdem', 'president']);
+const LEGACY_PARTY_LOOK = { chameleon: 'jungle', codenames: 'dossier', quiplash: 'cartoon' };
+const isAppearance = (value) => value === 'light' || value === 'dark';
+// Cached clients and old test shortcuts can still send Party. Normalize at the
+// boundary; no room publishes a third style. Card and selected classic themes
+// live in Themed; plain Party becomes Clean Dark without losing Themed choices.
+function applyRoomLook(room, { skin, cleanAppearance, partyLook }) {
+  const gid = room.gameId;
+  const migrateSetting = (key, value) => {
+    if (room.settings[gid][key] === value) return false;
+    room.settings[gid][key] = value;
+    const mod = GAMES[gid];
+    if (room.state && typeof mod.liveSetting === 'function') {
+      room.state = mod.liveSetting(room.state, key, value, makeCtx(room, null)) || room.state;
+    }
+    return true;
+  };
+  if (skin === 'party' || (partyLook === true && LEGACY_PARTY_LOOK[gid])) {
+    if (LEGACY_PARTY_TABLE.has(gid)) {
+      room.skin = 'themed';
+      return migrateSetting('table', 'neon');
+    } else if (partyLook === true && LEGACY_PARTY_LOOK[gid]) {
+      room.skin = 'themed';
+      return migrateSetting('look', LEGACY_PARTY_LOOK[gid]);
+    } else {
+      room.skin = 'clean';
+      room.cleanAppearance = 'dark';
+    }
+    return;
+  }
+  if (SKINS.includes(skin)) room.skin = skin;
+  if (room.skin === 'clean' && isAppearance(cleanAppearance)) room.cleanAppearance = cleanAppearance;
+}
 function broadcastRoom(room, { afterMove = false } = {}) {
   room.lastActive = Date.now();
   const state = roomState(room);
@@ -716,7 +738,7 @@ io.on('connection', (socket) => {
   }
 
   // role 'screen' = TV/laptop showing the shared view. role 'player' = phones-only room, creator is host.
-  socket.on('room:create', guard(({ role, gameId, name, look, skin, test }) => {
+  socket.on('room:create', guard(({ role, gameId, name, look, skin, cleanAppearance, test }) => {
     const isScreen = role === 'screen';
     const n = cleanName(name);
     if (!isScreen && !n) throw new GameError('Type your name first.');
@@ -726,11 +748,12 @@ io.on('connection', (socket) => {
       code, mode: isScreen ? 'tv' : 'phones', phase: 'lobby',
       gameId: GAMES[gameId] ? gameId : null, settings: {}, state: null,
       players: [], screens: [], hostId: null, wins: {}, played: {}, history: [], gamesDone: 0, run: null, timers: {},
-      skin: SKINS.includes(skin) ? skin : 'themed', board3d: !!(GAMES[gameId] && GAMES[gameId].meta && GAMES[gameId].meta.board3dDefault),
+      skin: 'themed', cleanAppearance: 'light', board3d: !!(GAMES[gameId] && GAMES[gameId].meta && GAMES[gameId].meta.board3dDefault),
       test: !!test, botSpeed: 700, nextBotAt: 0,
       createdAt: Date.now(), lastActive: Date.now(), emptySince: null
     };
     Object.keys(GAMES).forEach((gid) => { room.settings[gid] = defaultSettings(gid); });
+    applyRoomLook(room, { skin, cleanAppearance });
     rooms.set(code, room);
     if (isScreen) {
       const scr = { id: 's' + makeId(6), token: makeId(20), socketId: null, connected: false };
@@ -849,21 +872,14 @@ io.on('connection', (socket) => {
     broadcastRoom(room);
   }));
 
-  // Room look: Clean / Themed / Party, plus the 3D board for board games. Any time, even mid-game.
+  // Room look: Clean (Light/Dark) or Themed, plus the 3D board for board games. Any time, even mid-game.
   socket.on('room:look', guard(({ skin, board3d, partyLook, cleanAppearance }) => {
     const { room, actor } = whoIs(socket);
     if (!room || !actor || !actor.isController) return;
-    if (SKINS.includes(skin)) room.skin = skin;
-    const cleanAppearanceField = CLEAN_APPEARANCE_FIELDS.get(room.gameId);
-    if (cleanAppearanceField && room.skin === 'clean' && (cleanAppearance === 'light' || cleanAppearance === 'dark')) {
-      room[cleanAppearanceField] = cleanAppearance;
-    }
-    if (typeof partyLook === 'boolean' && room.skin === 'party' && PARTY_LOOK_GAMES.has(room.gameId)) {
-      if (!room.partyLooks) room.partyLooks = {};
-      room.partyLooks[room.gameId] = partyLook;
-    }
+    const changedGameLook = applyRoomLook(room, { skin, cleanAppearance, partyLook });
     if (typeof board3d === 'boolean') { room.board3d = board3d; room.board3dPicked = true; }
     broadcastRoom(room);
+    if (changedGameLook) syncGame(room);
   }));
 
   // Big join QR on the TV, full screen with the room code. Lobby only; it closes when a game starts.

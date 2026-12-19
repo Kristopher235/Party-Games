@@ -1,0 +1,115 @@
+/* Shared Dark adaptations. Existing Light and all authored Themed palettes are untouched.
+   Codenames and Wits preserve their approved dark stage cascades; Taboo, Wavelength
+   and Cribbage keep their native designs. Teams and game-state colors remain distinct. */
+body.skin-clean[data-clean-appearance="dark"] :is(.sheet,.sheet-foot) { background:var(--bg-2);color:var(--ink); }
+body.skin-clean[data-clean-appearance="dark"] :is(.panel,.player-row,.game-card,.howto,.tile,.tvl-join) { border-color:var(--line); }
+body.skin-clean[data-clean-appearance="dark"] .seg button.on { background:var(--clean-raised);color:var(--ink); }
+body.skin-clean[data-clean-appearance="dark"] :is(.logo .l1,.tvl-tonight .tn-head b) { color:var(--ink); }
+body.skin-clean[data-clean-appearance="dark"] .logo .l2 { color:var(--accent); }
+body.skin-clean[data-clean-appearance="dark"] .test-fab {background:var(--bg-3);color:var(--ink);}
+
+/* Quiplash: no theatrical set in Clean; pair the two answers with their existing
+   pink and blue timers/borders and add a small light spill behind the matchup. */
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] {
+  --qp-a-dark:#ff89ab;--qp-b-dark:#80c7ff;
+}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] .qp-tv { background:var(--clean-stage); color:var(--ink); }
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-prompt,.qp-bubble,.qp-row,.qp-lcard,.qp-top-row,.qp-pcard,.qp-pick,.qp-mini) {
+  background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow);
+}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-bubble.a,.qp-pick.a,.qp-mini.a,.qp-lcard) {border-color:var(--qp-a-dark);}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-bubble.b,.qp-pick.b,.qp-mini.b,.qp-lcard:nth-child(even)) {border-color:var(--qp-b-dark);}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-bubble.win,.qp-pick.on) {box-shadow:0 0 0 2px var(--accent),0 0 18px #a77fe23b;}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-author,.qp-lhidden,.qp-lnum,.qp-bar,.qp-sbar) {background:var(--bg-2);color:var(--ink);}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-big,.qp-mini b) {color:var(--ink);}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-sub,.qp-sub small,.qp-foot,.qp-vs-mid) {color:var(--muted);}
+body.skin-clean.g-quiplash[data-clean-appearance="dark"] :is(.qp-kicker,.qp-strip b,.qp-author em,.qp-stamp,.qp-stamp.jinx,.qp-ph-stamp) {color:var(--accent);text-shadow:none;}
+
+/* Chameleon: same readable grid and layout, graphite cells and lavender header.
+   Preserve the difference among current player, guessed cell and correct cell. */
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-tv {background:var(--clean-stage);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] :is(.ch-round,.ch-timer,.ch-card,.ch-pl,.ch-mycard,.ch-turn,.ch-now,.ch-vote-btn,.ch-fold,.ch-res.win,.ch-nextin .ch-timer.inline,.ch-pl>.ch-score) {background:var(--card);color:var(--ink);box-shadow:var(--shadow);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-card-head {background:var(--clean-accent-panel);color:var(--ink);border-bottom-color:var(--line);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-topic-k {color:var(--muted);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] :is(.ch-cell,.ch-bubble) {background:var(--bg-3);color:var(--ink);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-cell.secret {background:var(--accent);color:var(--accent-ink);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] :is(.ch-pl.accused,.ch-cell.guess-wrong,.ch-vote-btn.on) {background:#492b3d;border-color:#f18497;}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-pl.was-ch {background:#243d3a;border-color:#80ccb0;}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-timer.urgent {background:#a23d51;color:#fff;}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] .ch-tag.turn {color:var(--accent-ink);}
+body.skin-clean.g-chameleon[data-clean-appearance="dark"] :is(.ch-overlay,.ch-tv .ch-overlay.rv) {background:#151722f5;}
+
+/* Mind Match: quiet panels and the game's coral as the prompt accent. */
+body.skin-clean.g-justone[data-clean-appearance="dark"] .jo-tv {background:var(--clean-stage);}
+body.skin-clean.g-justone[data-clean-appearance="dark"] :is(.jo-chip,.jo-side,.jo-board .jo-row,.jo-wordcard,.jo-pcard,.jo-word,.jo-chips .jo-chip.jo-gone) {background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow);}
+body.skin-clean.g-justone[data-clean-appearance="dark"] :is(.jo-row b,.jo-strip b) {color:var(--ink);}
+body.skin-clean.g-justone[data-clean-appearance="dark"] :is(.jo-art span,.jo-mark,.jo-k,.jo-cx-word) {color:#ffad9d;}
+body.skin-clean.g-justone[data-clean-appearance="dark"] .jo-role span {background:#293e45;color:#a5dfd4;}
+body.skin-clean.g-justone[data-clean-appearance="dark"] .jo-prog b {color:#a5dfd4;}
+
+/* Quiz Night: reduce surround contrast, not question or answer contrast. */
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-tv,.qn-ph) {--qa:var(--accent);--qa-d:var(--accent-dark);--qa-ink:var(--accent-ink);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] .qn-tv {background:var(--clean-stage);color:var(--ink);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-q,.qn-qcard,.qn-pcard,.qn-side,.qn-board .qn-row,.qn-stake,.qn-wager,.qn-tv .qn-timer) {background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-row,.qn-pips i,.qn-tbar) {background:var(--bg-3);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-row.lead,.qn-board .qn-row.lead) {background:#453c2e;box-shadow:inset 0 0 0 1px #e6b564;}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-sub,.qn-side .qn-k,.qn-row .rk) {color:var(--muted);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-mark,.qn-prog b) {color:var(--accent);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] :is(.qn-fast b,.qn-row b) {color:var(--ink);}
+body.skin-clean.g-quiznight[data-clean-appearance="dark"] .qn-fast {color:#ffd393;}
+
+/* Fibbage is an intentional departure from the old Party art: same paper-like
+   layout in slate, and teal/peach reserved for cues rather than the full stage. */
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] .fb-tv {background:var(--clean-stage);color:var(--ink);}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-prompt,.fb-ans,.fb-promptcard,.fb-vote-btn,.fb-form .input) {background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow);}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-prompt,.fb-promptcard) {border-top-color:#e9a78e;}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-ans.truth,.fb-bestlie,.fb-vote-btn.picked) {background:#48363b;color:var(--ink);border-color:#e9a78e;}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-promptcard b,.fb-vote-btn .fb-text,.fb-vchip) {color:var(--ink);}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-k,.fb-tv .fb-hint,.fb-hint,.fb-row b,.fb-prog b,.fb-up,.fb-gain) {color:#a1decf;}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-tv .fb-sub,.fb-wait,.fb-same) {color:var(--muted);}
+body.skin-clean.g-fibbage[data-clean-appearance="dark"] :is(.fb-head .fb-k,.fb-starnote,.fb-down) {color:#ffac9e;}
+
+/* Board games keep the board and its physical tokens legible. Dark changes
+   surrounding controls, not the labels/art or the texture pipeline. */
+body.skin-clean.g-colonists[data-clean-appearance="dark"] {
+  --co-tv-bg:var(--clean-stage); --co-page:var(--bg);
+  --co-surf:var(--panel); --co-surf-solid:var(--panel); --co-surf-2:var(--bg-3);
+  --co-edge:var(--line); --co-shadow:var(--shadow); --co-ink:var(--ink); --co-muted:var(--muted);
+  --co-vp:#ffd393; --co-sel:var(--accent); --co-arrow:var(--dim);
+  --co-good:#8cdbb9; --co-good-bg:#263d37; --co-bad:#ff99ae; --co-bad-bg:#422d3b;
+  --co-hot-bg:#473a31; --co-hot-edge:#cca369; --co-hot-ink:#ffcf91;
+  --co-tag-bg:var(--bg-3); --co-tag-ink:var(--ink); --co-btn:var(--bg-3);
+  --co-dock:var(--bg-2); --co-veil:#151722cc;
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] :is(.co-die i.on,.co-rollpop.small i.on) {background:#171a2e;}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] :is(.co-dl.up,.co-dl.down,.co-skip.show,.co-timer.urgent) {color:var(--bg);}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv {background:var(--clean-stage);}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] :is(.mo-sheet,.mo-endcard,.mo-pc,.mo-row) {background:var(--card);color:var(--ink);box-shadow:var(--shadow);}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-pc.cur {background:#482f42;box-shadow:inset 0 0 0 1px #ee8396;}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] :is(.mo-round,.mo-sk,.mo-sub,.mo-logline) {color:var(--muted);}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-logline:first-child {color:var(--ink);}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-log {border-top-color:var(--line);}
+
+/* Werewolf: the Clean composition on slate, not the animated themed sky. */
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] {
+  --bg:#151722;--ink:#f6f4ed;--muted:#cbd1e5;--panel:#25293a;--line:#4e576f;
+}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] :is(.ww-tv,.ww-ph) {
+  --ww-bg:#151722 !important;--ww-deep:#25293a;--ww-mid:#343b51 !important;
+  --ww-ink:#f6f4ed !important;--ww-moon:#d8c9ff !important;--ww-blood:#ff9ba9 !important;
+}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-tv .ww-logo span {color:var(--ink);}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-tv .ww-top {border-bottom-color:var(--line);}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-ph .ww-target {background:var(--card);color:var(--ink);}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-ph .ww-target.on {background:var(--accent);color:var(--accent-ink);}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-ph-phase .ww-phase-clock {color:var(--ink);}
+
+/* Secret: paper policy and role cards remain intentional light islands;
+   the board frame, seat/status surfaces and countdown stay dark. */
+body.skin-clean.g-secret[data-clean-appearance="dark"] .sd-tv {background:var(--clean-stage);color:var(--ink);--sd-soft:0 0 0 1px var(--line),var(--shadow);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] :is(.sd-stage,.sd-hist,.sd-seat,.sd-stat,.sd-ph-box,.sd-prompt) {background:var(--card);color:var(--ink);box-shadow:var(--shadow);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] :is(.sd-seat.mine,.sd-seat.dead,.sd-count,.sd-kicker) {background:var(--bg-3);color:var(--ink);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] :is(.sd-sub,.sd-hist-res,.sd-seat-name,.sd-pile,.sd-tracker,.sd-tracker-l,.sd-tracker-r,.sd-pile small) {color:var(--muted);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] :is(.sd-head b,.sd-sub b,.sd-timer) {color:var(--accent);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] .sd-over {background:var(--clean-stage);}
+body.skin-clean.g-secret[data-clean-appearance="dark"] .sd-over-kicker {color:var(--muted);}

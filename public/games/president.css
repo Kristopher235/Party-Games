@@ -144,7 +144,7 @@ body.skin-themed.g-president { --bg: #3A0F14; --bg-2: #461319; --bg-3: #5a1a22; 
 .pr-ph-round { margin-left: auto; color: var(--cg-muted); }
 .pr-ph-pile { display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--cg-panel); border-radius: 12px; padding: 6px; font-size: 13px; color: var(--cg-muted); font-weight: 700; }
 .pr-ph-pile .cd { --cw: 36px; }
-.pr-ph-pile span { margin-left: 8px; }
+.pr-ph-pile > span:not(.cd) { margin-left: 8px; }
 .pr-ph-msg { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px; padding: 6px; }
 .pr-ph-msg b { font-family: Georgia, 'Times New Roman', serif; font-weight: 900; font-size: 22px; }
 .pr-ph-msg span { color: var(--cg-muted); font-weight: 600; font-size: 14px; }
@@ -178,3 +178,56 @@ body.skin-themed.g-president { --bg: #3A0F14; --bg-2: #461319; --bg-3: #5a1a22; 
 .pr-ph .pr-brief .pr-ph-act { margin-top: 2px; }
 .pr-ph button.pr-grp { background: none; border: 0; padding: 0; color: inherit; font: inherit; min-height: 44px; }
 .pr-ph button.pr-grp:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+/* Clean President is a quiet game board, not the leather-table simulation. */
+body.skin-clean .pr-tv :is(.pr-titlebar,.pr-head-big), body.skin-clean .pr-ph .pr-ph-msg b {
+  font-family: 'Inter', system-ui, sans-serif;
+  text-shadow: none;
+}
+body.skin-clean .pr-oval {
+  border-radius: calc(var(--u) * 3);
+  background: var(--cg-felt-2);
+  box-shadow: inset 0 0 0 1px var(--cg-line);
+}
+body.skin-clean .pr-felt {
+  border-radius: calc(var(--u) * 2.2);
+  background: var(--cg-felt);
+  box-shadow: inset 0 0 0 1px var(--cg-line);
+}
+body.skin-clean .pr-felt::after { display: none; }
+body.skin-clean .pr-ph { border-radius: 12px; }
+body.skin-clean .pr-btn.pass { background: var(--cg-panel) !important; }
+body.skin-clean:not([data-clean-appearance="dark"]) .pr-btn.play { color: #fff !important; }
+body.skin-clean:not([data-clean-appearance="dark"]) .pr-gn {
+  background: var(--cg-ink); color: #fff;
+}
+body.skin-clean :is(.pr-seat .pr-plate,.pr-swap-line) {
+  background: var(--cg-panel);
+  color: var(--cg-ink);
+  box-shadow: inset 0 0 0 1px var(--cg-line);
+}
+body.skin-clean .pr-seat.turn .pr-plate {
+  box-shadow: inset 0 0 0 1px var(--cg-accent);
+}
+body.skin-clean[data-clean-appearance="dark"] .pr-seat.turn .pr-plate {
+  box-shadow: inset 0 0 0 1px var(--cg-accent), 0 0 calc(var(--u) * 1.05) color-mix(in srgb, var(--cg-accent) 23%, transparent);
+}
+body.skin-themed[data-card-party] .pr-titlebar { font-family: system-ui, sans-serif; text-transform: uppercase; }
+body.skin-themed[data-card-party] .pr-oval {
+  background: #241747;
+  border-radius: calc(var(--u) * 3.4);
+  box-shadow: inset 0 0 0 2px #b88cff, 0 0 20px #a264f999;
+}
+body.skin-themed[data-card-party] .pr-felt {
+  border-radius: calc(var(--u) * 2.8);
+  background:
+    linear-gradient(90deg,#ab80ff25 1px,transparent 1px) 0 0/33px 33px,
+    linear-gradient(#ab80ff25 1px,transparent 1px) 0 0/33px 33px,
+    radial-gradient(ellipse,#56348a,#241747 76%);
+  box-shadow: inset 0 0 0 2px #83e8ef, inset 0 0 20px #a45af2;
+}
+body.skin-themed[data-card-party].g-president,
+body.skin-themed[data-card-party].g-holdem {
+  --bg: #1b1536; --bg-2: #241a46; --panel: #281f49;
+  --ink: #fff7fd; --muted: #dfd2ff; --line: #8567b7; --ring: #bf9bff;
+}

@@ -37,10 +37,10 @@
     if (!v.lastBuzz || !v.lastBuzz.at || (v.now || Date.now()) - v.lastBuzz.at > 3000) return '';
     if (v.lastBuzz.undone) return '<div class="tb-buzz-note undone" id="tb-bz-' + v.lastBuzz.at + '">' + PG.icon('back') + ' ' + esc(v.lastBuzz.byName) + ' took the buzz back · +1</div>';
     const w = v.lastBuzz.word ? ': they said “' + esc(v.lastBuzz.word) + '”' : '';
-    return '<div class="tb-buzz-note" id="tb-bz-' + v.lastBuzz.at + '">' + PG.icon('bell') + ' ' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
+    return '<div class="tb-buzz-note" id="tb-bz-' + v.lastBuzz.at + '">' + esc(v.lastBuzz.byName) + ' buzzed' + w + ' · −1</div>';
   }
   function tally(v) {
-    return '<div class="tb-turnscore"><span class="g">✓ <b>' + v.turnGot + '</b> got</span><span class="p">Pass <b>' + v.turnPassed + '</b></span><span class="z">' + PG.icon('bell') + ' <b>' + v.turnBuzzed + '</b> buzzed</span></div>';
+    return '<div class="tb-turnscore"><span class="g">✓ <b>' + v.turnGot + '</b> got</span><span class="p">Pass <b>' + v.turnPassed + '</b></span><span class="z"><b>' + v.turnBuzzed + '</b> buzzed</span></div>';
   }
   // The turn clock as a bar that drains. One CSS animation per turn, its
   // start fixed the first time this turn is drawn, so later redraws never
@@ -66,7 +66,7 @@
     return (any ? '' : '<div class="tb-recap-none">No cards this turn.</div>') +
       words('✓ Got', cards.got, 'got', (w) => esc(w)) +
       words('Passed', cards.passed, 'passed', (w) => esc(w)) +
-      words(PG.icon('bell') + ' Buzzed', cards.buzzed, 'buzzed', (w) => esc(w.word) + (w.banned ? ' <i>said “' + esc(w.banned) + '”</i>' : ''));
+      words('Buzzed', cards.buzzed, 'buzzed', (w) => esc(w.word) + (w.banned ? ' <i>said “' + esc(w.banned) + '”</i>' : ''));
   }
   function recapHead(r) {
     return '<div class="tb-k">Turn ' + r.turn + ' recap · ' + esc(r.teamName) + '</div>' +
@@ -300,7 +300,7 @@
     } else if (me.isBuzzer) {
       cls = ' buzzer';
       body += timeBar(v, api, 'ph') +
-        '<div class="tb-role"><span>' + PG.icon('bell') + ' Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
+        '<div class="tb-role"><span>Buzz if <b>' + esc(v.giver ? v.giver.name : 'they') + '</b> says a banned word</span></div>' +
         cardHtml(v, true) +
         '<button class="btn btn-red tb-buzz" data-act="buzz" data-card="' + (v.cardNo || 0) + '">BUZZ!</button>' +
         buzzNote(v) + (api.isController ? undoBtn(v, api) : '') + hostEnd;

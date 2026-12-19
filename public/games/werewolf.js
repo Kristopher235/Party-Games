@@ -1,4 +1,4 @@
-// Werewolf screens. TV = the narrator and the village square. Phone = your secret role and your night move.
+// Werewolf screens. TV = the village square and public prompts. Phone = your secret role and your night move.
 // Every player-facing word comes from view.theme (games/werewolf.js). Looks live in werewolf.css.
 (function () {
   const esc = PG.esc;
@@ -233,48 +233,6 @@
     return out;
   }
 
-  // ---------------------------------------------------------------- narrator (TV, browser speech)
-  let spokenStep = -1;
-  function say(v, lines, keep) {
-    if (!v.narrator || !lines.length) return;
-    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
-    if (window.SFX && window.SFX.isMuted && window.SFX.isMuted()) return;
-    try {
-      if (!keep) window.speechSynthesis.cancel();
-      lines.forEach((line) => {
-        const u = new SpeechSynthesisUtterance(line);
-        u.rate = 0.92; u.pitch = TH === 'farm' ? 1.15 : 0.85; u.volume = 1;
-        window.speechSynthesis.speak(u);
-      });
-    } catch (e) { /* no voice on this TV */ }
-  }
-  function narrate(v, api) {
-    if (!api.prev || v.step === spokenStep) return;
-    spokenStep = v.step;
-    const t = v.theme, w = t.w;
-    const names = (ids) => ids.map((id) => seatOf(v, id).name).join(' and ');
-    const lines = [];
-    if (v.phase === 'night' && api.prev.phase !== 'night') {
-      lines.push(w.nightFalls, w.sleep, v.peacefulNight ? w.peaceful : w.wolfCall);
-      if (v.setup.seer || v.setup.healer || v.setup.witch) lines.push('Everyone with a night role, use your phone now.');
-    } else if (v.phase === 'pause' && v.pause) {
-      const p = v.pause;
-      if (p.kind === 'dawn') { lines.push(w.dawn, 'Everyone, open your eyes.'); lines.push(p.died.length ? names(p.died) + ' ' + w.died + '.' : w.nobody); }
-      if (p.kind === 'verdict') lines.push(p.banished ? names([p.banished]) + ' ' + w.banished + '.' : p.revote ? 'It is a tie. Vote again.' : w.spared);
-      // After the card flips, say what they were (when this game shows roles).
-      const d = p.kind === 'verdict' && p.banished && (p.dead || [])[0];
-      if (d && (d.role || d.team)) {
-        const step = v.step;
-        setTimeout(() => { if (spokenStep === step) say(v, ['They were ' + (d.role ? 'the ' + roleName(t, d.role) : d.team === 'fool' ? 'the ' + roleName(t, 'fool') : 'with ' + (d.team === 'wolves' ? t.wolves.side : t.village.side)) + '.'], true); }, (FLIP_AT + 0.9) * 1000);
-      }
-      if (p.kind === 'shot' && p.died.length) lines.push(p.byName + ' ' + w.shot + '. ' + names(p.died) + ' is out.');
-    } else if (v.phase === 'day' && api.prev.phase !== 'day') lines.push(w.talk + '.');
-    else if (v.phase === 'vote' && api.prev.phase !== 'vote') lines.push(v.revote ? 'Vote again, between ' + names(v.revote) + '.' : w.voteQ);
-    else if (v.phase === 'hunter') lines.push(v.hunter.name + ', you were the ' + roleName(t, 'hunter') + '. Take your shot.');
-    else if (v.phase === 'over') lines.push(v.winner === 'village' ? w.villageWins + '.' : v.winner === 'wolves' ? w.wolvesWin + '.' : w.foolWins + '.');
-    say(v, lines);
-  }
-
   // ---------------------------------------------------------------- TV sound
   // Each theme has its own sounds: public/audio/sfx/ww-<theme>-<event>.mp3.
   let soundedView = null;
@@ -438,7 +396,6 @@
   function tv(el, v, api) {
     TH = v.themeId || 'classic';
     tvSounds(v, api);
-    narrate(v, api);
     const style = palVars(TH, OPT);
     const night = v.phase === 'night' || (v.phase === 'pause' && false) || v.phase === 'roles';
     const sky = v.phase === 'night' ? 'is-night' : v.phase === 'roles' ? 'is-dusk' : v.phase === 'over' ? 'is-over' : 'is-day';

@@ -35,7 +35,7 @@ const settings = [
   { key: 'rounds', label: 'Rounds', type: 'select', options: [{ value: '3', label: '3 rounds' }, { value: '5', label: '5 rounds' }, { value: '7', label: '7 rounds' }], default: '5' },
   { key: 'swap', label: 'Card swap', type: 'select', options: [{ value: 'on', label: 'On: Scum gives their best cards' }, { value: 'off', label: 'Off' }], default: 'on' },
   { key: 'twos', label: 'Twos', type: 'select', options: [{ value: 'high', label: 'Just the highest card' }, { value: 'clear', label: 'Clear the pile (you lead again)' }], default: 'high' },
-  C.tableSetting('oxblood')
+  C.tableSetting('oxblood', true)
 ];
 
 // ---------------------------------------------------------------- cards
@@ -80,7 +80,7 @@ function setup(ctx) {
   const seats = ctx.players.filter((p) => p.connected !== false).map((p) => p.id).slice(0, 8);
   const s = {
     phase: 'play', round: 0, rounds: Number(set.rounds) || 5, swapOn: set.swap !== 'off', twosClear: set.twos === 'clear',
-    table: C.tableOf(set, 'oxblood'),
+    table: C.tableOf(set, 'oxblood', true),
     seats: seats.length >= 3 ? seats : ctx.players.map((p) => p.id).slice(0, 8),
     names: {}, hands: {}, scores: {}, titles: {}, gone: [],
     pile: null, history: [], passed: [], turn: null, finished: [], trickWon: null,

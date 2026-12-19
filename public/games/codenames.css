@@ -959,7 +959,7 @@ body.skin-themed.g-codenames[data-gtheme="blueprint"] .cn-tv .cn-banner.cn-turn-
 body.skin-clean.g-codenames[data-clean-appearance="light"] {
   --bg: #efede5; --bg-2: #e9e5da; --card: #fffdf6; --panel: #fffdf6;
   --ink: #262822; --muted: #555950; --dim: #676b61; --line: #d8d4c8;
-  --accent: #27434b; --accent-d: #1c353c;
+  --accent: #27434b; --accent-dark: #1c353c; --accent-d: #1c353c;
 }
 body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.cn-tv) { background: #efede5; }
 body.skin-clean.g-codenames[data-clean-appearance="light"] :is(.sheet,.sheet-foot,.cn-card:not(.revealed):not([class*="key-"])) { background: #fffdf6; }

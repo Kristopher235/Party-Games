@@ -71,7 +71,7 @@ window.CARDS = (function () {
     { value: 'oxblood', label: 'Oxblood leather' },
     { value: 'lodge', label: 'Lodge (wood and plaid)' }
   ];
-  const tableClass = (v) => 'cg-table cg-t-' + (TABLES.some((t) => t.value === (v && v.table)) ? v.table : 'sage');
+  const tableClass = (v) => 'cg-table cg-t-' + (v?.table === 'neon' || TABLES.some((t) => t.value === v?.table) ? v.table : 'sage');
 
   return { html, backs, chip, label, isRed, order, SUIT, TABLES, tableClass };
 })();

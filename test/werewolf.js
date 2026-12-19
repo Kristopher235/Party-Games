@@ -359,7 +359,7 @@ for (let i = 0; i < 8 && g.state.phase !== 'night'; i++) act(g, 'p0', 'forceSkip
   act(g, vill, 'rest');
   act(g, 'p0', 'forceSkip');
   check('night look: a suspect pick hurts nobody', g.state.alive[other] || g.state.pause.died.length === 1);
-  // The minimum night is 20 s outside tests, longer than the narrator's opening line.
+  // The minimum night is 20 s outside tests, so players have enough time to act.
   const live = mod.setup(Object.assign({}, g.ctx(), { test: false }));
   check('night look: minimum night is 20 s', live.pauseMs.minNight === 20000);
 })();

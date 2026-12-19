@@ -87,29 +87,25 @@
   const isHost = () => !!(S.room && S.you && S.room.hostId === S.you.id);
   const isController = () => S.role === 'screen' || isHost();
   const hostName = () => { const h = S.room && S.room.players.find((p) => p.isHost); return h ? h.name : ''; };
-  // A purely cosmetic Look belongs to Themed. Board/edition, character themes and card-table
-  // settings use other keys; they remain independent choices, with their names and rules intact.
-  const isThemedLook = (d) => d.key === 'look' && d.live && d.type === 'select';
-  const isCribbageTableLook = (d) => S.room?.gameId === 'cribbage' && d.key === 'table';
+  // Gameplay settings remain available under both styles; cosmetic themes
+  // and table looks only show in Themed.
+  const isThemedLook = (d) => d.live && d.type === 'select' && ['look', 'table', 'theme'].includes(d.key);
   const isThemedSkin = (skin) => !skin || skin === 'themed';
-  function hasThemedLook(gid) {
-    return ((S.byId[gid] || {}).settings || []).some(isThemedLook);
-  }
-  // Only these three approved crossovers are available, as an independent Party choice.
-  const PARTY_LOOKS = {
-    chameleon: ['jungle', 'Jungle Sun'],
-    codenames: ['dossier', 'Spy Dossier'],
-    quiplash: ['cartoon', 'Cartoon Stage']
-  };
+  const hasGameLook = (gid) => ((S.byId[gid] || {}).settings || []).some((d) => d.key === 'look' && isThemedLook(d));
   function fixedLook(gid, skin) {
-    const choice = PARTY_LOOKS[gid];
-    if (gid === 'codenames' && skin === 'clean' && S.room?.cleanAppearance === 'dark') return 'dossier';
-    return skin === 'party' && S.room.partyLook && choice ? choice[0] : '';
+    return gid === 'codenames' && skin === 'clean' && S.room?.cleanAppearance === 'dark' ? 'dossier' : '';
+  }
+  function savedRoomStyle() {
+    const skin = store.get('pg:look2');
+    // Migrate old local defaults only when read; keep per-room styling apart
+    // from the home page palette. The test shortcut uses the same server API.
+    if (skin === 'party') return { skin: 'clean', cleanAppearance: 'dark', legacyParty: true };
+    return { skin: skin === 'clean' ? 'clean' : 'themed', explicit: skin === 'clean' || skin === 'themed', cleanAppearance: store.get('pg:lookAppearance') === 'dark' ? 'dark' : 'light' };
   }
   function artOf(gid) {
     const g = PG.games[gid];
     let settings = S.room && S.room.gameId === gid ? S.room.settings : null;
-    if (settings && hasThemedLook(gid) && !isThemedSkin(S.room.skin)) {
+    if (settings && hasGameLook(gid) && !isThemedSkin(S.room.skin)) {
       settings = Object.assign({}, settings, { look: fixedLook(gid, S.room.skin) || undefined });
     }
     return g && g.art ? g.art(settings) : '<span style="font-size:48px">' + PG.icon((S.byId[gid] || {}).section || 'dice') + '</span>';
@@ -135,8 +131,12 @@
   // Picking Phones only from Spotlight's menu shows List for this visit without changing the saved pick.
   const hubView = () => (S.hubListOnce || store.get('pg:hubview') === 'list' ? 'list' : 'spotlight');
   function syncHubSkin() {
-    const cur = store.get('pg:look2') || 'themed', hs = hubStyle(), lay = hubLayout();
+    const { skin: cur, cleanAppearance } = savedRoomStyle(), hs = hubStyle(), lay = hubLayout();
     document.querySelectorAll('[data-hubskin]').forEach((b) => b.classList.toggle('on', b.dataset.hubskin === cur));
+    document.querySelectorAll('[data-hub-appearance-group]').forEach((el) => { el.hidden = cur !== 'clean'; });
+    document.querySelectorAll('[data-hubappearance]').forEach((el) => {
+      const on = el.dataset.hubappearance === cleanAppearance; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
+    });
     document.querySelectorAll('[data-hubstyle]').forEach((b) => b.classList.toggle('on', b.dataset.hubstyle === hs));
     document.querySelectorAll('[data-hublayout]').forEach((b) => b.classList.toggle('on', b.dataset.hublayout === lay));
     $('hub').dataset.layout = lay;
@@ -148,13 +148,17 @@
     openSheet('<h3>Looks</h3><div class="looks-sheet">' +
       '<div class="ls-row"><b>This page</b><small>Colors of the home and join pages.</small>' + seg('hubstyle', [['party', 'Party'], ['clean', 'Clean'], ['night', 'Game night']]) + '</div>' +
       '<div class="ls-row"><b>Game list</b><small>How the games are laid out here.</small>' + seg('hublayout', [['sections', 'Sections'], ['shelves', 'Shelves'], ['list', 'List']]) + '</div>' +
-      '<div class="ls-row"><b>Inside games</b><small>The look a new room starts with. The host can change it in the lobby.</small>' + seg('hubskin', [['themed', 'Themed'], ['clean', 'Clean'], ['party', 'Party']]) + '</div>' +
+      '<div class="ls-row"><b>Inside games</b><small>The look a new room starts with. The host can change it in the lobby.</small>' + seg('hubskin', [['clean', 'Clean'], ['themed', 'Themed']]) + '<div data-hub-appearance-group><div class="field" style="margin-top:10px"><span>Clean appearance</span></div>' + seg('hubappearance', [['light', 'Light'], ['dark', 'Dark']]) + '</div></div>' +
       '</div><button class="btn btn-ghost btn-block" style="margin-top:16px" data-sheet="no">Done</button>', () => {});
     syncHubSkin();
   }
   document.addEventListener('click', (e) => {
-    const sk = e.target.closest('[data-hubskin]'), st = e.target.closest('[data-hubstyle]'), ly = e.target.closest('[data-hublayout]');
-    if (sk) { store.set('pg:look2', sk.dataset.hubskin); syncHubSkin(); }
+    const sk = e.target.closest('[data-hubskin]'), st = e.target.closest('[data-hubstyle]'), ly = e.target.closest('[data-hublayout]'), ap = e.target.closest('[data-hubappearance]');
+    if (sk) {
+      store.set('pg:lookAppearance', savedRoomStyle().cleanAppearance);
+      store.set('pg:look2', sk.dataset.hubskin); syncHubSkin();
+    }
+    if (ap) { store.set('pg:lookAppearance', ap.dataset.hubappearance); syncHubSkin(); }
     if (st) { store.set('pg:hub', st.dataset.hubstyle); syncHubSkin(); applySkin(); }
     if (ly) { store.set('pg:hublay', ly.dataset.hublayout); syncHubSkin(); }
   });
@@ -313,26 +317,23 @@
   window.addEventListener('resize', () => { if (!window.SPOT || SPOT.fits() === spotFits) return; spotFits = SPOT.fits(); renderHub(); });
   function startRoom(gameId) {
     $('hub-error').textContent = '';
-    // Themed is the usual start. A game whose own Themed look is weaker can ask to start in Party
-    // (preferSkin). A Clean or Party pick on the home page still wins, and the host can switch in the lobby.
-    const pref = store.get('pg:look2') || 'themed';
     const g = PG.games[gameId] || {};
-    const skin = pref === 'themed' && g.preferSkin ? g.preferSkin : pref;
-    if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId, skin }); return; }
+    const { skin, cleanAppearance, legacyParty, explicit } = savedRoomStyle();
+    const roomStyle = legacyParty ? { skin: 'party' } : !explicit && g.preferSkin === 'party'
+      ? { skin: 'clean', cleanAppearance: 'dark' } : { skin, cleanAppearance };
+    if (S.tvMode) { socket.emit('room:create', { role: 'screen', gameId, ...roomStyle }); return; }
     const name = $('hub-name').value.trim();
     if (!name) { $('hub-error').textContent = 'Type your name first.'; $('hub-name').focus(); return; }
     store.set('pg:name', name);
-    socket.emit('room:create', { role: 'player', gameId, name, look: S.look, skin });
+    socket.emit('room:create', { role: 'player', gameId, name, look: S.look, ...roomStyle });
   }
 
   // ---------------------------------------------------------------- skins (room look)
-  // Clean (default, light), Themed (each game's own look), Party (dark neon). Phones follow the room.
+  // Themed keeps its own visual identity. Clean has a shared Light/Dark appearance.
   const SKINS = [
-    { id: 'clean', name: 'Clean', desc: 'Light and simple. Easy to read.' },
-    { id: 'themed', name: 'Themed', desc: 'Dressed up to match the game.' },
-    { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
+    { id: 'clean', name: 'Clean', desc: 'Simple, with Light and Dark.' },
+    { id: 'themed', name: 'Themed', desc: 'Dressed up to match the game.' }
   ];
-  const CLEAN_APPEARANCE_GAMES = new Set(['codenames', 'cribbage', 'wavelength', 'taboo']);
   function applySkin() {
     // In a room the room's look rules. On the home / join page the chosen home style rules.
     const hub = hubStyle();
@@ -340,16 +341,19 @@
     const gid = (S.room && S.room.gameId) || '';
     const b = document.body;
     [...b.classList].forEach((c) => { if (/^(skin-|g-|hub-)/.test(c)) b.classList.remove(c); });
-    const cleanAppearance = skin === 'clean' && CLEAN_APPEARANCE_GAMES.has(gid) ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
+    const cleanAppearance = S.room && skin === 'clean' ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
     if (cleanAppearance) b.dataset.cleanAppearance = cleanAppearance;
     else delete b.dataset.cleanAppearance;
-    // Codenames Dark keeps its existing Dossier rendering; native Dark stays on Clean.
-    b.classList.add('skin-' + (cleanAppearance === 'dark' && gid === 'codenames' ? 'party' : skin));
+    // Keep the approved Codenames Dossier and Wits stage cascades; 'party' here
+    // is an internal CSS compatibility class, not a room style or menu choice.
+    const darkStage = cleanAppearance === 'dark' && (gid === 'codenames' || gid === 'witsbets');
+    b.classList.add('skin-' + (darkStage ? 'party' : skin));
+    b.toggleAttribute('data-card-party', skin === 'themed' && (gid === 'holdem' || gid === 'president') && S.room.settings?.table === 'neon');
     if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
     if (gid) b.classList.add('g-' + gid);
     // A game with looks picked by a setting names the current one, so its CSS can follow it.
     const gdef = gid && PG.games[gid];
-    b.dataset.gtheme = hasThemedLook(gid) && !isThemedSkin(skin) ? fixedLook(gid, skin)
+    b.dataset.gtheme = hasGameLook(gid) && !isThemedSkin(skin) ? fixedLook(gid, skin)
       : gdef && gdef.themeOf && S.room ? gdef.themeOf(S.room.settings || {}) || '' : '';
     syncThemedLookPickers(skin);
     b.classList.toggle('board-3d', !!(S.room && S.room.board3d));
@@ -382,26 +386,15 @@
     const cur = (S.room && S.room.skin) || 'themed';
     const g = meta();
     return '<div class="skin-pick">' + SKINS.map((k) =>
-      '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
-      partyLookPickerHtml(g, cur) +
-      cleanAppearancePickerHtml(g, cur) +
+      '<button type="button" class="skin-opt skin-prev-' + k.id + (cur === k.id ? ' on' : '') + '" data-skin="' + k.id + '" aria-pressed="' + (cur === k.id) + '"><span class="sp-swatch"><i></i><i></i><i></i></span><b>' + k.name + '</b><small>' + k.desc + '</small></button>').join('') + '</div>' +
+      cleanAppearancePickerHtml(cur) +
       (g && g.board3d ? '<label class="switch" style="margin-top:8px"><span><b>3D board on the TV</b><div class="help" style="margin:2px 0 0">' + esc(g.board3dHelp || 'Tilted 3D island. Works with any look.') + '</div></span><input type="checkbox" id="set-board3d"' + (S.room.board3d ? ' checked' : '') + '></label>' : '') +
       liveMotionHtml(g);
   }
-  function cleanAppearancePickerHtml(g, skin) {
-    if (!CLEAN_APPEARANCE_GAMES.has(g?.id)) return '';
+  function cleanAppearancePickerHtml(skin) {
     const current = S.room?.cleanAppearance || 'light';
     return '<div data-clean-picker' + (skin === 'clean' ? '' : ' hidden') + '><div class="field" style="margin-top:12px"><span>Clean appearance</span></div><div class="seg seg-sm">' +
       [['light','Light'], ['dark','Dark']].map(([id,label]) => '<button type="button" data-clean-appearance="' + id + '" aria-pressed="' + (current === id) + '"' + (current === id ? ' class="on"' : '') + '>' + label + '</button>').join('') + '</div></div>';
-  }
-  function partyLookPickerHtml(g, skin) {
-    const choice = g && PARTY_LOOKS[g.id];
-    if (!choice) return '';
-    const picked = !!S.room.partyLook;
-    return '<div data-party-look-picker' + (skin === 'party' ? '' : ' hidden') + '>' +
-      '<div class="field" style="margin-top:12px"><span>Party look</span></div><div class="seg seg-sm">' +
-      '<button type="button" data-party-look="base" aria-pressed="' + !picked + '"' + (!picked ? ' class="on"' : '') + '>Night Club</button>' +
-      '<button type="button" data-party-look="approved" aria-pressed="' + picked + '"' + (picked ? ' class="on"' : '') + '>' + esc(choice[1]) + '</button></div></div>';
   }
   // Games with meta.liveMotion let the host change Motion on the TV mid-game (game action setMotion).
   function liveMotionHtml(g) {
@@ -427,14 +420,10 @@
     syncThemedLookPickers(b.dataset.skin);
   });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-party-look]');
-    if (!b || !S.room || S.room.skin !== 'party' || !isController()) return;
-    socket.emit('room:look', { partyLook: b.dataset.partyLook === 'approved' });
-  });
-  document.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-clean-appearance]');
-    if (!b || !CLEAN_APPEARANCE_GAMES.has(S.room?.gameId) || S.room?.skin !== 'clean' || !isController()) return;
+    if (!b || S.room?.skin !== 'clean' || !isController()) return;
     socket.emit('room:look', { cleanAppearance: b.dataset.cleanAppearance });
+    store.set('pg:lookAppearance', b.dataset.cleanAppearance);
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'set-board3d' && S.room && isController()) socket.emit('room:look', { board3d: e.target.checked });
@@ -915,7 +904,6 @@
     const v = S.room.settings;
     const pick = g.settings.filter((s) => {
       if (isThemedLook(s) && !isThemedSkin(S.room.skin)) return false;
-      if (isCribbageTableLook(s) && S.room.skin === 'clean') return false;
       if (s.type === 'words') return !!String(v[s.key] || '').trim();
       const cur = v[s.key];
       const changed = Array.isArray(cur)
@@ -1490,29 +1478,24 @@
     const g = meta();
     return S.room && S.room.phase === 'playing' && g ? (g.settings || []).filter((d) => d.live && d.type === 'select') : [];
   }
-  // A game's own "Look" setting is shown as its Theme, so it is not mixed up with the screen style (Themed, Clean, Party).
+  // A game's own "Look" setting is shown as its Theme, so it is not mixed up with the screen style (Clean or Themed).
   const setLabel = (d) => (d.label === 'Look' ? 'Theme' : d.label);
   function liveTitle(d) { const g = meta(); return (g ? g.name + ' ' : '') + setLabel(d).toLowerCase(); }
   function gameSetTitle() {
     const d = liveDefs();
-    if (d.length && d.every((setting) => (isThemedLook(setting) && !isThemedSkin(S.room.skin)) ||
-      (isCribbageTableLook(setting) && S.room.skin === 'clean'))) return 'Style';
+    if (d.length && d.every((setting) => isThemedLook(setting) && !isThemedSkin(S.room.skin))) return 'Style';
     return d.length === 1 ? setLabel(d[0]) + ' and style' : 'Theme and style';
   }
   function syncThemedLookPickers(skin) {
     const shown = isThemedSkin(skin);
-    $('sheet-root').querySelectorAll('[data-cribbage-table-look]').forEach((el) => { el.hidden = skin === 'clean'; });
+    $('sheet-root').querySelectorAll('button[data-skin]').forEach((el) => {
+      const on = el.dataset.skin === skin; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
+    });
     $('sheet-root').querySelectorAll('[data-themed-look]').forEach((el) => { el.hidden = !shown; });
     $('sheet-root').querySelectorAll('[data-themed-look-help]').forEach((el) => { el.hidden = shown; });
-    $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean' || !CLEAN_APPEARANCE_GAMES.has(S.room?.gameId); });
+    $('sheet-root').querySelectorAll('[data-clean-picker]').forEach((el) => { el.hidden = skin !== 'clean'; });
     $('sheet-root').querySelectorAll('button[data-clean-appearance]').forEach((el) => {
       const selected = el.dataset.cleanAppearance === (S.room?.cleanAppearance || 'light');
-      el.classList.toggle('on', selected);
-      el.setAttribute('aria-pressed', String(selected));
-    });
-    $('sheet-root').querySelectorAll('[data-party-look-picker]').forEach((el) => { el.hidden = skin !== 'party'; });
-    $('sheet-root').querySelectorAll('[data-party-look]').forEach((el) => {
-      const selected = (el.dataset.partyLook === 'approved') === !!(S.room && S.room.partyLook);
       el.classList.toggle('on', selected);
       el.setAttribute('aria-pressed', String(selected));
     });
@@ -1520,7 +1503,6 @@
   function lookSettingHtml(d, cur, attr) {
     const field = '<div class="field" style="margin-top:16px"><span>' + esc(setLabel(d)) + '</span></div>' + tilesHtml(d, cur, attr) +
       (attr === 'tile' && d.help && d.options.some((o) => o.startOnly) ? '<p class="help" style="margin-top:8px">' + esc(d.help) + '</p>' : '');
-    if (isCribbageTableLook(d)) return '<div data-cribbage-table-look' + (S.room.skin === 'clean' ? ' hidden' : '') + '>' + field + '</div>';
     if (!isThemedLook(d)) return field;
     const shown = isThemedSkin(S.room.skin);
     return '<div data-themed-look' + (shown ? '' : ' hidden') + '>' + field + '</div>' +
@@ -1551,7 +1533,7 @@
   function openLiveSheet(key) {
     const d = liveDefs().find((x) => x.key === key);
     if (!d) return;
-    if ((isThemedLook(d) && !isThemedSkin(S.room.skin)) || (isCribbageTableLook(d) && S.room.skin === 'clean')) {
+    if (isThemedLook(d) && !isThemedSkin(S.room.skin)) {
       openGameSettings(); return;
     }
     const cur = liveCurrent(d);
@@ -1754,8 +1736,9 @@
     // Test page shortcuts
     const testRoom = params.get('testroom') === '1';
     const skinP = params.get('skin') || undefined;
-    if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game'), test: testRoom, skin: skinP }); return; }
-    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name, look: S.look, test: testRoom, skin: skinP }); return; }
+    const cleanAppearance = params.get('appearance') || undefined;
+    if (params.get('autoscreen') === '1' && params.get('game')) { show('view-hub'); socket.emit('room:create', { role: 'screen', gameId: params.get('game'), test: testRoom, skin: skinP, cleanAppearance }); return; }
+    if (params.get('autophones') === '1' && params.get('game') && name) { show('view-hub'); socket.emit('room:create', { role: 'player', gameId: params.get('game'), name, look: S.look, test: testRoom, skin: skinP, cleanAppearance }); return; }
     // Test page: watch a bot's phone (resume that seat with its token).
     if (params.get('seat') && params.get('token')) { show('view-join'); socket.emit('room:resume', { code: params.get('seat').toUpperCase(), token: params.get('token'), role: 'player' }); return; }
     if (params.get('auto') === 'join' && room.length === 4 && name) { show('view-join'); socket.emit('room:join', { code: room, name, look: S.look }); return; }

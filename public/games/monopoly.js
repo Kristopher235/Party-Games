@@ -75,11 +75,8 @@
     ['#edc66a', 'M21.5 18.5H26.5V24.5H21.5Z'],
   ];
   function chestIcon() {
-    if (!THEME || THEME.id === 'classic') {
-      return '<svg viewBox="0 0 48 36" class="mo-svg mo-classic-chest" aria-hidden="true">' +
-        classicChestLayers.map(([ink,d]) => '<path fill="' + ink + '" d="' + d + '"/>').join('') + '</svg>';
-    }
-    return ICON.chest;
+    return '<svg viewBox="0 0 48 36" class="mo-svg mo-classic-chest" aria-hidden="true">' +
+      classicChestLayers.map(([ink,d]) => '<path fill="' + ink + '" d="' + d + '"/>').join('') + '</svg>';
   }
 
   // ---------------------------------------------------------------- icons (simple inline SVG)
@@ -88,7 +85,6 @@
     train: '<svg viewBox="0 0 40 28" class="mo-svg"><path d="M4 22h28l4-6h-6V8h4V4H12v4h3v8H8l-4 6z" fill="currentColor"/><circle cx="10" cy="24" r="3.4" fill="currentColor"/><circle cx="20" cy="24" r="3.4" fill="currentColor"/><circle cx="30" cy="24" r="3.4" fill="currentColor"/><rect x="18" y="10" width="7" height="5" rx="1" fill="#fff" opacity=".85"/></svg>',
     bulb: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M16 3a9 9 0 0 0-5 16.5V23h10v-3.5A9 9 0 0 0 16 3z" fill="#fef200" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="24.5" width="9" height="2.6" rx="1" fill="currentColor"/><rect x="12.5" y="28" width="7" height="2.2" rx="1" fill="currentColor"/></svg>',
     tap: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M4 10h14a6 6 0 0 1 6 6v3h-6v-3H4z" fill="currentColor"/><rect x="9" y="5" width="4" height="5" fill="currentColor"/><rect x="5" y="3" width="12" height="3" rx="1.5" fill="currentColor"/><path d="M21 22c0 2-1.5 3.5-1.5 5a1.5 1.5 0 0 0 3 0c0-1.5-1.5-3-1.5-5z" fill="#0072bb"/></svg>',
-    chest: '<svg viewBox="0 0 36 30" class="mo-svg"><rect x="3" y="12" width="30" height="15" rx="2" fill="#8a5a2b" stroke="currentColor" stroke-width="2"/><path d="M3 12a15 8 0 0 1 30 0z" fill="#a8723b" stroke="currentColor" stroke-width="2"/><rect x="15" y="14" width="6" height="7" rx="1" fill="#f2c14e" stroke="currentColor" stroke-width="1.5"/></svg>',
     ring: '<svg viewBox="0 0 32 32" class="mo-svg"><circle cx="16" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 9l5-5 5 5-5 4z" fill="#aae0fa" stroke="currentColor" stroke-width="1.5"/></svg>',
     car: '<svg viewBox="0 0 44 26" class="mo-svg"><path d="M4 18v-5l5-1 5-6h14l6 6 6 1v5z" fill="#ed1b24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="19" r="4" fill="currentColor"/><circle cx="33" cy="19" r="4" fill="currentColor"/><path d="M16 8h5v4h-8zM24 8h4l3 4h-7z" fill="#aae0fa"/></svg>',
     cop: '<svg viewBox="0 0 32 32" class="mo-svg"><path d="M6 11l10-6 10 6-2 3H8z" fill="#0b2f6b" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="19" r="7" fill="#f3c9a1" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="8.5" r="1.6" fill="#f2c14e"/><path d="M12 29h8l2 3H10z" fill="#0b2f6b"/></svg>',
@@ -265,7 +261,7 @@
     if (!c) return '';
     const chance = c.deck === 'chance';
     return '<div class="mo-card ' + (chance ? 'chance' : 'chest') + (extra ? ' ' + extra : '') + '">' +
-      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : chestIcon() + ' ' + esc(deckName('chest'))) + '</div>' +
+      '<div class="mo-cardtop">' + (chance ? '<span class="mo-q">?</span> ' + esc(deckName('chance')) : editionIcon('chest', chestIcon()) + ' ' + esc(deckName('chest'))) + '</div>' +
       '<div class="mo-cardtxt">' + tx(c.text) + '</div></div>';
   }
   // Title deed card (TV centre, phone buy prompt).
@@ -809,7 +805,7 @@
   }
 
   // ---------------------------------------------------------------- TV
-  function tv(el, v, api) {
+  function tv(el, v, api, renderBoard) {
     setTheme(v);
     setMotion(v);
     updateWalk(v, api);
@@ -817,9 +813,12 @@
     updateFlash(v, api);
     updateSold(v, api);
     sounds(v, api);
+    // The WebGL driver supplies its own board, so do not paint a hidden 2D
+    // board (including its canvas-to-data-URL artwork) on the 3D path.
+    const main = () => renderBoard ? renderBoard(v) : '<main class="mo-main">' + boardHtml(v) + '</main>';
     if (v.phase === 'over' && !holding(el, v, api)) {
       // The board stays behind the result (the 3D board slowly circles it).
-      api.render(el, '<div class="mo-tv mo-end' + (still() ? ' still' : '') + '"><main class="mo-main">' + boardHtml(v) + '</main>' + endHtml(v, api) + '</div>');
+      api.render(el, '<div class="mo-tv mo-end' + (still() ? ' still' : '') + '">' + main() + endHtml(v, api) + '</div>');
       return;
     }
     const n = v.players.length;
@@ -834,7 +833,7 @@
       ? '<div class="mo-turn">' + PG.avatar(cur) + '<span class="mo-turnname">' + esc(cur.name) + '’s turn</span>' + (cur.inJail ? '<span class="mo-badge jail">' + esc(jin()) + '</span>' : '') + '</div>'
       : '';
     const away = awayText(v, null);
-    api.render(el, '<div class="mo-tv"><main class="mo-main">' + boardHtml(v) + '</main>' +
+    api.render(el, '<div class="mo-tv">' + main() +
       '<aside class="mo-side"><div class="mo-sheet">' +
       '<div class="mo-shead"><span class="mo-round">' + roundText(v) + '</span>' + stock + skip + '</div>' + turn +
       (away ? '<div class="mo-away">' + away + '</div>' : '') +

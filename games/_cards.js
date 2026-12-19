@@ -71,7 +71,11 @@ const TABLE_SETTING = { key: 'table', label: 'Table look', type: 'select', live:
 ], default: 'sage', help: 'Felt and card backs for the Themed look.' };
 // Each game starts on its own look (Cribbage sage, Hold'em midnight, President
 // oxblood) so no two games share a default palette.
-const tableSetting = (def) => Object.assign({}, TABLE_SETTING, { default: def || TABLE_SETTING.default });
-const tableOf = (settings, def) => (TABLE_SETTING.options.some((o) => o.value === (settings && settings.table)) ? settings.table : def || TABLE_SETTING.default);
+const NEON_TABLE = { value: 'neon', label: 'Arcade Nights' };
+const tableSetting = (def, neon = false) => Object.assign({}, TABLE_SETTING, {
+  default: def || TABLE_SETTING.default,
+  options: neon ? [...TABLE_SETTING.options, NEON_TABLE] : TABLE_SETTING.options
+});
+const tableOf = (settings, def, neon = false) => (tableSetting(def, neon).options.some((o) => o.value === settings?.table) ? settings.table : def || TABLE_SETTING.default);
 
 module.exports = { TABLE_SETTING, tableSetting, tableOf, RANKS, SUITS, SUIT_SYMBOLS, SUIT_NAMES, deck, shuffledDeck, rankOf, suitOf, order, pips, isRed, isCard, label, longName, sortHand, deal, combos };

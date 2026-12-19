@@ -1,4 +1,4 @@
-// Werewolf: a hidden-role game for 5 to 16 players. The TV is the narrator. At night every special role
+// Werewolf: a hidden-role game for 5 to 16 players. The TV shows the public prompts. At night every special role
 // acts in secret on its phone. By day the table talks, then votes someone out. The village wins when every
 // wolf is gone. The wolves win when they match the rest in number. An original take on the old parlor game:
 // our own role set, names, art and wording.
@@ -8,7 +8,7 @@ const { shuffle } = require('./_util');
 // ---------------------------------------------------------------- themes
 // Same rules in every theme: only the words change (and the look, in public/games/werewolf.css).
 // Role keys are fixed: wolf, seer, healer, hunter, witch, fool, elder, cursed, villager.
-// `w` holds the narrator and screen words. Anything left out falls back to the classic theme's.
+// `w` holds the public prompt and screen words. Anything left out falls back to the classic theme's.
 const ROLE_KEYS = ['wolf', 'seer', 'healer', 'hunter', 'witch', 'fool', 'elder', 'cursed', 'villager'];
 const THEMES = {
   classic: {
@@ -228,9 +228,7 @@ const settings = [
   { key: 'showVotes', label: 'Show who voted for who', short: 'Show votes', type: 'toggle', default: true },
   { key: 'healSelf', label: 'Healer can protect themselves', short: 'Self heal', type: 'toggle', default: true },
   { key: 'peaceful', label: 'Peaceful first night', short: 'Peaceful night 1', type: 'toggle', default: false,
-    help: 'The wolves only meet on the first night. Nobody dies until night 2.' },
-  { key: 'narrator', label: 'TV narrator voice', short: 'Narrator', type: 'toggle', default: true,
-    help: 'The TV reads the night and morning out loud, so nobody has to peek at the screen.' }
+    help: 'The wolves only meet on the first night. Nobody dies until night 2.' }
 ];
 
 // ---------------------------------------------------------------- roles
@@ -308,7 +306,6 @@ function setup(ctx) {
     showVotes: s.showVotes !== false,
     healSelf: s.healSelf !== false,
     peaceful: !!s.peaceful,
-    narrator: s.narrator !== false,
     // Short pauses in test rooms so bot games finish.
     pauseMs: fast ? { dawn: 1400, verdict: 1400, shot: 1200, minNight: 600 } : { dawn: 7000, verdict: 7500, shot: 6000, minNight: 20000 }
   };
@@ -940,7 +937,6 @@ function view(state, viewer, ctx) {
     votedCount: state.phase === 'vote' ? Object.keys(state.votes).length : 0,
     readyCount: state.phase === 'day' ? aliveIds(state).filter((pid) => state.readyVote[pid]).length : 0,
     peacefulNight: state.phase === 'night' && state.acts ? !!state.acts.peaceful : false,
-    narrator: state.narrator,
     reveal: state.reveal,
     showVotes: state.showVotes,
     log: state.log.slice(-14),

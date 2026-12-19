@@ -285,7 +285,7 @@ body.is-tv .toast { font-size: calc(min(1vw, 1.7778vh) * 2.4); padding: calc(min
 .range { width: 100%; accent-color: var(--accent); height: 32px; }
 
 /* look picker (Settings sheet) */
-.skin-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.skin-pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .skin-opt { border: 2px solid var(--line); background: var(--card); border-radius: 16px; padding: 10px 8px 12px; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); }
 .skin-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .skin-opt b { font-size: 15px; }
@@ -303,10 +303,6 @@ body.is-tv .toast { font-size: calc(min(1vw, 1.7778vh) * 2.4); padding: calc(min
 .skin-prev-themed .sp-swatch i:nth-child(1) { background: linear-gradient(160deg, #8a5a32, #5a3618); }
 .skin-prev-themed .sp-swatch i:nth-child(2) { background: linear-gradient(160deg, #f2e3c2, #d8c49b); }
 .skin-prev-themed .sp-swatch i:nth-child(3) { background: linear-gradient(160deg, #1d6fa5, #0e3d63); }
-.skin-prev-party .sp-swatch { background: radial-gradient(80% 90% at 20% 10%, #6a3cff, #150f33); }
-.skin-prev-party .sp-swatch i:nth-child(1) { background: #ffcf3f; margin: 8px 3px 8px 8px; border-radius: 6px; }
-.skin-prev-party .sp-swatch i:nth-child(2) { background: #ff4f8b; margin: 8px 3px; border-radius: 6px; }
-.skin-prev-party .sp-swatch i:nth-child(3) { background: #2ee6d6; margin: 8px 8px 8px 3px; border-radius: 6px; }
 
 /* Clean skin: shell parts drawn for dark by default */
 body.is-light .btn { box-shadow: 0 4px 0 var(--bd), 0 8px 18px rgba(25, 28, 60, 0.12); }
@@ -364,9 +360,9 @@ body.skin-clean .sheet-foot { background: #fff; }
 .mini-art .ic.big { width: 48px; height: 48px; opacity: .85; }
 .sec-emo .ic, .pick-head .ic { vertical-align: -.2em; }
 
-/* Clean Dark kit pilot: scoped to the two apps being reviewed. Clean Light,
-   existing Codenames/Cribbage, Party, and Themed do not enter this cascade. */
-body.skin-clean[data-clean-appearance="dark"]:is(.g-wavelength,.g-taboo) {
+/* Soft Slate for native Clean Dark. Preserve the approved Cribbage palette
+   and the Codenames and Wits dark stages. Clean Light and Themed are untouched. */
+body.skin-clean[data-clean-appearance="dark"]:not(.g-cribbage) {
   --bg: #151722;
   --bg-2: #1b1e2b;
   --bg-3: #222638;
@@ -394,5 +390,5 @@ body.skin-clean[data-clean-appearance="dark"]:is(.g-wavelength,.g-taboo) {
   --clean-stage: radial-gradient(75% 75% at 50% 19%, #282c44 0%, #151722 85%);
   --glow: var(--clean-stage);
 }
-body.skin-clean[data-clean-appearance="dark"]:is(.g-wavelength,.g-taboo)
+body.skin-clean[data-clean-appearance="dark"]:not(.g-cribbage)
   :is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }

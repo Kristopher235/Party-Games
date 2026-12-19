@@ -33,3 +33,21 @@ The default is Codenames at 1280×720. Use `--game <registered-id>` for supporte
 - Preserve the approved palette and existing looks. Distinguish options by silhouette, spacing, tone or labels as needed; color alone should never carry rules or status.
 - Test the longest real content, not only glossary examples. Letter descenders and labels fit their circles and counters at target dimensions, with no clipped glyphs or card edges. For board games compare the side labels and icons against the real 3D board in the corresponding scene.
 - If installed, use Anthropic Frontend Design for exploration or Microsoft Playwright CLI for interactive diagnosis. Keep them opt-in to the task; don't auto-enable new hooks, install another browser stack, or override the approved direction.
+
+## Looks contract
+
+The in-game Styles are Clean and Themed. Clean offers only Light and Dark;
+Themed keeps authored editions, aesthetic game themes and card-table looks.
+Changing appearance never changes game rules, selected board or the stored
+Themed selection. Old Party links may still be accepted at the room boundary;
+they never create a third Style. The home palette is a separate preference.
+
+Use the approved Codenames dark stage as the visual reference: slate surfaces,
+strong separation for team colors and restrained glow on selected colored or
+light elements, never on dark text. Compare at the phone's actual scale as well
+as TV distance. Keep existing light defaults and authored themes unless the
+owner explicitly selects a replacement. Use Playwright or Playwright CLI for
+the shared picker and attached TV/phone state; exercise the real /test.html
+launcher as well as the regular entry point, including migrating old saved
+preferences. Use the installed frontend-design skill when designing new
+variants rather than mistaking a shared palette for a finished themed design.

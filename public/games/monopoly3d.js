@@ -1224,7 +1224,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     } else if (sp.type === 'chest') {
       const fh = fitText(ctx, deckName('chest'), nameMax, 2, X(0.17), X(0.11), 800);
       drawLines(ctx, fh, 0, -d / 2 + X(0.18), 800, LINE);
-      ctx.save(); ctx.translate(0, X(0.36)); if(!classicChestMark(ctx,u,1.00) && !v4Icon(ctx,u,1.08,"chest")) printIcon(ctx, u, 1.1, 2, ICON.chest); ctx.restore();
+      ctx.save(); ctx.translate(0, X(0.36)); paintChest(ctx, u, 1.08, 1.00, 1.10); ctx.restore();
     } else if (sp.type === 'tax') {
       const lux = sp.i === 38 || (sp.i !== 4 && /lux/i.test(sp.name));
       const fit = fitText(ctx, sp.name, nameMax, 2, X(0.19), X(0.12), 800);
@@ -1526,7 +1526,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
 
   function classicChestMark(ctx, u, scale) {
     const layers = window.PG?.games?.monopoly?.classicChestLayers;
-    if (TH?.id !== 'classic' || !layers) return false;
+    if (!layers) return false;
     const k = u * scale / 48;
     ctx.save(); ctx.scale(k, k); ctx.translate(-24, -18);
     for (const [ink, d] of layers) {
@@ -1535,6 +1535,14 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     }
     ctx.restore();
     return true;
+  }
+
+  function paintChest(ctx, u, customScale, standardScale, symbolScale, ink) {
+    // The same preference order as the 2D board: custom theme art first,
+    // then the approved Classic chest wherever the old generic art appeared.
+    if (v4Icon(ctx, u, customScale, 'chest')) return;
+    if (printSymbols[TH?.id]) return printIcon(ctx, u, symbolScale, 2, ICON.chest, ink);
+    if (!classicChestMark(ctx, u, standardScale)) ICON.chest(ctx, u, standardScale);
   }
 
   function deckFace(dk){
@@ -1548,7 +1556,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
         const f1 = fitText(dx, named, 300, 2, 92, 46, 800);
         drawLines(dx, f1, 200, 170 - (f1.lines.length - 1) * f1.size * 0.5, 800, dk.ink);
       } else {
-        dx.save(); dx.translate(408, 175); if(!classicChestMark(dx,260,0.72) && !v4Icon(dx,260,0.78,"chest")) printIcon(dx, 260, 0.78, 2, ICON.chest, dk.ink); dx.restore();
+        dx.save(); dx.translate(408, 175); paintChest(dx, 260, 0.78, 0.72, 0.78, dk.ink); dx.restore();
         const f2 = fitText(dx, named, 250, 2, 74, 40, 800);
         drawLines(dx, f2, 172, 170 - (f2.lines.length - 1) * f2.size * 0.5, 800, dk.ink);
       }
@@ -1557,7 +1565,22 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
 
   // Board top texture + slab, logo, decks, table. Rebuilt only when the board names or skin change.
   function buildBoard(v, skin) {
-    ['board', 'logo', 'decks', 'table'].forEach((n) => { const o = root.getObjectByName(n); if (o) root.remove(o); });
+    // These groups own their geometry, materials and texture uploads. Old
+    // editions must not accumulate VRAM across in-room Board changes.
+    const retired = { geometries: new Set(), materials: new Set(), textures: new Set() };
+    ['board', 'decks', 'table'].forEach((name) => {
+      const group = root.getObjectByName(name);
+      if (!group) return;
+      root.remove(group);
+      group.traverse((obj) => {
+        if (obj.geometry) retired.geometries.add(obj.geometry);
+        for (const mat of [].concat(obj.material || [])) {
+          retired.materials.add(mat);
+          if (mat.map) retired.textures.add(mat.map);
+        }
+      });
+    });
+    Object.values(retired).forEach((resources) => resources.forEach((res) => res.dispose()));
     const big = renderer.capabilities.maxTextureSize >= 4096 && quality >= 1 && !tvBox ? 4096 : 2048; // the board's small print needs the big one
     shadowUntil = Infinity; // set back by the next frame
     const tex = texture(paintBoard(v.board, big, v.theme));
@@ -2564,8 +2587,8 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
 })();
 
 // ---------------------------------------------------------------- hook into the Monopoly TV screen
-// Wraps PG.games.monopoly.tv: when the 3D board is on, the 2D board inside <main class="mo-main"> is
-// swapped for the 3D host before the screen is drawn. Everything else on the TV stays the same.
+// Wraps PG.games.monopoly.tv with a dedicated 3D board renderer. The TV shell
+// is shared, and a failed WebGL context falls back to the regular 2D board.
 (function () {
   function hook() {
     const PG = window.PG;
@@ -2578,22 +2601,9 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       last = { el, v, api };
       const want = document.body.classList.contains('board-3d') && v && v.board && window.MO3D.available();
       if (!want) { window.MO3D.detach(); return orig.call(this, el, v, api); }
-      let swapped = false;
-      const api2 = Object.assign({}, api, {
-        render(target, html) {
-          if (target === el && typeof html === 'string') {
-            const open = html.indexOf('<main class="mo-main"');
-            const close = html.lastIndexOf('</main>');
-            if (open >= 0 && close > open) {
-              swapped = true;
-              html = html.slice(0, open) + '<main class="mo-main mo3d-main">' + window.MO3D.hostHtml(v) + html.slice(close);
-            }
-          }
-          return api.render(target, html);
-        }
-      });
-      const out = orig.call(this, el, v, api2);
-      const box = swapped && el.querySelector('#mo3d');
+      const out = orig.call(this, el, v, api, (view) =>
+        '<main class="mo-main mo3d-main">' + window.MO3D.hostHtml(view) + '</main>');
+      const box = el.querySelector('#mo3d');
       if (!box) { window.MO3D.detach(); return out; }
       window.MO3D.render(box, v, {
         redraw: () => { if (last) def.tv(last.el, last.v, last.api); },

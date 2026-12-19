@@ -389,9 +389,9 @@
   }
 
   // quietPhases: no shell whoosh on phase changes; tv() plays its own sounds.
-  // Look setting: Game Show (default), Pub Chalkboard or Studio Lights. The shell puts the id on
+  // Look setting: Game Show (default), Pub Chalkboard or Retro Arcade. The shell puts the id on
   // body[data-gtheme]; quiznight.css does the rest.
-  const LOOKS = ['show', 'chalk', 'studio', 'arcade'];
+  const LOOKS = ['show', 'chalk', 'arcade'];
   const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'show');
   PG.register('quiznight', { art, tv, phone, mood: 'gameshow', music, quietPhases: true, themeOf });
 })();

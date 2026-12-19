@@ -53,7 +53,6 @@ const settings = [
   { key: 'look', label: 'Look', short: 'Look', tv: true, type: 'select', live: true, default: 'show', options: [
     { value: 'show', label: 'Game Show' },
     { value: 'chalk', label: 'Pub Chalkboard' },
-    { value: 'studio', label: 'Studio Lights' },
     { value: 'arcade', label: 'Retro Arcade' }
   ], help: 'Same game, different stage. Only the colors and lettering change.' }
 ];

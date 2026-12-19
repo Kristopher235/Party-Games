@@ -79,7 +79,7 @@ async function playGame(gameId, seconds, settings, label) {
   }
   tv.emit('room:look', { skin: 'party' });
   await wait(150);
-  check(tag + ': look can change mid-game', tv.last['room:state'].skin === 'party');
+  check(tag + ': look can change mid-game', tv.last['room:state'].skin === (['holdem','president'].includes(gameId) ? 'themed' : 'clean'));
   tv.close();
 }
 

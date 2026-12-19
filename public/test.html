@@ -56,7 +56,8 @@
       <label for="count">Players</label><select id="count"></select>
       <label for="humans">Your phones</label><select id="humans"><option value="0">0 (all bots)</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
       <label for="mode">Mode</label><select id="mode"><option value="tv">TV + phones</option><option value="phones">Phones only</option></select>
-      <label for="skin">Look</label><select id="skin"><option value="themed">Themed</option><option value="clean">Clean</option><option value="party">Party</option></select>
+      <label for="skin">Style</label><select id="skin"><option value="themed">Themed</option><option value="clean">Clean</option></select>
+      <span id="test-appearance" hidden><label for="appearance">Clean appearance</label> <select id="appearance"><option value="light">Light</option><option value="dark">Dark</option></select></span>
       <button id="start" class="primary">Start</button>
       <button id="sounds" title="Hear every sound effect">Sounds</button>
     </div>
@@ -69,6 +70,7 @@
     <div class="seg" id="speed"><button data-ms="0">Pause</button><button data-ms="1600">Slow</button><button data-ms="700" class="on">Normal</button><button data-ms="200">Fast</button></div>
     <button id="step">Step</button>
     <div class="sep"></div>
+    <button id="tv-audio" hidden>Enable TV audio</button>
     <button id="begin">Start / Restart game</button>
     <button id="lobby">Back to lobby</button>
     <button id="addbot">+ Bot</button>
@@ -86,9 +88,35 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let code = null, ctrlFrame = null, tvMode = true;
 const views = {}; // playerId -> slot element
 for (let n = 1; n <= 12; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 5) o.selected = true; $('count').appendChild(o); }
-fetch('/api/games').then((r) => r.json()).then((d) => d.games.forEach((g) => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name + ' (' + g.min + '-' + g.max + ')'; $('game').appendChild(o); }));
-const saved = JSON.parse(localStorage.getItem('pgTestSetup') || '{}');
-['game', 'count', 'humans', 'mode', 'skin'].forEach((k) => { if (saved[k]) setTimeout(() => { $(k).value = saved[k]; }, k === 'game' ? 300 : 0); });
+let saved;
+try { saved = JSON.parse(localStorage.getItem('pgTestSetup') || '{}') || {}; } catch { saved = {}; }
+const legacyTables = new Set(['holdem', 'president']);
+let legacyPartyGame = legacyTables.has(saved.legacyPartyGame) ? saved.legacyPartyGame : '';
+if (saved.skin === 'party') {
+  if (legacyTables.has(saved.game)) {
+    saved.skin = 'themed';
+    legacyPartyGame = saved.game;
+  } else {
+    saved.skin = 'clean';
+    saved.appearance = 'dark';
+  }
+}
+const syncAppearance = () => { $('test-appearance').hidden = $('skin').value !== 'clean'; };
+if (saved.skin === 'clean') $('skin').value = 'clean';
+if (saved.appearance === 'dark') $('appearance').value = 'dark';
+$('skin').onchange = () => { legacyPartyGame = ''; syncAppearance(); };
+syncAppearance();
+['count', 'humans', 'mode'].forEach((key) => {
+  if ([...$(key).options].some((option) => option.value === String(saved[key]))) $(key).value = saved[key];
+});
+fetch('/api/games').then((r) => r.json()).then(({ games }) => {
+  games.forEach((g) => {
+    const o = document.createElement('option');
+    o.value = g.id; o.textContent = g.name + ' (' + g.min + '-' + g.max + ')';
+    $('game').appendChild(o);
+  });
+  if (games.some((g) => g.id === saved.game)) $('game').value = saved.game;
+});
 
 const ctrl = () => { try { return ctrlFrame && ctrlFrame.contentWindow; } catch (e) { return null; } };
 const sock = () => { const w = ctrl(); return w && w.__pgSocket; };
@@ -129,9 +157,11 @@ async function waitForTest(read, message) {
 }
 
 $('start').onclick = async () => {
-  const game = $('game').value, total = +$('count').value, humans = Math.min(+$('humans').value, total), skin = $('skin').value;
+  const game = $('game').value, total = +$('count').value, humans = Math.min(+$('humans').value, total), skin = $('skin').value, appearance = $('appearance').value;
+  if (!game) return;
   tvMode = $('mode').value === 'tv';
-  localStorage.setItem('pgTestSetup', JSON.stringify({ game, count: total, humans, mode: $('mode').value, skin }));
+  const roomSkin = skin === 'themed' && game === legacyPartyGame ? 'party' : skin;
+  localStorage.setItem('pgTestSetup', JSON.stringify({ game, count: total, humans, mode: $('mode').value, skin, appearance, legacyPartyGame }));
   const stage = $('stage');
   stage.innerHTML = '';
   stage.className = tvMode ? '' : 'phones-only';
@@ -143,17 +173,20 @@ $('start').onclick = async () => {
   $('live').style.display = 'flex';
   setStatus('Creating room...');
   let made = 0;
+  $('tv-audio').hidden = true;
+  $('tv-audio').textContent = 'Enable TV audio';
   ['start', 'begin', 'addbot'].forEach((id) => { $(id).disabled = true; });
   try {
     if (tvMode) {
-      const s = slot('TV', '/?autoscreen=1&testroom=1&game=' + game + '&skin=' + skin + '&frame=1', 'tv');
+      const s = slot('TV', '/?autoscreen=1&testroom=1&game=' + game + '&skin=' + roomSkin + '&appearance=' + appearance + '&frame=1', 'tv');
       tvcol.appendChild(s.el); ctrlFrame = s.f;
     } else {
-      const s = slot('YOU (host)', '/?autophones=1&testroom=1&game=' + game + '&skin=' + skin + '&name=You&frame=1', 'phone');
+      const s = slot('YOU (host)', '/?autophones=1&testroom=1&game=' + game + '&skin=' + roomSkin + '&appearance=' + appearance + '&name=You&frame=1', 'phone');
       phones.appendChild(s.el); ctrlFrame = s.f; made = 1;
     }
     code = await waitForTest(() => room()?.code, 'No room code. Is the server running?');
     $('code').textContent = code;
+    $('tv-audio').hidden = !tvMode;
     for (let i = made; i < humans; i++) {
       const name = i === 0 ? 'You' : 'You' + (i + 1);
       const s = slot(name.toUpperCase(), '/join?room=' + code + '&name=' + name + '&auto=join&frame=1', 'phone');
@@ -181,6 +214,17 @@ function begin() {
   s.emit(r.phase === 'playing' ? 'room:restart' : 'room:start');
 }
 $('begin').onclick = begin;
+// The TV iframe is created asynchronously, after the Start gesture. A fresh
+// click can unlock its audio without relaxing the browser's autoplay policy.
+$('tv-audio').onclick = () => {
+  const audio = ctrl()?.SFX;
+  if (!tvMode || !audio) return;
+  audio.unlock();
+  setTimeout(() => {
+    if (!tvMode || ctrl()?.SFX !== audio) return;
+    $('tv-audio').textContent = audio.ready() ? 'TV audio enabled' : 'Click inside the TV to enable audio';
+  }, 500);
+};
 $('lobby').onclick = () => { const s = sock(); if (s) s.emit('room:lobby'); };
 $('addbot').onclick = () => { const s = sock(); if (s) s.emit('room:addBots', { count: 1 }); };
 $('step').onclick = () => { const s = sock(); if (s) s.emit('room:testStep'); };

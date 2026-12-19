@@ -227,7 +227,7 @@ window.CO3D = (function () {
   let boardKey = '', lookKey = '', look = null;
   let quality = 2, loopOn = false, rafId = null, lastFrame = 0, slowFrames = 0, dirty = true, aspect = 16 / 9;
   let tvBox = false; // a smart TV or TV stick runs the page itself: no extra render scale, smaller board picture
-  let prDrop = 0, shadowUntil = 0, shadowAt = -1; // render-scale steps taken back on a slow machine; shadow redraws
+  let prDrop = 0, shadowUntil = 0, shadowAt = -1, shadowWasBusy = false; // render-scale steps taken back on a slow machine; shadow redraws
   // Render scale: the screen's own pixel ratio, and a bit above it on 1x screens (most TVs) so edges and numbers
   // stay crisp. A pixel budget keeps a modest laptop on a big TV smooth, and if frames still run slow while
   // things move, adaptQuality steps the scale down before it drops shadows.
@@ -1885,12 +1885,17 @@ window.CO3D = (function () {
     if (seaTex && quality > 0) { seaTex.offset.x = time * 0.006; seaTex.offset.y = Math.sin(time * 0.1) * 0.02; }
     if (updateDice(time)) busy = true;
     updateCamera(time, dt);
-    // The shadow map only changes when something moves (the camera doesn't change it): every frame while pieces,
-    // dice or cards move, about ten times a second for the robber's idle bob.
-    if (renderer.shadowMap.enabled && (busy || time < shadowUntil || time - shadowAt >= 0.1 || time < shadowAt)) {
+    // Camera sway and sea drift do not move a shadow caster. Preserve the idle
+    // shadow refresh only for themed robbers with animated pieces, and render
+    // the final position when a piece settles.
+    const parts = robber && robber.parts;
+    const idleCaster = parts && (parts.spin || parts.look || parts.flap.length || parts.body);
+    if (renderer.shadowMap.enabled && (busy || shadowWasBusy || time < shadowUntil ||
+        shadowAt < 0 || time < shadowAt || (idleCaster && time - shadowAt >= 0.1))) {
       renderer.shadowMap.needsUpdate = true;
       shadowAt = time;
     }
+    shadowWasBusy = busy;
     renderer.render(scene, camera);
     return busy;
   }
