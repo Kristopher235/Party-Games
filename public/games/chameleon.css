@@ -872,3 +872,5 @@ body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell:not(.i
 }
 body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell.is-long-word > span { font-size: .92em; }
 body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell.is-extra-long-word > span { font-size: .74em; }
+/* The same emergency wrap covers an extra-long token inside a custom phrase. */
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell.is-phrase > span { overflow-wrap: anywhere; }
