@@ -36,7 +36,7 @@ const featureTables = [
   { value: 'press', label: 'Press Box' }
 ];
 const standardTable = C.tableSetting('relay', true);
-const tableSelect = { ...standardTable, options: [...featureTables, ...standardTable.options] };
+const tableSelect = { ...standardTable, options: featureTables };
 const getTable = (value) => tableSelect.options.some((option) => option.value === value) ? value : tableSelect.default;
 
 const settings = [

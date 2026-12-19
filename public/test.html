@@ -226,6 +226,14 @@ $('start').onclick = async () => {
     setSpeed(document.querySelector('#speed .on').dataset.ms);
     setStatus(total + ' players in room ' + code + '.');
     begin();
+    if (tvMode) {
+      // Start was a real gesture in the same-origin Test page. Let the browser
+      // decide whether it carries to the later TV navigation; the explicit
+      // audio button remains available when it does not.
+      const tv = ctrl();
+      await waitForTest(() => ctrl() === tv && room()?.phase === 'playing' && tv?.SFX, 'TV game did not start.');
+      enableTestTvAudio(tv);
+    }
   } catch (e) { setStatus(e.message); }
   finally { ['start', 'begin', 'addbot'].forEach((id) => { $(id).disabled = false; }); }
 };
@@ -235,17 +243,17 @@ function begin() {
   s.emit(r.phase === 'playing' ? 'room:restart' : 'room:start');
 }
 $('begin').onclick = begin;
-// The TV iframe is created asynchronously, after the Start gesture. A fresh
-// click can unlock its audio without relaxing the browser's autoplay policy.
-$('tv-audio').onclick = () => {
-  const audio = ctrl()?.SFX;
+// A browser can require a fresh gesture on this control or inside the TV.
+function enableTestTvAudio(tv) {
+  const audio = tv?.SFX;
   if (!tvMode || !audio) return;
   audio.unlock();
   setTimeout(() => {
     if (!tvMode || ctrl()?.SFX !== audio) return;
-    $('tv-audio').textContent = audio.ready() ? 'TV audio enabled' : 'Click inside the TV to enable audio';
+    $('tv-audio').textContent = audio.ready() ? 'TV audio enabled' : 'Enable TV audio';
   }, 500);
-};
+}
+$('tv-audio').onclick = () => enableTestTvAudio(ctrl());
 $('lobby').onclick = () => { const s = sock(); if (s) s.emit('room:lobby'); };
 $('addbot').onclick = () => { const s = sock(); if (s) s.emit('room:addBots', { count: 1 }); };
 $('step').onclick = () => { const s = sock(); if (s) s.emit('room:testStep'); };

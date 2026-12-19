@@ -21,6 +21,8 @@ check('every question has id, category, question, answer and hint', QUESTIONS.ev
   typeof q.question === 'string' && q.question.trim().length > 3 &&
   typeof q.answer === 'string' && q.answer.trim().length > 0 &&
   typeof q.hint === 'string' && q.hint.trim().length > 0));
+check('Fibbage does not draw the Thriller performer giveaway',
+  QUESTIONS.every((q) => !/thriller/i.test(q.question) && !/^Michael Jackson$/i.test(q.answer)));
 check('no duplicate questions', new Set(QUESTIONS.map((q) => q.question.trim().toLowerCase())).size === QUESTIONS.length);
 check('all seven categories are covered', CATS.every((c) => QUESTIONS.some((q) => q.category === c)),
   CATS.map((c) => c + ':' + QUESTIONS.filter((q) => q.category === c).length).join(' '));
@@ -277,7 +279,9 @@ check('single-category game only draws that category',
     ['f29', '32°F', '32°C'], ['f29', '32.0 ℉', '3.2°F'],
     ['f29', '32!', '−32'], ['f26', '32.0', '3 2'], ['f50', 'The Nile River!', 'Blue Nile'],
     ['f51', 'the ATLANTIC ocean', 'Pacific Ocean'], ['f55', 'Mt Everest', 'Mount Everest Base Camp'],
-    ['f90', 'three hundred', '3100']
+    ['f90', 'three hundred', '3100'], ['f65', 'Jim Cameron', 'A costume illustrator'],
+    ['f67', 'Silver shoes', 'Ruby red'], ['f73', 'Projector motor', 'Film camera'],
+    ['f77', 'Johnny Be Good', 'Roll Over Beethoven'], ['f78', 'Waxwork museum', 'Stunt show']
   ]) {
     const s = mod.setup(ctx(null));
     s.q = QUESTIONS.find((q) => q.id === id);

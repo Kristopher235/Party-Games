@@ -1164,3 +1164,15 @@ body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-car
   border-radius: 1px;
   transform: rotate(45deg);
 }
+
+/* Match the Themed Spy Dossier TV's walnut rather than the deeper lobby brown. */
+body.skin-themed.g-codenames:is([data-gtheme="dossier"],[data-gtheme=""]):not(.is-tv):not(.in-lobby) {
+  --bg: #77441f;
+  --bg-2: #7a4626;
+  --bg-3: #8a5530;
+  --glow:
+    radial-gradient(70% 62% at 50% 44%, rgba(255, 205, 140, .24), transparent 72%),
+    radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(18, 7, 0, .6) 100%),
+    repeating-linear-gradient(.5deg, rgba(60,25,5,.17) 0 1px, transparent 1px 5px, rgba(255,210,150,.05) 5px 7px, transparent 7px 11px),
+    linear-gradient(180deg, #8a5530, #7a4626 18%, #8e5a32 33%, #77441f 52%, #885331 70%, #7b4725 86%, #835030);
+}

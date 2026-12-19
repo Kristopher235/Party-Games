@@ -264,7 +264,7 @@ window.SFX = (function () {
     while (k && !usable(k).length && guard++ < 4) k = FALLBACK[k];
     return k ? usable(k) : [];
   }
-  const fading = new Set();
+  const fading = new Set(), awaitingInitialFade = new WeakSet();
   function releaseTrack(el) {
     fading.delete(el);
     el.pause();
@@ -311,7 +311,13 @@ window.SFX = (function () {
     const m = want();
     if (resumeOnly && !forceNext && current && playingMood === m) {
       const el = current;
-      if (el.paused) el.play().then(announce).catch(() => {});
+      if (el.paused) el.play().then(() => {
+        if (current !== el || muted) return;
+        // A rejected first play leaves this track at zero. Its next genuine
+        // gesture must ramp it up rather than 'playing' indefinite silence.
+        if (awaitingInitialFade.delete(el)) fadeIn(el, musicVol * duckLevel);
+        announce();
+      }).catch(() => {});
       return;
     }
     if (playingMood === m && (m === null || (current && !current.paused) || synthTimer)) return;
@@ -327,6 +333,7 @@ window.SFX = (function () {
     el.preload = 'auto'; // TV asks for only this track, never the full playlist.
     el.volume = 0;
     current = el;
+    awaitingInitialFade.add(el);
     const retryBroken = () => {
       if (current !== el) return;
       const path = new URL(el.src).pathname;
@@ -340,7 +347,7 @@ window.SFX = (function () {
       el.src = url;
       el.play().then(() => {
         if (current !== el || muted) return;
-        if (fade) fadeIn(el, musicVol * duckLevel);
+        if (fade && awaitingInitialFade.delete(el)) fadeIn(el, musicVol * duckLevel);
         announce();
       }).catch((err) => {
         // Autoplay rejection and a rapid switch's AbortError are not corrupt files.

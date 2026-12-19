@@ -325,41 +325,41 @@ body.skin-themed .wb-qcard { background: #fbf4dc; color: #1d2a1f; border-color: 
 body.skin-themed .wb-tile .wb-odds, body.skin-themed .wb-mat.compact .wb-odds { background: #f0c85a; color: #3b2a00; }
 
 /* ================================================================ CLEAN: flat and light */
-body.skin-clean .wb-tv, body.skin-clean .wb-ph {
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tv, body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-ph {
   --wa: #15803d; --wa-ink: #fff;
   --spot-line: #c9ceda; --spot-bg: #fff; --spot-ink: #171a2e; --spot-muted: #5a5f7a;
   --odds-bg: #171a2e; --odds-ink: #fff; --win: #16a34a; --win-glow: rgba(22, 163, 74, .25);
   --pos: #15803d; --neg: #c62a3c;
 }
-body.skin-clean .wb-tv { background: #e9ecf2; color: #171a2e; }
-body.skin-clean .wb-tbar { background: #d5d9e3; }
-body.skin-clean .wb-spot { border-style: solid; border-width: 1px; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }
-body.skin-clean .wb-spot.th { border-style: dashed; }
-body.skin-clean .wb-spot.win { background: #ecfdf3; border: 2px solid #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
-body.skin-clean .wb-tv .wb-chip .avatar { outline-color: rgba(255, 255, 255, .95); box-shadow: 0 2px 0 rgba(25, 28, 60, .25), 0 0 0 1px rgba(25, 28, 60, .2); }
-body.skin-clean .wb-chip > b { background: #171a2e; color: #fff; }
-body.skin-clean .wb-tv .wb-timer { background: #fff; border: 1px solid #d5d9e3; }
-body.skin-clean .wb-pay-p { background: #fff; border: 1px solid #d5d9e3; }
-body.skin-clean .wb-pay-p small { color: #8a5a00; }
-body.skin-clean .wb-prog-p.done .avatar::after { box-shadow: 0 0 0 2px #fff; }
-body.skin-clean .wb-side { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06), 0 8px 24px rgba(25, 28, 60, .06); }
-body.skin-clean .wb-side .wb-k { color: #5a5f7a; }
-body.skin-clean .wb-row { background: #f4f5f9; }
-body.skin-clean .wb-row b { color: #171a2e; }
-body.skin-clean .wb-row.lead { background: #fff7d6; box-shadow: inset 0 0 0 1px #f0c85a; }
-body.skin-clean .wb-row.lead b { color: #8a5a00; }
-body.skin-clean .wb-scoreboard .wb-row { background: #fff; border: 1px solid #d5d9e3; }
-body.skin-clean .wb-scoreboard .wb-row.lead { background: #fff7d6; }
-body.skin-clean .wb-qcard { background: #fff; border-color: #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }
-body.skin-clean .wb-tile { border-style: solid; border-width: 1px; background: #fff; }
-body.skin-clean .wb-tile.sel { border-width: 2px; background: #ecfdf3; }
-body.skin-clean .wb-pcard { background: #fff; border-color: #d5d9e3; border-top-color: #15803d; }
-body.skin-clean .wb-res-yes { background: #ecfdf3; border-top-color: #22c55e; }
-body.skin-clean .wb-res-no { background: #fff1f2; border-top-color: #e5484d; }
-body.skin-clean .wb-mat.compact .wb-spot { background: #fff; }
-body.skin-clean .wb-mat.compact .wb-spot.win { background: #ecfdf3; }
-body.skin-clean .wb-stamp { background: #fff; }
-body.skin-clean .wb-slide { background: #fff; border-color: #d5d9e3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tv { background: #e9ecf2; color: #171a2e; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tbar { background: #d5d9e3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-spot { border-style: solid; border-width: 1px; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-spot.th { border-style: dashed; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-spot.win { background: #ecfdf3; border: 2px solid #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tv .wb-chip .avatar { outline-color: rgba(255, 255, 255, .95); box-shadow: 0 2px 0 rgba(25, 28, 60, .25), 0 0 0 1px rgba(25, 28, 60, .2); }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-chip > b { background: #171a2e; color: #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tv .wb-timer { background: #fff; border: 1px solid #d5d9e3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-pay-p { background: #fff; border: 1px solid #d5d9e3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-pay-p small { color: #8a5a00; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-prog-p.done .avatar::after { box-shadow: 0 0 0 2px #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-side { background: #fff; color: #171a2e; border: 1px solid #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06), 0 8px 24px rgba(25, 28, 60, .06); }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-side .wb-k { color: #5a5f7a; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-row { background: #f4f5f9; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-row b { color: #171a2e; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-row.lead { background: #fff7d6; box-shadow: inset 0 0 0 1px #f0c85a; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-row.lead b { color: #8a5a00; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-scoreboard .wb-row { background: #fff; border: 1px solid #d5d9e3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-scoreboard .wb-row.lead { background: #fff7d6; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-qcard { background: #fff; border-color: #d5d9e3; box-shadow: 0 1px 3px rgba(25, 28, 60, .06); }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tile { border-style: solid; border-width: 1px; background: #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-tile.sel { border-width: 2px; background: #ecfdf3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-pcard { background: #fff; border-color: #d5d9e3; border-top-color: #15803d; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-res-yes { background: #ecfdf3; border-top-color: #22c55e; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-res-no { background: #fff1f2; border-top-color: #e5484d; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-mat.compact .wb-spot { background: #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-mat.compact .wb-spot.win { background: #ecfdf3; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-stamp { background: #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-slide { background: #fff; border-color: #d5d9e3; }
 
 /* ================================================================ merge: reveal drumroll, auto-advance, phone fit
    When the bets close every screen holds the answer for a short drumroll while the
@@ -372,7 +372,7 @@ body.skin-clean .wb-slide { background: #fff; border-color: #d5d9e3; }
 .wb-auto { text-align: center; font-weight: 800; font-size: calc(var(--u) * 1.1); color: var(--spot-muted); }
 .wb-auto [data-ends] { font-variant-numeric: tabular-nums; }
 body.skin-themed .wb-side .wb-auto { color: #7a5b00; }
-body.skin-clean .wb-side .wb-auto { color: #5a5f7a; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])) .wb-side .wb-auto { color: #5a5f7a; }
 .wb-suspense-card .big { display: inline-block; animation: wbQ .8s ease-in-out infinite alternate; }
 /* Phone: host buttons in the footer are big enough to tap. */
 .wb-foot .btn { min-height: 44px; padding: 0 14px; }
@@ -521,10 +521,10 @@ body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-pcard { border-top-col
 @media (prefers-reduced-motion: reduce) { body.g-witsbets[data-gtheme="vegas"]:not(.skin-clean) .wb-tv::after { animation: none; } }
 
 /* ---------------- Clean skin: keep the light page, swap accent and lettering */
-body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-tv, body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-ph { --wa: #7a1f35; --odds-bg: #5c1a2b; --odds-ink: #f5ebdd; --font-display: 'Playfair Display', 'Didot', 'Georgia', serif; }
-body.skin-clean.g-witsbets[data-gtheme="monaco"] .wb-spot.win { border-color: #b08d57; }
-body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-tv, body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-ph { --wa: #0e7490; --odds-bg: #be123c; --odds-ink: #fff; }
-body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; font-size: calc(var(--u) * 4.2); color: #be123c; overflow-wrap: anywhere; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="monaco"] .wb-tv, body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="monaco"] .wb-ph { --wa: #7a1f35; --odds-bg: #5c1a2b; --odds-ink: #f5ebdd; --font-display: 'Playfair Display', 'Didot', 'Georgia', serif; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="monaco"] .wb-spot.win { border-color: #b08d57; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="vegas"] .wb-tv, body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="vegas"] .wb-ph { --wa: #0e7490; --odds-bg: #be123c; --odds-ink: #fff; }
+body.skin-clean:where(:not([data-clean-appearance="dark"])).g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Monoton', var(--font-display); font-weight: 400; font-size: calc(var(--u) * 4.2); color: #be123c; overflow-wrap: anywhere; }
 
 /* Game over on the TV: tighter stats so Play again stays on screen. */
 .wb-over { gap: calc(var(--u) * .6); }
@@ -573,4 +573,15 @@ body.skin-clean.g-witsbets[data-gtheme="vegas"] .wb-over h1 { font-family: 'Mono
     flex: 0 1 auto;
     overscroll-behavior-y: contain;
   }
+}
+
+/* Use the actual Clean body class; keep the accepted dark table palette from
+   the original stage, and carry it onto the entire phone instead of a purple shell. */
+body.g-witsbets.skin-clean[data-clean-appearance="dark"]:not(.in-lobby) {
+  --bg: #050d09; --bg-2: #09190f; --bg-3: #10291b;
+  --panel: #132a1f; --panel-2: #1b3627; --line: #3c6e52;
+  --ink: #eafff1; --muted: #b5d9c0; --dim: #a0c3aa; --soft: #d4ebd9;
+  --input-bg: #102419; --ghost: #173426; --ring: #9de3ad;
+  --accent: #68e495; --accent-dark: #357d51; --accent-ink: #052e16;
+  --glow: radial-gradient(60% 60% at 40% 45%, #0f2a1c, #050d09 75%);
 }

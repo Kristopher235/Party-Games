@@ -39,13 +39,9 @@ const meta = {
   ]
 };
 
-const CRIB_TABLES = [
-  { value: 'maple-felt', label: 'Maple & Felt' },
-  { value: 'maple-club', label: 'Maple Club' },
-  { value: 'midnight-rail', label: 'Midnight Rail' },
-  ...C.TABLE_SETTING.options
-];
-const cribTableOf = (value) => CRIB_TABLES.some((o) => o.value === value) ? value : 'maple-felt';
+// Legacy room choices converge on the single supported Themed table.
+const MAPLE_FELT = 'maple-felt';
+const CRIB_TABLES = [{ value: MAPLE_FELT, label: 'Maple & Felt' }];
 
 const settings = [
   { key: 'target', label: 'Game to', type: 'select', options: [{ value: '121', label: '121 (full game)' }, { value: '61', label: '61 (short game)' }], default: '121' },
@@ -56,7 +52,7 @@ const settings = [
   ], default: 'random', help: 'Partners sit opposite each other and share a score.' },
   { key: 'speed', label: 'Counting speed', type: 'select', options: [{ value: 'slow', label: 'Slow (learning)' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' }], default: 'normal', help: 'How long the TV shows each counted hand before moving on.' },
   { key: 'hints', label: 'Pegging hints on phones', type: 'toggle', default: true, help: 'Show what each card would score before you lay it.' },
-  { ...C.TABLE_SETTING, options: CRIB_TABLES, default: cribTableOf(), help: 'Table, wood track and cards for Themed play.' }
+  { ...C.TABLE_SETTING, options: CRIB_TABLES, default: MAPLE_FELT, help: 'Table, wood track and cards for Themed play.' }
 ];
 
 // ---------------------------------------------------------------- scoring
@@ -197,7 +193,7 @@ function setup(ctx) {
     target: Number(set.target) === 61 ? 61 : 121,
     speed: SPEEDS[set.speed] ? set.speed : 'normal',
     hints: set.hints !== false,
-    table: cribTableOf(set.table),
+    table: MAPLE_FELT,
     partners,
     seats: pids,
     names,
@@ -663,6 +659,6 @@ function view(s, viewer, ctx) {
 }
 
 // The host can switch the table look mid-game (live setting).
-function liveSetting(state, key, value) { if (key === 'table') state.table = cribTableOf(value); return state; }
+function liveSetting(state, key, value) { if (key === 'table') state.table = MAPLE_FELT; return state; }
 
 module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, liveSetting, _test: { scoreHand, pegScore, botMove, awayTick, AWAY_MS } };

@@ -22,16 +22,16 @@ function refused(fn) { try { fn(); return false; } catch (e) { if (!e.isGameErro
 
 const table = mod.settings.find((setting) => setting.key === 'table');
 check('Apex Relay is the themed default', table.default === 'relay' && mod.setup(fakeCtx(mkPlayers(3)).ctx).table === 'relay');
-check('Apex Relay and Press Box are offered, not Pennant Hall', table.options.map((o) => o.value).join() === 'relay,press,sage,midnight,oxblood,lodge,neon');
+check('Only Apex Relay and Press Box are offered', table.options.map((o) => o.value).join() === 'relay,press');
 for (const id of ['press', 'sage', 'midnight', 'oxblood', 'lodge', 'neon']) {
   const ctx = fakeCtx(mkPlayers(3), { table: id }).ctx;
-  check('restores explicitly selected ' + id, mod.setup(ctx).table === id);
+  check('normalizes a saved look (' + id + ')', mod.setup(ctx).table === (id === 'press' ? 'press' : 'relay'));
 }
 const switched = mod.setup(fakeCtx(mkPlayers(3)).ctx);
 const untouched = JSON.stringify(switched.hands);
 mod.liveSetting(switched, 'table', 'press');
 mod.liveSetting(switched, 'table', 'neon');
-check('in-game look changes preserve private hands', switched.table === 'neon' && JSON.stringify(switched.hands) === untouched);
+check('in-game look changes preserve private hands', switched.table === 'relay' && JSON.stringify(switched.hands) === untouched);
 
 check('3 is lowest, 2 is highest', val('3C') === 0 && val('2S') === 12 && val('AS') < val('2C'));
 check('titles for 3: President, Citizen, Scum', titlesFor(3).join() === 'President,Citizen,Scum');

@@ -775,3 +775,9 @@ body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-card .tb-ban-label {
   background: #aa394f;
   color: #fff9fb !important;
 }
+
+/* The controller shares the Clean Dark stage and Taboo violet. */
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-card {background:var(--card);color:var(--ink);}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band {background:var(--clean-accent-panel);color:var(--ink);border-bottom:1px solid var(--line);}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band small {color:#d3bdff;opacity:1;}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-buzz {background:#aa394f;color:#fff9fb;}

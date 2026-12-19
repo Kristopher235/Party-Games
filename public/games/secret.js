@@ -913,8 +913,8 @@
     const t = v.theme;
     if (!v.president || v.phase === 'roles') return '';
     const p = seatOf(v, v.president), c = v.chancellor ? seatOf(v, v.chancellor) : null;
-    return '<div class="sd-govstrip"><div>' + PG.avatar(p) + '<span><small>' + esc(up(t.president)) + '</small>' + esc(p.name) + '</span></div>' +
-      '<div>' + (c ? PG.avatar(c) : '<span class="sd-gov-empty sm">?</span>') + '<span><small>' + (c && !chancellorElected(v) ? 'NOMINEE' : esc(up(t.chancellor))) + '</small>' + (c ? esc(c.name) : '...') + '</span></div></div>';
+    return '<div class="sd-govstrip"><div class="sd-office-pres">' + PG.avatar(p) + '<span><small>' + esc(up(t.president)) + '</small>' + esc(p.name) + '</span></div>' +
+      '<div class="' + (c ? chancellorElected(v) ? 'sd-office-chan' : 'sd-office-nominee' : '') + '">' + (c ? PG.avatar(c) : '<span class="sd-gov-empty sm">?</span>') + '<span><small>' + (c && !chancellorElected(v) ? 'NOMINEE' : esc(up(t.chancellor))) + '</small>' + (c ? esc(c.name) : '...') + '</span></div></div>';
   }
   function miniTracks(v) {
     const t = v.theme;

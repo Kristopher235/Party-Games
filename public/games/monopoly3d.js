@@ -888,7 +888,9 @@ window.MO3D = (function () {
       ctx.save();ctx.translate(P(dk.x),P(dk.z));ctx.rotate(-dk.yaw);
       ctx.fillStyle='rgba(27,27,27,.28)';
       roundRect(ctx,-DECK_W*u/2+.035*u,-DECK_D*u/2+.064*u,DECK_W*u,DECK_D*u,.058*u);ctx.fill();
-      ctx.drawImage(deckFace(dk),-DECK_W*u/2,-DECK_D*u/2,DECK_W*u,DECK_D*u);
+      // The local flat edition retains its brown Community Chest card stock.
+      const face = localFlatTheme() && dk.deck === 'chest' ? {...dk, color:'#75482d', ink:'#ffe7ae'} : dk;
+      ctx.drawImage(deckFace(face),-DECK_W*u/2,-DECK_D*u/2,DECK_W*u,DECK_D*u);
       ctx.restore();
     });
     board.forEach((sp) => paintCell(ctx, u, P, sp, orientation));
@@ -958,13 +960,14 @@ window.MO3D = (function () {
   // Classic print uses the same master board in both renderers. The flat TV view turns its far edge to face the viewer.
   function classicPrintChoice(){ return TH?.id === 'classic' ? 'box' : null; }
   function classicFlatChoice(){ return 'far'; }
-  const classicFlatCache=new Map();
-  function classicBoardPrint(board,theme){
+  const localFlatTheme = (theme = TH) => theme?.id === 'hawley' || theme?.id === 'fm';
+  const classicFlatCache = new Map();
+  function flatBoardPrint(board,theme){
     const orientation=classicFlatChoice();
-    if(!orientation || theme?.id!=='classic'||board?.length!==40)return null;
+    if (!orientation || (theme?.id !== 'classic' && !localFlatTheme(theme)) || board?.length !== 40) return null;
     const before=TH, paperBefore=BOARD_BG;
     try{
-      const key=orientation+':box:'+board.map(x=>[x.name,x.color,x.price,x.tax,!!x.owner].join('/')).join('|')+':'+(document.fonts?.status||'loaded');
+      const key=theme.id+':'+orientation+':box:'+board.map(x=>[x.name,x.color,x.price,x.tax,!!x.owner].join('/')).join('|')+':'+(document.fonts?.status||'loaded');
       if(classicFlatCache.has(key))return classicFlatCache.get(key);
       const src=paintBoard(board,1400,theme,orientation).toDataURL();
       if(!src.startsWith('data:image/png'))return null;
@@ -974,6 +977,8 @@ window.MO3D = (function () {
     }catch{return null;}
     finally{TH=before;BOARD_BG=paperBefore;}
   }
+  // Keep the Classic-only API for existing comparison and tests.
+  const classicBoardPrint = (board, theme) => theme?.id === 'classic' ? flatBoardPrint(board, theme) : null;
   // Compact classic banker with the hat brim seated in front of the forehead.
   function classicBanker(ctx,x,y,u){
     const p=(str,fill='#1c2221',edge=false)=>{
@@ -1283,8 +1288,10 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
   function paintClassicSign(ctx, u, words, parking) {
     const y = parking ? .475 : .505;
     cornerInk(ctx, u, words[0], -y, .251, 1.10, LINE);
-    if (parking) ICON.car(ctx, u, .90);
-    else printIcon(ctx, u, .79, 3, ICON.badge);
+    if (!localFlatTheme() || !v4Icon(ctx, u, parking ? .90 : .79, parking ? 'park' : 'jail')) {
+      if (parking) ICON.car(ctx, u, .90);
+      else printIcon(ctx, u, .79, 3, ICON.badge);
+    }
     cornerInk(ctx, u, words[1], y, .251, 1.10, LINE);
   }
   function paintCorner(ctx, u, c, sp, upright) {
@@ -1298,7 +1305,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     if (sp.type === 'go') {
       const classicPrint=classicPrintChoice();
       const red=classicPrint==='box'?'#d01727':classicPrint==='press'?'#b82030':'#e0302a';
-      if (classicPrint) { paintClassicGo(ctx, u, red); return; }
+      if (classicPrint || (upright && localFlatTheme())) { paintClassicGo(ctx, u, red); return; }
       // red arrow along the outer edge, pointing the way the tokens travel
       ctx.save();
       ctx.fillStyle = red; ctx.strokeStyle = LINE; ctx.lineWidth = X(0.025); ctx.lineJoin = 'round';
@@ -1345,7 +1352,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.save();
       ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const fw = cornerWords(sp.name, 'Free', 'Parking');
-      if (classicPrintChoice()) { paintClassicSign(ctx,u,fw,true); ctx.restore(); return; }
+      if (classicPrintChoice() || (upright && localFlatTheme())) { paintClassicSign(ctx,u,fw,true); ctx.restore(); return; }
       txt(fw[0], -0.44, 0.28);
       const ic = ICON[(TH && TH.freeIcon) || 'car'] || ICON.car;
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.12,"park")) ic(ctx, u, 1.1); ctx.restore();
@@ -1355,7 +1362,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.save();
       ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const gw = /^go to /i.test(sp.name || '') ? ['Go to', sp.name.slice(6)] : ['Go to', (TH && TH.jailWord) || 'Jail'];
-      if (classicPrintChoice()) { paintClassicSign(ctx,u,gw.map(w=>w.toUpperCase()),false); ctx.restore(); return; }
+      if (classicPrintChoice() || (upright && localFlatTheme())) { paintClassicSign(ctx,u,gw.map(w=>w.toUpperCase()),false); ctx.restore(); return; }
       txt(gw[0].toUpperCase(), -0.44, 0.28);
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.03,"jail")) printIcon(ctx, u, 1.0, 3, ICON.badge); ctx.restore();
       txt(gw[1].toUpperCase(), 0.44, 0.28);
@@ -1622,7 +1629,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     root.add(decks);
     // table under the board: a big soft disc that fades into the page background
     const tc = newCanvas(512, 512), tx = tc.getContext('2d');
-    const tcol = skin === 'clean' ? ['rgba(214,219,229,1)', 'rgba(214,219,229,0)'] : skin === 'party' ? ['rgba(58,26,92,1)', 'rgba(20,8,36,0)'] : ['rgba(92,52,32,1)', 'rgba(40,20,12,0)'];
+    const tcol = skin === 'clean-dark' ? ['rgba(26,31,44,1)', 'rgba(26,31,44,0)'] : skin === 'clean' ? ['rgba(214,219,229,1)', 'rgba(214,219,229,0)'] : skin === 'party' ? ['rgba(58,26,92,1)', 'rgba(20,8,36,0)'] : ['rgba(92,52,32,1)', 'rgba(40,20,12,0)'];
     const rg = tx.createRadialGradient(256, 256, 30, 256, 256, 256);
     rg.addColorStop(0, tcol[0]); rg.addColorStop(0.55, tcol[0]); rg.addColorStop(1, tcol[1]);
     tx.fillStyle = rg; tx.fillRect(0, 0, 512, 512);
@@ -2515,7 +2522,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
   function skinOf() {
     const b = typeof document !== 'undefined' && document.body;
     if (!b || !b.classList) return 'themed';
-    return b.classList.contains('skin-clean') ? 'clean' : b.classList.contains('skin-party') ? 'party' : 'themed';
+    return b.classList.contains('skin-clean') ? (b.dataset?.cleanAppearance === 'dark' ? 'clean-dark' : 'clean') : b.classList.contains('skin-party') ? 'party' : 'themed';
   }
   // HTML for the 3D area (goes inside <main class="mo-main mo3d-main">).
   function hostHtml(v) {
@@ -2583,7 +2590,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     cell, slots, setAspect(a) { aspect = a; camera.aspect = a; camera.updateProjectionMatrix(); fitCache = {}; }
   };
 
-  return { render, hostHtml, available, detach, preload: load, busyFor, flatPrint, classicBoardPrint, classicFlatChoice, flatEmblem, _test };
+  return { render, hostHtml, available, detach, preload: load, busyFor, flatPrint, flatBoardPrint, classicBoardPrint, classicFlatChoice, flatEmblem, _test };
 })();
 
 // ---------------------------------------------------------------- hook into the Monopoly TV screen

@@ -84,7 +84,7 @@
       // The clock ran out (not the host ending the turn early): time up.
       const ranOut = p.phase === 'play' && p.timerEnds && api.now() >= p.timerEnds - 1500;
       if (v.phase === 'play') api.sfx('start');
-      else if (v.phase === 'ready') api.sfx(p.phase === 'play' ? 'timeup' : 'ding');
+      else if (v.phase === 'ready') api.sfx(p.phase === 'play' ? 'timeup' : 'turn');
       else if (v.phase === 'recap') api.sfx(ranOut ? 'timeup' : 'transition');
       else if (v.phase === 'over' && ranOut) api.sfx('timeup');
       return;
@@ -319,5 +319,5 @@
   const LOOKS = ['classic', 'arcade', 'zine'];
   const themeOf = (settings) => (settings && LOOKS.indexOf(settings.look) >= 0 ? settings.look : 'classic');
   // quietTicks: the TV's own last-10-seconds countdown (finalTick) replaces the shell's 5-second tick.
-  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true, quietTicks: true, themeOf });
+  PG.register('taboo', { art, tv, phone, mood: 'frantic', quietPhases: true, quietTurns: true, quietTicks: true, themeOf });
 })();

@@ -51,3 +51,7 @@ the shared picker and attached TV/phone state; exercise the real /test.html
 launcher as well as the regular entry point, including migrating old saved
 preferences. Use the installed frontend-design skill when designing new
 variants rather than mistaking a shared palette for a finished themed design.
+
+## Close the feedback loop
+
+Before handing work to parallel lanes, the release owner records each decision and defect from the source feedback, including removals. Keep the one checklist through integration: a delegated or privately reviewed change is not live. For a removed look, verify it is absent from the server's public game settings and from the actual host picker, and test an old saved setting falling back to a supported look. Record the exact combined commit, the observed player path, and its deployed state. Only close a live issue after verifying it against the live build.

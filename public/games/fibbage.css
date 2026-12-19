@@ -743,3 +743,26 @@ body.g-fibbage.skin-themed[data-gtheme="feed"] #view-phone-game .phone-game-top 
   body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-ph[data-fb-phase="vote"] .fb-vote-btn .fb-text {font-size:15px}
 }
 body.g-fibbage.skin-themed[data-gtheme="feed"] .fb-tv .fb-side .fb-gain {color:#8be7af}
+
+body.g-fibbage.skin-clean .fb-head .fb-k {
+  transform: none;
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.g-fibbage.skin-clean[data-clean-appearance="dark"] .fb-head .fb-k { color: #ffbfab; border-color: #e29578; }
+body.g-fibbage.skin-clean :is(.fb-tv,.fb-ph) .fb-timer {
+  background: none;
+  color: inherit;
+  border: 0;
+  box-shadow: none;
+  padding-inline: .15em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+body.g-fibbage.skin-clean :is(.fb-tv,.fb-ph) .fb-timer.urgent {
+  text-decoration: underline .12em;
+  text-underline-offset: .15em;
+}

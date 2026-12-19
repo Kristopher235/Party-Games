@@ -848,3 +848,36 @@ body.skin-themed.g-monopoly {
 .mo-edition-upright .has-ic.has-tok .mo-side-print .mo-mid {
   position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%);
 }
+
+/* Clean Dark: keep the illustrated board and money/tile color coding, but give
+   its stage and every plain-text part of the side sheet a dark-reading palette. */
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv {
+  --clean-stage: radial-gradient(ellipse at 40% 40%, #22293a, #171b28 72%, #11141d);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet :is(.mo-turnname,.mo-evcard,.mo-pcname) {
+  color:var(--ink);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet :is(.mo-port.empty,.mo-buywho,.mo-tnone,.mo-twait,.mo-logline) {
+  color:var(--muted);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-logline:first-child {
+  color:var(--ink);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-skip.btn {
+  --b:var(--bg-3);
+  --t:var(--ink);
+  min-height:calc(var(--u) * 2.35);
+  font-size:calc(var(--u) * 1);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-skip.btn:hover {
+  --b:var(--clean-raised);
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-log {
+  overflow:auto;
+  scrollbar-width:thin;
+}
+body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-bill {
+  background:#e6f1df;
+  color:#1c3824;
+}

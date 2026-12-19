@@ -344,9 +344,9 @@
     const cleanAppearance = S.room && skin === 'clean' ? (S.room.cleanAppearance === 'dark' ? 'dark' : 'light') : '';
     if (cleanAppearance) b.dataset.cleanAppearance = cleanAppearance;
     else delete b.dataset.cleanAppearance;
-    // Keep the approved Codenames Dossier and Wits stage cascades; 'party' here
+    // Keep the approved Codenames Dossier stage cascade; 'party' here
     // is an internal CSS compatibility class, not a room style or menu choice.
-    const darkStage = cleanAppearance === 'dark' && (gid === 'codenames' || gid === 'witsbets');
+    const darkStage = cleanAppearance === 'dark' && gid === 'codenames';
     b.classList.add('skin-' + (darkStage ? 'party' : skin));
     b.toggleAttribute('data-card-party', skin === 'themed' && (gid === 'holdem' || gid === 'president') && S.room.settings?.table === 'neon');
     if (!S.room && hub === 'night') b.classList.add('hub-' + hub);
@@ -641,7 +641,7 @@
       // Soft chime on a phase change (the game's own, else the shell's), unless the game plays its own sounds.
       else if (S.prevView && view.phase !== S.prevView.phase && !(PG.games[gameId] || {}).quietPhases) SFX.play('transition');
       // Turn chime (TV only; phones stay silent): whoever is up changed inside the same phase.
-      else if (S.prevView && view.phase === S.prevView.phase) {
+      else if (S.prevView && view.phase === S.prevView.phase && !(PG.games[gameId] || {}).quietTurns) {
         const tk = (x) => [x.turn, x.turnTeam, x.current, x.presidentId, x.giverId].join('|');
         if (tk(view) !== tk(S.prevView) && tk(view) !== '||||') SFX.play('ding');
       }

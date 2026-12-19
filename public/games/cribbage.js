@@ -9,8 +9,7 @@
   const boardColors = ['#D9534F', '#3C7DD9', '#46AA75', '#C18D32'];
   // Stable, high-contrast team colors in Themed. Keep avatar selections and Clean unchanged.
   const themeView = (v) => themed() ? { ...v, sides: v.sides.map((s, i) => ({ ...s, color: boardColors[i] || s.color })) } : v;
-  const tableClass = (v) => themed() && ['maple-felt', 'maple-club', 'midnight-rail'].includes(v.table)
-    ? 'cg-table cb-t-' + v.table : K.tableClass(v);
+  const tableClass = (v) => themed() ? 'cg-table cb-t-maple-felt' : K.tableClass(v);
   const sideColor = (v, i) => (v.sides[i] ? v.sides[i].color : '#999');
   const pl = (v, id) => v.players.find((p) => p.id === id) || { id, name: 'Someone' };
   const nm = (v, id) => esc(pl(v, id).name);
@@ -194,7 +193,7 @@
     const played = (p.played || []).map((c) => card(c, 'cb-mini')).join('');
     const held = p.cards ? K.backs(p.cards, 'cb-back-mini') : '';
     const tagRow = '<span class="cb-seat-tags">' + tags.join('') + '</span>';
-    const maple = themed() && v.table === 'maple-felt';
+    const maple = themed();
     return '<div class="cb-seat' + (turn ? ' turn' : '') + '" style="--sc:' + sideColor(v, p.side) + '">' +
       '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span>' + (maple ? tagRow : '') + '</div>' +
       '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + (maple ? '' : tagRow) + '</div></div>';
@@ -349,7 +348,7 @@
   function cutDealArea(v) {
     const low = Math.min(...v.cutDeal.map((x) => K.order(x.card)));
     return '<div class="cb-cutdeal"><h2>Cut for first deal</h2><p>Low card deals. Aces are low.</p><div class="cb-cd-row">' +
-      v.cutDeal.map((x, i) => '<div class="cb-cd' + (x.pid === v.dealer && K.order(x.card) === low ? ' low' : '') + '">' + card(x.card, 'cb-big cd-flip', ' style="animation-delay:' + (0.3 + i * 0.35) + 's"') + '<span>' + PG.avatar(pl(v, x.pid)) + nm(v, x.pid) + '</span></div>').join('') +
+      v.cutDeal.map((x, i) => '<div class="cb-cd' + (x.pid === v.dealer && K.order(x.card) === low ? ' low' : '') + '">' + card(x.card, 'cb-big cd-flip', ' style="animation-delay:' + (0.3 + i * 0.35) + 's"') + '<span class="cb-cd-player">' + PG.avatar(pl(v, x.pid)) + '<span class="cb-cd-name" title="' + nm(v, x.pid) + '">' + nm(v, x.pid) + '</span></span></div>').join('') +
       '</div><p class="cb-cd-res">' + nm(v, v.dealer) + ' deals first</p></div>';
   }
   function discardArea(v) {
@@ -406,9 +405,16 @@
   function tv(el, v, api) {
     v = themeView(v);
     sounds(v, api.prev, api);
+    const clean = document.body.classList.contains('skin-clean');
+    if (v.phase === 'cutdeal') {
+      countRun = '';
+      countTimers.splice(0).forEach(clearTimeout);
+      api.render(el, '<div class="cb-tv cg-lit cg-railed cb-first-stage ph-cutdeal ' + (clean ? 'cb-clean ' : '') +
+        tableClass(v) + '" data-card-faces="modern">' + cutDealArea(v) + '</div>');
+      return;
+    }
     let center = '';
-    if (v.phase === 'cutdeal') center = cutDealArea(v);
-    else if (v.phase === 'discard') center = discardArea(v);
+    if (v.phase === 'discard') center = discardArea(v);
     else if (v.phase === 'cut') center = cutArea(v);
     else if (v.phase === 'peg') center = pegArea(v);
     else if (v.phase === 'show') center = showArea(v);
@@ -418,8 +424,7 @@
     const log = v.log.slice(-2).map((l) => '<div class="cb-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
     const receipt = pegReceipt(v);
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
-    const clean = document.body.classList.contains('skin-clean');
-    const maple = themed() && v.table === 'maple-felt';
+    const maple = themed();
     api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + tableClass(v) + ' ph-' + v.phase + '" data-card-faces="modern" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
       '<div class="cb-board">' + (clean || maple ? cleanBoard(v) : board(v)) + '</div>' +
@@ -467,7 +472,9 @@
         '<span>' + v.sides.map((sd) => esc(sd.name) + ' ' + sd.score).join(' · ') + '</span></div>' +
         (api.isHost ? '<div class="row cg-ph-over"><button class="btn btn-primary grow" data-core="rematch">Play again</button><button class="btn btn-ghost grow" data-core="lobby">Lobby</button></div>' : '');
     }
-    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + tableClass(v) + '" data-card-faces="modern">' + top + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
+    const firstDeal = v.phase === 'cutdeal';
+    api.render(el, '<div class="cb-ph ' + (document.body.classList.contains('skin-clean') ? 'cb-clean ' : '') + tableClass(v) +
+      (firstDeal ? ' cb-ph-first' : '') + '" data-card-faces="modern">' + (firstDeal ? '' : top) + (away ? '<div class="cb-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }
   const phonesOnly = (api) => api.mode === 'phones';
   function tableSummary(v) {

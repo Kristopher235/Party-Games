@@ -183,7 +183,7 @@
     const room = '<div class="he-room">' + spot + '<div class="he-felt"><div class="he-rail"></div>' + center + '</div>' + allInBanner(v) +
       (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) + '</div>';
     api.render(el, '<div class="he-tv cg-lit ' + tableClass(v, layout) + (v.phase === 'over' ? ' over' : '') +
-      (layout ? ' he-poker-variant' : '') + '"' + (modernDeck(v, layout) ? ' data-card-deck="modern"' : '') + '>' +
+      (layout ? ' he-poker-variant' : '') + '"' + (modernDeck(v, layout) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
       '<div class="he-top"><div class="he-title">Poker<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
       room +
       '<div class="he-foot">' + ('<div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + '<div class="he-turn">' + turnName + '</div>') +
@@ -268,7 +268,7 @@
     }
     const away = awayText(v, myId);
     const tableBits = api.mode === 'phones' && me.seated && v.phase !== 'over' ? '<div class="he-ph-table">' + (v.board.length ? v.board.map((c) => card(c, 'he-ph-mini')).join('') : '<span>No cards on the table yet</span>') + '<b>Pot ' + fmt(v.pot) + '</b></div>' : '';
-    api.render(el, '<div class="he-ph ' + tableClass(v, tableLayout(v)) + '"' + (modernDeck(v, tableLayout(v)) ? ' data-card-deck="modern"' : '') + '>' +
+    api.render(el, '<div class="he-ph ' + tableClass(v, tableLayout(v)) + '"' + (modernDeck(v, tableLayout(v)) ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
       '<div class="he-ph-top"><span class="he-ph-chips">' + (me.seated ? '<i></i>' + fmt(me.chips) + ' chips' : '') + '</span><span class="he-ph-bl">' + fmt(v.sb) + ' / ' + fmt(v.bb) + '</span><span class="he-ph-pot">Pot ' + fmt(v.pot) + '</span></div>' +
       (away ? '<div class="he-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }

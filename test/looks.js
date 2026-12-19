@@ -41,7 +41,7 @@ async function main() {
     const cardTheme = ['holdem', 'president'].includes(gameId);
     assert.equal(legacy.skin, cardTheme ? 'themed' : 'clean', gameId);
     assert.equal(legacy.cleanAppearance, 'dark', gameId);
-    if (cardTheme) assert.equal(legacy.settings.table, 'neon', gameId);
+    if (cardTheme) assert.equal(legacy.settings.table, gameId === 'president' ? 'relay' : 'neon', gameId);
     assert.equal(rooms.get(initial.code).code, initial.code, gameId);
     phone.close(); tv.close();
     results.push(gameId);

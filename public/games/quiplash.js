@@ -74,15 +74,7 @@
       bub(88, 50, 100, 58, '#00cecb', '<path d="M164 104l8 18-26-14z" fill="F"/>', 5, 'OOF', '#16161d') +
       '<path d="M170 14l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffed66" stroke="#16161d" stroke-width="2.5" stroke-linejoin="round"/></svg>';
   }
-  // Dive Bar: a neon tube speech bubble and a lightning bolt, glowing tangerine and ice blue.
-  function artDive() {
-    return '<svg viewBox="0 0 200 125" xmlns="http://www.w3.org/2000/svg"><defs><filter id="qpglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
-      '<g filter="url(#qpglow)" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M30 20h106a14 14 0 0 1 14 14v38a14 14 0 0 1-14 14H70l-22 20v-20H30a14 14 0 0 1-14-14V34a14 14 0 0 1 14-14z" stroke="#ef7b45" stroke-width="5"/>' +
-      '<path d="M176 30l-18 32h16l-20 36" stroke="#5eb1bf" stroke-width="5"/></g>' +
-      '<text x="83" y="64" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="32" letter-spacing="2" text-anchor="middle" fill="#fff4ec" filter="url(#qpglow)">QUIP!</text></svg>';
-  }
-  const LOGOS = { club: artClub, club2: artClub2, cartoon: artCartoon, sticker: artSticker, dive: artDive };
+  const LOGOS = { club: artClub, club2: artClub2, cartoon: artCartoon, sticker: artSticker };
 
   // Countdowns tick on the TV in the last 5 s while people answer or vote; reveals and score screens stay quiet.
   const quietPhase = (v) => v.phase === 'reveal' || v.phase === 'scores' || v.phase === 'lastReveal';
@@ -448,9 +440,9 @@
   // Music: groovier while people write, playful game-show feel while they read and vote.
   function music(v) { return v.phase === 'answer' || v.phase === 'lastAnswer' ? 'writing' : v.phase === 'scores' ? 'chill' : 'playful'; }
 
-  // Looks (the host's Look setting): Comedy Club Brick (default) and Velvet, Cartoon Stage, Comic Book, Late Night TV, Sticker Bomb, Dive Bar.
+  // Looks (the host's Look setting): Comedy Club Brick (default) and Velvet, Cartoon Stage, Comic Book, Late Night TV and Sticker Bomb.
   // The shell puts the id on body[data-gtheme]; quiplash.css paints each one.
-  const LOOKS = ['club2', 'club', 'cartoon', 'comic', 'late', 'sticker', 'dive'];
+  const LOOKS = ['club2', 'club', 'cartoon', 'comic', 'late', 'sticker'];
   const themeOf = (settings) => (settings && LOOKS.includes(settings.look) ? settings.look : 'club2');
 
   PG.register('quiplash', { musicOnMoodChange: (current, next) => current !== next && (current === 'writing' || next === 'writing'),  art, logos: LOGOS, tv, phone, music, quietPhases: true, themeOf });

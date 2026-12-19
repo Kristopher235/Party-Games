@@ -460,3 +460,10 @@ body.skin-clean .ww-tv :is(.ww-end-card small,.ww-stat small) {font-size:calc(va
 .ww-ph-phase .ww-phase-clock { margin-left: auto; font-size: 14px; }
 body.skin-clean .ww-ph-phase { padding-bottom: 4px; border-bottom: 1px solid #b4bbc2; }
 body.skin-clean .ww-ph-phase .ww-phase-clock { color: #283947; }
+
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-ph .ww-nfoot {
+  background:#634198;color:#fff;box-shadow:none;
+}
+body.skin-clean.g-werewolf[data-clean-appearance="dark"] .ww-ph .ww-nfoot:disabled {
+  background:#483560;color:#f2e6ff;box-shadow:none;
+}

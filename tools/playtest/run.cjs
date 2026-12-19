@@ -131,7 +131,9 @@ async function run() {
     const tv = await pageFor('TV', { width: state.tv[0], height: state.tv[1] });
     await tv.goto(origin + '/');
     const chosen = tv.locator('.sp-t[data-spot="' + game.id + '"]');
-    await chosen.click();
+    // Clicking the already focused Spotlight tile immediately starts its game.
+    await chosen.waitFor({ state: 'visible' });
+    if (await chosen.getAttribute('aria-current') !== 'true') await chosen.click();
     await tv.getByRole('button', { name: 'Play ' + game.name, exact: true }).click();
     await show(tv, '#tvl-code[data-code]');
     const room = await tv.locator('#tvl-code').getAttribute('data-code');

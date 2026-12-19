@@ -815,3 +815,10 @@ body.skin-clean.g-chameleon .ch-topic-k { color: #504862; }
 /* Result labels also need contrast when shown at normal phone text sizes. */
 body.skin-clean.g-chameleon .ch-rv.caught .ch-rv-verdict { color: #166a45; }
 body.skin-clean.g-chameleon .ch-rv.innocent .ch-rv-verdict { color: #9e211f; }
+
+/* Pale reveal/prompt surfaces need local ink, not the dark controller's white ink. */
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] :is(.ch-mycard-in .w,.ch-upnext.soon) {
+  color: #242438;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-mycard-in :is(.k,.s) { color: #53516a; }
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-upnext.soon { background: #dfd8ff; }

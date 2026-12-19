@@ -9,7 +9,7 @@
 // Sources: hand-written from well-established facts (capitals, famous
 // dates, record holders, well-known science facts). No published
 // Fibbage question list was copied. Any answer that could not be
-// verified with confidence was left out.
+// verified with confidence was left out. For reviewed replacements, see docs/fibbage-question-sources.md.
 module.exports = [
   { id: 'f1', category: 'general', question: "What is the only food that never spoils?", answer: "Honey", hint: "a food" },
   { id: 'f2', category: 'general', question: "What color is a mirror, technically?", answer: "Green", hint: "a color" },
@@ -75,20 +75,20 @@ module.exports = [
   { id: 'f62', category: 'geography', question: "In which US state is Kona coffee grown?", answer: "Hawaii", hint: "a state" },
   { id: 'f63', category: 'geography', question: "What is the southernmost capital city in the world?", answer: "Wellington", hint: "a city" },
   { id: 'f64', category: 'geography', question: "Which country was formerly known as Siam?", answer: "Thailand", hint: "a country" },
-  { id: 'f65', category: 'entertainment', question: "Who played Jack in the movie Titanic?", answer: "Leonardo DiCaprio", hint: "an actor" },
+  { id: 'f65', category: 'entertainment', question: "Whose hands really drew Rose's portrait in the film Titanic?", answer: "James Cameron", hint: "a person", aliases: ["Jim Cameron","Titanic's director","The director"] },
   { id: 'f66', category: 'entertainment', question: "What is the highest-grossing movie of all time?", answer: "Avatar", hint: "a movie" },
-  { id: 'f67', category: 'entertainment', question: "Who wrote the Harry Potter books?", answer: "J.K. Rowling", hint: "an author" },
+  { id: 'f67', category: 'entertainment', question: "In the original Wizard of Oz book, what color are Dorothy's magic shoes?", answer: "Silver", hint: "a color", aliases: ["Silver shoes","Silver slippers"] },
   { id: 'f68', category: 'entertainment', question: "In what year was the first Star Wars movie released?", answer: "1977", hint: "a year" },
   { id: 'f69', category: 'entertainment', question: "Who played the Joker in The Dark Knight?", answer: "Heath Ledger", hint: "an actor" },
-  { id: 'f70', category: 'entertainment', question: "What is the name of the space ranger in Toy Story?", answer: "Buzz Lightyear", hint: "a character" },
+  { id: 'f70', category: 'entertainment', question: "Which animated short earned Pixar its first Oscar, back in 1989?", answer: "Tin Toy", hint: "a short film" },
   { id: 'f71', category: 'entertainment', question: "Which movie features a great white shark named Bruce?", answer: "Finding Nemo", hint: "a movie" },
   { id: 'f72', category: 'entertainment', question: "Who is the best-selling music artist of all time?", answer: "The Beatles", hint: "a band" },
-  { id: 'f73', category: 'entertainment', question: "What is the name of the wizarding school in Harry Potter?", answer: "Hogwarts", hint: "a place" },
+  { id: 'f73', category: 'entertainment', question: "What piece of movie equipment made the original Star Wars lightsaber's steady hum?", answer: "Film projector", hint: "a piece of equipment", aliases: ["Projector","Movie projector","Projector motor","Film projector motor","Movie projector motor"] },
   { id: 'f74', category: 'entertainment', question: "Who directed the movie Jaws?", answer: "Steven Spielberg", hint: "a person" },
-  { id: 'f75', category: 'entertainment', question: "What animated movie features a snowman named Olaf?", answer: "Frozen", hint: "a movie" },
+  { id: 'f75', category: 'entertainment', question: "Which movie won the very first Oscar for Animated Feature, awarded in 2002?", answer: "Shrek", hint: "a movie", aliases: ["Shrek 1","The first Shrek"] },
   { id: 'f76', category: 'entertainment', question: "Which TV show features a bar called MacLaren's?", answer: "How I Met Your Mother", hint: "a TV show" },
-  { id: 'f77', category: 'entertainment', question: "Who sang the song Thriller?", answer: "Michael Jackson", hint: "a singer" },
-  { id: 'f78', category: 'entertainment', question: "What is the name of the pirate captain in Pirates of the Caribbean?", answer: "Jack Sparrow", hint: "a character" },
+  { id: 'f77', category: 'entertainment', question: "Which Chuck Berry song was sent into space on the Voyager Golden Record?", answer: "Johnny B. Goode", hint: "a song title", aliases: ["Johnny B Good","Johnny Be Good","Johnny Be Goode"] },
+  { id: 'f78', category: 'entertainment', question: "What kind of attraction was Disneyland's Pirates of the Caribbean originally planned as, before it became a boat ride?", answer: "Wax museum", hint: "a kind of attraction", aliases: ["Walk-through wax museum","Wax figure museum","Waxwork museum"] },
   { id: 'f79', category: 'entertainment', question: "Which movie won the first Academy Award for Best Picture?", answer: "Wings", hint: "a movie" },
   { id: 'f80', category: 'entertainment', question: "In what year did the TV show The Simpsons first air?", answer: "1989", hint: "a year" },
   { id: 'f81', category: 'sports', question: "How many players are on a volleyball team on the court?", answer: "6", hint: "a number" },

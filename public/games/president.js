@@ -227,7 +227,7 @@
     const away = awayText(v, null);
     const n = v.players.length;
     const feature = featureTable(v);
-    api.render(el, '<div class="pr-tv cg-lit ' + K.tableClass(v) + ' ph-' + v.phase + (feature ? ' pr-feature-tv ' + feature : '') + '"' + (feature ? ' data-card-deck="modern"' : '') + '>' +
+    api.render(el, '<div class="pr-tv cg-lit ' + K.tableClass(v) + ' ph-' + v.phase + (feature ? ' pr-feature-tv ' + feature : '') + '"' + (feature ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' +
       '<div class="pr-top"><div class="pr-titlebar">President<span>Round ' + v.round + ' of ' + v.rounds + (v.twosClear ? ' · twos clear' : '') + '</span></div>' + headline(v) + '</div>' +
       '<div class="pr-room">' +
         '<div class="pr-oval"><div class="pr-felt"></div></div>' +
@@ -272,7 +272,7 @@
     const tbl = api.mode === 'phones' && v.phase === 'play' && v.pile ? '<div class="pr-ph-pile">' + v.pile.cards.map((c) => card(c, 'pr-ph-mini')).join('') + '<span>' + nm(v, v.pile.by) + '</span></div>' : '';
     const feature = featureTable(v);
     const skin = feature ? ' pr-feature-phone ' + feature : '';
-    api.render(el, '<div class="pr-ph ' + K.tableClass(v) + skin + '"' + (feature ? ' data-card-deck="modern"' : '') + '>' + top + (away ? '<div class="pr-away ph">' + away + '</div>' : '') + tbl + body + '</div>');
+    api.render(el, '<div class="pr-ph ' + K.tableClass(v) + skin + '"' + (feature ? ' data-card-deck="modern"' : ' data-card-faces="modern"') + '>' + top + (away ? '<div class="pr-away ph">' + away + '</div>' : '') + tbl + body + '</div>');
   }
   function handGroups(me, opts) {
     const legalRanks = opts.legal ? new Set(opts.legal.map((x) => x[0])) : null;

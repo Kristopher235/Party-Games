@@ -498,3 +498,19 @@ body.skin-themed:is(.g-justone[data-gtheme="warm"], .g-justone[data-gtheme="nigh
   font-size: clamp(18.5px, 4.9vw, 19.2px);
   max-width: 100%;
 }
+
+/* Plain scoreboard-style digits across every table look, including urgent. */
+body.g-justone:is(.skin-clean,.skin-themed,.skin-party) :is(.jo-tv,.jo-ph) .jo-timer[data-ends] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding-inline: .15em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+body.g-justone:is(.skin-clean,.skin-themed,.skin-party) :is(.jo-tv,.jo-ph) .jo-timer[data-ends].urgent {
+  background: none;
+  color: inherit;
+  text-decoration: underline .12em;
+  text-underline-offset: .15em;
+}

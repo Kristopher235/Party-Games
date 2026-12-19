@@ -483,3 +483,25 @@ body.g-quiznight[data-gtheme="arcade"]:not(.skin-clean) .qn-res-yes .qn-pts { co
 .qn-answer { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; }
 .qn-answer:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
 @media (max-width: 375px) { .qn-answer { padding-inline: 9px; gap: 7px; } }
+
+body.g-quiznight.skin-clean[data-clean-appearance="dark"] :is(.qn-tv,.qn-ph) .qn-tbar { background: #404764; }
+body.g-quiznight.skin-clean[data-clean-appearance="dark"] :is(.qn-tv,.qn-ph) .qn-tbar i {
+  background: #c6afff;
+  animation-name: qnDrainDark;
+}
+@keyframes qnDrainDark {
+  0% { transform: scaleX(1); background: #c6afff; }
+  72% { background: #c6afff; }
+  100% { transform: scaleX(0); background: #ffa6b4; }
+}
+/* Completed, current and not-yet-played rounds are different shapes/weights as well as colors. */
+body.g-quiznight.skin-clean[data-clean-appearance="dark"] .qn-tv .qn-pips i {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #a5a9c5;
+}
+body.g-quiznight.skin-clean[data-clean-appearance="dark"] .qn-tv .qn-pips i.done {
+  background: #9384c5; opacity: 1; box-shadow: none;
+}
+body.g-quiznight.skin-clean[data-clean-appearance="dark"] .qn-tv .qn-pips i.cur {
+  background: #d7c4ff; box-shadow: 0 0 0 1px #f2eaff;
+}

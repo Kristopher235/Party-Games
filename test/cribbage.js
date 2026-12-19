@@ -62,6 +62,12 @@ check('peg: run of 4 after a run of 3', pegScore(['2H', '3C', '4D'], 'AS').pts =
 {
   const f = fakeCtx(mkPlayers(2), { speed: 'normal' });
   const s = mod.setup(f.ctx);
+  const table = mod.settings.find((x) => x.key === 'table');
+  check('only Maple & Felt is offered', table.default === 'maple-felt' && table.options.map((x) => x.value).join() === 'maple-felt');
+  for (const old of ['maple-club','midnight-rail','sage','midnight','oxblood','lodge','unknown']) {
+    mod.liveSetting(s, 'table', old);
+    check('stale Cribbage look maps to Maple & Felt (' + old + ')', s.table === 'maple-felt');
+  }
   check('setup: cut for deal, then a dealer', s.phase === 'cutdeal' && s.seats.includes(s.dealer));
   f.fire('next', s);
   check('2 players: 6 cards each, discard 2', s.phase === 'discard' && s.seats.every((p) => s.hands[p].length === 6) && view(s, s.seats[0]).need === 2);
