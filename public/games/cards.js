@@ -52,6 +52,11 @@ window.CARDS = (function () {
       return '<span class="' + cls.join(' ') + '" role="img" aria-label="Face-down card"' + (opts.attrs || '') + '><span class="cd-back-in" aria-hidden="true"></span></span>';
     }
     cls.push(isRed(c) ? 'cd-red' : 'cd-black');
+    if (opts.faceArt) {
+      const art = opts.faceArt(c);
+      if (art) return '<span class="' + cls.join(' ') + '" data-card="' + c + '" role="img" aria-label="' +
+        fullName(c) + '" title="' + (opts.title || label(c)) + '"' + (opts.attrs || '') + '>' + art + '</span>';
+    }
     const corner = '<span class="cd-rk">' + rankLabel(c) + '</span><span class="cd-st">' + SUIT[c[1]] + '</span>';
     return '<span class="' + cls.join(' ') + '" data-card="' + c + '" role="img" aria-label="' + fullName(c) + '" title="' + (opts.title || label(c)) + '"' + (opts.attrs || '') + '>' +
       '<span class="cd-cn tl">' + corner + '</span><span class="cd-face" aria-hidden="true">' + face(c) + '</span><span class="cd-cn br">' + corner + '</span></span>';

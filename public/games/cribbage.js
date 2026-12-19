@@ -4,7 +4,23 @@
 (function () {
   const esc = PG.esc;
   const K = window.CARDS;
-  const card = (c, cls, attrs) => K.html(c, { cls, attrs });
+  // Owner-approved Rank Forward artwork, using the comparison plate geometry verbatim.
+  const rankForwardSuits = {
+   H:'M50 88C38 76 9 59 9 32C9 12 35 4 50 24C65 4 91 12 91 32C91 59 62 76 50 88Z',
+   D:'M50 5 89 50 50 95 11 50Z',
+   C:'M50 8C63 8 70 18 67 31C81 26 94 35 94 49C94 65 82 74 68 70C61 68 56 63 54 57C55 74 60 83 69 91H31C40 83 45 74 46 57C44 63 39 68 32 70C18 74 6 65 6 49C6 35 19 26 33 31C30 18 37 8 50 8Z',
+   S:'M50 5C39 22 12 38 9 54C6 70 19 76 32 73C39 71 45 66 48 59C46 76 41 85 31 91H69C59 85 54 76 52 59C55 66 61 71 68 73C81 76 94 70 91 54C88 38 61 22 50 5Z'
+  };
+  function rankForward(c) {
+    if (!/^[A2-9TJQK][HDCS]$/.test(c)) return '';
+    const ten = c[0] === 'T';
+    const color = 'HD'.includes(c[1]) ? '#aa2638' : '#262722';
+    return '<svg class="cb-rank-face" viewBox="0 0 100 140" aria-hidden="true" focusable="false">' +
+      '<rect x=".7" y=".7" width="98.6" height="138.6" rx="9" fill="#faf9f4" stroke="#dfdcd2" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+      '<g fill="' + color + '"><text x="10" y="42" font-size="35"' + (ten ? ' textLength="42" lengthAdjust="spacingAndGlyphs"' : '') +
+      '>' + (ten ? '10' : c[0]) + '</text><path d="' + rankForwardSuits[c[1]] + '" transform="translate(29 70) scale(0.42)"/></g></svg>';
+  }
+  const card = (c, cls, attrs) => K.html(c, { cls, attrs, faceArt: rankForward });
   const themed = () => document.body.classList.contains('skin-themed');
   const boardColors = ['#D9534F', '#3C7DD9', '#46AA75', '#C18D32'];
   // Stable, high-contrast team colors in Themed. Keep avatar selections and Clean unchanged.
@@ -490,7 +506,7 @@
       const dim = opts.playable && !opts.playable.includes(c);
       const h = opts.hints && opts.hints[c];
       const attrs = tappable && !dim ? ' data-pick="' + c + '"' + (opts.act ? ' data-act="' + opts.act + '"' : '') : '';
-      return '<span class="cg-slot">' + K.html(c, { cls: (sel ? 'cd-sel' : '') + (dim ? ' cd-dim' : '') + (opts.playable && !dim ? ' cd-glow' : ''), attrs }) +
+      return '<span class="cg-slot">' + card(c, (sel ? 'cd-sel' : '') + (dim ? ' cd-dim' : '') + (opts.playable && !dim ? ' cd-glow' : ''), attrs) +
         (opts.hints ? '<span class="cg-hint">' + (h ? (h.pts ? esc(h.text) + ' +' + h.pts : h.count) : '') + '</span>' : '') + '</span>';
     }).join('') + '</div>';
   }

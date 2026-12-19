@@ -856,3 +856,17 @@ body .cb-ph.cb-ph-first .cb-ph-msg { min-height: 0; gap: 14px; align-items: cent
 @media (prefers-reduced-motion:reduce) {
   .cb-first-stage .cb-cd-res { animation:none!important; }
 }
+
+/* The approved Rank Forward face occupies the existing card hit box.
+   Keep focus, scoring, selection and flip transforms on the real card. */
+.cb-rank-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cb-rank-face text {
+  font-family: system-ui, sans-serif;
+  font-weight: 850;
+  letter-spacing: -1px;
+}
