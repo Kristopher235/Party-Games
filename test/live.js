@@ -58,8 +58,9 @@ function unitChecks() {
   const tableOptions = (g) => defs[g].live.find((x) => x.key === 'table').options.map((o) => o.value).join(',');
   check('Cribbage only offers Maple & Felt', tableOptions('cribbage') === 'maple-felt');
   check('President only offers Apex Relay and Press Box', tableOptions('president') === 'relay,press');
+  check('Poker only offers Pavilion', tableOptions('holdem') === 'club-oval');
   // A game whose state holds its theme follows a live change in liveSetting().
-  [['secret', 'theme', 'alien'], ['werewolf', 'theme', null], ['holdem', 'table', 'sage'], ['president', 'table', 'press']].forEach(([g, key, v]) => {
+  [['secret', 'theme', 'alien'], ['werewolf', 'theme', null], ['president', 'table', 'press']].forEach(([g, key, v]) => {
     const d = defs[g]; const def = d.live.find((x) => x.key === key);
     const val = v || def.options.find((o) => o.value !== def.default).value;
     const st = { theme: def.default, table: def.default };
@@ -167,6 +168,24 @@ async function cribbageTable() {
   } finally { [tv, ...phones].forEach((s) => s.close()); }
 }
 
+async function pokerTable() {
+  const { tv, ann, ben } = await room('holdem', 0, { table: 'sage' });
+  const phones = [ann, ben];
+  try {
+    const start = phones.map((phone) => waitForRoomState(phone, (r) => r.phase === 'playing', () => {}, 'Poker start'));
+    tv.emit('room:start');
+    const states = await Promise.all(start);
+    check('Poker: retired lobby table stays Pavilion', states.every((r) => r.settings.table === 'club-oval'));
+    live(tv, 'table', 'sage');
+    live(tv, 'table', 'neon');
+    const dark = await cardLook(tv, phones, 'clean', 'dark');
+    const themed = await cardLook(tv, phones, 'themed');
+    check('Poker: retired tables ignored; matches TV and joined phones across Looks',
+      [...dark, ...themed].every((r) => r.phase === 'playing' && r.settings.table === 'club-oval') &&
+      phones.every((p) => p.last.view?.table === 'club-oval'));
+  } finally { [tv, ...phones].forEach((s) => s.close()); }
+}
+
 async function presidentTable() {
   const { tv, ann, ben } = await room('president', 1, { table: 'midnight' });
   const phones = [ann, ben];
@@ -211,6 +230,7 @@ async function presidentTable() {
     await werewolfTheme();
     await cribbageTable();
     await presidentTable();
+    await pokerTable();
     await monopolyBoard();
   } catch (e) { check('test ran without throwing', false, e.stack); }
   check('server logged no errors', !errs.trim(), errs.slice(0, 400));
