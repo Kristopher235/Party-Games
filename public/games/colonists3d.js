@@ -225,6 +225,7 @@ window.CO3D = (function () {
   let renderer = null, scene = null, camera = null, root = null, sun = null, hemi = null, envTex = null;
   let host = null, lastV = null, prevV = null, lastOpts = {};
   let boardKey = '', lookKey = '', look = null;
+  let tableSurface = null;
   let quality = 2, loopOn = false, rafId = null, lastFrame = 0, slowFrames = 0, dirty = true, aspect = 16 / 9;
   let tvBox = false; // a smart TV or TV stick runs the page itself: no extra render scale, smaller board picture
   let prDrop = 0, shadowUntil = 0, shadowAt = -1, shadowWasBusy = false; // render-scale steps taken back on a slow machine; shadow redraws
@@ -1120,7 +1121,7 @@ window.CO3D = (function () {
     const tb = new THREE.Group(); tb.name = 'table'; root.add(tb);
     const table = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: '#ffffff', map: tableTexture(L), roughness: 0.92, metalness: 0 }));
     table.rotation.x = -Math.PI / 2; table.position.set(cx, -0.26, cz); table.receiveShadow = true;
-    tb.add(table);
+    tb.add(table); tableSurface = table;
     const metal = !!L.space;
     const frameMat = new THREE.MeshStandardMaterial({ color: L.frame, roughness: 0.7, metalness: metal ? 0.45 : 0.05, flatShading: true });
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.85, R + 0.95, 0.42, 64, 1, true), frameMat);
@@ -2032,6 +2033,9 @@ window.CO3D = (function () {
         lastV = v;
         buildBoard(v);
       }
+      // Dark Clean only tints the table mesh. Keep the same texture, water,
+      // wood rim, lights, resources, and cached board when switching Light/Dark.
+      if (tableSurface) tableSurface.material.color.set(skin === 'clean' && L.id === 'classic' && lastOpts.cleanDark ? '#354052' : '#ffffff');
       lastV = v;
       diff(v, t);
       prevV = v;

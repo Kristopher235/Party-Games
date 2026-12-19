@@ -1247,3 +1247,15 @@ body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-shal
 body.skin-themed :is([data-co-scene="pirate"],[data-co-scene="middle"]) .co-beach polygon {
   fill:var(--atlas-coast); stroke:var(--atlas-coast);
 }
+
+/* Clean Dark framing only. The flat island keeps its textured sea, and
+   the 3D surround never replaces the water, wood rim, or land materials. */
+body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-tv {
+  --co-tv-bg: radial-gradient(ellipse at 54% 44%, #252d3e, #161b28 72%, #111621);
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-tv.b3d .co-tv-board:has(.co3d-host canvas) {
+  background: #1b2331;
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] #view-phone-game.active {
+  background: radial-gradient(ellipse at 54% 32%, #232c3c, #151b28 78%);
+}

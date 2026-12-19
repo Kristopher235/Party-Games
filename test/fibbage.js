@@ -24,7 +24,7 @@ check('every question has id, category, question, answer and hint', QUESTIONS.ev
 check('Fibbage does not draw the Thriller performer giveaway',
   QUESTIONS.every((q) => !/thriller/i.test(q.question) && !/^Michael Jackson$/i.test(q.answer)));
 check('no duplicate questions', new Set(QUESTIONS.map((q) => q.question.trim().toLowerCase())).size === QUESTIONS.length);
-check('all seven categories are covered', CATS.every((c) => QUESTIONS.some((q) => q.category === c)),
+check('all 113 category slots survive content edits', CATS.every((c) => QUESTIONS.filter((q) => q.category === c).length === (c === 'food' ? 17 : 16)),
   CATS.map((c) => c + ':' + QUESTIONS.filter((q) => q.category === c).length).join(' '));
 
 // --- About You + Definitions banks -----------------------------------------
@@ -281,7 +281,10 @@ check('single-category game only draws that category',
     ['f51', 'the ATLANTIC ocean', 'Pacific Ocean'], ['f55', 'Mt Everest', 'Mount Everest Base Camp'],
     ['f90', 'three hundred', '3100'], ['f65', 'Jim Cameron', 'A costume illustrator'],
     ['f67', 'Silver shoes', 'Ruby red'], ['f73', 'Projector motor', 'Film camera'],
-    ['f77', 'Johnny Be Good', 'Roll Over Beethoven'], ['f78', 'Waxwork museum', 'Stunt show']
+    ['f77', 'Johnny Be Good', 'Roll Over Beethoven'], ['f78', 'Waxwork museum', 'Stunt show'],
+    ['f2', 'Wrigley’s Juicy Fruit', 'A can of tomato soup'], ['f8', 'Achenes', 'Drupelets'],
+    ['f23', 'Ga', 'Mercury'], ['f57', 'Superior', 'Lake Huron'], ['f71', 'North Sydney', 'Melbourne'],
+    ['f84', 'a spear', 'A discus'], ['f99', 'Cacao butter', 'Cocoa powder'], ['f104', 'Napoli', 'Palermo']
   ]) {
     const s = mod.setup(ctx(null));
     s.q = QUESTIONS.find((q) => q.id === id);

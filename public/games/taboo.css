@@ -781,3 +781,13 @@ body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-card {backgroun
 body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band {background:var(--clean-accent-panel);color:var(--ink);border-bottom:1px solid var(--line);}
 body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band small {color:#d3bdff;opacity:1;}
 body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-buzz {background:#aa394f;color:#fff9fb;}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-ban-static { color: #ffd1d8; }
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph button.tb-ban {
+  background: #452632;
+  color: #ffd1d8;
+  border-color: #926274;
+}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph button.tb-ban:active {
+  background: #71394b;
+  color: #fff9fb;
+}

@@ -55,3 +55,11 @@ variants rather than mistaking a shared palette for a finished themed design.
 ## Close the feedback loop
 
 Before handing work to parallel lanes, the release owner records each decision and defect from the source feedback, including removals. Keep the one checklist through integration: a delegated or privately reviewed change is not live. For a removed look, verify it is absent from the server's public game settings and from the actual host picker, and test an old saved setting falling back to a supported look. Record the exact combined commit, the observed player path, and its deployed state. Only close a live issue after verifying it against the live build.
+
+For a color, contrast, or theme issue spanning devices, check the matching
+TV and joined phone in the lobby **and** in the reported gameplay phase.
+Inspect interactive controls, not just the panel behind them. Run the same
+transition through Test Mode if that is how the issue was reported. Check
+the old saved preference when a look is renamed or removed. Record which
+device sizes, themes, and phases were actually exercised; list anything
+left unchanged or out of scope instead of treating it as shipped.
