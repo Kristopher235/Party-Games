@@ -212,3 +212,12 @@ body.skin-clean .he-turn, body.skin-clean .he-pot-line { text-shadow: none; }
   .he-ph:has(.he-ph-raise) { gap: 6px; }
   .he-ph:has(.he-ph-raise) .he-ph-hole .cd { --cw: min(30vw, 13vh); }
 }
+
+/* Read shared cards from the couch without changing any phone or seat cards. */
+body .he-tv .he-board-row { --he-community-card-w: calc(var(--u) * 7.9); }
+:is(body.skin-party,body.skin-themed) .he-tv .he-board-row { --he-community-card-w: clamp(65px,6.48vw,94px); }
+body .he-tv .he-board-row .cd { --cw: var(--he-community-card-w); }
+body .he-tv .he-board-row .he-slot {
+  width: var(--he-community-card-w);
+  height: calc(var(--he-community-card-w) * 1.4);
+}

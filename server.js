@@ -33,7 +33,9 @@ const GAME_ORDER = ['quiplash', 'codenames', 'chameleon', 'wavelength', 'secret'
 // This staged rollout is opt-in per game. Preserve Codenames' existing room field.
 const CLEAN_APPEARANCE_FIELDS = new Map([
   ['codenames', 'codenamesCleanAppearance'],
-  ['cribbage', 'cribbageCleanAppearance']
+  ['cribbage', 'cribbageCleanAppearance'],
+  ['wavelength', 'wavelengthCleanAppearance'],
+  ['taboo', 'tabooCleanAppearance']
 ]);
 const GAMES = {};
 fs.readdirSync(path.join(__dirname, 'games'))
@@ -255,9 +257,9 @@ app.get('/api/room/:code', (req, res) => {
 
 // ---------------------------------------------------------------- rooms
 const rooms = new Map();
-const COLORS = ['#ff5a6e', '#3d8bff', '#2fd27a', '#ffb627', '#a66bff', '#ff6bc6', '#17c3b2', '#ff8a3d', '#9ad83a', '#29c5f6', '#e2e2e2', '#c58b5b', '#ff4d4d', '#7a7aff', '#4fe3c1', '#ffd84d'];
+const COLORS = ['#ff5a6e', '#3d8bff', '#2fd27a', '#ffb627', '#a66bff', '#ff6bc6', '#168778', '#ff8a3d', '#9ad83a', '#29c5f6', '#e2e2e2', '#c58b5b', '#ff4d4d', '#5056c7', '#4fe3c1', '#ffd84d'];
 
-const EMOJIS = ['😎', '🤠', '👽', '🤖', '👻', '🐸', '🦊', '🐼', '🐯', '🦄', '🐙', '🦖', '🍕', '🌮', '🔥', '⭐', '🎸', '🚀', '👑', '💀', '🤡', '🐶', '🐱', '🐵'];
+const EMOJIS = ['😎', '🤠', '👽', '🤖', '🐸', '🦊', '🐼', '🐯', '🦄', '🐙', '🦖', '🍕', '🌮', '🔥', '⭐', '🎸', '🚀', '💀', '🤡', '🐶', '🐱', '🐵', '🐲', '🐧'];
 // Emoji + color picked on the join screen. A color someone else has is swapped for a free one.
 function applyLook(room, p, look) {
   look = look || {};

@@ -623,7 +623,15 @@
         (filled ? policyCard(t, 'fascist', i === newFas ? 'sd-landed' : '') : mark) +
         (i === 4 && v.vetoOn ? '<span class="sd-veto-tag">VETO</span>' : '') + '</div>';
     }
-    const tracker = '<div class="sd-tracker"><span class="sd-tracker-l">' + esc(up(cp(t, 'tracker'))) + '</span>' +
+    const trackerTitle = cp(t, 'tracker');
+    const tvTracker = '<div class="sd-tracker sd-tracker-tv" role="group" aria-label="' + esc(trackerTitle) + '">' +
+      '<span class="sd-tracker-l">' + esc(up(trackerTitle)) + '</span>' +
+      '<b class="sd-tracker-count">' + v.tracker + '<small> / 3</small></b>' +
+      '<span class="sd-tracker-steps" aria-hidden="true">' + [1, 2, 3].map((i) =>
+        '<span class="sd-tdot' + (v.tracker >= i ? ' on' : '') + (i === 3 ? ' chaos' : '') + '">' + i + '</span>'
+      ).join('<span class="sd-tline"></span>') + '</span>' +
+      '<span class="sd-tracker-r">' + esc(v.tracker === 2 ? 'Next rejection: the top card is played automatically' : 'At 3: the top card is played automatically') + '</span></div>';
+    const tracker = !(opts && opts.compact) ? tvTracker : '<div class="sd-tracker"><span class="sd-tracker-l">' + esc(up(trackerTitle)) + '</span>' +
       [1, 2, 3].map((i) => '<span class="sd-tdot' + (v.tracker >= i ? ' on' : '') + (i === 3 ? ' chaos' : '') + '">' + (i === 3 ? '!' : '') + '</span>').join('<span class="sd-tline"></span>') +
       '<span class="sd-tracker-r">3 = ' + esc(lc(t, 'chaos')) + '</span></div>';
     const piles = (side) => side === 'draw'

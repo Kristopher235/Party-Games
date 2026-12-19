@@ -363,3 +363,36 @@ body.skin-clean .sheet-foot { background: #fff; }
 .ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; }
 .mini-art .ic.big { width: 48px; height: 48px; opacity: .85; }
 .sec-emo .ic, .pick-head .ic { vertical-align: -.2em; }
+
+/* Clean Dark kit pilot: scoped to the two apps being reviewed. Clean Light,
+   existing Codenames/Cribbage, Party, and Themed do not enter this cascade. */
+body.skin-clean[data-clean-appearance="dark"]:is(.g-wavelength,.g-taboo) {
+  --bg: #151722;
+  --bg-2: #1b1e2b;
+  --bg-3: #222638;
+  --panel: #25293a;
+  --panel-2: #2a3043;
+  --card: #2c3143;
+  --clean-raised: #343b51;
+  --clean-edge: #818bb0;
+  --line: #4e576f;
+  --ink: #f6f4ed;
+  --muted: #cbd1e5;
+  --dim: #aeb6ce;
+  --soft: #dbe0ef;
+  --input-bg: #1b1e2b;
+  --ghost: #292e40;
+  --ring: #e1d8ff;
+  --tile-bg: #2a3043;
+  --tile-dark: #151722;
+  --tile-ink: #f6f4ed;
+  --toast-bg: #343b51;
+  --toast-ink: #f6f4ed;
+  --clean-hit: #88dfc2;
+  --clean-warning: #ff9ba9;
+  --clean-accent-panel: #34304a;
+  --clean-stage: radial-gradient(75% 75% at 50% 19%, #282c44 0%, #151722 85%);
+  --glow: var(--clean-stage);
+}
+body.skin-clean[data-clean-appearance="dark"]:is(.g-wavelength,.g-taboo)
+  :is(button, input, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }

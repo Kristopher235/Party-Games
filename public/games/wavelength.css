@@ -648,3 +648,25 @@ body.skin-clean.g-wavelength[data-gtheme="scope"] .wl-clue, body.skin-clean.g-wa
 .wl-tv.over .go-stats { margin-top: 0; }
 .wl-tv.over .wl-champ { margin-top: calc(var(--u) * 2.6); }
 .wl-tv.over .wl-over-btns { margin-top: calc(var(--u) * .6); }
+
+/* Clean Dark pilot: keep the approved instrument shape and zone colors. */
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-tv { background: var(--clean-stage); color: var(--ink); }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-dial {
+  --wl-face: var(--panel); --wl-rim: var(--clean-edge);
+  --wl-num: var(--ink); --wl-tick: #aeb6ce;
+  --wl-sh: #202535; --wl-sh-in: #202535;
+  --wl-a1: #41485f; --wl-a2: #41485f; --wl-a3: #41485f; --wl-a4: #41485f;
+  --wl-needle: #d3bdff; --wl-needle-edge: #f6f4ed; --wl-hub: #d3bdff; --wl-hub2: #222638;
+}
+body.skin-clean.g-wavelength[data-clean-appearance="dark"]
+  :is(.wl-spec span,.wl-cluebox,.wl-side,.wl-board .wl-row,.wl-pcard,.wl-tv .wl-timer:not(.urgent)) {
+  background: var(--card); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow);
+}
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] :is(.wl-k,.wl-clue,.wl-said,.wl-row b) { color: var(--ink); }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] :is(.wl-st b,.wl-strip b,.wl-pts) { color: #d3bdff; }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] :is(.wl-row.psy,.wl-role span) { background: var(--clean-accent-panel); color: var(--ink); }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] :is(.wl-lock,.wl-locked,.wl-row em,.wl-row i.ok) { color: var(--clean-hit); }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-spec .l i { color: #88dfc2; }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-spec .r i { color: #ffbd86; }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-race { background: var(--panel); }
+body.skin-clean.g-wavelength[data-clean-appearance="dark"] .wl-range { --wl-ui: #d3bdff; }

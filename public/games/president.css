@@ -171,3 +171,10 @@ body.skin-themed.g-president { --bg: #3A0F14; --bg-2: #461319; --bg-3: #5a1a22; 
 
 /* layout pass (Dec 11): seat points read from across the room */
 .pr-plate i { font-size: calc(var(--u) * 1.2); }
+
+/* Put the legal response and commit above the private full hand. */
+.pr-ph .pr-brief { align-items: stretch; gap: 5px; padding: 4px 0; }
+.pr-ph .pr-brief .pr-selection { font-weight: 800; color: var(--cg-ink); }
+.pr-ph .pr-brief .pr-ph-act { margin-top: 2px; }
+.pr-ph button.pr-grp { background: none; border: 0; padding: 0; color: inherit; font: inherit; min-height: 44px; }
+.pr-ph button.pr-grp:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }

@@ -666,3 +666,41 @@ body.skin-themed .cb-tv .cb-show .cb-ci-list.many .cb-ci { padding-block:calc(va
   margin-inline-start: 4px !important;
 }
 .cb-tv .cb-seat-top .avatar.emoji .em { font-size: 1em; }
+
+/* Clean Rail: keep the approved score board in the same slot at all stages.
+   The main play space grows instead of asking the score rail to move. */
+body.skin-clean .cb-tv.cb-clean { grid-template-rows: calc(var(--u) * 5) auto minmax(0,1fr) auto; }
+body.skin-clean .cb-tv.cb-clean .cb-board { grid-template-rows: minmax(0,1fr); }
+body.skin-clean .cb-tv.cb-clean:not(.ph-over) .cb-seat { background: transparent; border: 0; border-left: 3px solid var(--sc); border-radius: 0; }
+body.skin-clean .cb-tv.cb-clean:not(.ph-over) .cb-seat.turn { background: var(--cb-clean-panel); }
+body.skin-clean .cb-tv.cb-clean:is(.ph-cutdeal,.ph-discard) .cb-main { grid-template-columns: minmax(0,1fr); }
+body.skin-clean .cb-tv.cb-clean:is(.ph-cutdeal,.ph-discard) :is(.cb-left,.cb-right) { display: none; }
+body.skin-clean .cb-tv.cb-clean .cb-main { padding-top: 0; }
+body.skin-clean .cb-tv.cb-clean:is(.ph-cutdeal,.ph-discard,.ph-cut) .cd.cb-big { --cw: calc(var(--u) * 8); }
+body.skin-clean .cb-tv.cb-clean .cb-show-head { padding-inline-start: calc(var(--u) * .4); }
+body.skin-clean .cb-tv.cb-clean .cd.cb-show-card { --cw: calc(var(--u) * 7.1); }
+body.skin-clean .cb-tv.cb-clean .cb-show.dense .cd.cb-show-card { --cw: calc(var(--u) * 6.25); }
+body.skin-clean .cb-tv.cb-clean.ph-show .cb-show { grid-template-columns: auto minmax(0,1fr); }
+body.skin-clean .cb-ph.cb-clean .cg-hand { gap: 4px; }
+body.skin-clean .cb-ph.cb-clean .cg-hand .cd {
+  --cw: min(90px, calc((100cqw - (var(--cb-hand-size, 4) - 1) * 4px) / var(--cb-hand-size, 4)));
+}
+/* Keep the count and primary action on the first 568px screen after scoring. */
+@media (max-height: 640px) and (orientation: portrait) {
+  body.skin-clean .cb-ph.cb-clean { gap: 5px; padding-block: 8px; }
+  body.skin-clean .cb-ph.cb-clean .cb-ph-count { padding-block: 3px; }
+  body.skin-clean .cb-ph.cb-clean .cb-ph-count-disc { width: 47px; height: 47px; }
+  body.skin-clean .cb-ph.cb-clean .cb-ph-msg { gap: 3px; padding-block: 3px; }
+  body.skin-clean .cb-ph.cb-clean .cg-hand { padding-block: 12px 2px; }
+  body.skin-clean .cb-ph.cb-clean .cb-ph-act .cb-btn { margin-top: 1px; }
+}
+/* Give dense Clean scoring receipts room for the combination labels and totals. */
+body.skin-clean .cb-tv.cb-clean .cb-show .cb-ci-list.many {
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-content: start;
+  row-gap: calc(var(--u)*.16);
+}
+body.skin-clean .cb-tv.cb-clean .cb-show .cb-ci-list.many .cb-ci {
+  grid-template-columns: auto minmax(0,1fr) max-content;
+  border-radius: 5px;
+}

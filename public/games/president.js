@@ -91,7 +91,7 @@
       sub = nm(v, v.trickWon.pid) + ' takes the pile and leads';
     } else if (top) {
       big = nm(v, top.pid) + ' plays ' + esc(shortPlay(top.cards));
-      sub = v.turn ? nm(v, v.turn) + ' to beat it, or pass' : '';
+      sub = v.turn && v.pile ? nm(v, v.turn) + ' · Beat ' + esc(playName(v.pile.cards, true)) + ' or pass' : '';
     } else if (v.turn) {
       big = nm(v, v.turn) + ' leads';
       sub = 'Any card, pair or set';
@@ -218,9 +218,12 @@
     const gs = groups(me.hand);
     return '<div class="pr-hand n' + gs.length + '">' + gs.map((g) => {
       const dim = legalRanks && !legalRanks.has(g.r);
-      return '<div class="pr-grp' + (dim ? ' dim' : '') + (legalRanks && !dim ? ' ok' : '') + '"' + (opts.tap && !dim ? ' data-grp="' + g.r + '"' : '') + ' style="--k:' + g.cards.length + '">' +
+      const tag = opts.tap && !dim ? 'button' : 'div';
+      const chosen = g.cards.filter((c) => sel.includes(c)).length;
+      const rankLabel = RN[g.r] + (g.cards.length > 1 ? ' · ' + g.cards.length + ' available' : '');
+      return '<' + tag + ' class="pr-grp' + (dim ? ' dim' : '') + (legalRanks && !dim ? ' ok' : '') + '"' + (tag === 'button' ? ' type="button" data-grp="' + g.r + '" aria-label="' + rankLabel + '" aria-pressed="' + Boolean(chosen) + '"' : '') + ' style="--k:' + g.cards.length + '">' +
         g.cards.map((c, i) => '<span class="pr-gc" style="--j:' + i + '">' + card(c, sel.includes(c) ? 'cd-sel' : (dim ? 'cd-dim' : '')) + '</span>').join('') +
-        (g.cards.length > 1 ? '<i class="pr-gn">×' + g.cards.length + '</i>' : '') + '</div>';
+        (g.cards.length > 1 ? '<i class="pr-gn" aria-hidden="true">×' + g.cards.length + '</i>' : '') + '</' + tag + '>';
     }).join('') + '</div>';
   }
   function playPhone(v, me) {
@@ -235,9 +238,10 @@
     const need = v.pile ? v.pile.cards.length : 0;
     const head = v.pile ? 'Beat ' + esc(playName(v.pile.cards, true)) : 'You lead: any card or set';
     const sub = !legal.length ? 'Nothing beats it. Pass.' : v.pile ? 'Tap a lit rank to play ' + (need > 1 ? need + ' of them' : 'it') : 'Tap a rank. Tap again to add more of it.';
-    return '<div class="pr-ph-msg turn"><b>' + head + '</b><span>' + sub + '</span></div>' + handGroups(me, { legal, tap: true }) +
+    const selection = !legal.length ? 'No legal play' : need ? sel.length + ' of ' + need + ' picked' : sel.length ? sel.length + ' picked' : 'None picked';
+    return '<div class="pr-ph-msg turn pr-brief"><b>' + head + '</b><span>' + sub + '</span><span class="pr-selection" role="status">' + selection + '</span>' +
       '<div class="pr-ph-act">' + (me.canPass ? '<button class="btn pr-btn pass" data-act="pass">Pass</button>' : '') +
-      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel, true)) : 'Pick cards') + '</button></div>';
+      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel, true)) : 'Pick cards') + '</button></div></div>' + handGroups(me, { legal, tap: true });
   }
   function swapPhone(v, me) {
     const give = me.give, gave = me.gave;
@@ -272,7 +276,9 @@
       else if (sel.length < cards.length) sel = cards.slice(0, sel.length + 1);
       else sel = [];
     }
+    const keyboard = e.detail === 0;
     phone(last.el, last.v, last.api);
+    if (keyboard) last.el.querySelector('[data-grp="' + r + '"]')?.focus({ preventScroll: true });
   });
 
   PG.register('president', {

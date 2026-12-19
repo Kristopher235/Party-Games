@@ -1088,3 +1088,79 @@ body.skin-party.g-codenames[data-clean-appearance="dark"]:not(.is-tv) .sheet {
   background: var(--bg-2);
   color: var(--ink);
 }
+
+/* Approved Soft Slate word wrapping, scoped to public unrevealed phrase cards. */
+body.skin-party.g-codenames[data-clean-appearance="dark"]
+  .cn-card.cn-phrase:not(.revealed):not([class*="key-"]) .cn-word {
+  --dark-word-size: 9.7cqw;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"]
+  .cn-ph .cn-card.cn-phrase:not(.revealed):not([class*="key-"]) .cn-word {
+  font-size: clamp(8px, 13cqw, 14px);
+}
+
+/* On private spymaster phones, make the paper the tile, not a smaller card inset.
+   Team edge color and shape remain; the assassin remains dark. */
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key {
+  padding: 0;
+  align-items: stretch;
+  background: #fbf7ef;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key .cn-face {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 2px 3px;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key .cn-word {
+  color: #27232a;
+  font-family: 'Barlow Condensed', 'Inter', sans-serif;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key.cn-phrase .cn-word {
+  font-size: clamp(9px, 18cqw, 14px);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key:not(.cn-phrase) .cn-word {
+  white-space: nowrap;
+  overflow: visible;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key:is(.f-l,.f-xl):not(.cn-phrase) .cn-word {
+  letter-spacing: -.035em;
+  transform: scaleX(.91);
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key-assassin {
+  background: #27222d;
+  box-shadow: inset 0 0 0 2px #100d14, 0 2px 0 #100d14;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key-assassin .cn-word { color: #fff9f0; }
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key-assassin .cn-assassin-mark { top: 2px; left: 3px; font-size: 9px; }
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key-neutral {
+  box-shadow: inset 0 0 0 2px #a79b88, 0 2px 0 #7f7260;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card:is(.key-red, .key-blue)::after {
+  content: '';
+  position: absolute;
+  inset: 3px 4px auto auto;
+  width: 4px;
+  height: 4px;
+  background: #a8261e;
+  border-radius: 50%;
+  pointer-events: none;
+}
+body.skin-party.g-codenames[data-clean-appearance="dark"] .cn-ph.keyview .cn-card.key-blue::after {
+  background: #1b4f99;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}

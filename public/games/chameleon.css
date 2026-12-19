@@ -804,3 +804,14 @@ body.skin-themed .ch-tv.phase-clues::before { transform-origin: 50% 0; animation
 .ch-tv.phase-over .go-stat .v { font-size: calc(var(--u) * 1.6); }
 .ch-tv.phase-over .go-best { font-size: calc(var(--u) * 1.8); margin-top: 0; }
 .ch-tv.phase-over .ch-ctl { margin-top: auto; }
+
+body.skin-clean.g-chameleon :is(.ch-card-head, .ch-field-index summary) {
+  background: #f0edf5;
+  color: #383246;
+}
+body.skin-clean.g-chameleon .ch-card-head { border-bottom-color: #c6bed5; }
+body.skin-clean.g-chameleon .ch-topic-k { color: #504862; }
+
+/* Result labels also need contrast when shown at normal phone text sizes. */
+body.skin-clean.g-chameleon .ch-rv.caught .ch-rv-verdict { color: #166a45; }
+body.skin-clean.g-chameleon .ch-rv.innocent .ch-rv-verdict { color: #9e211f; }

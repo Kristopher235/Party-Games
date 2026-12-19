@@ -148,6 +148,9 @@
       return html;
     }).join('');
     const labels = Array.from({ length: nleg }, (_, i) => '<text class="cb-clean-mark" x="' + (i % 2 ? 40 : 943) + '" y="' + (top + i * stride + gap * (lanes - 1) / 2 + 4) + '" text-anchor="middle">' + ((i + 1) * per) + '</text>').join('');
+    const skunkMark = v.target === 121
+      ? '<text class="cb-clean-mark tag" x="' + point(90, 0)[0] + '" y="' + (end + 21) + '" text-anchor="middle">SKUNK</text>'
+      : '';
     const pegs = v.sides.map((sd, lane) => {
       const front = point(sd.score, lane);
       const prev = sd.moves ? point(sd.prev, lane) : [start, y(0, lane)];
@@ -158,7 +161,7 @@
         (on ? '<circle r="2" fill="var(--cb-clean-ink)"/>' : '') + '</g></g>').join('');
     }).join('');
     return '<svg class="cb-board-svg cb-clean-track" role="img" aria-label="Peg track to ' + v.target + ' points" viewBox="0 0 1000 ' + (end + 27) + '">' +
-      '<text class="cb-clean-mark tag" x="' + start + '" y="13" text-anchor="middle">START</text>' + shape + labels + pegs +
+      '<text class="cb-clean-mark tag" x="' + start + '" y="13" text-anchor="middle">START</text>' + shape + labels + skunkMark + pegs +
       '<text class="cb-clean-mark tag" x="' + finish + '" y="' + (end + 21) + '" text-anchor="middle">WIN ' + v.target + '</text></svg>';
   }
 

@@ -332,7 +332,7 @@
     { id: 'themed', name: 'Themed', desc: 'Dressed up to match the game.' },
     { id: 'party', name: 'Party', desc: 'Dark with neon color.' }
   ];
-  const CLEAN_APPEARANCE_GAMES = new Set(['codenames', 'cribbage']);
+  const CLEAN_APPEARANCE_GAMES = new Set(['codenames', 'cribbage', 'wavelength', 'taboo']);
   function applySkin() {
     // In a room the room's look rules. On the home / join page the chosen home style rules.
     const hub = hubStyle();
