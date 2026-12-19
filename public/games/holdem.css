@@ -230,3 +230,191 @@ body.skin-clean .he-btn.call {
 body.skin-clean:not([data-clean-appearance="dark"]) .he-btn.raise { color: #fff !important; }
 body.skin-clean .he-rail { border-color: var(--cg-felt-2); box-shadow: inset 0 0 0 1px var(--cg-line); }
 body.skin-clean .he-felt { background: var(--cg-felt); box-shadow: inset 0 0 0 1px var(--cg-line); }
+
+/* Private layout lab: only opt-in table choices take these neutral decks. */
+.he-poker-variant,
+.he-ph.cg-t-club-oval {
+  --cg-ink: #f3f0e9; --cg-muted: #c0beb8; --cg-accent: #ecce9e;
+  --cg-panel: #2a2b29; --cg-line: #62635c;
+  --cg-back: #393b3b; --cg-back-2: #dad4c5;
+  background: var(--he-room, #1c1e1d);
+}
+.he-poker-variant .he-room {
+  margin: calc(var(--u)*.25) calc(var(--u)*2) calc(var(--u)*.65);
+}
+.he-poker-variant .he-title {
+  font-family: 'Barlow Condensed', 'Inter', sans-serif;
+  font-size: calc(var(--u)*3.15);
+  font-weight: 800;
+}
+.he-poker-variant .he-title span { letter-spacing: 0; text-transform: none; }
+.he-poker-variant .he-foot {
+  min-height: calc(var(--u)*3.4);
+  padding-inline-start: max(248px, calc(var(--u)*13));
+  border-top: 1px solid var(--he-line, #535653);
+}
+.he-poker-variant .he-turn { text-shadow: none; color: var(--he-ink, #f3f0e9); }
+.he-poker-variant .he-spot { display: none; }
+.he-poker-variant .he-seat {
+  --seat-width: calc(var(--u)*12.8);
+  width: var(--seat-width);
+  gap: calc(var(--u)*.18);
+}
+.he-poker-variant .he-plate {
+  width: 100%; min-width: 0;
+  background: var(--he-panel, #292b2a);
+  border: 1px solid var(--he-line, #898a82);
+  border-inline-start: calc(var(--u)*.26) solid var(--pc);
+  border-radius: calc(var(--u)*.45);
+  color: #f8f4eb;
+  padding: calc(var(--u)*.3) calc(var(--u)*.4);
+  gap: calc(var(--u)*.48);
+  box-shadow: 0 2px 5px #0007;
+  animation: none;
+}
+.he-poker-variant .he-seat.turn .he-plate {
+  border-block-color: #ecce9e;
+  box-shadow: 0 0 0 1px #ecce9e;
+}
+.he-poker-variant .he-who { flex: 1 1 auto; }
+.he-poker-variant .he-n { max-width: 100%; font-size: calc(var(--u)*1.45); }
+.he-poker-variant .he-dealer {
+  right: 0;
+  top: calc(var(--u)*-.95);
+  height: calc(var(--u)*1.78);
+  width: calc(var(--u)*1.78);
+  background: #f0e8d3;
+  color: #25271f;
+}
+.he-poker-variant .he-tag {
+  overflow: hidden; text-overflow: ellipsis;
+  max-width: 43%; border-radius: calc(var(--u)*.28);
+  letter-spacing: 0; font-size: calc(var(--u)*1.12);
+}
+.he-poker-variant .he-pot-main {
+  border-radius: calc(var(--u)*.34);
+  background: #252826;
+  box-shadow: inset 0 0 0 1px #85887e;
+}
+.he-poker-variant .he-bet b { background: #282a28; color: #fff1d5; }
+.he-poker-variant .he-rail { box-shadow: 0 0 0 1px #aeaa97, inset 0 0 0 1px #b5ae9b,0 8px 27px #0008; }
+:is(.he-poker-variant,.he-ph.cg-t-club-oval) .cd:not(.cd-back) {
+  background: #faf9f4;
+  color: #262722;
+  text-shadow: none;
+}
+:is(.he-poker-variant,.he-ph.cg-t-club-oval) .cd.cd-red { color: #aa2638; }
+:is(.he-poker-variant,.he-ph.cg-t-club-oval) .cd-rk {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: calc(var(--cw) * .27);
+  font-variant-numeric: tabular-nums;
+}
+:is(.he-poker-variant,.he-ph.cg-t-club-oval)
+  :is(.cd-pip:not(:first-child),.cd-crt-band,.cd-crt-l,.cd-crt-s.b) { display: none; }
+:is(.he-poker-variant,.he-ph.cg-t-club-oval)
+  .cd-court { background: none; border: 0; overflow: visible; }
+:is(.he-poker-variant,.he-ph.cg-t-club-oval)
+  :is(.cd-pip:first-child,.cd-crt-s.a) {
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%,-50%);
+    font-size: calc(var(--cw)*.51);
+  }
+:is(.he-poker-variant,.he-ph.cg-t-club-oval) .cd-back-in {
+  background: #424844;
+  box-shadow: inset 0 0 0 1px #b9c0b8;
+}
+.he-ph.cg-t-club-oval { border-radius: 11px; }
+.he-ph.cg-t-club-oval .he-ph-row { order: 1; }
+.he-ph.cg-t-club-oval .he-ph-raise { order: 2; }
+.he-ph.cg-t-club-oval .he-btn.allin { order: 3; }
+.he-ph.cg-t-club-oval .he-btn.raise {
+  background: #d7c8b0 !important; color: #252620 !important;
+}
+
+/* Club Oval: classic shallow felt, dealer pucks just inside the rail, full
+   names and chip counts around the table. Texture comes from the cloth. */
+.he-tv.cg-t-club-oval .he-felt {
+  inset: 13% 9%;
+  border-radius: 48% / 48%;
+  background:
+    repeating-linear-gradient(35deg,#c1d1c013 0 1px,transparent 1px 4px),
+    #363f38;
+  box-shadow: inset 0 0 24px #17221f;
+}
+.he-tv.cg-t-club-oval .he-rail {
+  inset: calc(var(--u)*-.72);
+  border-color: #4d4740; border-width: calc(var(--u)*.72);
+}
+.he-tv.cg-t-club-oval .he-cards .cd { --cw: calc(var(--u)*3.7); }
+.he-tv.cg-t-club-oval .he-board-row { margin-block: calc(var(--u)*.45); }
+
+/* The oval and controller share materials, including the room outside the panel. */
+body.g-holdem:is(.skin-clean,:has(.he-ph.cg-t-club-oval,.he-tv.cg-t-club-oval)) {
+  --he-room: #1a1e20; --he-panel: #262d30; --he-line: #5d696b;
+  --he-ink: #f1f2ed; --he-muted: #b8c3c2; --he-action: #ded2b7;
+  --he-action-ink: #211f1a;
+}
+body.g-holdem.skin-clean[data-clean-appearance="light"] {
+  --he-room: #edece7; --he-panel: #faf9f4; --he-line: #9da7a6;
+  --he-ink: #242d30; --he-muted: #52656a; --he-action: #344a50;
+  --he-action-ink: #fff;
+}
+body.g-holdem:has(.he-ph.cg-t-club-oval) {
+  --bg: var(--he-room); --ink: var(--he-ink); --muted: var(--he-muted);
+  --panel: var(--he-panel); --line: var(--he-line);
+  background: radial-gradient(ellipse at 50% 23%,var(--he-panel),var(--he-room) 74%);
+}
+body.g-holdem:has(.he-ph.cg-t-club-oval) #view-phone-game .phone-game-top {
+  color: var(--he-ink); margin-bottom: 10px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--he-line);
+}
+body.g-holdem:has(.he-ph.cg-t-club-oval) #view-phone-game .phone-game-top .icon-btn {
+  color: var(--he-ink); background: var(--he-panel); border-color: var(--he-line);
+}
+.he-ph.cg-t-club-oval {
+  --cg-panel: var(--he-panel); --cg-line: var(--he-line);
+  --cg-ink: var(--he-ink); --cg-muted: var(--he-muted); --cg-accent: var(--he-action);
+  border: 1px solid var(--he-line);
+}
+body.g-holdem .he-ph.cg-t-club-oval .he-btn.call { background: var(--he-action); color: var(--he-action-ink); }
+.he-poker-variant.cg-t-club-oval { --cg-ink: var(--he-ink); --cg-muted: var(--he-muted); --cg-accent: var(--he-action); --cg-panel: var(--he-panel); --cg-line: var(--he-line); }
+body.skin-clean[data-clean-appearance="light"] .he-tv.cg-t-club-oval .he-felt {
+  background: radial-gradient(ellipse at 40% 20%,#e6e9e3,#c9d0c9);
+}
+body.skin-clean[data-clean-appearance="light"] .he-tv.cg-t-club-oval .he-rail { border-color: #868e89; }
+body.skin-clean[data-clean-appearance="dark"] .he-tv.cg-t-club-oval .he-felt {
+  background: radial-gradient(ellipse at 40% 20%,#383f41,#252b2d);
+}
+@media(max-height:650px) and (max-width:520px) {
+  .he-ph.cg-t-club-oval { padding: 9px 10px; gap: 5px; }
+  .he-ph.cg-t-club-oval .he-ph-hole { margin-block: 2px; }
+}
+/* Override the shared card-room palette only inside these Poker controllers. */
+body.g-holdem .he-ph.cg-t-club-oval {
+  --cg-panel: var(--he-panel); --cg-line: var(--he-line); --cg-ink: var(--he-ink);
+  --cg-muted: var(--he-muted); --cg-accent: var(--he-action);
+  background: var(--he-panel);
+}
+body.g-holdem .he-ph.cg-t-club-oval .he-btn.call {
+  background: var(--he-action) !important; color: var(--he-action-ink) !important;
+}
+body.g-holdem .he-ph.cg-t-club-oval .he-btn:is(.raise,.fold) {
+  background: color-mix(in srgb,var(--he-panel) 80%,var(--he-ink)) !important;
+  color: var(--he-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--he-line);
+}
+body.g-holdem .he-ph.cg-t-club-oval .he-ph-best {
+  color: var(--he-muted); font: 700 15px/1.2 Inter, system-ui, sans-serif;
+}
+
+body.g-holdem .he-tv.he-poker-variant {
+  --cg-ink:var(--he-ink); --cg-muted:var(--he-muted); --cg-accent:var(--he-action);
+  --cg-panel:var(--he-panel); --cg-line:var(--he-line);
+}
+body.g-holdem.skin-clean .he-tv.he-poker-variant { background: var(--he-room); }
+body.g-holdem .he-tv.he-poker-variant .he-plate { background: var(--he-panel); color: var(--he-ink); }
+body.g-holdem .he-tv.he-poker-variant .he-n { color: var(--he-ink); }
+body.g-holdem .he-tv.he-poker-variant :is(.he-bet b,.he-pot-main) {
+  background: var(--he-panel); color: var(--he-ink);
+}
+body.g-holdem .he-tv.he-poker-variant .he-felt::after { border-color: color-mix(in srgb,var(--cg-muted) 65%,transparent); }

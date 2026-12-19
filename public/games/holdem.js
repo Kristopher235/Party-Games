@@ -16,7 +16,22 @@
   function art() { return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 125\" data-logo-fit=\"round\" role=\"img\" aria-label=\"Poker\"><circle cx=\"100\" cy=\"64\" r=\"48\" fill=\"#233c54\"/><circle cx=\"100\" cy=\"61\" r=\"47\" fill=\"#395f79\" stroke=\"#eee0bd\" stroke-width=\"2.3\"/><circle cx=\"100\" cy=\"61\" r=\"40\" fill=\"none\" stroke=\"#eee0bd\" stroke-width=\"10\" stroke-dasharray=\"17 24.89\" transform=\"rotate(-90 100 61)\"/><circle cx=\"100\" cy=\"61\" r=\"30\" fill=\"#eee0bd\"/><path d=\"M0-10C-4-5-9-2-9 2c0 4 5 6 8 2-1 4-2 6-4 7H5c-2-1-3-3-4-7 3 4 8 2 8-2 0-4-5-7-9-12Z\" transform=\"translate(100 60) scale(2.35)\" fill=\"#233c54\"/></svg>"; }
 
   // Seat spots around the oval, starting bottom middle and going clockwise.
-  function spots(n) {
+  const TV_TABLES = new Set(['club-oval']);
+  function spots(n, layout) {
+    if (layout) {
+      if (n === 2) return [{x:50,y:85,bx:62,by:79},{x:50,y:12,bx:62,by:19}];
+      // Clockwise order is immutable. Large tables use two parallel sides and
+      // enough space around the ends that chip commitments don't cover names.
+      const counts = [Math.floor((n-2)/2), Math.ceil((n-2)/2)];
+      const fix = counts.map(k => Array.from({length:k},(_,i)=> k===1 ? 50 : 22+ i*56/(k-1)));
+      const rail = [[9,50], ...fix[0].map(x=>[x,11]), [91,50], ...fix[1].slice().reverse().map(x=>[x,88])];
+      const start = 2+counts[0]+Math.floor((counts[1]-1)/2);
+      return rail.map((_,i)=>{
+        const [x,y]=rail[(i+start)%n];
+        const far = y<30, cap = y===50;
+        return {x,y,bx:cap?x+(x<50?12:-12):x,by:cap?y:y+(far?15:-16),far,cap};
+      });
+    }
     const out = [];
     for (let i = 0; i < n; i++) {
       const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
@@ -62,7 +77,7 @@
     if (!p.connected) tags.push('<span class="he-tag warn">Away</span>');
     const handName = sd && !sd.fold && p.hand ? '<span class="he-hand-name' + (win ? ' win' : '') + '">' + esc(p.hand.name) + '</span>' : '';
     const won = win && p.won ? '<span class="he-won">+' + fmt(p.won) + '</span>' : '';
-    return '<div class="he-seat' + (turn ? ' turn' : '') + (p.allIn && !p.folded && !sd ? ' allin' : '') + (p.folded ? ' folded' : '') + (p.out && !p.inHand ? ' busted' : '') + (win ? ' win' : '') + '" data-pid="' + esc(p.id) + '" style="left:' + sp.x.toFixed(2) + '%;top:' + sp.y.toFixed(2) + '%;--pc:' + (p.color || '#888') + '">' +
+    return '<div class="he-seat' + (turn ? ' turn' : '') + (p.allIn && !p.folded && !sd ? ' allin' : '') + (p.folded ? ' folded' : '') + (p.out && !p.inHand ? ' busted' : '') + (win ? ' win' : '') + '" data-pid="' + esc(p.id) + '"' + (sp.far ? ' data-far' : '') + ' style="left:' + sp.x.toFixed(2) + '%;top:' + sp.y.toFixed(2) + '%;--pc:' + (p.color || '#888') + '">' +
       '<div class="he-cards">' + cards + '</div>' +
       '<div class="he-plate">' + PG.avatar(p) + '<div class="he-who"><span class="he-n">' + esc(p.name) + '</span><b class="he-chips">' + fmt(p.chips) + '</b></div>' + tags.join('') +
         (turn && v.turnEnds ? clockBar(v) : '') + '</div>' +
@@ -137,10 +152,18 @@
     if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
   }
 
+  function tableLayout(v) {
+    const skins = document.body.classList;
+    return skins.contains('skin-clean') ? 'club-oval' :
+      skins.contains('skin-themed') && TV_TABLES.has(v.table) ? v.table : '';
+  }
+  const tableClass = (v, layout) => layout ? 'cg-table cg-t-' + layout : K.tableClass(v);
+
   // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
     sounds(v, api.prev, api);
-    const sp = spots(v.players.length);
+    const layout = tableLayout(v);
+    const sp = spots(v.players.length, layout);
     const away = awayText(v, null);
     const blinds = 'Blinds ' + fmt(v.sb) + ' / ' + fmt(v.bb) + (v.rise ? ' · level ' + v.level : '');
     // What the player to act has to put in: the table bet less what they already bet.
@@ -156,12 +179,13 @@
     const center = v.phase === 'over' ? overArea(v, api) :
       '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>';
     const log = v.log.slice(-3).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');
-    api.render(el, '<div class="he-tv cg-lit ' + K.tableClass(v) + (v.phase === 'over' ? ' over' : '') + '">' +
-      '<div class="he-top"><div class="he-title">Texas Hold\'em<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
-      '<div class="he-room">' + spot + '<div class="he-felt"><div class="he-rail"></div>' + center + '</div>' + allInBanner(v) +
-        (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) +
-      '</div>' +
-      '<div class="he-foot"><div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + '<div class="he-turn">' + turnName + '</div>' +
+    const room = '<div class="he-room">' + spot + '<div class="he-felt"><div class="he-rail"></div>' + center + '</div>' + allInBanner(v) +
+      (v.phase === 'over' ? '' : v.players.map((p, i) => seat(v, p, sp[i])).join('')) + '</div>';
+    api.render(el, '<div class="he-tv cg-lit ' + tableClass(v, layout) + (v.phase === 'over' ? ' over' : '') +
+      (layout ? ' he-poker-variant' : '') + '"' + (layout ? ' data-card-deck="modern"' : '') + '>' +
+      '<div class="he-top"><div class="he-title">Poker<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + blinds + '</span></div>' + callout(v) + '<div class="he-play">Play chips only</div></div>' +
+      room +
+      '<div class="he-foot">' + ('<div class="he-log">' + log + '</div>' + (away ? '<div class="he-away">' + away + '</div>' : '') + '<div class="he-turn">' + turnName + '</div>') +
         (v.nextAt && v.phase !== 'over' ? '<div class="he-next"><span class="he-next-bar he-a' + (v.hand % 2) + (v.board.length % 2 ? 'x' : '') + '" style="animation-duration:' + Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '') + '</div>' +
     '</div>');
     chipFlights(el, v, api.prev, betRects, potRectWas);
@@ -243,7 +267,7 @@
     }
     const away = awayText(v, myId);
     const tableBits = api.mode === 'phones' && me.seated && v.phase !== 'over' ? '<div class="he-ph-table">' + (v.board.length ? v.board.map((c) => card(c, 'he-ph-mini')).join('') : '<span>No cards on the table yet</span>') + '<b>Pot ' + fmt(v.pot) + '</b></div>' : '';
-    api.render(el, '<div class="he-ph ' + K.tableClass(v) + '">' +
+    api.render(el, '<div class="he-ph ' + tableClass(v, tableLayout(v)) + '"' + (tableLayout(v) ? ' data-card-deck="modern"' : '') + '>' +
       '<div class="he-ph-top"><span class="he-ph-chips">' + (me.seated ? '<i></i>' + fmt(me.chips) + ' chips' : '') + '</span><span class="he-ph-bl">' + fmt(v.sb) + ' / ' + fmt(v.bb) + '</span><span class="he-ph-pot">Pot ' + fmt(v.pot) + '</span></div>' +
       (away ? '<div class="he-away ph">' + away + '</div>' : '') + tableBits + body + '</div>');
   }

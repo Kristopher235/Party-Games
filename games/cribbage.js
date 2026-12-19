@@ -40,11 +40,12 @@ const meta = {
 };
 
 const CRIB_TABLES = [
+  { value: 'maple-felt', label: 'Maple & Felt' },
   { value: 'maple-club', label: 'Maple Club' },
   { value: 'midnight-rail', label: 'Midnight Rail' },
   ...C.TABLE_SETTING.options
 ];
-const cribTableOf = (value) => CRIB_TABLES.some((o) => o.value === value) ? value : 'maple-club';
+const cribTableOf = (value) => CRIB_TABLES.some((o) => o.value === value) ? value : 'maple-felt';
 
 const settings = [
   { key: 'target', label: 'Game to', type: 'select', options: [{ value: '121', label: '121 (full game)' }, { value: '61', label: '61 (short game)' }], default: '121' },

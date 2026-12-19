@@ -31,11 +31,19 @@ const meta = {
   ]
 };
 
+const featureTables = [
+  { value: 'relay', label: 'Apex Relay' },
+  { value: 'press', label: 'Press Box' }
+];
+const standardTable = C.tableSetting('relay', true);
+const tableSelect = { ...standardTable, options: [...featureTables, ...standardTable.options] };
+const getTable = (value) => tableSelect.options.some((option) => option.value === value) ? value : tableSelect.default;
+
 const settings = [
   { key: 'rounds', label: 'Rounds', type: 'select', options: [{ value: '3', label: '3 rounds' }, { value: '5', label: '5 rounds' }, { value: '7', label: '7 rounds' }], default: '5' },
   { key: 'swap', label: 'Card swap', type: 'select', options: [{ value: 'on', label: 'On: Scum gives their best cards' }, { value: 'off', label: 'Off' }], default: 'on' },
   { key: 'twos', label: 'Twos', type: 'select', options: [{ value: 'high', label: 'Just the highest card' }, { value: 'clear', label: 'Clear the pile (you lead again)' }], default: 'high' },
-  C.tableSetting('oxblood', true)
+  tableSelect
 ];
 
 // ---------------------------------------------------------------- cards
@@ -80,7 +88,7 @@ function setup(ctx) {
   const seats = ctx.players.filter((p) => p.connected !== false).map((p) => p.id).slice(0, 8);
   const s = {
     phase: 'play', round: 0, rounds: Number(set.rounds) || 5, swapOn: set.swap !== 'off', twosClear: set.twos === 'clear',
-    table: C.tableOf(set, 'oxblood', true),
+    table: getTable(set.table),
     seats: seats.length >= 3 ? seats : ctx.players.map((p) => p.id).slice(0, 8),
     names: {}, hands: {}, scores: {}, titles: {}, gone: [],
     pile: null, history: [], passed: [], turn: null, finished: [], trickWon: null,
@@ -450,6 +458,6 @@ function view(s, viewer, ctx) {
 }
 
 // The host can switch the table look mid-game (live setting).
-function liveSetting(state, key, value) { if (key === 'table') state.table = value; return state; }
+function liveSetting(state, key, value) { if (key === 'table') state.table = getTable(value); return state; }
 
 module.exports = { meta, settings, setup, actions, view, bot, playerJoined, playerLeft, liveSetting, _test: { val, legalPlays, validPlay, titlesFor, awayTick, AWAY_MS, botMove, deal } };

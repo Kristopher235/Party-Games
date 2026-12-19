@@ -261,3 +261,35 @@ body.skin-clean[data-clean-appearance="dark"] :is(.he-tv,.he-ph,.pr-tv,.pr-ph) {
   --cg-hot: #e0d6ff;
   background: radial-gradient(ellipse at 50% 48%, #252d40, #151822 81%);
 }
+
+/* Scoped card-deck concepts. No deck attribute means the existing faces/backs
+   and table treatment. Card IDs, deal sequence, engine, size and click targets
+   are unchanged; a wrapper may select a deck per table after approval. */
+[data-card-deck="modern"] .cd { --deck-rank: var(--font, Inter, system-ui, sans-serif); text-shadow:none; }
+[data-card-deck="modern"] .cd-rk { font-family:var(--deck-rank);font-weight:850;font-variant-numeric:tabular-nums; }
+[data-card-deck="modern"] .cd-st { font-family:Georgia,"DejaVu Sans",serif; }
+[data-card-deck="modern"] .cd[data-card^="6"] .cd-rk,
+[data-card-deck="modern"] .cd[data-card^="9"] .cd-rk {
+  position:relative;
+}
+[data-card-deck="modern"] .cd[data-card^="6"] .cd-rk::after,
+[data-card-deck="modern"] .cd[data-card^="9"] .cd-rk::after {
+  content:"";position:absolute;left:.06em;right:.06em;bottom:.03em;border-bottom:max(1px,.08em) solid currentColor;
+}
+[data-card-deck="modern"] .cd-back { color:transparent; }
+[data-card-deck="modern"] .cd-back .cd-back-in { overflow:hidden; }
+[data-card-deck="modern"] .cd :is(.cd-rk,.cd-st,.cd-ace,.cd-pip) { text-shadow:none; }
+
+/* Modern (approved Poker reference): one oversized suit, cool cream surface,
+   charcoal back; corner ranks stay oriented so all cards still scan in a fan. */
+[data-card-deck="modern"] .cd:not(.cd-back) { background:#faf9f4;color:#262722; }
+[data-card-deck="modern"] .cd.cd-red { color:#aa2638; }
+[data-card-deck="modern"] .cd-rk { font-size:calc(var(--cw) * .27); }
+[data-card-deck="modern"] :is(.cd-pip:not(:first-child),.cd-crt-band,.cd-crt-l,.cd-crt-s.b) { display:none; }
+[data-card-deck="modern"] .cd-court { background:none;border:0;overflow:visible; }
+[data-card-deck="modern"] :is(.cd-pip:first-child,.cd-crt-s.a) {
+  inset:50% auto auto 50%!important;transform:translate(-50%,-50%);font-size:calc(var(--cw) * .51);
+}
+:is([data-card-deck="modern"],body[data-card-deck="modern"].skin-themed,body[data-card-deck="modern"].skin-clean) .cd.cd-back .cd-back-in {
+  background:#424844;box-shadow:inset 0 0 0 1px #b9c0b8;
+}

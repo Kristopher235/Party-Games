@@ -11,6 +11,9 @@ const STREET_MS = 1300;   // pause between streets when everyone is all in
 const SHOWDOWN_MS = 7000; // showdown on the TV before the next hand
 const FOLDWIN_MS = 3200;  // everyone folded: shorter pause
 
+const TV_TABLES = [
+  { value: 'club-oval', label: 'Club Oval' },
+];
 const meta = {
   id: 'holdem',
   name: "Poker",
@@ -36,7 +39,7 @@ const settings = [
   { key: 'rise', label: 'Blinds go up', type: 'select', options: [{ value: '0', label: 'Never' }, { value: '6', label: 'Every 6 hands (quick game)' }, { value: '10', label: 'Every 10 hands' }, { value: '15', label: 'Every 15 hands' }], default: '10', help: 'Blinds double each time, so the game always ends.' },
   { key: 'length', label: 'Game ends', type: 'select', options: [{ value: '0', label: 'When one player has all the chips' }, { value: '20', label: 'After 20 hands (most chips wins)' }, { value: '40', label: 'After 40 hands (most chips wins)' }], default: '0' },
   { key: 'clock', label: 'Turn clock', type: 'select', options: [{ value: '0', label: 'Off' }, { value: '30', label: '30 seconds' }, { value: '60', label: '60 seconds' }], default: '0', help: 'When time runs out you check if you can, or fold.' },
-  C.tableSetting('midnight', true)
+  Object.assign(C.tableSetting('midnight', true), { options: [...C.tableSetting('midnight', true).options, ...TV_TABLES] })
 ];
 
 // ---------------------------------------------------------------- hand ranking
@@ -126,7 +129,7 @@ function setup(ctx) {
     seats: seats.length >= 2 ? seats : ctx.players.map((p) => p.id).slice(0, 10),
     p: {},
     stack, sb, bb: sb * 2, rise: Number(set.rise) || 0, length: Number(set.length) || 0, clock: Number(set.clock) || 0,
-    table: C.tableOf(set, 'midnight', true),
+    table: TV_TABLES.some((t) => t.value === set?.table) ? set.table : C.tableOf(set, 'midnight', true),
     hand: 0, level: 1, button: null,
     deck: [], board: [], cur: 0, minRaise: sb * 2, turn: null, turnEnds: null,
     pots: [], showdown: null, lastAction: null,

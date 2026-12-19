@@ -87,7 +87,24 @@ const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let code = null, ctrlFrame = null, tvMode = true;
 const views = {}; // playerId -> slot element
-for (let n = 1; n <= 12; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === 5) o.selected = true; $('count').appendChild(o); }
+const playerRanges = new Map();
+const playerCounts = new Map();
+const defaultCount = 5;
+let displayedGame = '';
+function syncPlayerCount(preferred = Number($('count').value) || defaultCount) {
+  const game = $('game').value;
+  const range = playerRanges.get(game);
+  if (!range) return;
+  if (displayedGame && displayedGame !== game) playerCounts.set(displayedGame, Number($('count').value));
+  const [min, max] = range;
+  const count = Math.max(min, Math.min(max, playerCounts.get(game) ?? preferred));
+  const options = [];
+  for (let n = min; n <= max; n++) options.push(new Option(n, n, false, n === count));
+  $('count').replaceChildren(...options);
+  displayedGame = game;
+}
+$('game').onchange = () => syncPlayerCount();
+$('count').onchange = () => playerCounts.set(displayedGame, Number($('count').value));
 let saved;
 try { saved = JSON.parse(localStorage.getItem('pgTestSetup') || '{}') || {}; } catch { saved = {}; }
 const legacyTables = new Set(['holdem', 'president']);
@@ -106,16 +123,20 @@ if (saved.skin === 'clean') $('skin').value = 'clean';
 if (saved.appearance === 'dark') $('appearance').value = 'dark';
 $('skin').onchange = () => { legacyPartyGame = ''; syncAppearance(); };
 syncAppearance();
-['count', 'humans', 'mode'].forEach((key) => {
+['humans', 'mode'].forEach((key) => {
   if ([...$(key).options].some((option) => option.value === String(saved[key]))) $(key).value = saved[key];
 });
 fetch('/api/games').then((r) => r.json()).then(({ games }) => {
   games.forEach((g) => {
+    playerRanges.set(g.id, [g.min, g.max]);
     const o = document.createElement('option');
     o.value = g.id; o.textContent = g.name + ' (' + g.min + '-' + g.max + ')';
     $('game').appendChild(o);
   });
-  if (games.some((g) => g.id === saved.game)) $('game').value = saved.game;
+  const restoreGame = playerRanges.has(saved.game);
+  if (restoreGame) $('game').value = saved.game;
+  const savedCount = Number(saved.count);
+  syncPlayerCount(restoreGame && Number.isInteger(savedCount) && savedCount > 0 ? savedCount : defaultCount);
 });
 
 const ctrl = () => { try { return ctrlFrame && ctrlFrame.contentWindow; } catch (e) { return null; } };

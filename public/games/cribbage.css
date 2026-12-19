@@ -707,3 +707,50 @@ body.skin-clean .cb-tv.cb-clean .cb-show .cb-ci-list.many .cb-ci {
   grid-template-columns: auto minmax(0,1fr) max-content;
   border-radius: 5px;
 }
+
+/* Maple & Felt: the same Long Track geometry as Clean, on a maple board.
+   Theme values scope to the joined TV and phone, not the Clean appearances. */
+body.skin-themed :is(.cb-tv.cg-railed.cb-t-maple-felt,.cb-ph.cb-t-maple-felt),
+body.skin-themed #view-phone-game:has(.cb-ph.cb-t-maple-felt) {
+  --cg-felt: #365547; --cg-felt-2: #17302b; --cg-ink: #fff5d4; --cg-muted: #efdcab;
+  --cg-panel: #355143; --cg-line: #91a797; --cg-accent: #f2ce92;
+  --cg-hot: #ffda95; --cg-back: #355143; --cg-back-2: #dfbc85;
+  background: radial-gradient(ellipse at 50% 40%, var(--cg-felt), var(--cg-felt-2));
+}
+body.skin-themed .cb-tv.cb-t-maple-felt {
+  grid-template-rows: calc(var(--u)*5) auto minmax(0,1fr) auto;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-board {
+  width: 86%; grid-template-rows: minmax(0,1fr);
+  padding: calc(var(--u)*.55) 2vw;
+  background: repeating-linear-gradient(91deg,#bd8b50 0,#d5a975 41px,#c49156 70px);
+  border: 2px solid #805a36; border-radius: 28px; box-shadow: 0 5px #835b3c;
+  --cb-clean-ink: #26231d; --cb-clean-muted: #4a3522;
+  --cb-clean-line: #805a36; --cb-clean-panel: #e6bb81;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-clean-track { filter:none; max-height:calc(var(--u)*13); }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-clean-lane { stroke-width:3.8; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-main { padding-top:0; min-width:0; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-center {
+  border:1px solid #789a84; border-radius:48px; margin:1vh 0; padding-inline:1vw;
+  background:#304e40; min-width:0;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt :is(.cb-who,.cb-count,.cb-show-total) {
+  background:none; box-shadow:none; text-shadow:none;
+}
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-count { width:calc(var(--u)*10); height:calc(var(--u)*10); padding:calc(var(--u)*.55); }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-count > b { color:var(--cg-ink); text-shadow:none; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-seats { padding-inline:10%; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-tag.d { color:#20170e; background:#f2ce92; }
+body.skin-themed #view-phone-game:has(.cb-ph.cb-t-maple-felt) {
+  --bg:#244136; --bg-2:#244136; --bg-3:#355143; --panel:#355143; --ink:#fff5d4; --muted:#efdcab;
+}
+body.skin-themed #view-phone-game .cb-ph.cb-t-maple-felt {
+  color:#fff5d4; background:transparent; padding-inline:12px;
+}
+body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-msg b { color:#fff5d4; }
+body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-to { color:#efdcab; }
+body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-act .cb-btn:not(:disabled) { background:#e2b572!important; color:#231809!important; }
+body.skin-themed .cb-ph.cb-t-maple-felt .cb-ph-act .cb-btn:disabled { opacity:1; background:#435e50!important; color:#fff1cb!important; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-seat-top .cb-seat-tags { align-self:center; flex:none; }
+body.skin-themed .cb-tv.cb-t-maple-felt .cb-seat-top .cb-seat-n { overflow:hidden; text-overflow:ellipsis; }

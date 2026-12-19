@@ -158,9 +158,67 @@
     if (v.phase === 'over' && p.phase !== 'over') api.sfx('win');
   }
 
+  const FEATURE_TABLES = new Set(['press', 'relay']);
+  function featureTable(v) { return FEATURE_TABLES.has(v.table) && document.body.classList.contains('skin-themed') ? v.table : ''; }
+  function featureTv(v) {
+    const style = v.table;
+    const leader = v.turn && pl(v, v.turn);
+    const latest = v.pile && v.pile.cards.length ? v.pile : null;
+    const finished = v.players.filter((p) => p.place && !p.gone).sort((a, b) => a.place - b.place);
+    const stillIn = v.players.filter((p) => !p.place && !p.gone);
+    const departures = v.players.filter((p) => p.gone);
+    const demand = v.trickWon ? (v.trickWon.two ? 'Twos clear the pile' : v.trickWon.top ? 'Highest rank holds' : 'Everyone passed')
+      : latest ? 'Beat ' + (latest.cards.length > 1 ? 'the ' : '') + esc(playName(latest.cards, true)) + ' or pass' : 'Lead any single or set';
+    const action = v.trickWon ? nm(v, v.trickWon.pid) + ' clears the pile' : leader ? esc(leader.name) + (latest ? ' is up' : ' leads') : 'New trick';
+    const stage = '<section class="pr-x-stage" aria-label="Current pile"><div class="pr-x-actor"><b>' + action + '</b><span>' + demand + '</span></div>' +
+      '<div class="pr-x-pile">' + (latest ? latest.cards.map((c) => card(c, 'pr-x-card')).join('') : '<span class="pr-x-empty" aria-label="Empty pile">♠</span>') + '</div>' +
+      (latest ? '<div class="pr-x-played">' + PG.avatar(pl(v, latest.by)) + '<span>' + nm(v, latest.by) + ' played ' + (latest.cards.length === 2 ? 'a ' : '') + esc(shortPlay(latest.cards)) + '</span></div>' : '<div class="pr-x-played empty"></div>') + '</section>';
+    const showSeat = (p) => {
+      const active = p.id === v.turn && !v.trickWon;
+      const status = p.gone ? 'Left' : !p.connected ? 'Away' : p.place ? (p.place === 1 ? 'First out' : 'Out #' + p.place) : p.passed ? 'Passed' : active ? 'To play' : '';
+      return '<div class="pr-x-seat' + (active ? ' active' : '') + (p.passed ? ' passed' : '') + (p.place ? ' out p' + p.place : '') + (p.gone ? ' left' : '') + '" style="--pc:' + (p.color || '#888') + '">' +
+        (p.place && !p.gone ? '<span class="pr-x-place">' + p.place + '</span>' : '') +
+        PG.avatar(p) + '<span class="pr-x-seat-name"><b>' + esc(p.name) + '</b>' + (status ? '<small>' + status + '</small>' : (p.title ? '<small class="pr-x-lasttitle" title="Title from previous round">' + esc(SHORT_TITLE[p.title] || p.title) + '</small>' : '')) + '</span>' +
+        (!p.place && !p.gone ? '<strong class="pr-x-count" aria-label="' + p.cards + ' cards left">' + p.cards + '<small> left</small></strong>' : '') + '</div>';
+    };
+    const miniRank = (n) => {
+      const p = finished.find((f) => f.place === n);
+      return p ? showSeat(p) : '<div class="pr-x-vacancy"><span class="pr-x-place">' + n + '</span><i aria-hidden="true"></i></div>';
+    };
+    const moreFinished = finished.filter((p) => p.place > 2).map(showSeat).join('');
+    const rank = '<aside class="pr-x-finish" aria-label="Round finish order"><div class="pr-x-caption">Finish order</div><div class="pr-x-podium">' +
+      miniRank(1) + miniRank(2) + moreFinished + '</div></aside>';
+    let body;
+    if (style === 'press') {
+      // One big table feed with a right-hand editorial scoreboard. Display per-trick
+      // participation on equal rows; never rank unfinished players by their current hand.
+      body = '<div class="pr-x-press">' + stage + '<div class="pr-x-board">' + rank +
+        '<div class="pr-x-players"><div class="pr-x-caption">Still in</div>' + stillIn.concat(departures).map(showSeat).join('') + '</div></div></div>';
+    } else {
+      // Active positions rotate around the public pile. Keep finished seats in a separate
+      // finish ribbon so an empty hand does not look like an active seat with no cards.
+      const seats = v.players.map((p, i) => {
+        if (p.place && !p.gone) return '';
+        const a = Math.PI * 2 * i / v.players.length;
+        return '<div class="pr-x-orbit-seat" style="--x:' + (50 + 37.5 * Math.cos(a)).toFixed(2) + '%;--y:' + (50 + 43 * Math.sin(a)).toFixed(2) + '%">' + showSeat(p) + '</div>';
+      }).join('');
+      body = '<div class="pr-x-relay"><div class="pr-x-circle">' + stage + seats + '</div>' + rank + '</div>';
+    }
+    const away = awayText(v, null);
+    const meter = v.nextAt ? '<div class="pr-next pr-x-next" aria-hidden="true"><span class="pr-next-bar pr-a' +
+      ((v.round + (v.trickWon ? 1 : 0)) % 2) + '" style="animation-duration:' +
+      Math.max(0.2, (v.nextAt - v.now) / 1000) + 's"></span></div>' : '';
+    return '<div class="pr-tv pr-x-screen ' + style + ' cg-table" data-card-deck="modern" data-pr-layout="' + style + '"><header class="pr-x-top"><b>President</b><span>Round ' + v.round + ' / ' + v.rounds + '</span></header>' + body +
+      meter + (away ? '<div class="pr-away pr-x-away">' + away + '</div>' : '') + '</div>';
+  }
+
   // ---------------------------------------------------------------- TV
   function tv(el, v, api) {
     sounds(v, api.prev, api);
+    if (v.phase === 'play' && featureTable(v)) {
+      api.render(el, featureTv(v));
+      return;
+    }
     let center = '';
     if (v.phase === 'play') center = pileArea(v);
     else if (v.phase === 'roundEnd') center = roundArea(v);
@@ -168,7 +226,8 @@
     else if (v.phase === 'over') center = overArea(v, api);
     const away = awayText(v, null);
     const n = v.players.length;
-    api.render(el, '<div class="pr-tv cg-lit ' + K.tableClass(v) + ' ph-' + v.phase + '">' +
+    const feature = featureTable(v);
+    api.render(el, '<div class="pr-tv cg-lit ' + K.tableClass(v) + ' ph-' + v.phase + (feature ? ' pr-feature-tv ' + feature : '') + '"' + (feature ? ' data-card-deck="modern"' : '') + '>' +
       '<div class="pr-top"><div class="pr-titlebar">President<span>Round ' + v.round + ' of ' + v.rounds + (v.twosClear ? ' · twos clear' : '') + '</span></div>' + headline(v) + '</div>' +
       '<div class="pr-room">' +
         '<div class="pr-oval"><div class="pr-felt"></div></div>' +
@@ -211,7 +270,9 @@
     else body = playPhone(v, me);
     const away = awayText(v, myId);
     const tbl = api.mode === 'phones' && v.phase === 'play' && v.pile ? '<div class="pr-ph-pile">' + v.pile.cards.map((c) => card(c, 'pr-ph-mini')).join('') + '<span>' + nm(v, v.pile.by) + '</span></div>' : '';
-    api.render(el, '<div class="pr-ph ' + K.tableClass(v) + '">' + top + (away ? '<div class="pr-away ph">' + away + '</div>' : '') + tbl + body + '</div>');
+    const feature = featureTable(v);
+    const skin = feature ? ' pr-feature-phone ' + feature : '';
+    api.render(el, '<div class="pr-ph ' + K.tableClass(v) + skin + '"' + (feature ? ' data-card-deck="modern"' : '') + '>' + top + (away ? '<div class="pr-away ph">' + away + '</div>' : '') + tbl + body + '</div>');
   }
   function handGroups(me, opts) {
     const legalRanks = opts.legal ? new Set(opts.legal.map((x) => x[0])) : null;

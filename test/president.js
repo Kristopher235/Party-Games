@@ -20,6 +20,19 @@ const TV = { id: 'tv', isScreen: true, isController: true };
 function act(s, f, type, pid, payload) { mod.actions[type](s, actor(pid), Object.assign({ type }, payload || {}), f.ctx); }
 function refused(fn) { try { fn(); return false; } catch (e) { if (!e.isGameError) throw e; return true; } }
 
+const table = mod.settings.find((setting) => setting.key === 'table');
+check('Apex Relay is the themed default', table.default === 'relay' && mod.setup(fakeCtx(mkPlayers(3)).ctx).table === 'relay');
+check('Apex Relay and Press Box are offered, not Pennant Hall', table.options.map((o) => o.value).join() === 'relay,press,sage,midnight,oxblood,lodge,neon');
+for (const id of ['press', 'sage', 'midnight', 'oxblood', 'lodge', 'neon']) {
+  const ctx = fakeCtx(mkPlayers(3), { table: id }).ctx;
+  check('restores explicitly selected ' + id, mod.setup(ctx).table === id);
+}
+const switched = mod.setup(fakeCtx(mkPlayers(3)).ctx);
+const untouched = JSON.stringify(switched.hands);
+mod.liveSetting(switched, 'table', 'press');
+mod.liveSetting(switched, 'table', 'neon');
+check('in-game look changes preserve private hands', switched.table === 'neon' && JSON.stringify(switched.hands) === untouched);
+
 check('3 is lowest, 2 is highest', val('3C') === 0 && val('2S') === 12 && val('AS') < val('2C'));
 check('titles for 3: President, Citizen, Scum', titlesFor(3).join() === 'President,Citizen,Scum');
 check('titles for 5 have vice titles', titlesFor(5).join() === 'President,Vice President,Citizen,Vice Scum,Scum');

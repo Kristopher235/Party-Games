@@ -7,6 +7,9 @@
 window.CARDS = (function () {
   const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
   const RANKS = 'A23456789TJQK';
+  const RANK_NAME = { A: 'Ace', T: 'Ten', J: 'Jack', Q: 'Queen', K: 'King' };
+  const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+  const fullName = (c) => (RANK_NAME[c[0]] || c[0]) + ' of ' + SUIT_NAME[c[1]];
   const rankLabel = (c) => (c[0] === 'T' ? '10' : c[0]);
   const isRed = (c) => c[1] === 'H' || c[1] === 'D';
   const order = (c) => RANKS.indexOf(c[0]) + 1;
@@ -46,12 +49,12 @@ window.CARDS = (function () {
     if (opts.cls) cls.push(opts.cls);
     if (opts.back || !c) {
       cls.push('cd-back');
-      return '<span class="' + cls.join(' ') + '"' + (opts.attrs || '') + '><span class="cd-back-in"></span></span>';
+      return '<span class="' + cls.join(' ') + '" role="img" aria-label="Face-down card"' + (opts.attrs || '') + '><span class="cd-back-in" aria-hidden="true"></span></span>';
     }
     cls.push(isRed(c) ? 'cd-red' : 'cd-black');
     const corner = '<span class="cd-rk">' + rankLabel(c) + '</span><span class="cd-st">' + SUIT[c[1]] + '</span>';
-    return '<span class="' + cls.join(' ') + '" data-card="' + c + '" title="' + (opts.title || label(c)) + '"' + (opts.attrs || '') + '>' +
-      '<span class="cd-cn tl">' + corner + '</span><span class="cd-face">' + face(c) + '</span><span class="cd-cn br">' + corner + '</span></span>';
+    return '<span class="' + cls.join(' ') + '" data-card="' + c + '" role="img" aria-label="' + fullName(c) + '" title="' + (opts.title || label(c)) + '"' + (opts.attrs || '') + '>' +
+      '<span class="cd-cn tl">' + corner + '</span><span class="cd-face" aria-hidden="true">' + face(c) + '</span><span class="cd-cn br">' + corner + '</span></span>';
   }
   // A row of face-down cards (how many cards someone holds).
   function backs(n, cls) {

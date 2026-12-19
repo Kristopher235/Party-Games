@@ -9,7 +9,7 @@
   const boardColors = ['#D9534F', '#3C7DD9', '#46AA75', '#C18D32'];
   // Stable, high-contrast team colors in Themed. Keep avatar selections and Clean unchanged.
   const themeView = (v) => themed() ? { ...v, sides: v.sides.map((s, i) => ({ ...s, color: boardColors[i] || s.color })) } : v;
-  const tableClass = (v) => themed() && (v.table === 'maple-club' || v.table === 'midnight-rail')
+  const tableClass = (v) => themed() && ['maple-felt', 'maple-club', 'midnight-rail'].includes(v.table)
     ? 'cg-table cb-t-' + v.table : K.tableClass(v);
   const sideColor = (v, i) => (v.sides[i] ? v.sides[i].color : '#999');
   const pl = (v, id) => v.players.find((p) => p.id === id) || { id, name: 'Someone' };
@@ -114,8 +114,8 @@
       strips + holes + marks + pegs + '</svg>';
   }
 
-  // The shared Clean shell has its own schematic board; the maple board stays
-  // untouched in Themed and Party. Peg ids stay stable for the count-up flight.
+  // Clean and Maple & Felt share the Long Track geometry. Peg ids stay
+  // stable for the count-up flight.
   function cleanBoard(v) {
     const lanes = v.sides.length, nleg = 2;
     const per = (v.target - 1) / nleg;
@@ -193,9 +193,11 @@
     if (!p.connected) tags.push('<span class="cb-tag warn">Away</span>');
     const played = (p.played || []).map((c) => card(c, 'cb-mini')).join('');
     const held = p.cards ? K.backs(p.cards, 'cb-back-mini') : '';
+    const tagRow = '<span class="cb-seat-tags">' + tags.join('') + '</span>';
+    const maple = themed() && v.table === 'maple-felt';
     return '<div class="cb-seat' + (turn ? ' turn' : '') + '" style="--sc:' + sideColor(v, p.side) + '">' +
-      '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span></div>' +
-      '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + '<span class="cb-seat-tags">' + tags.join('') + '</span></div></div>';
+      '<div class="cb-seat-top">' + PG.avatar(p) + '<span class="cb-seat-n">' + esc(p.name) + '</span>' + (maple ? tagRow : '') + '</div>' +
+      '<div class="cb-seat-cards">' + held + (played ? '<span class="cb-played">' + played + '</span>' : '') + (maple ? '' : tagRow) + '</div></div>';
   }
   function deckAndCrib(v) {
     const starter = v.starter ? card(v.starter, 'cb-starter cd-flip') : K.html(null, { back: true, cls: 'cb-starter' });
@@ -417,9 +419,10 @@
     const receipt = pegReceipt(v);
     const pegWait = v.phase === 'show' && v.show && v.show.current ? countTiming(v).end + (COUNT_FLY ? 0.55 : 0) : 0;
     const clean = document.body.classList.contains('skin-clean');
+    const maple = themed() && v.table === 'maple-felt';
     api.render(el, '<div class="cb-tv cg-lit cg-railed ' + (clean ? 'cb-clean ' : '') + tableClass(v) + ' ph-' + v.phase + '" style="--pegw:' + pegWait.toFixed(2) + 's">' +
       '<div class="cb-top"><div class="cb-title">Cribbage<span>' + (v.hand ? 'Hand ' + v.hand + ' · ' : '') + 'to ' + v.target + '</span></div>' + scoreChips(v) + '</div>' +
-      '<div class="cb-board">' + (clean ? cleanBoard(v) : board(v)) + '</div>' +
+      '<div class="cb-board">' + (clean || maple ? cleanBoard(v) : board(v)) + '</div>' +
       '<div class="cb-main">' +
         '<div class="cb-left">' + (showSide ? deckAndCrib(v) : '') + '</div>' +
         '<div class="cb-center">' + center + '</div>' +
