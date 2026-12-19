@@ -42,6 +42,9 @@
     el.querySelectorAll('.ch-cell > span').forEach((s) => {
       const c = s.parentElement;
       if (!c.clientWidth || c.matches('.ch-tv .is-long-phrase, .ch-card.ph .is-phrase')) return;
+      // Clean Dark TV single words use bounded CSS sizing/wrapping instead
+      // of the iterative fit, which can shrink near-fit words to 39%.
+      if (c.matches('body.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell:not(.is-phrase)')) return;
       let r = 1;
       s.style.fontSize = '';
       const cs = getComputedStyle(c);
@@ -80,7 +83,8 @@
         if (/\s/.test(words[i])) {
           cls.push('is-phrase');
           if (words[i].length >= 15) cls.push('is-long-phrase');
-        }
+        } else if (words[i].length >= 16) cls.push('is-extra-long-word');
+        else if (words[i].length >= 10) cls.push('is-long-word');
         if (opts.secret !== null && opts.secret !== undefined && i === opts.secret) cls.push('secret');
         if (opts.guess !== null && opts.guess !== undefined && i === opts.guess) cls.push(opts.guess === opts.secret ? 'guess-right' : 'guess-wrong');
         if (opts.tap) cls.push('tap');
@@ -202,7 +206,7 @@
     let right = '';
     if (v.phase === 'reveal') right = p.ready ? '<span class="ch-tag ok">Ready</span>' : '<span class="ch-tag">Looking...</span>';
     else if (v.phase === 'clues' && v.current === p.id) right = '<span class="ch-tag turn">Up now</span>';
-    else if (v.phase === 'clues' && nextUp(v) === p.id) right = '<span class="ch-tag">Next</span>';
+    else if (v.phase === 'clues' && nextUp(v) === p.id) right = '<span class="ch-tag next">Next</span>';
     else if (v.phase === 'vote') right = p.voted ? '<span class="ch-tag ok">Voted</span>' : '<span class="ch-tag">...</span>';
     else if (v.tally) {
       const n = v.tally.counts[p.id] || 0;

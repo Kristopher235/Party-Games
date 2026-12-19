@@ -694,7 +694,7 @@ body.skin-themed.g-monopoly {
   color: #fff7df;
 }
 .mo-board.th-northpole .mo-deck.chest .mo-svg { color: #edcb79; }
-.mo-board.th-northpole .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb {
+.mo-board.th-northpole:not(:where(.mo-shared-print)) .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb {
   background: #184233;
   color: #fff7df;
   box-shadow: inset 0 0 0 max(1px, calc(var(--u) * .12)) #d6af61;
@@ -758,7 +758,7 @@ body.skin-themed.g-monopoly {
 .mo-board.th-starwars .mo-jail{background:#a3b1c5}
 .mo-board.th-starwars .mo-deck.chest{background:#18243b;color:#e3edff;border-color:#8da8dd}
 .mo-board.th-starwars .mo-deck.chest .mo-svg path{stroke:none}
-.mo-board.th-northpole > .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb{background:#dce9dd;color:#1b1b1b;box-shadow:none}
+.mo-board.th-northpole:not(:where(.mo-shared-print)) > .mo-cell[title^="Santa"][title$="Workshop"] .mo-cb{background:#dce9dd;color:#1b1b1b;box-shadow:none}
 .mo-board.th-northpole > .mo-cell[title^="Santa"][title$="Workshop"] .mo-pr{color:#1b1b1b}
 .mo-parity-property{display:block;flex:none;width:calc(var(--u)*1.85);height:calc(var(--u)*1.45);pointer-events:none}
 .mo-cell.has-tok .mo-parity-property{display:none}
@@ -882,14 +882,21 @@ body.skin-clean.g-monopoly[data-clean-appearance="dark"] .mo-tv .mo-sheet .mo-bi
   color:#1c3824;
 }
 
-/* On the local shared print those older edition layers are already baked
-   into the image. Keep only the transparent live targeting surfaces. */
-.mo-board.mo-shared-print:is(.th-hawley,.th-fm) > .mo-ink-center {
-  background: none;
-}
-.mo-board.mo-shared-print:is(.th-hawley,.th-fm) > .mo-ink-center .mo-deck {
+/* On the shared flat print the edition's paper, artwork and lettering are
+   already in the image. Keep overlays interactive without duplicating ink. */
+.mo-board.mo-shared-print > .mo-ink-center { background: none; }
+.mo-board.mo-shared-print > .mo-ink-center .mo-deck {
   background: transparent;
   border-color: transparent;
 }
-
-.mo-board.mo-shared-print:is(.th-hawley,.th-fm) > .mo-corner { background: transparent; }
+.mo-board.mo-shared-print > .mo-cell:not(.landed),
+.mo-board.mo-shared-print > .mo-corner:not(.landed),
+.mo-board.mo-shared-print > .mo-cell .mo-cb,
+.mo-board.mo-shared-print > .mo-cell :is(.mo-jail,.mo-bars) {
+  background: transparent;
+  box-shadow: none;
+}
+.mo-board.mo-shared-print > .mo-cell.landed {
+  background: rgba(249,220,85,.16);
+  box-shadow: inset 0 0 0 max(2px,calc(var(--u)*.15)) #bb8719;
+}

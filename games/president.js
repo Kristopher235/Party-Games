@@ -24,7 +24,8 @@ const meta = {
   color: '#9a2f3b', // wine red, the same as its logo's background (Dec 15)
   howTo: [
     'Get rid of all your cards first. 3 is the lowest card and 2 is the highest.',
-    'The leader plays 1, 2, 3 or 4 cards of the same rank. Everyone after must play the same number of cards, higher.',
+    'Lead 1 to 4 cards of one rank. Beat the pile with a higher rank and at least as many cards (or match the exact size in Strict).',
+    'On your turn, add the remaining cards of the pile’s rank to complete four of a kind and clear the pile.',
     'Can\'t or won\'t? Pass. You sit out until the pile clears.',
     'When everyone passes, the last player to play clears the pile and leads.',
     'First out is President, last out is Scum. Next round the Scum gives the President their best cards and gets the President\'s worst back.'
@@ -42,6 +43,9 @@ const getTable = (value) => tableSelect.options.some((option) => option.value ==
 const settings = [
   { key: 'rounds', label: 'Rounds', type: 'select', options: [{ value: '3', label: '3 rounds' }, { value: '5', label: '5 rounds' }, { value: '7', label: '7 rounds' }], default: '5' },
   { key: 'swap', label: 'Card swap', type: 'select', options: [{ value: 'on', label: 'On: Scum gives their best cards' }, { value: 'off', label: 'Off' }], default: 'on' },
+  { key: 'sets', label: 'Set size', type: 'select', default: 'grow', options: [
+    { value: 'grow', label: 'Match or add' }, { value: 'strict', label: 'Match exactly' }
+  ], help: 'How many cards a higher set needs. Finishing four of a kind is allowed in both modes.' },
   { key: 'twos', label: 'Twos', type: 'select', options: [{ value: 'high', label: 'Just the highest card' }, { value: 'clear', label: 'Clear the pile (you lead again)' }], default: 'high' },
   tableSelect
 ];
@@ -88,7 +92,7 @@ function setup(ctx) {
   const seats = ctx.players.filter((p) => p.connected !== false).map((p) => p.id).slice(0, 8);
   const s = {
     phase: 'play', round: 0, rounds: Number(set.rounds) || 5, swapOn: set.swap !== 'off', twosClear: set.twos === 'clear',
-    table: getTable(set.table),
+    table: getTable(set.table), strictSets: set.sets === 'strict',
     seats: seats.length >= 3 ? seats : ctx.players.map((p) => p.id).slice(0, 8),
     names: {}, hands: {}, scores: {}, titles: {}, gone: [],
     pile: null, history: [], passed: [], turn: null, finished: [], trickWon: null,
@@ -175,7 +179,7 @@ function startPlay(s, ctx) {
 }
 
 // ---------------------------------------------------------------- play
-function afterPlay(s, ctx, pid) {
+function afterPlay(s, ctx, pid, completedFour) {
   // Out of cards: take the next title.
   if (!s.hands[pid].length && !s.finished.includes(pid)) {
     s.finished.push(pid);
@@ -185,6 +189,7 @@ function afterPlay(s, ctx, pid) {
   }
   const live = active(s);
   if (live.length <= 1) { endRound(s, ctx); return; }
+  if (completedFour) { winTrick(s, ctx, 'four'); return; }
   // Nothing beats a 2, so the pile is won at once (no one has to tap Pass).
   if (s.pile && s.pile.rank === '2') { winTrick(s, ctx, s.twosClear ? 'two' : 'top'); return; }
   const next = nextFrom(s, pid, (q) => s.hands[q].length > 0 && !s.gone.includes(q) && !s.passed.includes(q));
@@ -201,8 +206,8 @@ function afterPass(s, ctx, pid) {
 function winTrick(s, ctx, two) {
   const by = s.pile.by;
   s.turn = null;
-  s.trickWon = { pid: by, two: two === 'two' || two === true, top: two === 'top' };
-  log(s, (s.trickWon.two ? 'A two clears the pile. ' : s.trickWon.top ? 'Nobody can beat a two. ' : 'Everyone passed. ') + nameOf(s, by) + ' won the pile.');
+  s.trickWon = { pid: by, two: two === 'two' || two === true, top: two === 'top', four: two === 'four' };
+  log(s, (s.trickWon.two ? 'A two clears the pile. ' : s.trickWon.top ? 'Nobody can beat a two. ' : s.trickWon.four ? 'Four of a kind clears the pile. ' : 'Everyone passed. ') + nameOf(s, by) + ' won the pile.');
   s.nextAt = Date.now() + T(ctx, CLEAR_MS);
   ctx.setTimer('next', T(ctx, CLEAR_MS), (st, c) => {
     if (st.phase !== 'play' || !st.trickWon) return;
@@ -254,41 +259,52 @@ function parseCards(m) {
   const raw = Array.isArray(m.cards) ? m.cards : String(m.cards || '').split(',');
   return raw.map((x) => String(x).trim()).filter(Boolean);
 }
+function completesFour(pile, rank, count) {
+  return !!pile && rank === pile.rank && (pile.rankCount || pile.cards.length) + count === 4;
+}
 function validPlay(s, pid, cards) {
   const hand = s.hands[pid];
   if (!cards.length || cards.length > 4) return 'Pick 1 to 4 cards.';
   if (new Set(cards).size !== cards.length || !cards.every((c) => hand.includes(c))) return 'Those cards are not in your hand.';
   if (!cards.every((c) => c[0] === cards[0][0])) return 'All the cards must be the same rank.';
-  if (s.pile) {
-    if (cards.length !== s.pile.cards.length) return 'Play ' + s.pile.cards.length + ' card' + (s.pile.cards.length > 1 ? 's' : '') + ', like the pile.';
-    if (val(cards[0]) <= val(s.pile.cards[0])) return 'Play higher than ' + playName(s.pile.cards) + '.';
+  if (s.pile && !completesFour(s.pile, cards[0][0], cards.length)) {
+    const n = s.pile.cards.length;
+    if (val(cards[0]) <= val(s.pile.cards[0])) return 'Play higher than ' + playName(s.pile.cards) + ', or finish four of that rank.';
+    if (s.strictSets ? cards.length !== n : cards.length < n) {
+      return 'Play ' + (s.strictSets ? 'exactly ' : 'at least ') + n + ' card' + (n > 1 ? 's' : '') + '.';
+    }
   }
   return null;
 }
-// Every legal play from a hand (for hints, bots and the away player).
+// Enumerate every legal rank and size from the hand using the action validator.
+// Cards of a rank are interchangeable; do not publish choices to other seats.
 function legalPlays(s, pid) {
   const groups = {};
   s.hands[pid].forEach((c) => { (groups[c[0]] = groups[c[0]] || []).push(c); });
   const out = [];
-  Object.keys(groups).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).forEach((r) => {
-    const g = groups[r];
-    if (s.pile) {
-      const n = s.pile.cards.length;
-      if (g.length >= n && ORDER.indexOf(r) > val(s.pile.cards[0])) out.push(g.slice(0, n));
-    } else for (let n = 1; n <= g.length; n++) out.push(g.slice(0, n));
-  });
+  for (const rank of ORDER) {
+    const group = groups[rank] || [];
+    for (let n = 1; n <= group.length; n++) {
+      const cards = group.slice(0, n);
+      if (!validPlay(s, pid, cards)) out.push(cards);
+    }
+  }
   return out;
 }
 function doPlay(s, ctx, pid, cards) {
   const err = validPlay(s, pid, cards);
   if (err) ctx.fail(err);
   s.hands[pid] = s.hands[pid].filter((c) => !cards.includes(c));
-  s.pile = { cards: sortP(cards), rank: cards[0][0], by: pid, n: ++s.seqId };
+  const rank = cards[0][0];
+  const completedFour = completesFour(s.pile, rank, cards.length);
+  const rankCount = s.pile?.rank === rank ? (s.pile.rankCount || s.pile.cards.length) + cards.length : cards.length;
+  s.pile = { cards: sortP(cards), rank, rankCount, by: pid, n: ++s.seqId };
   s.history.push({ pid, cards: s.pile.cards });
   if (s.history.length > 12) s.history.shift();
   log(s, nameOf(s, pid) + ' plays ' + playName(cards) + '.');
-  if (cards.length >= 3) event(s, pid, playName(cards).replace(/^./, (x) => x.toUpperCase()) + '!', 'big');
-  afterPlay(s, ctx, pid);
+  if (completedFour) event(s, pid, 'Four ' + plural(rank) + '!', 'big');
+  else if (cards.length >= 3) event(s, pid, playName(cards).replace(/^./, (x) => x.toUpperCase()) + '!', 'big');
+  afterPlay(s, ctx, pid, completedFour);
 }
 function doPass(s, ctx, pid) {
   if (!s.pile) ctx.fail('You lead: play any card or set.');
@@ -370,6 +386,8 @@ function botMove(s, pid) {
   }
   if (s.phase !== 'play' || s.turn !== pid) return null;
   const plays = legalPlays(s, pid);
+  const finishFour = plays.find((cards) => completesFour(s.pile, cards[0][0], cards.length));
+  if (finishFour) return { type: 'play', cards: finishFour.join(',') };
   const h = s.hands[pid];
   const count = {};
   h.forEach((c) => { count[c[0]] = (count[c[0]] || 0) + 1; });
@@ -430,7 +448,7 @@ function view(s, viewer, ctx) {
     };
   });
   const out = {
-    phase: s.phase, round: s.round, rounds: s.rounds, table: s.table, twosClear: s.twosClear,
+    phase: s.phase, round: s.round, rounds: s.rounds, table: s.table, twosClear: s.twosClear, strictSets: s.strictSets,
     players, turn: s.turn, pile: s.pile, history: s.history.slice(-6), trickWon: s.trickWon,
     swap: s.swap && s.phase === 'swap' ? { done: s.swap.done, pairs: s.swap.pairs.map((p) => ({ hi: p.hi, lo: p.lo, n: p.n, given: !!p.down, upCount: p.up.length })) } : null,
     lastRound: s.lastRound, events: s.events.slice(-4), log: s.log.slice(-8),

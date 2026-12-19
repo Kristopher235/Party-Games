@@ -34,8 +34,9 @@ const tableLook = mod.settings.find((setting) => setting.key === 'table');
 check('Pavilion retains the saved Club Oval table key', tableLook.default === 'club-oval' &&
   tableLook.options.find((option) => option.value === 'club-oval')?.label === 'Pavilion' &&
   mod.setup(fakeCtx(mkPlayers(3), { table: 'club-oval' }).ctx).table === 'club-oval');
+check('only Pavilion appears in Poker Themed', tableLook.options.map(({ label }) => label).join() === 'Pavilion');
 for (const table of ['midnight', 'neon', 'sage', 'oxblood', 'lodge']) {
-  check('alternate table remains selectable: ' + table, mod.setup(fakeCtx(mkPlayers(3), { table }).ctx).table === table);
+  check('retired look falls back to Pavilion: ' + table, mod.setup(fakeCtx(mkPlayers(3), { table }).ctx).table === 'club-oval');
 }
 
 // ---------------------------------------------------------------- ranking

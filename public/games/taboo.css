@@ -791,3 +791,86 @@ body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph button.tb-ban:activ
   background: #71394b;
   color: #fff9fb;
 }
+
+/* Clean cards use the shared panel language, not the printed Themed deck. */
+body.skin-clean.g-taboo {
+  --tb-clean-paper: #fbf8f0;
+  --tb-clean-ink: #262638;
+  --tb-clean-muted: #515367;
+  --tb-clean-rule: #b8b6c4;
+  --tb-clean-accent: #ebe7f5;
+  --tb-clean-warn: #772c44;
+  --tb-clean-warn-bg: #f4e7e9;
+  --tb-clean-warn-line: #ad7584;
+}
+body.skin-clean.g-taboo[data-clean-appearance="dark"] {
+  --tb-clean-paper: #2c3143;
+  --tb-clean-ink: #f6f4ed;
+  --tb-clean-muted: #d2c8e5;
+  --tb-clean-rule: #727794;
+  --tb-clean-accent: #34304a;
+  --tb-clean-warn: #ffd1d8;
+  --tb-clean-warn-bg: #452632;
+  --tb-clean-warn-line: #ad8194;
+}
+body.skin-clean.g-taboo .tb-ph .tb-card,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-card {
+  background: var(--tb-clean-paper); color: var(--tb-clean-ink);
+  border: 1px solid var(--tb-clean-rule); border-radius: 13px;
+  box-shadow: 0 2px 8px #18132920; padding-bottom: 9px;
+}
+body.skin-clean.g-taboo .tb-ph .tb-band,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band {
+  background: var(--tb-clean-accent); color: var(--tb-clean-ink);
+  border-bottom: 1px solid var(--tb-clean-rule); padding: 8px 10px 9px;
+}
+body.skin-clean.g-taboo .tb-ph .tb-band small,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-band small {
+  color: var(--tb-clean-muted); opacity: 1; letter-spacing: .07em;
+}
+body.skin-clean.g-taboo .tb-ph .tb-band b {
+  font-family: var(--font-display); font-size: clamp(24px, 7.5vw, 34px);
+  line-height: 1.12; text-shadow: none; letter-spacing: normal;
+}
+body.skin-clean.g-taboo .tb-ph .tb-card .tb-ban-label,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-card .tb-ban-label {
+  background: transparent; color: var(--tb-clean-warn) !important;
+  margin: 5px 0 4px !important; padding: 2px 4px;
+  letter-spacing: .055em; font-size: 12px;
+}
+body.skin-clean.g-taboo .tb-ph .tb-banned { margin-top: 2px; gap: 4px; }
+body.skin-clean.g-taboo .tb-ph .tb-ban-static,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph .tb-ban-static {
+  color: var(--tb-clean-warn); font-size: 17px; line-height: 1.16;
+  text-transform: none; letter-spacing: 0; padding: 1px 4px;
+}
+body.skin-clean.g-taboo .tb-ph button.tb-ban,
+body.skin-clean.g-taboo[data-clean-appearance="dark"] .tb-ph button.tb-ban {
+  background: var(--tb-clean-warn-bg); color: var(--tb-clean-warn);
+  border: 1px solid var(--tb-clean-warn-line); border-radius: 8px; box-shadow: none;
+  letter-spacing: 0; text-transform: none;
+}
+body.skin-clean.g-taboo .tb-ph button.tb-ban:active {
+  background: var(--tb-clean-warn); color: var(--tb-clean-paper);
+}
+body.skin-clean.g-taboo .tb-back.deco { display: none; }
+body.skin-clean.g-taboo .tb-back {
+  background: var(--tb-clean-paper); border: 1px solid var(--tb-clean-rule);
+  box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.3) #15172836;
+}
+body.skin-clean.g-taboo .tb-back-in {
+  background: var(--tb-clean-accent); border: 0; box-shadow: none;
+}
+body.skin-clean.g-taboo .tb-back-band { display: none; }
+body.skin-clean.g-taboo .tb-back-logo {
+  background: none; color: var(--tb-clean-ink); font-family: var(--font-display);
+  box-shadow: none; text-shadow: none; transform: none; padding: 0;
+  letter-spacing: .06em;
+}
+body.skin-clean.g-taboo .tb-back-lines i { background: var(--tb-clean-rule); }
+body.skin-clean.g-taboo .tb-cardno {
+  top: auto; bottom: calc(var(--u) * .6); left: 50%; right: auto; z-index: 2;
+  transform: translateX(-50%); color: var(--tb-clean-ink);
+  background: var(--tb-clean-paper); border: 1px solid var(--tb-clean-rule);
+  box-shadow: none; letter-spacing: .035em;
+}

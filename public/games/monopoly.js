@@ -116,9 +116,10 @@
   const CELL_W = 56.25 / 11.9;
   const CELL_D = CELL_W * 1.45;
   const BAR = CELL_W * 0.26;
-  // Local flat editions print their sideways text onto the shared board image;
-  // live tokens and rent overlays use the same upright positions as Classic.
-  const themedSides = () => !!(THEME && THEME.id !== 'classic' && !localFlatBoard());
+  // The shared flat print owns all side labels and art. Use Classic alignment
+  // for live tokens and rent overlays on every edition.
+  let useDomSides = false;
+  const themedSides = () => useDomSides;
 
   // Board name layout. Every cell of one kind (across or side, with or
   // without an icon) uses the same letter size, like the printed board, so
@@ -385,9 +386,8 @@
   }
 
   // ---------------------------------------------------------------- TV board
-  // The local flat editions keep the full two-line deck name, even in the CSS fallback.
-  const localFlatBoard = () => THEME?.id === 'hawley' || THEME?.id === 'fm';
-  const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.type === 'chest' && sp.name === 'Community Chest' && !localFlatBoard() ? 'Chest' : sp.name);
+  // Keep the full deck name in the DOM fallback too.
+  const boardName = (sp) => (sp.type === 'station' ? sp.name.replace(/ Railroad$/, ' RR') : sp.name);
   // Optional edition spot artwork; mechanics and names are unchanged.
   const editionSymbols = {"starwars":["#6375a3",["M2 13l25-5 8 7-8 7-25-5 7-2z","M8 25h20M13 24V7l5-4 5 4v17m-8-8h6","M10 9l8-5 8 5v12l-8 5-8-5zm0 0 8 5 8-5m-8 5v12","M9 3h18v24H9zM18 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4m-3 12 3-6 3 6"]],"northpole":["#9e4e53",["M5 9h19v11H9l-4-8zm18 11h6l5-4M7 21q-4 6 2 6h18","M9 8h16v15H9zM25 12h4v7h-4M13 6l1-3m6 3 1-3","M7 10h22v16H7zM5 6h26v5H5zM18 6v20m-1-20-7-4m9 4 7-4","M18 3v24M7 8l22 14M7 22 29 8"]],"parks":["#557753",["M16 4v23m-9-18h20l5 4-5 4H7zm3 10h11l-4 4h-7","M4 24h28M13 22l3-5 3 5m-9-7q3-8 8 0 5-9 8 0M17 10l1-6","M6 16l12-10 12 10v11H6zm10 11v-8h5v8","M4 25V15l14-11 14 11v10H4m9 0v-9l5-4 5 4v9"]],"lotr":["#6a7956",["M3 24Q8 8 17 13t16-7M9 25l-3 2m12-12 3 4m4-11 2 4","M3 26l10-17 7 11 5-9 8 15z","M6 13h24v13H6zm0 0q12-14 24 0M15 14h6v4h-6z","M5 26V9h6v5h5V7h5v7h5V9h5v17z"]],"potter":["#8d72ac",["M3 19l29-12 1 2-27 14m2-4-6-6m9 5-3-7","M20 3 8 17h9l-2 10 13-15h-9z","M6 12h24l-4 13H10zm7 0 5-6 5 6","M6 25V9h24v16zM13 9v16m10-16v16M6 15h24"]],"world":["#648990",["M4 23h27M6 18h24l-2 5M10 8l5 9h10L19 8","M11 25l7-22 7 22M14 17h8m-6-6h4","M6 10h24l-12-6zm0 15h24M9 11v13m6-13v13m6-13v13m6-13v13","M8 25V6h20v19zm6-10h8m-8 4h8"]],"golf":["#639062",["M4 19h24l4 5H4zm4-1 3-10h12l4 11M9 25v2m18-2v2","M13 25V4l15 5-15 6m-3 12h17","M7 25h22L25 8H11zm6-17 5-4 5 4","M7 23q2-9 11-7t11 7-11 4-11-4z"]]};
   function editionIcon(key, original, square) {
@@ -686,11 +686,12 @@
   function boardHtml(v) {
     const byId = {};
     v.players.forEach((p) => { byId[p.id] = p; });
+    const boardInk = window.MO3D?.flatBoardPrint?.(v.board, THEME);
+    useDomSides = !boardInk && THEME?.id !== 'classic';
     const cells = v.board.map((sp) => cellHtml(sp, v, (id) => byId[id] || null)).join('');
     const hot = v.lastCard ? v.lastCard.deck : '';
     const deck = (k, inner) => '<div class="mo-deck ' + k + (hot === k ? ' hot' : '') + '"' + (hot === k ? ' id="mo-dk-' + v.cardSeq + '"' : '') + '>' + inner + '</div>';
     const pot = v.jackpot ? '<div class="mo-cpot"><small>Free Parking</small><b>' + money(v.pot) + '</b></div>' : '';
-    const boardInk = window.MO3D?.flatBoardPrint?.(v.board, THEME);
     const print = !boardInk && window.MO3D?.flatPrint?.(THEME);
     const center = boardInk ? '<div class="mo-center mo-ink-center">' : print ? '<div class="mo-center mo-parity-print" style="background-image:url(' + print + ')">' : '<div class="mo-center">';
     const paper = (THEME && THEME.cell ? '--mo-cell:' + THEME.cell + ';' : '') + (THEME && THEME.center ? '--mo-mid:' + THEME.center + ';' : '');

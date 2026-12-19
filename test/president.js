@@ -37,6 +37,62 @@ check('3 is lowest, 2 is highest', val('3C') === 0 && val('2S') === 12 && val('A
 check('titles for 3: President, Citizen, Scum', titlesFor(3).join() === 'President,Citizen,Scum');
 check('titles for 5 have vice titles', titlesFor(5).join() === 'President,Vice President,Citizen,Vice Scum,Scum');
 
+// ---------------------------------------------------------------- family rules: set growth and finish-four
+for (const mode of ['grow', 'strict']) {
+  const f = fakeCtx(mkPlayers(3), { sets: mode });
+  const s = mod.setup(f.ctx);
+  const [a,b,c] = s.seats;
+  s.hands = { [a]: ['JH', '3C'], [b]: ['QS', 'QH', '3D'], [c]: ['KC', '3S'] };
+  s.turn = a;
+  act(s, f, 'play', a, { cards: 'JH' });
+  const phone = mod.view(s, actor(b), f.ctx);
+  check(mode + ': Jack allows one Queen and only default allows two', phone.me.legal.join('|') ===
+    (mode === 'grow' ? 'QS|QS,QH' : 'QS'));
+  check(mode + ': pending phone can pass; TV and other phone do not get their cards or choices',
+    phone.me.canPass && s.turn === b && !JSON.stringify(mod.view(s, TV, f.ctx)).includes('QS') &&
+    !JSON.stringify(mod.view(s, actor(c), f.ctx)).includes('QS') && !mod.view(s, actor(c), f.ctx).me.legal);
+  if (mode === 'grow') {
+    act(s, f, 'play', b, { cards: 'QS,QH' });
+    check('two Queens play publicly; next player still decides to pass', s.pile.cards.join() === 'QS,QH' && s.turn === c && !s.passed.length &&
+      !legalPlays(s, c).length && refused(() => act(s, f, 'play', c, { cards: 'KC' })));
+  } else {
+    check('strict rejects two higher cards over one', refused(() => act(s, f, 'play', b, { cards: 'QS,QH' })));
+    act(s, f, 'play', b, { cards: 'QH' });
+    check('strict still accepts a single higher card', s.pile.cards.join() === 'QH');
+  }
+}
+for (const mode of ['grow', 'strict']) for (let n = 1; n <= 3; n++) {
+  const f = fakeCtx(mkPlayers(4), { sets: mode });
+  const s = mod.setup(f.ctx);
+  const [a,b,c,d] = s.seats;
+  const qs = ['QS','QH','QD','QC'];
+  s.hands = { [a]: qs.slice(0,n).concat('3C'), [b]: qs.slice(n).concat('4H'), [c]: ['5C'], [d]: ['6D'] };
+  s.turn = a;
+  act(s, f, 'play', a, { cards: qs.slice(0,n) });
+  const [completion] = legalPlays(s, b);
+  check(mode + ': ' + n + '+' + (4-n) + ' permits exact finish, not a partial or an out-of-turn play',
+    completion.join() === qs.slice(n).join() && legalPlays(s,b).length === 1 &&
+    refused(() => act(s, f, 'play', c, { cards: ['5C'] })) &&
+    (n === 3 || refused(() => act(s, f, 'play', b, { cards: [qs[n]] }))) &&
+    mod._test.botMove(s,b).cards === completion.join());
+  act(s, f, 'play', b, { cards: completion });
+  check(mode + ': completion closes the pile and hands the finishing player the next lead',
+    s.pile.rankCount === 4 && s.trickWon?.four && !s.turn && f.fire('next',s) && s.turn === b &&
+    !s.pile && !s.history.length && !s.passed.length);
+}
+{
+  const f = fakeCtx(mkPlayers(3));
+  const s = mod.setup(f.ctx);
+  const [a,b,c] = s.seats;
+  // Use a fixture with prior same-rank singles, guarding against checking
+  // the latest play's size rather than the full same-rank run on top.
+  s.pile = { by:a, rank:'Q',rankCount:3,cards:['QD'],n:12 };
+  s.history = [{pid:c,cards:['QS','QH']},{pid:a,cards:['QD']}];
+  s.hands = { [a]: ['3C'], [b]: ['QC','4D'], [c]: ['5H'] }; s.turn = b;
+  act(s, f, 'play', b, { cards: ['QC'] });
+  check('a single finishes a rank whose prior three were played in separate sets', s.trickWon?.four && s.pile.rankCount === 4);
+}
+
 // ---------------------------------------------------------------- a staged trick
 {
   const f = fakeCtx(mkPlayers(3));

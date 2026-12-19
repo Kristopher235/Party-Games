@@ -430,7 +430,7 @@ body.g-holdem:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-
   background:var(--he-room);
 }
 body.g-holdem.skin-clean[data-clean-appearance="light"]:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-pavilion) {
-  --he-room:#e4e6dc; --he-panel:#f7f7ed; --he-line:#889b8f;
+  --he-room:#d5dacd; --he-panel:#e7ece0; --he-line:#84998b;
   --he-ink:#273c32; --he-muted:#476057; --he-action:#315847; --he-action-ink:#fff9ea;
 }
 body.g-holdem:has(#view-tv-game.active .he-pavilion,#view-phone-game.active .he-pavilion)::before { display:none }
@@ -504,3 +504,25 @@ body.g-holdem .he-ph.he-pavilion .he-btn.allin {border:1px solid var(--he-line) 
   .he-ph.he-pavilion .he-range {min-height:44px;}
   .he-ph.he-pavilion .he-btn.raise {min-height:44px;padding-inline:4px;font-size:15px !important;}
 }
+
+/* Preserve the whole name line beside the avatar when a blind is posted. */
+.he-pavilion .he-tag.he-blind-mark {
+  position: absolute;
+  inset: calc(var(--u)*-1.08) auto auto calc(var(--u)*.1);
+  min-width: calc(var(--u)*1.95);
+  max-width: none;
+  padding: calc(var(--u)*.08) calc(var(--u)*.25);
+  text-align: center;
+  background: var(--he-action);
+  color: var(--he-action-ink);
+  border: 1px solid var(--he-line);
+  overflow: visible;
+}
+.he-pavilion .he-pv-top .he-pot-main {
+  font-size: calc(var(--u)*1.8);
+  padding: calc(var(--u)*.25) calc(var(--u)*1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.he-pavilion .he-pv-top .he-pot-main b { font-size:calc(var(--u)*3.25); }
+.he-pavilion .he-pv-preflop .he-pot-main b { font-size:calc(var(--u)*4.05); }

@@ -351,3 +351,12 @@ body.skin-themed[data-card-party].g-holdem {
   position:absolute;bottom:2.2vh;left:50%;width:min(22vw,220px);
   transform:translateX(-50%);
 }
+
+/* Use the same play-over-play stack and reduced-motion behavior on both themed tables. */
+.pr-x-pile.pr-pile { display:grid;place-items:center;min-width:min(70vw, calc(var(--u)*32)); }
+.pr-x-pile .pr-cur .cd + .cd {margin-left:calc(var(--u)*-2.6)}
+.pr-x-pile .pr-old .cd + .cd {margin-left:calc(var(--u)*-3.5)}
+.pr-x-pile .pr-flash {--cg-accent:var(--x-accent)}
+body.skin-clean:not([data-clean-appearance="dark"]).g-president .pr-pill {
+  background:#e5e6ed; border-color:#b4adc8; color:#503186;
+}

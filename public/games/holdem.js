@@ -73,6 +73,10 @@
     const tags = [];
     if (p.button) tags.push('<span class="he-dealer">D</span>');
     if (p.out && !p.inHand) tags.push('<span class="he-tag warn">Out</span>');
+    else if (p.act === 'SB' || p.act === 'BB') {
+      const blind = p.act === 'SB' ? 'Small blind' : 'Big blind';
+      tags.push('<span class="he-tag he-blind-mark" aria-label="' + blind + '" title="' + blind + '">' + p.act + '</span>');
+    }
     else if (p.act && !win) tags.push('<span class="he-tag' + (p.act === 'Fold' || p.act === 'Left' ? ' dim' : p.act === 'All in' ? ' hot' : '') + '">' + esc(p.act) + '</span>');
     if (!p.connected) tags.push('<span class="he-tag warn">Away</span>');
     const handName = sd && !sd.fold && p.hand ? '<span class="he-hand-name' + (win ? ' win' : '') + '">' + esc(p.hand.name) + '</span>' : '';
@@ -179,7 +183,7 @@
     const potWas = el.querySelector('.he-potchips');
     const potRectWas = potWas ? potWas.getBoundingClientRect() : null;
     const center = v.phase === 'over' ? overArea(v, api) :
-      pavilion ? '<div class="he-center"><div class="he-pv-top"><div class="he-street">' + (STREET[v.street] || '') + '</div>' +
+      pavilion ? '<div class="he-center"><div class="he-pv-top' + (v.street === 'preflop' ? ' he-pv-preflop' : '') + '"><div class="he-street">' + (STREET[v.street] || '') + '</div>' +
         '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>' + boardRow(v) + '</div>' :
       '<div class="he-center"><div class="he-street">' + (STREET[v.street] || '') + '</div>' + boardRow(v) + '<div class="he-pot">' + (v.showdown ? '' : potText(v)) + '</div></div>';
     const log = v.log.slice(-3).map((l) => '<div class="he-log-l ' + l.kind + '">' + esc(l.text) + '</div>').join('');

@@ -1259,3 +1259,21 @@ body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-tv.b3d .co-tv-boar
 body.skin-clean.g-colonists[data-clean-appearance="dark"] #view-phone-game.active {
   background: radial-gradient(ellipse at 54% 32%, #232c3c, #151b28 78%);
 }
+
+/* Clean Dark 2D sea only. Keep the ring texture at the same scale for TV
+   and player maps; the actual 3D canvas keeps its independent surround. */
+body.skin-clean.g-colonists[data-clean-appearance="dark"] {
+  --co-sea:
+    repeating-radial-gradient(ellipse at 30% 20%, #9dc9e019 0 2px, transparent 2px 18px),
+    radial-gradient(110% 90% at 50% 45%, #285675, #203d59 60%, #182d47);
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-board .co-hex-water {
+  fill: #285675;
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-board .co-shallow polygon {
+  fill: #4d7c98;
+  stroke: #4d7c98;
+}
+body.skin-clean.g-colonists[data-clean-appearance="dark"] .co-board .co-wave {
+  stroke: #91b6c8;
+}

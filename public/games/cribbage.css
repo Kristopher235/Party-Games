@@ -870,3 +870,15 @@ body .cb-ph.cb-ph-first .cb-ph-msg { min-height: 0; gap: 14px; align-items: cent
   font-weight: 850;
   letter-spacing: -1px;
 }
+
+/* Clean uses dark ink as an accent in Light. Use the shared Clean
+   surface and ink together so the Sent and scored tags stay readable. */
+body.skin-clean.g-cribbage[data-clean-appearance="light"] .cb-tv.cb-clean .cb-tag.ok {
+  background: color-mix(in srgb, var(--cb-clean-ink) 9%, var(--cb-clean-panel));
+  color: var(--cb-clean-ink);
+  border-color: var(--cb-clean-line);
+}
+body.skin-clean.g-cribbage[data-clean-appearance="light"] .cb-tv.cb-clean .cb-tag.warn {
+  color: #744d15;
+  border-color: #9a733a;
+}

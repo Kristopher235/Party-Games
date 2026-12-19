@@ -66,7 +66,7 @@
       '<div class="pr-plate"><b>' + esc(p.name) + '</b><i>' + (p.title ? esc(SHORT_TITLE[p.title] || p.title) + ' · ' : '') + p.score + (p.score === 1 ? ' pt' : ' pts') + '</i></div>' +
       '<div class="pr-seat-tags">' + tag + '</div></div>';
   }
-  function pileArea(v) {
+  function pileStack(v, feature = false) {
     const h = v.history || [];
     const older = h.slice(0, -1).slice(-4);
     const top = h[h.length - 1];
@@ -74,12 +74,16 @@
     const back = older.map((x, i) => {
       const k = older.length - i;
       const r = ((x.cards[0].charCodeAt(0) * 7 + k * 13) % 17) - 8;
-      return '<div class="pr-old" style="--i:' + k + ';--r:' + r + 'deg">' + x.cards.map((c) => card(c, 'pr-mid')).join('') + '</div>';
+      return '<div class="pr-old" style="--i:' + k + ';--r:' + r + 'deg">' + x.cards.map((c) => card(c, feature ? 'pr-x-card' : 'pr-mid')).join('') + '</div>';
     }).join('');
     const n = v.pile ? v.pile.n : 0;
-    const cur = top ? '<div class="pr-cur s' + (n % 2) + (top.cards.length >= 3 ? ' big' : '') + (top.cards[0][0] === '2' ? ' two' : '') + '">' + top.cards.map((c, i) => card(c, 'pr-big', ' style="--j:' + i + '"')).join('') + '<span class="pr-flash"></span></div>' : '<div class="pr-empty">' + (v.turn ? 'Lead anything' : '') + '</div>';
+    const cur = top ? '<div id="pr-play-' + n + '" class="pr-cur s' + (n % 2) + (top.cards.length >= 3 || v.trickWon?.four ? ' big' : '') + (top.cards[0][0] === '2' ? ' two' : '') + '">' + top.cards.map((c, i) => card(c, feature ? 'pr-x-card' : 'pr-big', ' style="--j:' + i + '"')).join('') + '<span class="pr-flash"></span></div>' : feature ? '<span class="pr-x-empty" aria-label="Empty pile">♠</span>' : '<div class="pr-empty">' + (v.turn ? 'Lead anything' : '') + '</div>';
+    return '<div class="pr-pile' + (feature ? ' pr-x-pile' : '') + '">' + back + cur + '</div>';
+  }
+  function pileArea(v) {
+    const top = v.history?.at(-1);
     const pill = top ? '<div class="pr-pill">' + PG.avatar(pl(v, top.pid)) + '<span>Last play · ' + esc(shortPlay(top.cards)) + '</span></div>' : '';
-    return '<div class="pr-pile-area' + (v.trickWon ? ' won' : '') + '"><div class="pr-pile">' + back + cur + '</div>' + pill + '</div>';
+    return '<div class="pr-pile-area' + (v.trickWon ? ' won' : '') + '">' + pileStack(v) + pill + '</div>';
   }
   // The big line over the table: what just happened and who is up.
   function headline(v) {
@@ -87,8 +91,8 @@
     const top = (v.history || [])[(v.history || []).length - 1];
     let big = '', sub = '';
     if (v.trickWon) {
-      big = v.trickWon.two ? 'A two clears it!' : v.trickWon.top ? 'Nobody can beat a two' : 'Everyone passed';
-      sub = nm(v, v.trickWon.pid) + ' takes the pile and leads';
+      big = v.trickWon.two ? 'A two clears it!' : v.trickWon.top ? 'Nobody can beat a two' : v.trickWon.four ? 'Four of a kind!' : 'Everyone passed';
+      sub = nm(v, v.trickWon.pid) + ' takes the pile';
     } else if (top) {
       big = nm(v, top.pid) + ' plays ' + esc(shortPlay(top.cards));
       sub = v.turn && v.pile ? nm(v, v.turn) + ' · Beat ' + esc(playName(v.pile.cards, true)) + ' or pass' : '';
@@ -146,7 +150,7 @@
     if (!p || p.phase === undefined) return;
     if (v.round !== p.round) { api.sfx('cg-shuffle'); setTimeout(() => api.sfx('cg-deal'), 650); return; }
     const pn = p.pile ? p.pile.n : 0, vn = v.pile ? v.pile.n : 0;
-    if (vn && vn !== pn) { api.sfx('cg-slap'); if (v.pile.cards.length >= 3 || v.pile.rank === '2') setTimeout(() => api.sfx('reveal'), 180); }
+    if (vn && vn !== pn) { api.sfx('cg-slap'); if (v.pile.cards.length >= 3 || v.pile.rank === '2' || v.trickWon?.four) setTimeout(() => api.sfx('reveal'), 180); }
     const passes = (x) => x.players.filter((q) => q.passed).length;
     if (passes(v) > passes(p)) api.sfx('pop');
     if (v.trickWon && !p.trickWon) api.sfx('cg-shuffle');
@@ -167,11 +171,11 @@
     const finished = v.players.filter((p) => p.place && !p.gone).sort((a, b) => a.place - b.place);
     const stillIn = v.players.filter((p) => !p.place && !p.gone);
     const departures = v.players.filter((p) => p.gone);
-    const demand = v.trickWon ? (v.trickWon.two ? 'Twos clear the pile' : v.trickWon.top ? 'Highest rank holds' : 'Everyone passed')
+    const demand = v.trickWon ? (v.trickWon.two ? 'Twos clear the pile' : v.trickWon.top ? 'Highest rank holds' : v.trickWon.four ? 'Four of a kind' : 'Everyone passed')
       : latest ? 'Beat ' + (latest.cards.length > 1 ? 'the ' : '') + esc(playName(latest.cards, true)) + ' or pass' : 'Lead any single or set';
     const action = v.trickWon ? nm(v, v.trickWon.pid) + ' clears the pile' : leader ? esc(leader.name) + (latest ? ' is up' : ' leads') : 'New trick';
     const stage = '<section class="pr-x-stage" aria-label="Current pile"><div class="pr-x-actor"><b>' + action + '</b><span>' + demand + '</span></div>' +
-      '<div class="pr-x-pile">' + (latest ? latest.cards.map((c) => card(c, 'pr-x-card')).join('') : '<span class="pr-x-empty" aria-label="Empty pile">♠</span>') + '</div>' +
+      pileStack(v, true) +
       (latest ? '<div class="pr-x-played">' + PG.avatar(pl(v, latest.by)) + '<span>' + nm(v, latest.by) + ' played ' + (latest.cards.length === 2 ? 'a ' : '') + esc(shortPlay(latest.cards)) + '</span></div>' : '<div class="pr-x-played empty"></div>') + '</section>';
     const showSeat = (p) => {
       const active = p.id === v.turn && !v.trickWon;
@@ -296,13 +300,16 @@
     }
     const legal = me.legal || [];
     const ok = sel.length && legal.some((l) => l.split(',').length === sel.length && l[0] === sel[0][0]);
-    const need = v.pile ? v.pile.cards.length : 0;
     const head = v.pile ? 'Beat ' + esc(playName(v.pile.cards, true)) : 'You lead: any card or set';
-    const sub = !legal.length ? 'Nothing beats it. Pass.' : v.pile ? 'Tap a lit rank to play ' + (need > 1 ? need + ' of them' : 'it') : 'Tap a rank. Tap again to add more of it.';
-    const selection = !legal.length ? 'No legal play' : need ? sel.length + ' of ' + need + ' picked' : sel.length ? sel.length + ' picked' : 'None picked';
+    const finish = !!(ok && v.pile && sel[0][0] === v.pile.rank);
+    const multiple = new Set(legal.map((l) => l[0])).size < legal.length;
+    const sub = !legal.length ? 'No legal play. Tap Pass to continue.'
+      : multiple ? 'Tap a lit rank. Tap it again to change the count.'
+      : 'Tap a lit rank to pick your cards.';
+    const selection = !legal.length ? 'No legal play' : finish ? 'Completes four of a kind' : sel.length ? sel.length + ' picked' : 'None picked';
     return '<div class="pr-ph-msg turn pr-brief"><b>' + head + '</b><span>' + sub + '</span><span class="pr-selection" role="status">' + selection + '</span>' +
       '<div class="pr-ph-act">' + (me.canPass ? '<button class="btn pr-btn pass" data-act="pass">Pass</button>' : '') +
-      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Play ' + esc(playName(sel, true)) : 'Pick cards') + '</button></div></div>' + handGroups(me, { legal, tap: true });
+      '<button class="btn pr-btn play" data-act="play" data-cards="' + sel.join(',') + '"' + (ok ? '' : ' disabled') + '>' + (ok ? (finish ? 'Finish four: ' : 'Play ') + esc(playName(sel, true)) : 'Pick cards') + '</button></div></div>' + handGroups(me, { legal, tap: true });
   }
   function swapPhone(v, me) {
     const give = me.give, gave = me.gave;
@@ -329,13 +336,11 @@
       const n = me.give.n;
       const next = cards.find((c) => !sel.includes(c));
       if (next) { sel = sel.concat(next); if (sel.length > n) sel = sel.slice(-n); } else sel = sel.filter((c) => c[0] !== r);
-    } else if (v.pile) {
-      const k = v.pile.cards.length;
-      sel = sel.length && sel[0][0] === r ? [] : cards.slice(0, k);
     } else {
-      if (!sel.length || sel[0][0] !== r) sel = cards.slice(0, 1);
-      else if (sel.length < cards.length) sel = cards.slice(0, sel.length + 1);
-      else sel = [];
+      const sizes = (me.legal || []).filter((l) => l[0] === r).map((l) => l.split(',').length);
+      const i = sel[0]?.[0] === r ? sizes.indexOf(sel.length) : -1;
+      const size = sizes[i + 1] || 0;
+      sel = cards.slice(0, size);
     }
     const keyboard = e.detail === 0;
     phone(last.el, last.v, last.api);

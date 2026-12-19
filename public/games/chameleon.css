@@ -822,3 +822,53 @@ body.g-chameleon.skin-clean[data-clean-appearance="dark"] :is(.ch-mycard-in .w,.
 }
 body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-mycard-in :is(.k,.s) { color: #53516a; }
 body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-upnext.soon { background: #dfd8ff; }
+
+/* Clean Dark status chips and the phone's topic-grid disclosure. */
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-tag {
+  background: #31364b;
+  color: #edeafa;
+  box-shadow: inset 0 0 0 1px #69738f;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-tag.next {
+  background: #383253;
+  color: #eee3ff;
+  box-shadow: inset 0 0 0 1px #9b88cd;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-tag.turn {
+  background: #decaff;
+  color: #27203c;
+  box-shadow: none;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-tag.ok {
+  background: #23483f;
+  color: #d4f8e7;
+  box-shadow: inset 0 0 0 1px #58947f;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv :is(.ch-bubble.spoken,.ch-bubble.skip) {
+  color: #d9e1f6;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-field-index summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px 14px;
+  line-height: 1.45;
+  background: #24283a;
+  color: #f4efff;
+  border: 1px solid #6d628d;
+  border-radius: 10px;
+  cursor: pointer;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-field-index summary::marker { color: #d7c5ff; }
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-field-index[open] summary {
+  background: #34304a;
+  margin-bottom: 8px;
+}
+
+/* Bound shrinkage for TV single words. If a long custom word still
+   cannot fit at readable type size, wrap instead of disappearing. */
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell:not(.is-phrase) > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell.is-long-word > span { font-size: .92em; }
+body.g-chameleon.skin-clean[data-clean-appearance="dark"] .ch-tv .ch-cell.is-extra-long-word > span { font-size: .74em; }

@@ -888,8 +888,11 @@ window.MO3D = (function () {
       ctx.save();ctx.translate(P(dk.x),P(dk.z));ctx.rotate(-dk.yaw);
       ctx.fillStyle='rgba(27,27,27,.28)';
       roundRect(ctx,-DECK_W*u/2+.035*u,-DECK_D*u/2+.064*u,DECK_W*u,DECK_D*u,.058*u);ctx.fill();
-      // The local flat edition retains its brown Community Chest card stock.
-      const face = localFlatTheme() && dk.deck === 'chest' ? {...dk, color:'#75482d', ink:'#ffe7ae'} : dk;
+      // Keep the edition’s brown Community Chest stock; Classic stays gold.
+      const stock = { starwars: ['#18243b', '#e3edff'], potter: ['#382e54', '#faebca'],
+        northpole: ['#75422b', '#fff7df'] }[TH?.id] || ['#75482d', '#ffe7ae'];
+      const face = TH?.id !== 'classic' && dk.deck === 'chest'
+        ? { ...dk, color: stock[0], ink: stock[1] } : dk;
       ctx.drawImage(deckFace(face),-DECK_W*u/2,-DECK_D*u/2,DECK_W*u,DECK_D*u);
       ctx.restore();
     });
@@ -960,11 +963,10 @@ window.MO3D = (function () {
   // Classic print uses the same master board in both renderers. The flat TV view turns its far edge to face the viewer.
   function classicPrintChoice(){ return TH?.id === 'classic' ? 'box' : null; }
   function classicFlatChoice(){ return 'far'; }
-  const localFlatTheme = (theme = TH) => theme?.id === 'hawley' || theme?.id === 'fm';
   const classicFlatCache = new Map();
   function flatBoardPrint(board,theme){
     const orientation=classicFlatChoice();
-    if (!orientation || (theme?.id !== 'classic' && !localFlatTheme(theme)) || board?.length !== 40) return null;
+    if (!orientation || !theme?.id || board?.length !== 40) return null;
     const before=TH, paperBefore=BOARD_BG;
     try{
       const key=theme.id+':'+orientation+':box:'+board.map(x=>[x.name,x.color,x.price,x.tax,!!x.owner].join('/')).join('|')+':'+(document.fonts?.status||'loaded');
@@ -1285,11 +1287,11 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     ctx.lineWidth = .024; ctx.lineJoin = 'round'; ctx.stroke(arrow);
     ctx.restore();
   }
-  function paintClassicSign(ctx, u, words, parking) {
+  function paintClassicSign(ctx, u, words, parking, editionArt) {
     const y = parking ? .475 : .505;
     cornerInk(ctx, u, words[0], -y, .251, 1.10, LINE);
-    if (!localFlatTheme() || !v4Icon(ctx, u, parking ? .90 : .79, parking ? 'park' : 'jail')) {
-      if (parking) ICON.car(ctx, u, .90);
+    if (!editionArt || !v4Icon(ctx, u, parking ? .90 : .79, parking ? 'park' : 'jail')) {
+      if (parking) (editionArt ? ICON[TH?.freeIcon] || ICON.car : ICON.car)(ctx, u, .90);
       else printIcon(ctx, u, .79, 3, ICON.badge);
     }
     cornerInk(ctx, u, words[1], y, .251, 1.10, LINE);
@@ -1305,7 +1307,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
     if (sp.type === 'go') {
       const classicPrint=classicPrintChoice();
       const red=classicPrint==='box'?'#d01727':classicPrint==='press'?'#b82030':'#e0302a';
-      if (classicPrint || (upright && localFlatTheme())) { paintClassicGo(ctx, u, red); return; }
+      if (classicPrint || upright) { paintClassicGo(ctx, u, red); return; }
       // red arrow along the outer edge, pointing the way the tokens travel
       ctx.save();
       ctx.fillStyle = red; ctx.strokeStyle = LINE; ctx.lineWidth = X(0.025); ctx.lineJoin = 'round';
@@ -1352,7 +1354,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.save();
       ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const fw = cornerWords(sp.name, 'Free', 'Parking');
-      if (classicPrintChoice() || (upright && localFlatTheme())) { paintClassicSign(ctx,u,fw,true); ctx.restore(); return; }
+      if (classicPrintChoice() || upright) { paintClassicSign(ctx,u,fw,true,upright && !classicPrintChoice()); ctx.restore(); return; }
       txt(fw[0], -0.44, 0.28);
       const ic = ICON[(TH && TH.freeIcon) || 'car'] || ICON.car;
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.12,"park")) ic(ctx, u, 1.1); ctx.restore();
@@ -1362,7 +1364,7 @@ Object.assign(tileMotifs,{"food":["M4 15Q8 5 24 9t20 6v9H4z","M5 17h38v2H5zm1 4h
       ctx.save();
       ctx.rotate(upright ? -c.rot : c.diag - c.rot);
       const gw = /^go to /i.test(sp.name || '') ? ['Go to', sp.name.slice(6)] : ['Go to', (TH && TH.jailWord) || 'Jail'];
-      if (classicPrintChoice() || (upright && localFlatTheme())) { paintClassicSign(ctx,u,gw.map(w=>w.toUpperCase()),false); ctx.restore(); return; }
+      if (classicPrintChoice() || upright) { paintClassicSign(ctx,u,gw.map(w=>w.toUpperCase()),false,upright && !classicPrintChoice()); ctx.restore(); return; }
       txt(gw[0].toUpperCase(), -0.44, 0.28);
       ctx.save(); ctx.translate(0, X(0.0)); if(!v4Icon(ctx,u,1.03,"jail")) printIcon(ctx, u, 1.0, 3, ICON.badge); ctx.restore();
       txt(gw[1].toUpperCase(), 0.44, 0.28);

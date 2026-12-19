@@ -355,7 +355,7 @@ function applyRoomLook(room, { skin, cleanAppearance, partyLook }) {
   if (skin === 'party' || (partyLook === true && LEGACY_PARTY_LOOK[gid])) {
     if (LEGACY_PARTY_TABLE.has(gid)) {
       room.skin = 'themed';
-      return migrateSetting('table', gid === 'president' ? GAMES.president.settings.find((setting) => setting.key === 'table').default : 'neon');
+      return migrateSetting('table', GAMES[gid].settings.find((setting) => setting.key === 'table').default);
     } else if (partyLook === true && LEGACY_PARTY_LOOK[gid]) {
       room.skin = 'themed';
       return migrateSetting('look', LEGACY_PARTY_LOOK[gid]);
